@@ -1,0 +1,150 @@
+{
+  "id": "birth-cert-name-correction",
+  "status": "ready",
+  "note": "Gates, documents and the registration-number pattern are ILLUSTRATIVE dummy rules for the demo, not official rules.",
+  "titleKey": "service.title",
+  "triggers": {
+    "any": [
+      "જન્મ",
+      "દાખલ",
+      "जन्म",
+      "प्रमाणपत्र",
+      "birth",
+      "certificate"
+    ],
+    "also": [
+      "નામ",
+      "સુધાર",
+      "ભૂલ",
+      "नाम",
+      "सुधार",
+      "गलत",
+      "name",
+      "correct",
+      "change",
+      "fix",
+      "wrong"
+    ]
+  },
+  "gates": [
+    {
+      "id": "registered_here",
+      "type": "yes_no",
+      "askKey": "gate.registered",
+      "pass": true,
+      "failKey": "gate.fail"
+    },
+    {
+      "id": "child_under_limit",
+      "type": "yes_no",
+      "askKey": "gate.age",
+      "pass": true,
+      "failKey": "gate.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "old_certificate",
+      "labelKey": "doc.old_certificate",
+      "required": true,
+      "aliases": [
+        "old",
+        "certificate",
+        "birth certificate",
+        "જૂનું",
+        "જુનું",
+        "પ્રમાણપત્ર",
+        "દાખલો",
+        "पुराना",
+        "पुराने",
+        "प्रमाणपत्र",
+        "सर्टिफिकेट",
+        "certi"
+      ]
+    },
+    {
+      "id": "child_aadhaar",
+      "labelKey": "doc.child_aadhaar",
+      "required": true,
+      "aliases": [
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "આધાર",
+        "आधार"
+      ]
+    },
+    {
+      "id": "parent_id",
+      "labelKey": "doc.parent_id",
+      "required": true,
+      "aliases": [
+        "id",
+        "identity",
+        "pan",
+        "licence",
+        "license",
+        "voter",
+        "election",
+        "ઓળખ",
+        "પાન",
+        "લાઇસન્સ",
+        "पहचान",
+        "पैन",
+        "वोटर",
+        "लाइसेंस",
+        "parent",
+        "પિતા",
+        "માતા",
+        "पिता",
+        "माता"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "reg_no",
+      "type": "regno",
+      "labelKey": "field.reg_no.label",
+      "askKey": "field.reg_no.ask",
+      "pattern": "^[A-Z]/\\d{4}/\\d{5}$",
+      "visual": "old_cert_regno",
+      "whyKey": "help.why.reg_no",
+      "whatKey": "help.what.reg_no",
+      "whereKey": "help.where.reg_no"
+    },
+    {
+      "id": "correct_name",
+      "type": "person_name",
+      "labelKey": "field.correct_name.label",
+      "askKey": "field.correct_name.ask",
+      "spell": true,
+      "visual": "child_aadhaar",
+      "whyKey": "help.why.correct_name",
+      "whatKey": "help.what.correct_name",
+      "whereKey": "help.where.correct_name"
+    },
+    {
+      "id": "dob",
+      "type": "date",
+      "labelKey": "field.dob.label",
+      "askKey": "field.dob.ask",
+      "visual": "old_cert_dob",
+      "whyKey": "help.why.dob",
+      "whatKey": "help.what.dob",
+      "whereKey": "help.where.dob"
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "reg_no",
+      "correct_name",
+      "dob"
+    ],
+    "watermark": "SAMPLE"
+  },
+  "confirmKey": "request.confirm"
+}

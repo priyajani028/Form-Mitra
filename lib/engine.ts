@@ -1,0 +1,590 @@
+import type { Answer, FaqId, Interp, Lang, Mood, Out, Say, Session, Skill, SkillField } from './types';
+import { t } from './i18n';
+import { getSkill, matchSkill, READY_SKILLS } from './skills';
+import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
+import { spellLetters, toGujarati, toLatin } from './speller';
+import { faqSays, matchFaq } from './faq';
+import { stripPolarity } from './intents';
+
+export function newSession(lang: Lang): Session {
+  return {
+    lang,
+    step: 'WELCOME',
+    skillId: null,
+    gateIdx: 0,
+    blocked: false,
+    docMode: 'all',
+    docIdx: 0,
+    docs: {},
+    fieldIdx: 0,
+    awaiting: 'value',
+    pending: null,
+    pendingLatin: null,
+    pendingLocal: null,
+    prefill: {},
+    answers: {},
+    editing: false,
+    retries: 0,
+  };
+}
+
+const clone = (s: Session): Session => JSON.parse(JSON.stringify(s)) as Session;
+
+const sayK = (lang: Lang, key: string, vars?: Record<string, string | number>, focus?: string): Say => ({
+  key,
+  text: t(lang, key, vars),
+  fixed: !vars,
+  focus,
+});
+
+export function skillOf(s: Session): Skill | null {
+  return getSkill(s.skillId);
+}
+
+export function currentField(s: Session): SkillField | null {
+  const sk = skillOf(s);
+  return sk ? sk.fields[s.fieldIdx] ?? null : null;
+}
+
+/** What the screen and the voice show for a stored value. */
+export interface ValueView {
+  display: string;
+  spoken: string;
+  parts: string[];
+  /** Names: the Gujarati and English spellings, shown on two lines. */
+  names?: { local: string; latin: string };
+}
+
+export type ValueLike = Pick<Answer, 'value'> & { latin?: string | null; local?: string | null };
+
+export function describeValue(s: Session, field: SkillField, v: ValueLike): ValueView {
+  const lang = s.lang;
+  const value = v.value;
+  if (field.type === 'regno') {
+    const [letter, year, serial] = value.split('/');
+    return { display: value, spoken: `${letter}, ${year}, ${Array.from(serial ?? '').join(' ')}`, parts: [letter, year, serial].filter(Boolean) as string[] };
+  }
+  if (field.type === 'date') {
+    const d = formatDate(value, lang);
+    return { display: d, spoken: d, parts: [] };
+  }
+  if (field.type === 'amount') {
+    const g = groupIndian(value);
+    return { display: `₹ ${g}`, spoken: `${g} ${t(lang, 'unit.rupees')}`, parts: [`₹ ${g}`] };
+  }
+  if (field.type === 'text') return { display: value, spoken: value, parts: [value] };
+  const forms = v.latin && v.local ? { latin: v.latin, local: v.local } : nameForms(value);
+  const same = forms.latin.toLowerCase() === forms.local.toLowerCase();
+  return { display: same ? forms.local : `${forms.local}\n${forms.latin}`, spoken: value, parts: [], names: forms };
+}
+
+export function rowValue(s: Session, field: SkillField): string {
+  const a = s.answers[field.id];
+  if (!a || a.skipped || !a.value) return '';
+  return describeValue(s, field, a).spoken;
+}
+
+/** Compact on-screen text for a stored value (summary list). Names show both spellings. */
+export function rowDisplay(s: Session, field: SkillField): string {
+  const a = s.answers[field.id];
+  if (!a || a.skipped || !a.value) return '';
+  return describeValue(s, field, a).display.replace(/\n/g, ' · ');
+}
+
+export function missingDocs(s: Session): string[] {
+  const sk = skillOf(s);
+  return sk ? sk.documents.filter((d) => s.docs[d.id] === false).map((d) => d.id) : [];
+}
+
+export function missingFields(s: Session): string[] {
+  const sk = skillOf(s);
+  if (!sk) return [];
+  return sk.fields.filter((f) => !s.answers[f.id] || !s.answers[f.id].confirmed).map((f) => f.id);
+}
+
+/** Total and current position for the progress bar. */
+export function progress(s: Session): { n: number; total: number } {
+  const sk = skillOf(s);
+  const gates = sk?.gates.length ?? 0;
+  const fields = sk?.fields.length ?? 0;
+  const total = gates + 1 + fields + 1;
+  let n = 0;
+  if (s.step === 'WELCOME' || s.step === 'REQUEST') n = 0;
+  else if (s.step === 'GATES') n = s.gateIdx;
+  else if (s.step === 'DOCS') n = gates;
+  else if (s.step === 'FIELDS') n = gates + 1 + s.fieldIdx;
+  else n = total;
+  return { n, total };
+}
+
+export function expectsYesNo(s: Session): boolean {
+  if (s.blocked) return false;
+  if (s.step === 'REQUEST' || s.step === 'GATES' || s.step === 'DOCS' || s.step === 'REVIEW') return true;
+  if (s.step === 'FIELDS' && s.awaiting === 'confirm') return true;
+  return false;
+}
+
+export function expectsInput(s: Session): boolean {
+  return s.step !== 'PRINT' && !s.blocked;
+}
+
+const servicesList = (lang: Lang) => READY_SKILLS.map((x) => t(lang, x.titleKey)).join(', ');
+const welcomeOptions = (lang: Lang): Say => sayK(lang, 'welcome.options', { list: servicesList(lang) });
+
+function reviewSays(s: Session): Say[] {
+  const sk = skillOf(s)!;
+  const lang = s.lang;
+  const out: Say[] = [sayK(lang, 'review.intro')];
+  for (const f of sk.fields) {
+    const v = rowValue(s, f);
+    out.push(sayK(lang, 'review.row', { label: t(lang, f.labelKey), value: v || t(lang, 'print.empty') }, f.id));
+  }
+  out.push(sayK(lang, missingFields(s).length ? 'review.missing' : 'review.done'));
+  return out;
+}
+
+const docName = (s: Session, id: string): string => {
+  const d = skillOf(s)?.documents.find((x) => x.id === id);
+  return d ? t(s.lang, d.labelKey) : id;
+};
+const undecidedDocs = (s: Session): string[] => skillOf(s)?.documents.filter((d) => s.docs[d.id] === undefined).map((d) => d.id) ?? [];
+
+export function promptFor(s: Session): Say[] {
+  const lang = s.lang;
+  const sk = skillOf(s);
+  if (s.blocked) return [sayK(lang, 'gate.fail')];
+  switch (s.step) {
+    case 'WELCOME':
+      return [sayK(lang, 'greet')];
+    case 'REQUEST':
+      return sk ? [sayK(lang, sk.confirmKey)] : [welcomeOptions(lang)];
+    case 'GATES':
+      return sk && sk.gates[s.gateIdx] ? [sayK(lang, sk.gates[s.gateIdx].askKey)] : [];
+    case 'DOCS': {
+      if (s.docMode === 'which') return [sayK(lang, 'docs.which')];
+      if (s.docMode === 'rest') return [sayK(lang, 'docs.rest')];
+      if (s.docMode === 'each') {
+        const id = sk?.documents[s.docIdx]?.id;
+        return id ? [sayK(lang, 'doc.one.ask', { doc: docName(s, id) })] : [];
+      }
+      return [sayK(lang, 'docs.ask')];
+    }
+    case 'FIELDS': {
+      const f = currentField(s);
+      if (!f) return [];
+      if (s.awaiting === 'confirm' && s.pending) return readback(s, f);
+      return [sayK(lang, f.askKey)];
+    }
+    case 'REVIEW':
+      return reviewSays(s);
+    case 'PRINT':
+      return [sayK(lang, 'declaration'), sayK(lang, 'print.ready')];
+  }
+}
+
+function readback(s: Session, f: SkillField): Say[] {
+  const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
+  return [sayK(s.lang, `readback.${f.type}`, { value: d.spoken })];
+}
+
+function mk(s: Session, say: Say[], mood: Mood = 'speaking', extra: Partial<Out> = {}): Out {
+  return { session: s, say, mood, ...extra };
+}
+
+/** Starts asking the field at s.fieldIdx. A value heard earlier is read back instead of asked again. */
+function enterField(s: Session): Say[] {
+  const f = currentField(s);
+  if (!f) return [];
+  const pre = s.prefill[f.id];
+  s.retries = 0;
+  if (pre && !s.answers[f.id]?.confirmed) {
+    delete s.prefill[f.id];
+    s.awaiting = 'confirm';
+    s.pending = pre.value;
+    s.pendingLatin = pre.latin ?? null;
+    s.pendingLocal = pre.local ?? null;
+    return [sayK(s.lang, 'prefill.heard'), ...readback(s, f)];
+  }
+  s.awaiting = 'value';
+  s.pending = null;
+  s.pendingLatin = null;
+  s.pendingLocal = null;
+  return [sayK(s.lang, f.askKey)];
+}
+
+function startFields(s: Session): Say[] {
+  s.step = 'FIELDS';
+  s.fieldIdx = 0;
+  s.editing = false;
+  return enterField(s);
+}
+
+function afterField(s: Session): Say[] {
+  const sk = skillOf(s)!;
+  s.pending = null;
+  s.pendingLatin = null;
+  s.pendingLocal = null;
+  s.retries = 0;
+  if (s.editing || s.fieldIdx + 1 >= sk.fields.length) {
+    s.editing = false;
+    s.step = 'REVIEW';
+    return reviewSays(s);
+  }
+  s.fieldIdx += 1;
+  return enterField(s);
+}
+
+type HelpKind = 'why' | 'what' | 'where';
+
+/**
+ * Prepared help for the thing the person is asking about: a field or a paper they name, otherwise whatever is on screen.
+ * The texts live in i18n/ and are chosen by id, so nothing here is made up and the form's state never changes.
+ */
+function helpFor(s: Session, kind: HelpKind, i: Interp): Say[] {
+  const lang = s.lang;
+  const sk = skillOf(s);
+  const fieldId = i.field ?? i.value;
+  const named = sk?.fields.find((f) => f.id === fieldId);
+  const docId = i.doc ?? Object.keys(i.docs ?? {})[0];
+  const paper = sk?.documents.find((d) => d.id === docId);
+  const forField = (f: SkillField): Say => sayK(lang, kind === 'why' ? f.whyKey : kind === 'what' ? f.whatKey : f.whereKey ?? f.whatKey);
+  if (named) return [forField(named)];
+  if (paper) return [sayK(lang, `doc.${kind}.${paper.id}`)];
+  if (s.step === 'FIELDS') {
+    const f = currentField(s);
+    if (f) return [forField(f)];
+  }
+  if (s.step === 'GATES') return [sayK(lang, kind === 'why' ? 'help.why.gate' : 'help.what.gate')];
+  if (s.step === 'DOCS') return [sayK(lang, `help.${kind}.docs`)];
+  return [sayK(lang, 'help.default')];
+}
+
+/** Remembers values the person gave before their turn (a name and a date in one breath), after checking each with its parser. */
+function absorb(s: Session, sk: Skill, i: Interp): void {
+  const skip = s.step === 'FIELDS' && s.awaiting === 'value' ? currentField(s)?.id : undefined;
+  const found: Record<string, string> = { ...(i.fields ?? {}) };
+  // Dates and registration numbers are recognisable inside a longer sentence, with no model needed.
+  if (s.step === 'FIELDS' && s.awaiting === 'value') {
+    for (const f of sk.fields) if ((f.type === 'date' || f.type === 'regno') && f.id !== skip && found[f.id] === undefined) found[f.id] = i.text;
+  }
+  for (const f of sk.fields) {
+    const raw = found[f.id];
+    if (raw === undefined || f.id === skip || s.answers[f.id]?.confirmed) continue;
+    const p = parseByType(f.type, raw);
+    if (p && (f.type !== 'text' || i.fields?.[f.id] !== undefined)) s.prefill[f.id] = { value: p.value, latin: p.latin, local: p.local };
+  }
+}
+
+function faqFor(s: Session, i: Interp): Say[] {
+  const id: FaqId = i.faq ?? matchFaq(i.text) ?? 'unknown';
+  const skill = skillOf(s) ?? getSkill(matchSkill(i.text));
+  return faqSays(s.lang, skill, id);
+}
+
+/** Which of the stored name spellings a typed or spoken correction replaces. */
+function nameParsed(p: Parsed): Parsed {
+  return p.latin && p.local ? p : { value: p.value, ...nameForms(p.value) };
+}
+
+/** The one place where conversation state changes. The LLM never calls this directly. */
+export function step(s0: Session, i0: Interp): Out {
+  const s = clone(s0);
+  const lang = s.lang;
+  const sk = skillOf(s);
+  let i = i0;
+  if (i.intent === 'service' && s.step !== 'WELCOME' && s.step !== 'REQUEST') i = { ...i, intent: 'unknown' };
+
+  // ---- global intents ----
+  if (i.intent === 'lang' && i.lang) {
+    s.lang = i.lang;
+    return mk(s, [sayK(s.lang, 'lang.switched'), ...promptFor(s)], 'happy');
+  }
+  if (s.step === 'PRINT') return mk(s, [], 'idle');
+  // A question is answered wherever the person is, and the current question is then asked again. Nothing else changes.
+  if (i.intent === 'question') {
+    const say = faqFor(s, i);
+    return mk(s, s.step === 'WELCOME' ? say : [...say, ...promptFor(s)]);
+  }
+  if (s.blocked) return mk(s, [sayK(lang, 'gate.fail')], 'confused');
+  if (i.intent === 'repeat') return mk(s, promptFor(s));
+  if (i.intent === 'slow') return mk(s, promptFor(s), 'speaking', { slow: true });
+
+  // ---- welcome and request ----
+  if (s.step === 'WELCOME') {
+    const chosen = i.intent === 'service' && i.value ? getSkill(i.value) : null;
+    if (chosen && chosen.status === 'ready') {
+      s.skillId = chosen.id;
+      s.step = 'REQUEST';
+      return mk(s, [sayK(lang, chosen.confirmKey)]);
+    }
+    return mk(s, [welcomeOptions(lang)], 'confused');
+  }
+  if (s.step === 'REQUEST') {
+    if (i.intent === 'yes') {
+      s.step = sk && sk.gates.length ? 'GATES' : 'DOCS';
+      s.gateIdx = 0;
+      return mk(s, promptFor(s));
+    }
+    if (i.intent === 'no') {
+      s.step = 'WELCOME';
+      s.skillId = null;
+      return mk(s, [welcomeOptions(lang)]);
+    }
+    const other = i.intent === 'service' && i.value ? getSkill(i.value) : null;
+    if (other && other.status === 'ready') {
+      s.skillId = other.id;
+      return mk(s, [sayK(lang, other.confirmKey)]);
+    }
+    return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+  }
+  if (!sk) return mk(s, [sayK(lang, 'help.default')]);
+
+  // Values given early are remembered, whatever the current question is.
+  if (i.fields || (s.step === 'FIELDS' && s.awaiting === 'value')) absorb(s, sk, i);
+
+  // ---- help and navigation that work everywhere ----
+  if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') {
+    return mk(s, [...helpFor(s, i.intent, i), ...promptFor(s)]);
+  }
+  if (i.intent === 'change' && (s.step === 'REVIEW' || s.step === 'FIELDS')) {
+    const idx = i.field ? sk.fields.findIndex((f) => f.id === i.field) : -1;
+    if (idx >= 0) {
+      s.step = 'FIELDS';
+      s.fieldIdx = idx;
+      s.awaiting = 'value';
+      s.pending = null;
+      s.pendingLatin = null;
+      s.pendingLocal = null;
+      s.editing = true;
+      s.retries = 0;
+      return mk(s, promptFor(s));
+    }
+    return mk(s, [sayK(lang, 'review.change')]);
+  }
+  if (i.intent === 'back') {
+    if (s.step === 'FIELDS') {
+      if (s.awaiting === 'confirm') {
+        s.awaiting = 'value';
+        s.pending = null;
+        return mk(s, promptFor(s));
+      }
+      if (s.fieldIdx > 0) {
+        s.fieldIdx -= 1;
+        s.awaiting = 'value';
+        return mk(s, promptFor(s));
+      }
+    }
+    if (s.step === 'GATES' && s.gateIdx > 0) {
+      s.gateIdx -= 1;
+      return mk(s, promptFor(s));
+    }
+    if (s.step === 'REVIEW') {
+      s.step = 'FIELDS';
+      s.fieldIdx = sk.fields.length - 1;
+      s.awaiting = 'value';
+      return mk(s, promptFor(s));
+    }
+    return mk(s, [sayK(lang, 'back.none'), ...promptFor(s)]);
+  }
+
+  // ---- gates ----
+  if (s.step === 'GATES') {
+    const gate = sk.gates[s.gateIdx];
+    if (i.intent === 'yes' || i.intent === 'no') {
+      const ans = i.intent === 'yes';
+      if (ans !== gate.pass) {
+        s.blocked = true;
+        return mk(s, [sayK(lang, gate.failKey)], 'confused');
+      }
+      if (s.gateIdx + 1 < sk.gates.length) {
+        s.gateIdx += 1;
+        return mk(s, promptFor(s));
+      }
+      s.step = 'DOCS';
+      s.docMode = 'all';
+      s.docIdx = 0;
+      return mk(s, promptFor(s));
+    }
+    return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+  }
+
+  // ---- documents ----
+  if (s.step === 'DOCS') return docsStep(s, sk, i);
+
+  // ---- fields ----
+  if (s.step === 'FIELDS') {
+    const f = currentField(s)!;
+
+    if (i.intent === 'dont_have' || i.intent === 'skip') {
+      s.answers[f.id] = { value: '', confirmed: false, skipped: true };
+      const say = afterField(s);
+      return mk(s, [sayK(lang, 'help.dont_have'), ...say]);
+    }
+
+    if (s.awaiting === 'confirm') return confirmStep(s, f, i);
+
+    // awaiting a value
+    if (i.intent === 'value' || i.intent === 'unknown' || i.intent === 'yes' || i.intent === 'no' || i.intent === 'set') {
+      const parsed = parseValue(f, i);
+      if (parsed) {
+        s.awaiting = 'confirm';
+        s.pending = parsed.value;
+        s.pendingLatin = parsed.latin ?? null;
+        s.pendingLocal = parsed.local ?? null;
+        s.retries = 0;
+        return mk(s, readback(s, f));
+      }
+      s.retries += 1;
+      const say: Say[] = [sayK(lang, `invalid.${f.type}`)];
+      if (s.retries >= 2) say.push(sayK(lang, 'noheard2'));
+      return mk(s, say, 'confused');
+    }
+    return mk(s, promptFor(s));
+  }
+
+  // ---- review ----
+  if (s.step === 'REVIEW') {
+    if (i.intent === 'yes' || i.intent === 'print') {
+      s.step = 'PRINT';
+      return mk(s, [sayK(lang, 'declaration'), sayK(lang, 'print.ready')], 'happy', { navigate: 'print' });
+    }
+    return mk(s, [sayK(lang, 'review.change')]);
+  }
+
+  return mk(s, promptFor(s));
+}
+
+/** A value for this field from what came in: a field the model tagged, then its value, then the whole sentence. */
+function parseValue(f: SkillField, i: Interp): Parsed | null {
+  if (i.intent === 'set') {
+    const latin = (i.latin ?? '').trim();
+    const local = (i.local ?? '').trim();
+    if (!latin && !local) return null;
+    const value = local || latin;
+    return { value, latin: (latin || toLatin(local)).toUpperCase(), local: local || toGujarati(latin) };
+  }
+  const candidates = [i.fields?.[f.id], i.value, i.text].filter((x): x is string => !!x);
+  for (const c of candidates) {
+    const p = parseByType(f.type, c);
+    if (p) return f.type === 'person_name' ? nameParsed(p) : p;
+  }
+  return null;
+}
+
+function confirmStep(s: Session, f: SkillField, i: Interp): Out {
+  const lang = s.lang;
+  if (i.intent === 'spell' && f.type === 'person_name') {
+    const latin = s.pendingLatin ?? toLatin(s.pending ?? '');
+    const spelled = latin.split(/\s+/).map((w) => spellLetters(w).join(', ')).join(' . ');
+    return mk(s, [sayK(lang, 'name.spell', { spelled }), ...readback(s, f)]);
+  }
+  if (i.intent === 'yes') {
+    s.answers[f.id] = { value: s.pending ?? '', confirmed: true, latin: s.pendingLatin ?? undefined, local: s.pendingLocal ?? undefined };
+    const say = afterField(s);
+    return mk(s, say, (s.step as string) === 'REVIEW' ? 'happy' : 'speaking');
+  }
+  // "no, it is Aarav", a bare new value, or two typed spellings: all count as a correction, never as a dead end.
+  let candidate: Interp = i;
+  if (i.intent === 'no') {
+    const rest = stripPolarity(i.text);
+    candidate = { ...i, intent: 'value', text: rest, value: undefined };
+    if (!rest) {
+      s.awaiting = 'value';
+      s.pending = null;
+      s.pendingLatin = null;
+      s.pendingLocal = null;
+      return mk(s, [sayK(lang, f.askKey)]);
+    }
+  }
+  if (candidate.intent === 'value' || candidate.intent === 'unknown' || candidate.intent === 'set') {
+    const parsed = parseValue(f, candidate);
+    if (parsed) {
+      s.pending = parsed.value;
+      s.pendingLatin = parsed.latin ?? null;
+      s.pendingLocal = parsed.local ?? null;
+      return mk(s, readback(s, f));
+    }
+  }
+  return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+}
+
+function docsStep(s: Session, sk: Skill, i: Interp): Out {
+  const lang = s.lang;
+  const finish = (): Out => {
+    const missing = sk.documents.filter((d) => s.docs[d.id] === false).map((d) => docName(s, d.id));
+    const first = missing.length ? sayK(lang, 'docs.missing', { missing: missing.join(', ') }) : sayK(lang, 'docs.all');
+    return mk(s, [first, ...startFields(s)], missing.length ? 'speaking' : 'happy');
+  };
+  const askEach = (): Out => {
+    const u = undecidedDocs(s);
+    if (!u.length) return finish();
+    s.docMode = 'each';
+    s.docIdx = sk.documents.findIndex((d) => d.id === u[0]);
+    return mk(s, promptFor(s));
+  };
+  const setUndecided = (v: boolean) => {
+    for (const id of undecidedDocs(s)) s.docs[id] = v;
+  };
+
+  if (i.intent === 'doc' && i.docs) {
+    for (const [id, v] of Object.entries(i.docs)) if (sk.documents.some((d) => d.id === id)) s.docs[id] = v;
+    const left = undecidedDocs(s);
+    if (!left.length) return finish();
+    const miss = sk.documents.filter((d) => s.docs[d.id] === false).map((d) => docName(s, d.id));
+    s.docMode = 'rest';
+    return mk(s, [...(miss.length ? [sayK(lang, 'docs.noted', { missing: miss.join(', ') })] : []), ...promptFor(s)]);
+  }
+  if (i.intent === 'partial') {
+    s.docMode = 'which';
+    return mk(s, promptFor(s));
+  }
+  const yes = i.intent === 'yes';
+  const no = i.intent === 'no' || i.intent === 'dont_have';
+  if (!yes && !no) return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+
+  if (s.docMode === 'each') {
+    const d = sk.documents[s.docIdx];
+    if (d) s.docs[d.id] = yes;
+    return askEach();
+  }
+  if (yes) {
+    setUndecided(true);
+    return finish();
+  }
+  // "No" to all, to "which are missing" or to "the rest": go through what is still open, one by one.
+  if (s.docMode === 'all' && Object.keys(s.docs).length === 0) {
+    s.docMode = 'which';
+    return mk(s, promptFor(s));
+  }
+  return askEach();
+}
+
+/** A tap on a paper tile: unknown -> missing -> have -> missing. Quiet: it changes the screen and says nothing. */
+export function toggleDoc(s0: Session, id: string): Session {
+  const sk = skillOf(s0);
+  if (s0.step !== 'DOCS' || !sk || !sk.documents.some((d) => d.id === id)) return s0;
+  const s = clone(s0);
+  s.docs[id] = s.docs[id] === false ? true : false;
+  return s;
+}
+
+export function checklist(s: Session): { id: string; labelKey: string; have: boolean }[] {
+  const sk = skillOf(s);
+  if (!sk) return [];
+  return sk.documents.map((d) => ({ id: d.id, labelKey: d.labelKey, have: s.docs[d.id] === true }));
+}
+
+export function qrPayload(s: Session): string {
+  const sk = skillOf(s);
+  if (!sk) return '';
+  const data: Record<string, string> = {};
+  for (const key of sk.print.qrFields) {
+    if (key === 'service') data.service = sk.id;
+    else {
+      const a = s.answers[key];
+      if (a && a.value) data[key] = a.latin ?? a.value;
+    }
+  }
+  data.sample = 'true';
+  return JSON.stringify(data);
+}

@@ -1,0 +1,125 @@
+{
+  "id": "income-certificate",
+  "status": "ready",
+  "note": "Gates, documents and fields are ILLUSTRATIVE dummy rules for the demo, not official rules. A new service is this file plus its texts in i18n/.",
+  "titleKey": "service.income",
+  "confirmKey": "request.confirm.income",
+  "triggers": {
+    "any": [
+      "income",
+      "આવક",
+      "आय",
+      "earning",
+      "salary"
+    ],
+    "also": []
+  },
+  "gates": [
+    {
+      "id": "resident",
+      "type": "yes_no",
+      "askKey": "gate.resident",
+      "pass": true,
+      "failKey": "gate.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar",
+      "labelKey": "doc.aadhaar",
+      "required": true,
+      "aliases": [
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "આધાર",
+        "आधार"
+      ]
+    },
+    {
+      "id": "address_proof",
+      "labelKey": "doc.address_proof",
+      "required": true,
+      "aliases": [
+        "address",
+        "residence",
+        "ration",
+        "bill",
+        "light bill",
+        "electricity",
+        "રહેઠાણ",
+        "સરનામ",
+        "સરનામું",
+        "રેશન",
+        "बिલ",
+        "पता",
+        "पते",
+        "निवास",
+        "राशन"
+      ]
+    },
+    {
+      "id": "income_proof",
+      "labelKey": "doc.income_proof",
+      "required": true,
+      "aliases": [
+        "income",
+        "salary",
+        "slip",
+        "payslip",
+        "declaration",
+        "આવક",
+        "પગાર",
+        "સ્લિપ",
+        "आय",
+        "वेतन",
+        "सैलरी",
+        "स्लिप"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "applicant_name",
+      "type": "person_name",
+      "labelKey": "field.applicant_name.label",
+      "askKey": "field.applicant_name.ask",
+      "spell": true,
+      "visual": "aadhaar",
+      "whyKey": "help.why.applicant_name",
+      "whatKey": "help.what.applicant_name",
+      "whereKey": "help.where.applicant_name"
+    },
+    {
+      "id": "annual_income",
+      "type": "amount",
+      "labelKey": "field.income.label",
+      "askKey": "field.income.ask",
+      "visual": "income",
+      "whyKey": "help.why.income",
+      "whatKey": "help.what.income",
+      "whereKey": "help.where.income"
+    },
+    {
+      "id": "purpose",
+      "type": "text",
+      "labelKey": "field.purpose.label",
+      "askKey": "field.purpose.ask",
+      "visual": "income",
+      "whyKey": "help.why.purpose",
+      "whatKey": "help.what.purpose",
+      "whereKey": "help.where.purpose"
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "applicant_name",
+      "annual_income",
+      "purpose"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

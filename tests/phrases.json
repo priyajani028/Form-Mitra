@@ -1,0 +1,938 @@
+[
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મારે જન્મ પ્રમાણપત્રમાં નામ સુધારવું છે",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-name-correction"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "દાખલામાં બાળકનું નામ ખોટું છે",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-name-correction"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "मुझे जन्म प्रमाणपत्र में नाम सही करवाना है",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-name-correction"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "बच्चे का नाम गलत छपा है जन्म प्रमाणपत्र में",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-name-correction"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I want to correct the name on a birth certificate",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-name-correction"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "fix wrong name in birth certificate",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-name-correction"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "what is the weather today",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "હા",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "હાજી",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "બરાબર",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "હા, ત્રણેય છે",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ના",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "નથી",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ના, ખોટું છે",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "हाँ",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "हां जी",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "सही है",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ठीक",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "नहीं",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "नहीं है",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "गलत",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "yes",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "yeah",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "correct",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "okay",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "no",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "nope",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "wrong",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "હા",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "no",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "what is this",
+  "expect": {
+   "intent": "what"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "why do you need it",
+  "expect": {
+   "intent": "why"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "यह क्या है",
+  "expect": {
+   "intent": "what"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "क्यों",
+  "expect": {
+   "intent": "why"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "આ શું છે",
+  "expect": {
+   "intent": "what"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "કેમ જોઈએ",
+  "expect": {
+   "intent": "why"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "I don't have it",
+  "expect": {
+   "intent": "dont_have"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "मेरे पास नहीं है",
+  "expect": {
+   "intent": "dont_have"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "મારી પાસે નથી",
+  "expect": {
+   "intent": "dont_have"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "skip",
+  "expect": {
+   "intent": "skip"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "repeat",
+  "expect": {
+   "intent": "repeat"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "दोबारा",
+  "expect": {
+   "intent": "repeat"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ફરીથી",
+  "expect": {
+   "intent": "repeat"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "say it slowly",
+  "expect": {
+   "intent": "slow"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "धीरे बोलो",
+  "expect": {
+   "intent": "slow"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ધીમે બોલો",
+  "expect": {
+   "intent": "slow"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "go back",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "पीछे",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "પાછળ",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "Hindi",
+  "expect": {
+   "intent": "lang",
+   "lang": "hi"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "English",
+  "expect": {
+   "intent": "lang",
+   "lang": "en"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ગુજરાતી",
+  "expect": {
+   "intent": "lang",
+   "lang": "gu"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "print",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "change the name",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "change date of birth",
+  "expect": {
+   "intent": "change",
+   "field": "dob"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "नाम बदलो",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "regno",
+  "say": "B/2019/04821",
+  "expect": {
+   "value": "B/2019/04821"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "regno",
+  "say": "b 2019 04821",
+  "expect": {
+   "value": "B/2019/04821"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "regno",
+  "say": "B201904821",
+  "expect": {
+   "value": "B/2019/04821"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "regno",
+  "say": "૨૦૧૯૦૪૮૨૧",
+  "expect": {
+   "value": "B/2019/04821"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "regno",
+  "say": "२०१९०४८२१",
+  "expect": {
+   "value": "B/2019/04821"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "regno",
+  "say": "two zero one nine zero four eight two one",
+  "expect": {
+   "value": "B/2019/04821"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "regno",
+  "say": "2019 048",
+  "expect": {
+   "value": ""
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "date",
+  "say": "15 August 2019",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "date",
+  "say": "15/08/2019",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "date",
+  "say": "15 ઓગસ્ટ 2019",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "date",
+  "say": "15 अगस्त 2019",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "date",
+  "say": "2019-08-15",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "date",
+  "say": "31/02/2019",
+  "expect": {
+   "value": ""
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "date",
+  "say": "01/01/2999",
+  "expect": {
+   "value": ""
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "રુદ્ર શાહ",
+  "expect": {
+   "value": "રુદ્ર શાહ",
+   "latin": "RUDRA SHAH"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "મારું નામ રુદ્ર છે",
+  "expect": {
+   "value": "રુદ્ર",
+   "latin": "RUDRA"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "person_name",
+  "say": "रुद्र शाह",
+  "expect": {
+   "value": "रुद्र शाह",
+   "latin": "RUDRA SHAH"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "person_name",
+  "say": "rudra shah",
+  "expect": {
+   "value": "rudra shah",
+   "latin": "RUDRA SHAH"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "પ્રિયા",
+  "expect": {
+   "value": "પ્રિયા",
+   "latin": "PRIYA"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "કૃષ્ણ",
+  "expect": {
+   "value": "કૃષ્ણ",
+   "latin": "KRUSHNA"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "person_name",
+  "say": "x",
+  "expect": {
+   "value": ""
+  }
+ }
+]

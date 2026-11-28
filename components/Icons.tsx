@@ -1,0 +1,41 @@
+import type { ReactNode } from 'react';
+
+const S = (p: { size?: number; children: ReactNode; vb?: string; fill?: string }) => (
+  <svg width={p.size ?? 24} height={p.size ?? 24} viewBox={p.vb ?? '0 0 24 24'} fill={p.fill ?? 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {p.children}
+  </svg>
+);
+type P = { size?: number };
+
+export const MicIcon = ({ size }: P) => (
+  <S size={size}><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></S>
+);
+export const BarsIcon = ({ size }: P) => (
+  <S size={size}><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" strokeWidth="2.8" /></S>
+);
+export const GridIcon = ({ size }: P) => (
+  <S size={size} fill="currentColor"><circle cx="6" cy="6" r="1.6" /><circle cx="12" cy="6" r="1.6" /><circle cx="18" cy="6" r="1.6" /><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /><circle cx="6" cy="18" r="1.6" /><circle cx="12" cy="18" r="1.6" /><circle cx="18" cy="18" r="1.6" /></S>
+);
+export const KeyboardIcon = ({ size }: P) => (
+  <S size={size}><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><path d="M6.5 10h.01M10.5 10h.01M14.5 10h.01M18 10h.01M7 14h10" /></S>
+);
+export const XIcon = ({ size }: P) => <S size={size}><path d="M6 6l12 12M18 6L6 18" strokeWidth="3" /></S>;
+export const CheckIcon = ({ size }: P) => <S size={size}><path d="M5 12.5l4.5 4.5L19 7.5" strokeWidth="3.2" /></S>;
+export const SpeakerIcon = ({ size }: P) => (
+  <S size={size}><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" fill="currentColor" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /></S>
+);
+export const PrintIcon = ({ size }: P) => (
+  <S size={size}><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" /><rect x="7" y="14" width="10" height="6" rx="1" /></S>
+);
+export const RestartIcon = ({ size }: P) => (
+  <S size={size}><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" /></S>
+);
+export const BackIcon = ({ size }: P) => <S size={size}><path d="M15 5l-7 7 7 7" strokeWidth="3" /></S>;
+export const SearchIcon = ({ size }: P) => <S size={size}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l5 5" /></S>;
+export const HashIcon = ({ size }: P) => <S size={size}><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16" /></S>;
+export const PersonIcon = ({ size }: P) => <S size={size}><circle cx="12" cy="8" r="3.6" /><path d="M5 20a7 7 0 0 1 14 0" /></S>;
+export const CalendarIcon = ({ size }: P) => <S size={size}><rect x="4" y="5.5" width="16" height="15" rx="2.5" /><path d="M4 10h16M9 3.5v4M15 3.5v4" /></S>;
+export const DocIcon = ({ size }: P) => <S size={size}><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></S>;
+export const QrIcon = ({ size }: P) => (
+  <S size={size}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 14h2v2M14 18h2M18 18h2v2" /></S>
+);

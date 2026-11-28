@@ -1,0 +1,123 @@
+export type Lang = 'gu' | 'hi' | 'en';
+export type Step = 'WELCOME' | 'REQUEST' | 'GATES' | 'DOCS' | 'FIELDS' | 'REVIEW' | 'PRINT';
+export type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'confused';
+export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text';
+
+export interface SkillField {
+  id: string;
+  type: FieldType;
+  labelKey: string;
+  askKey: string;
+  pattern?: string;
+  visual?: string;
+  spell?: boolean;
+  whyKey: string;
+  whatKey: string;
+  /** "Where do I find this?" Falls back to whatKey when a skill has none. */
+  whereKey?: string;
+}
+
+export interface SkillDoc {
+  id: string;
+  labelKey: string;
+  required: boolean;
+  /** Words people use for this paper, in every language. Used to understand "I don't have the Aadhaar". */
+  aliases: string[];
+}
+
+export interface Skill {
+  id: string;
+  status: string;
+  titleKey: string;
+  confirmKey: string;
+  triggers: { any: string[]; also: string[] };
+  gates: { id: string; type: string; askKey: string; pass: boolean; failKey: string }[];
+  documents: SkillDoc[];
+  fields: SkillField[];
+  print: { titleKey: string; qrFields: string[]; watermark: string };
+}
+
+export interface Answer {
+  value: string;
+  confirmed: boolean;
+  skipped?: boolean;
+  /** Names only: the English (Latin) spelling. */
+  latin?: string;
+  /** Names only: the Gujarati spelling. */
+  local?: string;
+}
+
+/** A value heard earlier than its question (for example a name given along with the date). Asked to confirm when its turn comes. */
+export interface Prefill {
+  value: string;
+  latin?: string;
+  local?: string;
+}
+
+export interface Session {
+  lang: Lang;
+  step: Step;
+  skillId: string | null;
+  gateIdx: number;
+  blocked: boolean;
+  docMode: 'all' | 'which' | 'rest' | 'each';
+  docIdx: number;
+  docs: Record<string, boolean>;
+  fieldIdx: number;
+  awaiting: 'value' | 'confirm';
+  pending: string | null;
+  pendingLatin: string | null;
+  pendingLocal: string | null;
+  prefill: Record<string, Prefill>;
+  answers: Record<string, Answer>;
+  editing: boolean;
+  retries: number;
+}
+
+export type IntentName =
+  | 'yes' | 'no' | 'repeat' | 'slow' | 'back' | 'why' | 'what' | 'where'
+  | 'dont_have' | 'skip' | 'change' | 'lang' | 'service' | 'print'
+  | 'question' | 'doc' | 'partial' | 'spell' | 'set'
+  | 'value' | 'unknown';
+
+export type FaqId = 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | 'services' | 'capability' | 'unknown';
+
+export interface Interp {
+  intent: IntentName;
+  text: string;
+  value?: string;
+  field?: string;
+  lang?: Lang;
+  /** Values for other fields, heard in the same sentence. Each is checked by the parsers before use. */
+  fields?: Record<string, string>;
+  /** Papers the person said they have (true) or do not have (false). */
+  docs?: Record<string, boolean>;
+  /** For why / what / where: the paper the question is about, when it names one. */
+  doc?: string;
+  /** For intent 'question': which prepared answer fits. The model picks one; it never writes the answer. */
+  faq?: FaqId;
+  /** For intent 'set': a name typed in the two edit boxes. */
+  latin?: string;
+  local?: string;
+}
+
+export interface Say {
+  key: string;
+  text: string;
+  fixed: boolean;
+  focus?: string;
+}
+
+export interface Out {
+  session: Session;
+  say: Say[];
+  mood: Mood;
+  slow?: boolean;
+  navigate?: 'print';
+}
+
+export interface Health {
+  stt: boolean;
+  tts: boolean;
+  llm: boolean;
+}

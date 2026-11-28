@@ -1,0 +1,228 @@
+import type { Interp, Lang, Skill, Step } from './types';
+import { matchSkill } from './skills';
+import { looksLikeQuestion, matchFaq } from './faq';
+
+export interface IntentCtx {
+  step: Step;
+  /** true when the next input should be a yes or no */
+  expectYesNo: boolean;
+  /** true when a field value is being asked for or corrected */
+  inField: boolean;
+  /** The service being filled in, so "I don't have the Aadhaar" can be matched to a paper. */
+  skill?: Skill | null;
+}
+
+const YES = new Set([
+  'હા', 'હાં', 'હાજી', 'જી', 'બરાબર', 'સાચું', 'સાચુ', 'ઠીક', 'ચાલો', 'ઓકે',
+  'हाँ', 'हां', 'हा', 'जी', 'हाँजी', 'सही', 'ठीक', 'बिल्कुल', 'ओके',
+  'yes', 'yeah', 'yep', 'ok', 'okay', 'correct', 'right', 'sure', 'haan', 'ha', 'haa',
+]);
+const DOC_YES = new Set(['છે', 'ચે', 'है', 'hai', 'chhe', 'che', 'have', 'got', 'બધા', 'બધું', 'બધાં', 'सब', 'सभी', 'sab', 'badha', 'all', 'everything']);
+const NEG = new Set(['no', 'not', 'without', 'missing', 'lost', 'dont', "don't", 'nahi', 'nahin', 'nathi', 'ના', 'નથી', 'નહીં', 'નહિ', 'नहीं', 'नही', 'ना', 'ખોવાઈ', 'ખોવાય', 'खो', 'खोया', 'खोई']);
+const NO = new Set([
+  'ના', 'નહીં', 'નહિ', 'ખોટું', 'ખોટુ', 'નથી',
+  'ना', 'नहीं', 'नही', 'गलत', 'नहीं है',
+  'no', 'nope', 'wrong', 'nahi', 'nahin', 'na',
+]);
+
+const has = (low: string, words: string[]) => words.some((w) => low.includes(w));
+
+const REPEAT = ['ફરી', 'ફરીથી', 'दोबारा', 'फिर से', 'फिरसे', 'repeat', 'again', 'once more'];
+const SLOW = ['ધીમે', 'ધીરે', 'धीरे', 'slow', 'slowly'];
+const BACK = ['પાછળ', 'પાછા', 'पीछे', 'वापस', 'go back', 'previous', 'back'];
+const WHY = ['કેમ', 'શા માટે', 'શું કામ', 'क्यों', 'क्यूँ', 'क्यूं', 'why'];
+const WHAT = ['શું છે', 'આ શું', 'એટલે શું', 'क्या है', 'यह क्या', 'क्या होता', 'what is', 'what does', 'what'];
+const DONT_HAVE = ['નથી', 'નહીં હોય', 'नहीं है', 'नही है', "don't have", 'dont have', 'do not have', 'not have', 'no idea', "don't know", 'khabar nahi'];
+const SKIP = ['છોડો', 'છોડી દો', 'skip', 'छोड़', 'छोड़ो'];
+const CHANGE = ['બદલ', 'સુધાર', 'बदल', 'सुधार'];
+const CHANGE_EN = ['change', 'edit', 'fix', 'correct'];
+const SPELL = ['spell', 'spelling', 'letters', 'સ્પેલ', 'સ્પેલિંગ', 'અક્ષર', 'स्पेल', 'स्पेलिंग', 'अक्षर'];
+const PRINT = ['છાપો', 'છાપ', 'प्रिंट', 'print', 'पिंट'];
+
+const TYPE_WORDS: Record<string, string[]> = {
+  person_name: ['નામ', 'नाम', 'name', 'naam'],
+  date: ['તારીખ', 'જન્મ', 'तारीख', 'जन्म', 'date', 'birth', 'dob'],
+  regno: ['નંબર', 'નોંધણી', 'नंबर', 'पंजीकरण', 'number', 'registration', 'no.'],
+  amount: ['આવક', 'આવકની', 'आय', 'income', 'amount', 'રકમ', 'रकम', 'salary'],
+  text: ['હેતુ', 'उद्देश्य', 'purpose', 'reason', 'કારણ', 'कारण'],
+};
+
+/** Which field a "change the name" style sentence points at, by the kind of field it is. */
+function fieldByWords(skill: Skill | null | undefined, low: string): string | undefined {
+  if (!skill) return undefined;
+  for (const f of skill.fields) if ((TYPE_WORDS[f.type] ?? []).some((w) => low.includes(w))) return f.id;
+  return undefined;
+}
+
+const LANG_WORDS: Record<Lang, string[]> = {
+  gu: ['ગુજરાતી', 'gujarati'],
+  hi: ['હિન્દી', 'હિંદી', 'हिन्दी', 'हिंदी', 'hindi'],
+  en: ['અંગ્રેજી', 'अंग्रेजी', 'अंग्रेज़ी', 'english', 'inglish'],
+};
+
+function tokenize(text: string): string[] {
+  return text.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
+}
+
+
+/**
+ * "What is this / why do you need it / where do I find it", in three languages and in Hinglish typed with Latin letters.
+ * Latin words must match a whole word; Gujarati and Devanagari words match anywhere in the sentence.
+ */
+const ASK_WORDS: Record<'where' | 'why' | 'what', { latin: string[]; indic: string[] }> = {
+  where: {
+    latin: ['where', 'kahan', 'kahaan', 'kaha', 'kyan', 'kyanthi', 'kyathi', 'milega', 'milegi', 'milta', 'milti', 'malshe', 'dikhega', 'dikhegi', 'dikhta', 'dekhu'],
+    indic: ['કયાં', 'ક્યાં', 'ક્યાંથી', 'મળશે', 'મળે', 'દેખાશે', 'જોવા', 'कहाँ', 'कहां', 'मिलेगा', 'मिलेगी', 'मिलता', 'मिलती', 'दिखेगा', 'दिखता', 'देखूं', 'देखूँ'],
+  },
+  why: {
+    latin: ['why', 'kyun', 'kyu', 'kyon', 'kem', 'kisliye', 'shu mate'],
+    indic: ['કેમ', 'શા માટે', 'શું કામ', 'શાના માટે', 'क्यों', 'क्यूँ', 'क्यूं', 'किसलिए', 'किस लिए', 'क्यों चाहिए'],
+  },
+  what: {
+    latin: ['what', 'meaning', 'matlab', 'explain'],
+    indic: ['શું છે', 'શું હોય', 'શું હોય છે', 'આ શું', 'એટલે શું', 'મતલબ', 'क्या है', 'क्या होता', 'क्या होती', 'यह क्या', 'ये क्या', 'मतलब', 'किसे कहते'],
+  },
+};
+const ASK_PHRASES: Record<'where' | 'why' | 'what', RegExp> = {
+  where: /\b(?:from where|how (?:do|can|to) i (?:get|find|see|check))\b/,
+  why: /\bwhy\b/,
+  what: /\b(?:kya (?:hai|hota|hoti|matlab|hota hai)|ye kya|yeh kya|shu (?:che|hoy|hoy che)|e shu|aa shu|su che|kise kehte|what is|what does)\b/,
+};
+
+/** Which kind of help the sentence asks for, or null when it is not asking for help. Where beats why beats what. */
+export function askKind(low: string, toks: string[]): 'where' | 'why' | 'what' | null {
+  for (const kind of ['where', 'why', 'what'] as const) {
+    const w = ASK_WORDS[kind];
+    if (w.latin.some((x) => (x.includes(' ') ? low.includes(x) : toks.includes(x))) || w.indic.some((x) => low.includes(x)) || ASK_PHRASES[kind].test(low)) return kind;
+  }
+  return null;
+}
+
+const CLAUSE_SPLIT = /[,;.]|\b(?:but|and|also|while|except)\b|(?:પણ|અને|સિવાય|બાકી|લેકિન|लेकिन|और|सिवाय|बाकी|मगर)/giu;
+
+function mentions(tokens: string[], low: string, alias: string): boolean {
+  const a = alias.toLowerCase();
+  if (a.includes(' ') || !/^[a-z]+$/.test(a)) return low.includes(a);
+  return tokens.some((tk) => tk === a || (a.length > 3 && tk.startsWith(a)));
+}
+
+/**
+ * Which papers the sentence says the person has (true) or lacks (false). Each clause is judged on its own:
+ * "I have Aadhaar and ID but not the old certificate" -> old certificate missing, the others present.
+ * A model can do this better; this keeps the app useful with no key.
+ */
+export function docsFromText(skill: Skill, text: string): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  const clauses = text.toLowerCase().normalize('NFC').split(CLAUSE_SPLIT).map((c) => c.trim()).filter(Boolean);
+  let carry = false;
+  for (const clause of clauses) {
+    const tokens = tokenize(clause);
+    const neg = tokens.some((tk) => NEG.has(tk));
+    const hits = skill.documents.filter((d) => d.aliases.some((a) => mentions(tokens, clause, a)));
+    // "I don't have Aadhaar and ID": the negation carries into a bare follow-on clause.
+    const verbless = tokens.length <= 3;
+    for (const d of hits) out[d.id] = !(neg || (carry && verbless));
+    if (hits.length === 0 && neg) carry = true;
+    else carry = neg && hits.length > 0;
+  }
+  return out;
+}
+
+const COUNT = /(\d|\bone\b|\btwo\b|\bthree\b|એક|બે|ત્રણ|एक|दो|तीन)/u;
+const PARTIAL = /(out of|માંથી|में से|mathi|\bonly\b|ફક્ત|માત્ર|सिर्फ|सिर्फ़|केवल)/u;
+
+/** Fast, offline interpretation. Works with no keys at all. */
+export function localInterpret(text: string, ctx: IntentCtx): Interp {
+  const raw = text.trim();
+  const low = raw.toLowerCase().normalize('NFC');
+  const toks = tokenize(raw);
+  const base = { text: raw };
+  if (!toks.length) return { ...base, intent: 'unknown' };
+
+  // Language switch: short utterances naming a language
+  if (toks.length <= 4) {
+    for (const l of ['gu', 'hi', 'en'] as Lang[]) {
+      if (LANG_WORDS[l].some((w) => low.includes(w))) return { ...base, intent: 'lang', lang: l };
+    }
+  }
+
+  const tokYes = toks.some((tk) => YES.has(tk));
+  const tokNo = toks.some((tk) => NO.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+
+  if (ctx.step === 'WELCOME' || ctx.step === 'REQUEST') {
+    if (ctx.step === 'REQUEST') {
+      if (tokNo && !tokYes) return { ...base, intent: 'no' };
+      if (tokYes) return { ...base, intent: 'yes' };
+    }
+    if (looksLikeQuestion(raw)) {
+      const faq = matchFaq(raw);
+      if (faq) return { ...base, intent: 'question', faq };
+    }
+    const id = matchSkill(raw);
+    return { ...base, intent: 'service', value: id ?? '' };
+  }
+
+  // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
+  if (ctx.skill && ctx.step !== 'PRINT') {
+    const kind = askKind(low, toks);
+    const docHits = Object.keys(docsFromText(ctx.skill, raw));
+    const aboutPlace = /\b(?:office|offices|address|counter|centre|center|branch|timing|timings)\b|ઓફિસ|સરનામ|કાઉન્ટર|ऑफिस|दफ्तर|पता |काउंटर|ऑफ़िस/u.test(low);
+    if (kind && !(aboutPlace && !docHits.length)) {
+      // The paper's own name must not count as a field word: "income proof" is a paper, not the income field.
+      let rest = low;
+      for (const d of ctx.skill.documents.filter((x) => docHits.includes(x.id))) for (const a of [...d.aliases].sort((x, y) => y.length - x.length)) rest = rest.split(a.toLowerCase()).join(' ');
+      const field = fieldByWords(ctx.skill, rest);
+      return { ...base, intent: kind, ...(field ? { field } : {}), ...(docHits.length ? { doc: docHits[0] } : {}) };
+    }
+  }
+
+  if (ctx.step === 'DOCS' && ctx.skill) {
+    const docs = docsFromText(ctx.skill, raw);
+    const negated = toks.some((tk) => NEG.has(tk));
+    if (Object.keys(docs).length) return { ...base, intent: 'doc', docs };
+    if (COUNT.test(low) && PARTIAL.test(low)) return { ...base, intent: 'partial' };
+    if (!negated && toks.some((tk) => DOC_YES.has(tk))) return { ...base, intent: 'yes' };
+  }
+
+  if (has(low, REPEAT) && toks.length <= 4) return { ...base, intent: 'repeat' };
+  if (has(low, SLOW) && toks.length <= 5) return { ...base, intent: 'slow' };
+
+  if (ctx.expectYesNo) {
+    if (ctx.step === 'REVIEW' && has(low, PRINT)) return { ...base, intent: 'print' };
+    if (tokNo && !tokYes) return { ...base, intent: 'no' };
+    if (tokYes && !tokNo) return { ...base, intent: 'yes' };
+  }
+
+  if (has(low, SPELL) && toks.length <= 4) return { ...base, intent: 'spell' };
+
+  if (has(low, CHANGE) || toks.some((tk) => CHANGE_EN.includes(tk))) {
+    const field = fieldByWords(ctx.skill, low);
+    return field ? { ...base, intent: 'change', field } : { ...base, intent: 'change' };
+  }
+
+  if (has(low, WHY)) return { ...base, intent: 'why' };
+  if (has(low, WHAT)) return { ...base, intent: 'what' };
+  if (looksLikeQuestion(raw)) {
+    const faq = matchFaq(raw);
+    if (faq && !(ctx.inField && toks.length <= 2)) return { ...base, intent: 'question', faq };
+  }
+  if (ctx.inField && has(low, SKIP)) return { ...base, intent: 'skip' };
+  if (has(low, DONT_HAVE)) return { ...base, intent: 'dont_have' };
+  if (has(low, BACK) && toks.length <= 4) return { ...base, intent: 'back' };
+
+  if (ctx.inField) return { ...base, intent: 'value' };
+  if (ctx.expectYesNo) return { ...base, intent: 'unknown' };
+  return { ...base, intent: 'unknown' };
+}
+
+
+/** The sentence without its yes/no words: "no, it is Aarav" -> "it is Aarav". Used to hear a correction. */
+export function stripPolarity(text: string): string {
+  return text
+    .split(/\s+/)
+    .filter((w) => {
+      const tk = w.toLowerCase().replace(/[^\p{L}\p{M}']/gu, '');
+      return tk && !YES.has(tk) && !NO.has(tk) && !NEG.has(tk);
+    })
+    .join(' ');
+}
