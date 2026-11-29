@@ -51,24 +51,10 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .doc { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; text-align: center; padding: 8px 2px; border-radius: 16px; background: #f4f6fc; }
 .doc.focus { background: var(--cream); outline: 3px solid var(--amber); }
 .docbox { position: relative; width: 56px; height: 70px; }
-.docart { width: 100%; height: 100%; }
 .badge { position: absolute; right: -6px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
 .badge.ok { background: var(--green); } .badge.no { background: var(--red); }
 
 .fieldcard { padding: 12px; }
-.visual { background: #fbf1d0; border: 2px solid #ecd994; border-radius: 16px; padding: 14px 14px 36px; display: flex; flex-direction: column; gap: 8px; position: relative; }
-.visual .ln { height: 7px; border-radius: 4px; background: #e6cf86; }
-.visual .seal { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #c9a640; }
-.visual .hl { border: 3px solid var(--amber); border-radius: 10px; background: #fff3c4; padding: 6px 8px; display: flex; gap: 8px; align-items: center; }
-.visual .hl b { width: 28%; height: 7px; border-radius: 4px; background: #d9bf6a; }
-.visual .hl i { flex: 1; height: 9px; border-radius: 4px; background: var(--brand); }
-.visual.aadhaar { background: #fff; border-color: #dbe1f2; padding: 0 0 36px; overflow: hidden; }
-.visual.aadhaar .vbar { height: 12px; background: var(--amber); }
-.visual.aadhaar .vrow { display: flex; gap: 12px; padding: 12px 14px 0; align-items: center; }
-.visual.aadhaar .photo { width: 56px; height: 64px; border-radius: 8px; background: #eef1fa; display: grid; place-items: center; }
-.visual.aadhaar .photo svg { width: 40px; }
-.visual.aadhaar .vlines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-.visual.aadhaar .ln { background: #dbe1f2; }
 .fieldbox { margin: -26px 8px 0; position: relative; background: var(--cream); border: 3px solid var(--amber); border-radius: 16px; padding: 10px 12px; }
 .fb-label { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; color: var(--ink); }
 .fb-label em { font-style: normal; font-size: 12px; color: var(--muted); font-weight: 700; }
