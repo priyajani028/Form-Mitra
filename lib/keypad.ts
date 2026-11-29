@@ -1,12 +1,9 @@
 import type { Lang, SkillField } from './types';
 import { t } from './i18n';
 
-/** The example shown on the keypad for a field: the text `field.<id>.example` in i18n/, or '' when the pack has none. */
+/** The example shown on the keypad for a field: the text its pack names in `exampleKey`, or '' when it names none. */
 export function keypadExample(lang: Lang, field: SkillField | null | undefined): string {
-  if (!field) return '';
-  const key = `field.${field.id}.example`;
-  const v = t(lang, key);
-  return v === key ? '' : v;
+  return field?.exampleKey ? t(lang, field.exampleKey) : '';
 }
 
 /**

@@ -23,6 +23,8 @@ export interface SkillField {
   /** How the value may be given. Absent means voice, typing, or the keypad where the screen offers one. */
   input?: 'voice' | 'keypad' | 'voice_or_keypad';
   allowLongNumbers?: boolean;
+  /** Text key of an example value, shown on the keypad (for example "B/2019/04821"). Its letters become keys. */
+  exampleKey?: string;
 }
 
 export interface SkillDoc {

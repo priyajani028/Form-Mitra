@@ -16,10 +16,11 @@ describe('keypad comes from the field, not from code', () => {
     expect(keypadKeys('A/12/B')).toEqual([...digits, 'A', '', '', 'B', '0', '⌫']);
   });
 
-  it('reads the example from field.<id>.example, and shows none when a pack gives none', () => {
+  it("reads the example from the field's exampleKey, and shows none when a pack gives none", () => {
     const regno = SKILLS.flatMap((s) => s.fields).find((f) => f.id === 'reg_no')!;
+    expect(regno.exampleKey).toBe('field.reg_no.example');
     expect(keypadExample('gu', regno)).toBe('B/2019/04821');
-    expect(keypadExample('en', { ...regno, id: 'no_such_field' })).toBe('');
+    expect(keypadExample('en', { ...regno, exampleKey: undefined })).toBe('');
     expect(keypadExample('en', null)).toBe('');
   });
 

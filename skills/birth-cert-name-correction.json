@@ -108,6 +108,7 @@
       "type": "regno",
       "labelKey": "field.reg_no.label",
       "askKey": "field.reg_no.ask",
+      "exampleKey": "field.reg_no.example",
       "pattern": "^[A-Z]/\\d{4}/\\d{5}$",
       "visual": "old_cert_regno",
       "whyKey": "help.why.reg_no",
