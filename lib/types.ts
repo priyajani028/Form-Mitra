@@ -58,6 +58,8 @@ export interface Session {
   lang: Lang;
   step: Step;
   skillId: string | null;
+  /** Forms offered when a request matched several equally ("birth certificate": correction, copy or adding a name). */
+  choices?: string[];
   gateIdx: number;
   blocked: boolean;
   docMode: 'all' | 'which' | 'rest' | 'each';

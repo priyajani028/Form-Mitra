@@ -1,5 +1,5 @@
 import type { Interp, Lang, Skill, Step } from './types';
-import { matchSkill } from './skills';
+import { routeRequest } from './skills';
 import { looksLikeQuestion, matchFaq } from './faq';
 
 export interface IntentCtx {
@@ -158,7 +158,8 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
       const faq = matchFaq(raw);
       if (faq) return { ...base, intent: 'question', faq };
     }
-    const id = matchSkill(raw);
+    // One clear form (ready or planned) gives its id; several equal matches leave it empty and the engine asks which one.
+    const id = routeRequest(raw).pick;
     return { ...base, intent: 'service', value: id ?? '' };
   }
 

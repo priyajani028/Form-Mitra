@@ -1,6 +1,6 @@
 import type { Answer, FaqId, Interp, Lang, Mood, Out, Say, Session, Skill, SkillField } from './types';
 import { t } from './i18n';
-import { getSkill, matchSkill, READY_SKILLS } from './skills';
+import { catalogueEntry, getSkill, matchSkill, officeKey, pickFromChoices, READY_SKILLS, routeRequest } from './skills';
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
@@ -135,6 +135,8 @@ export function expectsInput(s: Session): boolean {
 
 const servicesList = (lang: Lang) => READY_SKILLS.map((x) => t(lang, x.titleKey)).join(', ');
 const welcomeOptions = (lang: Lang): Say => sayK(lang, 'welcome.options', { list: servicesList(lang) });
+const titleOf = (lang: Lang, id: string): string => t(lang, catalogueEntry(id)?.titleKey ?? getSkill(id)?.titleKey ?? id);
+const whichOne = (lang: Lang, ids: string[]): Say => sayK(lang, 'catalogue.which', { list: ids.map((id) => titleOf(lang, id)).join(', ') });
 
 function reviewSays(s: Session): Say[] {
   const sk = skillOf(s)!;
@@ -160,7 +162,7 @@ export function promptFor(s: Session): Say[] {
   if (s.blocked) return [sayK(lang, 'gate.fail')];
   switch (s.step) {
     case 'WELCOME':
-      return [sayK(lang, 'greet')];
+      return s.choices?.length ? [whichOne(lang, s.choices)] : [sayK(lang, 'greet')];
     case 'REQUEST':
       return sk ? [sayK(lang, sk.confirmKey)] : [welcomeOptions(lang)];
     case 'GATES':
@@ -316,13 +318,8 @@ export function step(s0: Session, i0: Interp): Out {
 
   // ---- welcome and request ----
   if (s.step === 'WELCOME') {
-    const chosen = i.intent === 'service' && i.value ? getSkill(i.value) : null;
-    if (chosen && chosen.status === 'ready') {
-      s.skillId = chosen.id;
-      s.step = 'REQUEST';
-      return mk(s, [sayK(lang, chosen.confirmKey)]);
-    }
-    return mk(s, [welcomeOptions(lang)], 'confused');
+    if (i.intent === 'service') return routeStep(s, i);
+    return mk(s, [s.choices?.length ? whichOne(lang, s.choices) : welcomeOptions(lang)], 'confused');
   }
   if (s.step === 'REQUEST') {
     if (i.intent === 'yes') {
@@ -333,12 +330,13 @@ export function step(s0: Session, i0: Interp): Out {
     if (i.intent === 'no') {
       s.step = 'WELCOME';
       s.skillId = null;
+      s.choices = undefined;
       return mk(s, [welcomeOptions(lang)]);
     }
-    const other = i.intent === 'service' && i.value ? getSkill(i.value) : null;
-    if (other && other.status === 'ready') {
-      s.skillId = other.id;
-      return mk(s, [sayK(lang, other.confirmKey)]);
+    // Another form named instead of yes or no: route it like a new request.
+    if (i.intent === 'service') {
+      const r = i.value ? null : routeRequest(i.text);
+      if (catalogueEntry(i.value) || r?.pick || r?.choices.length) return routeStep(s, i);
     }
     return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
   }
@@ -457,6 +455,37 @@ export function step(s0: Session, i0: Interp): Out {
   }
 
   return mk(s, promptFor(s));
+}
+
+/**
+ * A request for a form, from a tap, a chip or a sentence. A ready form goes to its confirm question. A planned one gets an
+ * honest "I can't fill this yet; the counter can help", never rules or papers. Several equal matches are offered as choices.
+ */
+function routeStep(s: Session, i: Interp): Out {
+  const lang = s.lang;
+  let id = catalogueEntry(i.value) || getSkill(i.value ?? null) ? (i.value as string) : null;
+  if (!id && s.choices?.length) id = pickFromChoices(s.choices, i.text);
+  const r = id || !i.text ? null : routeRequest(i.text);
+  id = id ?? r?.pick ?? null;
+  if (id) {
+    s.choices = undefined;
+    const entry = catalogueEntry(id);
+    const sk = getSkill(id);
+    const office = entry && entry.office !== 'civic_centre' ? [sayK(lang, 'catalogue.office_note', { office: t(lang, officeKey(entry.office)) })] : [];
+    if (sk && sk.status === 'ready') {
+      s.skillId = sk.id;
+      s.step = 'REQUEST';
+      return mk(s, [...office, sayK(lang, sk.confirmKey)]);
+    }
+    s.skillId = null;
+    s.step = 'WELCOME';
+    return mk(s, [sayK(lang, 'catalogue.planned', { service: titleOf(lang, id) }), ...office]);
+  }
+  s.skillId = null;
+  s.step = 'WELCOME';
+  if (r && r.choices.length > 1) s.choices = r.choices;
+  if (s.choices?.length) return mk(s, [whichOne(lang, s.choices)], r && r.choices.length > 1 ? 'speaking' : 'confused');
+  return mk(s, [welcomeOptions(lang)], 'confused');
 }
 
 /** A value for this field from what came in: a field the model tagged, then its value, then the whole sentence. */
