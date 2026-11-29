@@ -57,7 +57,7 @@ const EXTRA_MONTHS: string[][] = [
   ['oct', 'october', 'अक्तूबर'], ['nov', 'november'], ['dec', 'december'],
 ];
 
-function monthFromToken(tk: string): number {
+export function monthFromToken(tk: string): number {
   const low = tk.toLowerCase();
   for (let m = 0; m < 12; m++) {
     const names = [

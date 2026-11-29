@@ -100,6 +100,33 @@ describe('spoken or typed Aadhaar and mobile numbers are hidden (D9)', () => {
     expect(parseDate(maskPrivateNumbers('15/08/2019').text)).toBe('2019-08-15');
   });
 
+  it('keeps a registration number said together with a date or a year', () => {
+    for (const t of [
+      'B 2019 04821 15 August 2019',
+      'B/2019/04821 15/08/2019',
+      'B 2019 04821 15th August 2019',
+      'August 15, 2019 B 2019 04821',
+      '2019-08-15 B 2019 04821',
+      '15 08 2019 B201904821',
+      'બી ૨૦૧૯ ૦૪૮૨૧ ૧૫/૦૮/૨૦૧૯',
+      'બી ૨૦૧૯ ૦૪૮૨૧ ૧૫ ઓગસ્ટ ૨૦૧૯',
+      'बी २०१९ ०४८२१ १५ अगस्त २०१९',
+      'बी २०१९ ०४८२१ १५-०८-२०१९',
+      'income 250000, 2024-25',
+      'आय 2,50,000 वर्ष 2024-2025',
+    ]) kept(t);
+  });
+
+  it('still hides a long number that only looks like a date or registration number in part', () => {
+    expect(hidden('201904821123')).toBe(MASK);
+    expect(hidden('98 76 54 32 10')).toBe(MASK);
+    expect(hidden('2019 0482 1234')).toBe(MASK);
+    expect(maskPrivateNumbers('B 2019 04821 9876543210')).toEqual({ text: `B 2019 04821 ${MASK}`, masked: true });
+    expect(maskPrivateNumbers('15/08/2019 98765 43210')).toEqual({ text: `15/08/2019 ${MASK}`, masked: true });
+    expect(hidden('2019 98765 43210')).toBe(MASK); // a year and a mobile, not a registration number
+    expect(maskPrivateNumbers('B 2019 98765 43210 15 August 2019')).toEqual({ text: `B ${MASK} 15 August 2019`, masked: true });
+  });
+
   it('reports a number hidden earlier, for example by the server speech route', () => {
     expect(maskPrivateNumbers(`my number is ${MASK}`)).toEqual({ text: `my number is ${MASK}`, masked: true });
   });
@@ -156,6 +183,14 @@ describe('the engine with a hidden number', () => {
     expect(income.step).toBe('FIELDS');
     expect(hear(income, 'my income is 1,20,000').session.pending).toBe('120000');
     expect(hear(income, 'two lakh fifty thousand').session.pending).toBe('250000');
+  });
+
+  it('still remembers a date said together with the registration number', () => {
+    for (const said of ['B 2019 04821 15 August 2019', 'બી ૨૦૧૯ ૦૪૮૨૧ ૧૫ ઓગસ્ટ ૨૦૧૯', 'बी २०१९ ०४८२१ १५ अगस्त २०१९']) {
+      const o = hear(birthFields(), said);
+      expect(o.say.map((x) => x.key), said).not.toContain('privacy.masked');
+      expect(o.session.prefill.dob?.value, said).toBe('2019-08-15');
+    }
   });
 
   it('changes nothing on the print step', () => {
