@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { docsFromText, localInterpret } from '../lib/intents';
 import { getSkill } from '../lib/skills';
 import { faqSays } from '../lib/faq';
+import { t } from '../lib/i18n';
 import { checklist, expectsYesNo, missingDocs, newSession, skillOf, step, toggleDoc } from '../lib/engine';
 import type { Lang, Out, Session } from '../lib/types';
 
@@ -170,5 +171,29 @@ describe('"which papers don\'t you have?"', () => {
 
   it('leaves the first question, "do you have these papers?", as it was', () => {
     expect(say(atDocs('birth-cert-name-correction'), 'aadhaar hai').session.docs).toEqual({ child_aadhaar: true });
+  });
+});
+
+describe('wording that fits every form', () => {
+  it('explains the papers step without naming birth-certificate papers', () => {
+    const banned: Record<Lang, RegExp> = { en: /old certificate|child/i, gu: /દાખલો|બાળક/, hi: /प्रमाणपत्र|बच्चे/ };
+    for (const lang of ['en', 'gu', 'hi'] as Lang[]) {
+      for (const k of ['help.what.docs', 'help.where.docs']) expect(t(lang, k), `${lang}:${k}`).not.toMatch(banned[lang]);
+    }
+    const o = say(atDocs('income-certificate'), 'what is this?');
+    expect(keys(o)).toEqual(['help.what.docs', 'docs.ask']);
+  });
+
+  it("doesn't send someone adding a name to an Aadhaar the form never asks for", () => {
+    const dob = skill('birth-cert-add-name').fields.find((f) => f.id === 'dob')!;
+    for (const lang of ['en', 'gu', 'hi'] as Lang[]) expect(t(lang, dob.whereKey!), lang).not.toMatch(/Aadhaar|આધાર|आधार/);
+  });
+
+  it('says honestly what leaves the device', () => {
+    for (const lang of ['en', 'gu', 'hi'] as Lang[]) {
+      expect(t(lang, 'faq.official'), lang).not.toMatch(/sent anywhere|ક્યાંય મોકલાતું|कहीं नहीं भेजा/);
+      expect(t(lang, 'faq.privacy'), lang).toMatch(/speech service|સ્પીચ સેવા|स्पीच सेवा/);
+    }
+    expect(t('en', 'faq.privacy')).toMatch(/hidden/);
   });
 });
