@@ -8,7 +8,9 @@ import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
+import { nameFix, pickNamePart } from '@/lib/engine';
 import Mitra from '@/components/Mitra';
+import NameParts from '@/components/NameParts';
 import Waveform from '@/components/Waveform';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
@@ -242,6 +244,12 @@ export default function Home() {
     void apply(step(sRef.current, { intent: 'set', text: '', local, latin }));
   };
 
+  const onPickPart = (idx: number) => {
+    stopSpeaking();
+    stopListening();
+    void apply(pickNamePart(sRef.current, idx));
+  };
+
   const chooseService = (id: string) => {
     stopSpeaking();
     stopListening();
@@ -263,6 +271,7 @@ export default function Home() {
     : yn ? t(lang, 'mic.yesno')
     : t(lang, 'mic.press');
   const fieldView = f && s.pending ? describeValue(s, f, { value: s.pending, latin: s.pendingLatin, local: s.pendingLocal }) : null;
+  const partsView = nameFix(s);
   const isReview = s.step === 'REVIEW';
   const inFields = s.step === 'FIELDS' && !!f;
   const boxes = f?.type === 'regno' ? 11 : f?.type === 'date' ? 8 : f?.type === 'amount' ? 7 : 10;
@@ -343,6 +352,7 @@ export default function Home() {
               ) : null}
               <FieldVisual variant={f.type === 'person_name' ? 'aadhaar' : 'cert'} />
               <FieldBox lang={lang} field={f} view={s.awaiting === 'confirm' ? fieldView : null} boxes={boxes} />
+              {partsView && <NameParts lang={lang} words={partsView.words} chosen={partsView.chosen} onPick={onPickPart} />}
               {s.awaiting === 'confirm' && fieldView?.names && (
                 <NameEdit key={`${fieldView.names.local}|${fieldView.names.latin}`} lang={lang} local={fieldView.names.local} latin={fieldView.names.latin} onSave={onSaveName} />
               )}
