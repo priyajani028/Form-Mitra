@@ -1944,6 +1944,26 @@
   }
  },
  {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "theek hai par surname galat hai",
+  "expect": {
+   "part": 2
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "Rudraa magar surname sahi hai",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
   "kind": "field",
   "lang": "en",
   "type": "person_name",

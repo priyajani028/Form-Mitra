@@ -304,6 +304,14 @@ describe('conversation: "change ..." while a value is read back', () => {
   });
 });
 
+describe('conversation: "but" in a correction', () => {
+  it('asks for the surname on "theek hai par surname galat hai", and never makes "Par" a surname', () => {
+    const o = say(say(atName('hi'), RMP).session, 'theek hai par surname galat hai');
+    expect(texts(o)).toBe('Patel की जगह क्या लिखूँ?');
+    expect(o.session.pending).toBe(RMP);
+  });
+});
+
 describe('conversation: corrections and the low-confidence ladder', () => {
   it('asks "Did you say …?" for a name heard unsurely, still spelling the first name', () => {
     expect(texts(heard(atName('en'), RMP, 0.5))).toBe(`Did you say R-U-D-R-A, ${RMP}?`);

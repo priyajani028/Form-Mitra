@@ -159,7 +159,7 @@ const FILLERS = new Set([
   'end', 'start', 'beginning', 'there', 'here', 'was', 'are', 'am', 'have', 'has', 'had', 'want', 'need', 'one', 'two', 'three', 'more', 'extra',
   'another', 'add', 'double', 'single', 'yes', 'yeah', 'ok', 'okay', 'haan', 'han', 'ha', 'haa', 'fine', 'then', 'so', 'also', 'make', 'change',
   'fix', 'replace', 'written', 'writes', 'mein', 'me', 'ma', 'maa', 'ni', 'ne', 'se', 'jagah', 'jagya', 'jagyae', 'hona', 'chahiye', 'joie', 'joiye',
-  'hovu', 'hoy', 'aur', 'pan', 'lekin', 'bas', 'sirf', 'fakt', 'wala', 'wali', 'valu', 'nahi', 'nahin', 'nai', 'na', 'nathi', 'twice', 'baar', 'bar', 'var', 'vaar',
+  'hovu', 'hoy', 'aur', 'pan', 'lekin', 'par', 'magar', 'parantu', 'however', 'though', 'પરંતુ', 'मगर', 'परंतु', 'bas', 'sirf', 'fakt', 'wala', 'wali', 'valu', 'nahi', 'nahin', 'nai', 'na', 'nathi', 'twice', 'baar', 'bar', 'var', 'vaar',
   'માં', 'ની', 'નું', 'ને', 'નો', 'થી', 'જગ્યાએ', 'જગ્યા', 'હોવું', 'જોઈએ', 'હોય', 'પણ', 'અને', 'ફક્ત', 'બસ', 'વાળું', 'વાળો', 'વાળી', 'અક્ષર', 'સ્પેલિંગ',
   'હા', 'હાં', 'બરાબર', 'વાર', 'નથી',
   'में', 'की', 'का', 'के', 'से', 'जगह', 'होना', 'चाहिए', 'हो', 'और', 'लेकिन', 'पर', 'सिर्फ', 'सिर्फ़', 'बस', 'वाला', 'वाली', 'अक्षर', 'स्पेलिंग', 'हाँ',
@@ -188,6 +188,11 @@ const FILLERS = new Set([
   'चलो', 'चलिए', 'आगे', 'बढ़ो', 'बढ़िए', 'रुको', 'रुकिए', 'मिनट', 'सेकंड', 'ज़रा', 'जरा', 'थोड़ा', 'क्या', 'क्यों', 'बोलो', 'बोलिए', 'सुनो', 'फिर',
   'दोबारा', 'अच्छा', 'बढ़िया', 'हाँजी', 'जी', 'अब', 'बाद', 'चलेगा',
 ]);
+
+/** "But" words end a clause: in "theek hai par surname galat hai" only "surname galat hai" is about the surname. */
+const BUT = new Set(['but', 'however', 'though', 'par', 'lekin', 'magar', 'pan', 'parantu', 'પણ', 'પરંતુ', 'લેકિન', 'लेकिन', 'पर', 'मगर', 'परंतु']);
+/** Words that say a part is right: "surname sahi hai", "અટક બરાબર છે". */
+const RIGHT = new Set(['sahi', 'theek', 'thik', 'correct', 'right', 'fine', 'barabar', 'barobar', 'okay', 'ok', 'सही', 'ठीक', 'ઠીક', 'સાચું', 'સાચુ', 'સાચી', 'બરાબર', 'બરોબર']);
 
 const isFiller = (tok: string): boolean => FILLERS.has(tok.toLowerCase()) || PART_NOUNS.has(tok.toLowerCase()) || parseName(tok) === null;
 
@@ -496,15 +501,29 @@ function applyCorrection(cur: NameValue, text: string, opts: CorrectOpts): NameC
   const replaceAt = (spot: NameSpot, add: NameWord[]): NameWord[] =>
     spot.insert ? [...words.slice(0, spot.at), ...add, ...words.slice(spot.at)] : [...words.slice(0, spot.at), ...add, ...words.slice(spot.at + 1)];
 
-  // 1. Which part the sentence names: "surname", "first name", "the second one".
+  const cands = (): Cand[] => toks.flatMap((t, idx) => (t.role === 'word' && !isFiller(t.raw) ? [{ raw: t.raw, idx }] : []));
+
+  // 1. Which part the sentence names: "surname", "first name", "the second one". Only its own clause speaks about it.
   const phrase = findPhrase(toks, opts.choosing);
   if (phrase) for (let k = phrase.from; k <= phrase.to; k++) toks[k].role = 'used';
-  const spoken = phrase ? spotFor(phrase.kind, n) : null;
-
+  let spoken = phrase ? spotFor(phrase.kind, n) : null;
+  const clause = { from: phrase?.from ?? 0, to: phrase?.to ?? toks.length - 1 };
+  while (phrase && clause.from > 0 && !BUT.has(toks[clause.from - 1].low)) clause.from--;
+  while (phrase && clause.to < toks.length - 1 && !BUT.has(toks[clause.to + 1].low)) clause.to++;
+  const inClause = (c: Cand) => c.idx >= clause.from && c.idx <= clause.to;
+  // "Rudraa magar surname sahi hai": the surname is right, so it is not the part being corrected.
+  if (spoken) {
+    const old = spoken.insert ? undefined : words[spoken.at];
+    const saysRight = toks.slice(clause.from, clause.to + 1).some((t) => RIGHT.has(t.low));
+    const newValue = cands().some((c) => inClause(c) && !(old && matchWord(c.raw, [old])?.exact));
+    if (saysRight && !newValue) {
+      for (let k = clause.from; k <= clause.to; k++) toks[k].role = 'used';
+      spoken = null;
+    }
+  }
 
   // 2. Letter fixes: "with two As", "one T not two".
   const fixes = findLetterFixes(toks);
-  const cands = (): Cand[] => toks.flatMap((t, idx) => (t.role === 'word' && !isFiller(t.raw) ? [{ raw: t.raw, idx }] : []));
   if (fixes.length) {
     for (const f of fixes) for (let k = f.from; k <= f.to; k++) if (toks[k]) toks[k].role = 'used';
     const named = cands()
@@ -529,7 +548,7 @@ function applyCorrection(cur: NameValue, text: string, opts: CorrectOpts): NameC
   // 3. A named part, with or without the new spelling: "surname is Shah", "Shah is the surname", "the surname is wrong".
   if (spoken && phrase) {
     const old = spoken.insert ? undefined : words[spoken.at];
-    const all = cands();
+    const all = cands().filter(inClause);
     const after = firstRun(all.filter((c) => c.idx > phrase.to));
     const said = after.length ? after : lastRun(all.filter((c) => c.idx < phrase.from));
     const values = said.filter((c) => !old || matchWord(c.raw, [old])?.exact !== true);

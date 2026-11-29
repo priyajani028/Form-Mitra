@@ -85,6 +85,16 @@ describe('corrections: one word, a named part, a whole name', () => {
     expect(fix(RMP, 'અટક શાહ છે')).toMatchObject({ name: { value: 'Rudra Mahendrabhai Shah' } });
   });
 
+  it('never takes "but" or "wrong" words as a name, and reads only the clause about the part', () => {
+    for (const say of ['theek hai par surname galat hai', 'ठीक है पर उपनाम गलत है', 'બરાબર પણ અટક ખોટી છે', 'okay but the surname is wrong', 'sab sahi magar surname galat hai']) {
+      expect(got(RMP, say), say).toBe('point 2');
+    }
+    expect(got(RMP, 'Rudra is fine but the surname is Shah')).toBe('RUDRA MAHENDRABHAI SHAH');
+    // A part said to be right is not the one corrected; the rest of the sentence still is.
+    expect(got(RMP, 'Rudraa magar surname sahi hai')).toBe('RUDRAA MAHENDRABHAI PATEL');
+    expect(got(RMP, 'surname theek hai')).toBe('unclear');
+  });
+
   it('adds a part that is missing', () => {
     expect(got('Rudra', 'surname is Patel')).toBe('RUDRA PATEL');
     expect(got('Rudra Patel', "father's name is Mahendrabhai")).toBe('RUDRA MAHENDRABHAI PATEL');
