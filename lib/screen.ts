@@ -1,4 +1,4 @@
-import type { Mood, Session, Skill } from './types';
+import type { Mood, Say, Session, Skill } from './types';
 import { missingFields, skillOf } from './engine';
 
 /**
@@ -25,6 +25,17 @@ export function faceFor(mood: Mood, s: Session, sayKey?: string | null): Mood {
   if (s.step === 'FIELDS' && s.awaiting === 'value' && !s.blocked) return 'pointing';
   if (mood === 'speaking' || mood === 'asking') return 'asking';
   return mood;
+}
+
+/**
+ * The bubble's line on the review step. While the rows are read aloud (each one highlighted in turn), the bubble keeps
+ * the line that introduced them; otherwise it shows the latest line that is not a row.
+ * `now` is the line being spoken, if any (from speakAll's onItem).
+ */
+export function reviewLine(say: Say[], now: Say | null, fallback: string): string {
+  const upto = now && say.includes(now) ? say.indexOf(now) : say.length - 1;
+  for (let i = upto; i >= 0; i--) if (!say[i].focus) return say[i].text;
+  return fallback;
 }
 
 /** Changes whenever the main card should change: a new step, rule or field, or a stop at a rule. Not on a read-back. */

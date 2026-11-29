@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { localInterpret } from '../lib/intents';
 import { expectsYesNo, newSession, skillOf, step } from '../lib/engine';
-import { faceFor, sceneKey, stageIndex, stagesOf } from '../lib/screen';
+import { faceFor, reviewLine, sceneKey, stageIndex, stagesOf } from '../lib/screen';
 import { getSkill } from '../lib/skills';
 import type { Session } from '../lib/types';
 
@@ -91,5 +91,21 @@ describe('scene key (when the main card cross-fades)', () => {
     const g0 = run(newSession('en'), 'birth certificate name change', 'yes');
     expect(sceneKey(run(g0, 'yes'))).not.toBe(sceneKey(g0));
     expect(sceneKey(run(g0, 'no'))).toBe('blocked');
+  });
+});
+
+describe('review bubble line', () => {
+  const say = [
+    { key: 'review.intro', text: 'Now I will read', fixed: true },
+    { key: 'review.row', text: 'Reg: B/2019/04821', fixed: false, focus: 'reg_no' },
+    { key: 'review.row', text: 'Name: Rudra', fixed: false, focus: 'correct_name' },
+    { key: 'review.done', text: 'All right', fixed: true },
+  ];
+  it('keeps the intro while rows are read, then shows the last line', () => {
+    expect(reviewLine(say, say[0], 'x')).toBe('Now I will read');
+    expect(reviewLine(say, say[2], 'x')).toBe('Now I will read');
+    expect(reviewLine(say, say[3], 'x')).toBe('All right');
+    expect(reviewLine(say, null, 'x')).toBe('All right');
+    expect(reviewLine([], null, 'fallback')).toBe('fallback');
   });
 });

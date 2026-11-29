@@ -202,6 +202,10 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .rows > :nth-child(3) .stat.ok svg { animation-delay: .41s; }
 .rows > :nth-child(4) .stat.ok svg { animation-delay: .49s; }
 .rows > :nth-child(n+5) .stat.ok svg { animation-delay: .57s; }
+/* review: the row Mitra is reading lights up */
+.rrow { transition: background-color .25s var(--ease-out), box-shadow .25s var(--ease-out); }
+.rrow.reading { background: #fff0c8; box-shadow: inset 0 0 0 2px var(--amber); }
+.rrow.reading .ic { animation: speak .8s ease-in-out infinite; }
 /* a value read back lands in the field box, piece by piece */
 .fieldbox .vchip, .fieldbox .names > div { animation: land .45s var(--ease-spring) both; }
 .fieldbox .vchip-wrap:nth-child(2) .vchip, .fieldbox .names > div:nth-child(2) { animation-delay: .12s; }

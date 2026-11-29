@@ -8,9 +8,9 @@ import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
-import { faceFor, sceneKey } from '@/lib/screen';
+import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
 import Mitra from '@/components/Mitra';
-import { Scene } from '@/components/Motion';
+import { reducedMotion, Scene } from '@/components/Motion';
 import Waveform from '@/components/Waveform';
 import ProgressDots from '@/components/ProgressDots';
 import FormStrip from '@/components/FormStrip';
@@ -38,6 +38,9 @@ export default function Home() {
   const [notice, setNotice] = useState('');
   const [panel, setPanel] = useState(false);
   const [helloIdx, setHelloIdx] = useState(0);
+  // The line being spoken right now (review rows carry the field they read in `focus`).
+  const [reading, setReading] = useState<Say | null>(null);
+  const rowsRef = useRef<HTMLDivElement>(null);
   const silent = useRef(0);
   const runId = useRef(0);
 
@@ -120,7 +123,7 @@ export default function Home() {
         if (phRef.current !== 'listening') setHeard('');
       }, 1800);
       const my = ++runId.current;
-      const done = await speakAll(out.say, out.session.lang, { slow: out.slow });
+      const done = await speakAll(out.say, out.session.lang, { slow: out.slow, onItem: (_i, it) => my === runId.current && setReading(it) });
       if (my !== runId.current) return;
       setPhase('idle');
       setMood('idle');
@@ -217,6 +220,7 @@ export default function Home() {
     setPhase('idle');
     setHeard('');
     setPanel(false);
+    setReading(null);
     silent.current = 0;
   };
 
@@ -266,7 +270,8 @@ export default function Home() {
   const yn = expectsYesNo(s) && !s.blocked;
   const lang = s.lang;
   const bubble = say.length ? say.map((x) => x.text).join(' ') : t(lang, 'greet');
-  const line = s.step === 'REVIEW' ? say[say.length - 1]?.text ?? t(lang, 'review.intro') : bubble;
+  const now = phase === 'speaking' ? reading : null;
+  const line = s.step === 'REVIEW' ? reviewLine(say, now, t(lang, 'review.intro')) : bubble;
   const micLabel =
     phase === 'listening' ? t(lang, 'mic.listening')
     : phase === 'processing' ? t(lang, 'mic.thinking')
@@ -281,6 +286,14 @@ export default function Home() {
   const rowIcon = (type: string) => (type === 'regno' || type === 'amount' ? <HashIcon size={20} /> : type === 'date' ? <CalendarIcon size={20} /> : type === 'text' ? <DocIcon size={20} /> : <PersonIcon size={20} />);
   const helloLang = LANGS[(LANGS.findIndex((l) => l.code === lang) + helloIdx) % LANGS.length].code;
   const micIcon = phase === 'listening' ? <Waveform mode="listening" /> : phase === 'speaking' ? <Waveform mode="speaking" /> : <MicIcon size={34} />;
+  const readingField = now?.focus;
+
+  // Review: keep the row being read aloud in view.
+  useEffect(() => {
+    if (!readingField) return;
+    const row = rowsRef.current?.querySelector<HTMLElement>(`[data-field="${CSS.escape(readingField)}"]`);
+    row?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, [readingField]);
 
   return (
     <main className="app">
@@ -319,7 +332,7 @@ export default function Home() {
         <>
         <div className="talk">
           <div className="stage">
-            <Mitra mood={faceFor(mood, s)} talking={phase === 'speaking'} />
+            <Mitra mood={faceFor(mood, s, now?.key)} talking={phase === 'speaking'} />
             <div className={`bubble${phase === 'speaking' ? ' talking' : ''}`} aria-live="polite">
               <button className="spk" onClick={repeat} aria-label="Repeat"><SpeakerIcon size={18} /></button>
               <Scene kind="text" k={line}><span>{line}</span></Scene>
@@ -371,7 +384,7 @@ export default function Home() {
                 <span>{t(lang, 'print.title')}</span>
                 <QrIcon size={22} />
               </h3>
-              <div className="rows">
+              <div className="rows" ref={rowsRef}>
                 <div className="rrow cur" style={{ cursor: 'default' }}>
                   <span className="ic"><DocIcon size={20} /></span>
                   <span className="tx">{t(lang, 'print.service')}<b>{t(lang, sk.titleKey)}</b></span>
@@ -382,7 +395,7 @@ export default function Home() {
                   const val = rowDisplay(s, fl);
                   const [main, sub] = val.split(' · ');
                   return (
-                    <button key={fl.id} className="rrow" onClick={() => void apply(step(s, { intent: 'change', text: '', field: fl.id }))}>
+                    <button key={fl.id} data-field={fl.id} className={`rrow${now?.focus === fl.id ? ' reading' : ''}`} onClick={() => void apply(step(s, { intent: 'change', text: '', field: fl.id }))}>
                       <span className="ic">{rowIcon(fl.type)}</span>
                       <span className="tx">{t(lang, fl.labelKey)}<b>{main || '—'}</b>{sub && <small>{sub}</small>}</span>
                       <span className={`stat ${a?.confirmed ? 'ok' : ''}`}>{a?.confirmed && <CheckIcon size={14} />}</span>
