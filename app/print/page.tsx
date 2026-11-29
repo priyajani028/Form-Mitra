@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 import type { Lang, Mood, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { qrPayload, skillOf } from '@/lib/engine';
-import { clearSpeechCache, speakAll, stopSpeaking } from '@/lib/voice';
+import { clearSpeechCache, loadHealth, speakAll, stopSpeaking } from '@/lib/voice';
 import { PRINT_RETURN_MS } from '@/lib/thresholds';
 import { countdownUp, crossedMark, loadCountdown, markResume, SESSION_KEY, wipeStored } from '@/lib/printpage';
 import Mitra from '@/components/Mitra';
@@ -67,11 +67,18 @@ export default function PrintPage() {
   }, []);
 
   const lang = s?.lang;
-  // Said once when the sheet opens, in the session's language and the chosen voice.
+  // Said once when the sheet opens, in the session's language and the chosen voice. After a reload of this page the voice
+  // settings are not known yet, so it waits for them (they are already loaded when the person comes from the review).
   useEffect(() => {
     if (!lang) return;
-    say(line(lang, 'print.done'), lang);
-    return () => stopSpeaking();
+    let live = true;
+    void loadHealth().then(() => {
+      if (live) say(line(lang, 'print.done'), lang);
+    });
+    return () => {
+      live = false;
+      stopSpeaking();
+    };
   }, [lang, say]);
 
   // Start now, or the time is up: the session goes, and the next person starts at the welcome screen.

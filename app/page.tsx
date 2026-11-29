@@ -75,9 +75,11 @@ export default function Home() {
     // "Go back to edit" on the print page leaves a one-time flag: those answers return to the review (kept in a ref, so
     // React's second mount in development resumes too). Nothing else is ever resumed.
     resumed.current ??= resumeFromPrint();
+    let live = true;
     if (resumed.current) {
+      // The review shows at once; Mitra speaks once the voice settings are known (below), so the line is in the chosen voice.
       setStarted(true);
-      void apply(resumed.current);
+      commit(resumed.current.session);
     } else {
       // Whatever a reload or Back from /print left in storage (the session, the print countdown) is wiped now.
       wipeStored();
@@ -85,12 +87,15 @@ export default function Home() {
       clearSpeechCache();
     }
     void loadHealth().then((h) => {
+      // Unless the person has already moved on (a tap on a row, say): then that turn has spoken.
+      if (live && resumed.current && sRef.current === resumed.current.session) void apply(resumed.current);
       if (!h.stt && !browserVoiceAvailable(sRef.current.lang) && typeof window !== 'undefined') {
         const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
         if (!w.SpeechRecognition && !w.webkitSpeechRecognition) setNotice(t(sRef.current.lang, 'ui.no_voice'));
       }
     });
     return () => {
+      live = false;
       stopSpeaking();
       stopListening();
     };
