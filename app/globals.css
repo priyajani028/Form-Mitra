@@ -13,8 +13,8 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 8px; }
 /* top bar: brand on the left; .topr takes any number of .iconbtn buttons and wraps to a second line before it overflows */
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; flex: none; }
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; color: var(--ink); }
-.brand::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
+.top .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; color: var(--ink); }
+.top .brand::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
 .topr { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-left: auto; }
 .chips { display: flex; gap: 6px; }
 .chip { width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); font-weight: 800; font-size: 15px; color: var(--ink); }
