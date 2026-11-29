@@ -29,31 +29,48 @@ interface SceneProps {
   after?: ReactNode;
 }
 
+interface Ghost {
+  node: HTMLElement;
+  top: number;
+  left: number;
+  width: number;
+}
+
 /**
  * Content that cross-fades when `k` changes. Just before React swaps the content, a static copy of the old content
- * is taken; it sits on top, fades out and is then removed. The copy is plain DOM (no React, no handlers), inert,
- * hidden from assistive tech, and positioned absolutely so it never changes the layout. The new content is mounted
- * fresh, so its enter animation plays.
+ * is taken, with its place on screen; it sits on top exactly there, fades out and is then removed.
+ * The copy is plain DOM (no React, no handlers), inert, hidden from assistive tech, and positioned absolutely so it
+ * never changes the layout. The new content is mounted fresh, so its enter animation plays.
  */
 export class Scene extends Component<SceneProps> {
   private live = createRef<HTMLDivElement>();
   private ghosts = createRef<HTMLDivElement>();
   private timers: number[] = [];
 
-  getSnapshotBeforeUpdate(prev: SceneProps): HTMLElement | null {
+  getSnapshotBeforeUpdate(prev: SceneProps): Ghost | null {
     if (prev.k === this.props.k || reducedMotion()) return null;
     const el = this.live.current;
     if (!el || !el.childNodes.length) return null;
-    return el.cloneNode(true) as HTMLElement;
+    const r = el.getBoundingClientRect();
+    return { node: el.cloneNode(true) as HTMLElement, top: r.top, left: r.left, width: r.width };
   }
 
-  componentDidUpdate(_prev: SceneProps, _state: unknown, copy: HTMLElement | null): void {
+  componentDidUpdate(prev: SceneProps, _state: unknown, ghost: Ghost | null): void {
     const layer = this.ghosts.current;
-    if (!copy || !layer) return;
+    // A new scene starts at its top when the scene itself scrolls (the cards area on a phone).
+    const root = layer?.parentElement;
+    if (prev.k !== this.props.k && root && root.scrollTop > 0) root.scrollTop = 0;
+    if (!ghost || !layer) return;
+    const copy = ghost.node;
     copy.className = 'scene-ghost';
     copy.setAttribute('aria-hidden', 'true');
     copy.setAttribute('inert', '');
     copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    // Same place on screen as the old content, even if the scene itself moved (the question above grew, say).
+    const at = layer.getBoundingClientRect();
+    copy.style.top = `${ghost.top - at.top}px`;
+    copy.style.left = `${ghost.left - at.left}px`;
+    copy.style.width = `${ghost.width}px`;
     layer.appendChild(copy);
     this.timers.push(window.setTimeout(() => copy.remove(), 420));
   }

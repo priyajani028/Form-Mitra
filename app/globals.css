@@ -170,16 +170,14 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .enter-pop { animation: pop var(--dur-fast) var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 40ms); }
 /* <Scene>: the old content is a static copy on top that fades out; the new content rises in underneath. */
 .scene { position: relative; min-width: 0; }
-.scene-ghosts { position: absolute; inset: -12px -12px 0; padding: 12px 12px 0; overflow: hidden; pointer-events: none; z-index: 2; }
-.scene-ghost { animation: ghost-out var(--dur-out) var(--ease-in) both; }
+.scene-ghosts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.scene-ghost { position: absolute; margin: 0; animation: ghost-out var(--dur-out) var(--ease-in) both; }
 .scene-ghost * { animation: none !important; transition: none !important; }
 .scene.cards .scene-live, .scene.cards .scene-ghost { display: flex; flex-direction: column; gap: 12px; }
 .scene.cards .scene-live > * { animation: rise var(--dur-in) var(--ease-out) .08s both; }
 .scene.cards .scene-live > :nth-child(2) { animation-delay: .14s; }
 .scene.cards .scene-live > :nth-child(n+3) { animation-delay: .2s; }
-.main.scene > .scene-ghosts { padding: 14px 14px 0; }
 .scene.text { flex: 1; min-width: 0; }
-.scene.text .scene-ghosts { inset: 0; padding: 0; }
 .scene.text .scene-live { animation: fade-in .24s var(--ease-out) .06s both; }
 /* the move to the print page (View Transitions API where the browser has it) */
 @keyframes vt-out { to { opacity: 0; transform: scale(.98); } }
