@@ -14,12 +14,14 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 /* top bar: brand on the left; .topr takes any number of .iconbtn buttons and wraps to a second line before it overflows */
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; flex: none; }
 .top .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; color: var(--ink); }
-.top .brand::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
-.topr { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-left: auto; }
-.chips { display: flex; gap: 6px; }
-.chip { width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); font-weight: 800; font-size: 15px; color: var(--ink); }
+.top .brand::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
+/* on a phone the dot gives way so the name can wrap and the 44 px buttons stay on one row */
+@media (max-width: 459.98px) { .top .brand::before { display: none; } }
+.topr { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-left: auto; }
+.chips { display: flex; gap: 4px; }
+.chip { width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); font-weight: 800; font-size: 15px; color: var(--ink); }
 .chip.on { background: var(--brand); color: #fff; }
-.iconbtn { width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); display: grid; place-items: center; color: var(--brand); }
+.iconbtn { width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); display: grid; place-items: center; color: var(--brand); }
 /* progress dots: one per stage; the current one grows into a pill with a soft ping */
 @keyframes dot-ping { 0% { box-shadow: 0 0 0 0 rgba(245, 167, 33, .55); } 100% { box-shadow: 0 0 0 7px rgba(245, 167, 33, 0); } }
 .dots { display: flex; justify-content: center; align-items: center; gap: 6px; flex: none; min-height: 12px; }
@@ -41,7 +43,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .stage { display: flex; gap: 10px; align-items: center; flex: none; }
 .mitra { width: 76px; height: 88px; flex: none; }
 .bubble { flex: 1; background: #fff; border-radius: 18px; padding: 10px 12px; box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; font-size: 19px; line-height: 1.3; font-weight: 800; }
-.spk { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--cream); color: var(--amber); display: grid; place-items: center; }
+.spk { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--cream); color: var(--brand); display: grid; place-items: center; }
 .bubble.talking .spk { animation: speak 1s ease-in-out infinite; }
 .heardchip { align-self: flex-end; background: var(--amber); color: #3a2a00; font-weight: 800; border-radius: 16px 16px 4px 16px; padding: 8px 14px; font-size: 16px; display: inline-flex; gap: 6px; align-items: center; max-width: 92%; flex: none; transform-origin: 100% 100%; animation: chip-in .26s var(--ease-out) both; }
 
@@ -315,7 +317,6 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
   .app.live .stage .mitra { --mi-point: -96deg; width: 200px; height: 200px; padding: 14px 20px 10px; margin: 0; border-radius: 50%; background: #fff; box-shadow: var(--shadow); }
   .app.live .bubble { width: 100%; position: relative; padding: 14px 16px; font-size: 23px; }
   .app.live .bubble::before { content: ''; position: absolute; top: -7px; left: 50%; margin-left: -8px; width: 16px; height: 16px; border-radius: 3px; background: #fff; transform: rotate(45deg); }
-  .app.live .spk { width: 44px; height: 44px; }
   .app.live .heardchip { font-size: 19px; }
   .app.live .fs-mark { width: 28px; height: 28px; }
   .app.live .fs-item + .fs-item::before { top: 12.5px; }
