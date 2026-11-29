@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="428" viewBox="0 0 680 428">
+<style>
+text{font-family:'Noto Sans Gujarati','Shruti','Gujarati Sangam MN',system-ui,'Segoe UI',Roboto,Arial,sans-serif}
+.l{font-size:15px;fill:#7d8396}
+.v{font-size:29px;font-weight:700;fill:#1f2433}
+.d{font-size:19px;fill:#2c3245}
+</style>
+<defs><clipPath id="c"><rect width="680" height="428" rx="28"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="680" height="428" fill="#fffdf8"/>
+<rect width="680" height="72" fill="#f0952f"/>
+<rect y="72" width="680" height="5" fill="#f7c27a"/>
+<rect y="408" width="680" height="20" fill="#2f9e63"/>
+</g>
+<rect x="1.5" y="1.5" width="677" height="425" rx="27" fill="none" stroke="#e3d8c6" stroke-width="3"/>
+<text x="40" y="47" font-size="26" font-weight="700" fill="#fff">ઓળખ કાર્ડ</text>
+<text x="640" y="46" text-anchor="end" font-size="20" font-weight="700" letter-spacing="3" fill="#fff">IDENTITY CARD</text>
+<rect x="40" y="102" width="150" height="186" rx="10" fill="#eef0f6" stroke="#d5d9e6" stroke-width="2"/>
+<circle cx="115" cy="168" r="34" fill="#c3c9dc"/>
+<path d="M54 288c4-50 30-76 61-76s57 26 61 76z" fill="#c3c9dc"/>
+<text x="222" y="124" class="l">નામ / Name</text>
+<text x="222" y="162" class="v">રિયા પટેલ</text>
+<text x="222" y="199" class="v">Riya Patel</text>
+<text x="222" y="246" class="d">જન્મ તારીખ / DOB : 15/08/2019</text>
+<text x="222" y="280" class="d">સ્ત્રી / Female</text>
+<path d="M40 314H640" stroke="#efe6d6" stroke-width="2"/>
+<text x="340" y="360" text-anchor="middle" font-size="34" font-weight="700" letter-spacing="5" fill="#2a3150">XXXX XXXX XXXX</text>
+<text x="340" y="396" text-anchor="middle" font-size="13" fill="#9aa0b2">SAMPLE · demo drawing, not a real document</text>
+</svg>

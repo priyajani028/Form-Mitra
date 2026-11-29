@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+<style>
+text{font-family:'Noto Sans Gujarati','Shruti','Gujarati Sangam MN',system-ui,'Segoe UI',Roboto,Arial,sans-serif}
+.l{font-size:13px;fill:#8a7343}
+.v{font-size:21px;font-weight:700;fill:#26221a}
+.m{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:23px;letter-spacing:1px}
+.s{stroke:#e2d2a8;stroke-width:1.5}
+</style>
+<rect width="600" height="800" fill="#fbf6e7"/>
+<rect x="14" y="14" width="572" height="772" fill="none" stroke="#b8975a" stroke-width="4"/>
+<rect x="24" y="24" width="552" height="752" fill="none" stroke="#d8c08a" stroke-width="1.5"/>
+<g transform="translate(300 80)" fill="none" stroke="#b8975a">
+<circle r="34" stroke-width="3"/><circle r="25" stroke-width="1.5"/>
+<path d="M0-18V18M-18 0H18M-13-13L13 13M13-13L-13 13" stroke-width="2"/>
+</g>
+<text x="300" y="152" text-anchor="middle" font-size="32" font-weight="700" fill="#5b4a23">જન્મ પ્રમાણપત્ર</text>
+<text x="300" y="184" text-anchor="middle" font-size="19" font-weight="700" letter-spacing="4" fill="#5b4a23">BIRTH CERTIFICATE</text>
+<text x="300" y="210" text-anchor="middle" class="l">નાગરિક કેન્દ્ર · Civic Centre</text>
+<path d="M40 226H560" stroke="#c9ad6e" stroke-width="2"/>
+<path class="s" d="M40 300H560M40 362H560M40 424H560M40 486H560M40 548H560M40 610H560M300 238V300M300 362V424M300 486V548"/>
+<text x="44" y="260" class="l">નોંધણી નંબર · Registration No.</text>
+<text x="44" y="290" class="v m">B/2019/04821</text>
+<text x="312" y="260" class="l">નોંધણી તારીખ · Date of registration</text>
+<text x="312" y="290" class="v">20-08-2019</text>
+<text x="44" y="322" class="l">બાળકનું નામ · Name of child</text>
+<text x="44" y="352" class="v">RIYA PATEL</text>
+<text x="44" y="384" class="l">જન્મ તારીખ · Date of birth</text>
+<text x="44" y="414" class="v">15-08-2019</text>
+<text x="312" y="384" class="l">જાતિ · Sex</text>
+<text x="312" y="414" class="v">સ્ત્રી · FEMALE</text>
+<text x="44" y="446" class="l">જન્મ સ્થળ · Place of birth</text>
+<text x="44" y="476" class="v">CITY HOSPITAL, AHMEDABAD</text>
+<text x="44" y="508" class="l">માતાનું નામ · Name of mother</text>
+<text x="44" y="538" class="v">MEENA PATEL</text>
+<text x="312" y="508" class="l">પિતાનું નામ · Name of father</text>
+<text x="312" y="538" class="v">RAJESH PATEL</text>
+<text x="44" y="570" class="l">સરનામું · Address</text>
+<text x="44" y="600" class="v">12, SAMPLE SOCIETY, WARD 4</text>
+<text x="44" y="672" class="l">ઇશ્યૂ તારીખ · Date of issue</text>
+<text x="44" y="700" class="v">20-08-2019</text>
+<path d="M404 694c14-22 22-24 26-8s10 12 20-4 16-10 18 4 14 0 26-10 12 2 20 0" fill="none" stroke="#3a4a8a" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M392 712H552" stroke="#8a7343" stroke-width="1.5"/>
+<text x="472" y="734" text-anchor="middle" class="l">રજિસ્ટ્રાર · Registrar</text>
+<text x="300" y="764" text-anchor="middle" font-size="12" fill="#a08a5c">SAMPLE · demo drawing, not a real document</text>
+</svg>

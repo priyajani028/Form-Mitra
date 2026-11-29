@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+<style>
+text{font-family:'Noto Sans Gujarati','Shruti','Gujarati Sangam MN',system-ui,'Segoe UI',Roboto,Arial,sans-serif}
+.l{font-size:14px;fill:#6b7799}
+.v{font-size:21px;font-weight:700;fill:#1d2540}
+.s{stroke:#dfe5f3;stroke-width:1.5}
+</style>
+<rect width="600" height="800" fill="#ffffff"/>
+<rect x="1" y="1" width="598" height="798" fill="none" stroke="#d7deef" stroke-width="2"/>
+<rect width="600" height="104" fill="#3d6fd6"/>
+<path d="M66 24L42 60h18l-6 26 26-38H62z" fill="#ffd34d"/>
+<text x="100" y="54" font-size="30" font-weight="700" fill="#fff">વીજળી બિલ</text>
+<text x="100" y="84" font-size="17" font-weight="700" letter-spacing="3" fill="#dce6ff">ELECTRICITY BILL</text>
+<text x="560" y="54" text-anchor="end" font-size="15" fill="#dce6ff">માર્ચ 2026 · March 2026</text>
+<text x="44" y="146" class="l">ગ્રાહક નંબર · Consumer No.</text>
+<text x="44" y="174" class="v" font-family="ui-monospace,Menlo,Consolas,monospace">000000000</text>
+<rect x="32" y="196" width="536" height="168" rx="12" fill="#f2f6ff" stroke="#c9d6f5" stroke-width="1.5"/>
+<text x="48" y="226" class="l">નામ · Name</text>
+<text x="48" y="256" class="v">MEENA PATEL</text>
+<text x="48" y="290" class="l">સરનામું · Address</text>
+<text x="48" y="320" class="v">12, SAMPLE SOCIETY, WARD 4</text>
+<text x="48" y="350" class="v">AHMEDABAD 380000</text>
+<path class="s" d="M44 420H556M44 470H556M44 520H556M44 570H556"/>
+<text x="44" y="406" class="l">વિગત · Details</text>
+<text x="44" y="452" class="v" font-weight="400">વપરાશ · Units used</text>
+<text x="556" y="452" text-anchor="end" class="v">142</text>
+<text x="44" y="502" class="v" font-weight="400">છેલ્લી તારીખ · Due date</text>
+<text x="556" y="502" text-anchor="end" class="v">10-04-2026</text>
+<text x="44" y="552" class="v" font-weight="400">ભરવાની રકમ · Amount due</text>
+<text x="556" y="552" text-anchor="end" class="v">₹ 1,240</text>
+<text x="44" y="616" class="l">છેલ્લા 6 મહિના · Last 6 months</text>
+<g fill="#9db6ee"><rect x="44" y="680" width="44" height="40"/><rect x="104" y="660" width="44" height="60"/><rect x="164" y="670" width="44" height="50"/><rect x="224" y="640" width="44" height="80"/><rect x="284" y="650" width="44" height="70"/></g>
+<rect x="344" y="636" width="44" height="84" fill="#3d6fd6"/>
+<path d="M40 720H400" stroke="#b9c6e6" stroke-width="1.5"/>
+<text x="300" y="770" text-anchor="middle" font-size="12" fill="#8f9bbb">SAMPLE · demo drawing, not a real document</text>
+</svg>

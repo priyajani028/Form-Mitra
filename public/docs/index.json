@@ -1,0 +1,8 @@
+{
+  "generic": { "file": "generic.svg", "width": 600, "height": 800 },
+  "birth_certificate": { "file": "birth_certificate.svg", "width": 600, "height": 800 },
+  "aadhaar_card": { "file": "aadhaar_card.svg", "width": 680, "height": 428 },
+  "photo_id": { "file": "photo_id.svg", "width": 680, "height": 428 },
+  "address_proof": { "file": "address_proof.svg", "width": 600, "height": 800 },
+  "income_proof": { "file": "income_proof.svg", "width": 600, "height": 800 }
+}

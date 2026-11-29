@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+<style>
+text{font-family:'Noto Sans Gujarati','Shruti','Gujarati Sangam MN',system-ui,'Segoe UI',Roboto,Arial,sans-serif}
+.l{font-size:14px;fill:#7c6b91}
+.v{font-size:20px;font-weight:700;fill:#24193a}
+.n{font-size:20px;fill:#24193a}
+.s{stroke:#ece4f5;stroke-width:1.5}
+</style>
+<rect width="600" height="800" fill="#ffffff"/>
+<rect x="1" y="1" width="598" height="798" fill="none" stroke="#e2d9ef" stroke-width="2"/>
+<rect width="600" height="104" fill="#7e45b8"/>
+<text x="44" y="54" font-size="30" font-weight="700" fill="#fff">પગાર સ્લિપ</text>
+<text x="44" y="84" font-size="17" font-weight="700" letter-spacing="3" fill="#eadcff">SALARY SLIP</text>
+<text x="556" y="54" text-anchor="end" font-size="15" fill="#eadcff">માર્ચ 2026 · March 2026</text>
+<text x="44" y="146" class="l">માલિક · Employer</text>
+<text x="44" y="174" class="v">SAMPLE TRADERS</text>
+<text x="44" y="212" class="l">કર્મચારી · Employee</text>
+<text x="44" y="240" class="v">RAJESH PATEL</text>
+<text x="330" y="212" class="l">હોદ્દો · Designation</text>
+<text x="330" y="240" class="v">HELPER</text>
+<rect x="32" y="270" width="536" height="40" fill="#f4eefb"/>
+<text x="44" y="296" class="l" font-weight="700">આવક · Earnings</text>
+<text x="556" y="296" text-anchor="end" class="l" font-weight="700">₹</text>
+<path class="s" d="M44 356H556M44 402H556M44 448H556"/>
+<text x="44" y="340" class="n">મૂળ પગાર · Basic</text><text x="556" y="340" text-anchor="end" class="n">12,000</text>
+<text x="44" y="386" class="n">મોંઘવારી · DA</text><text x="556" y="386" text-anchor="end" class="n">4,000</text>
+<text x="44" y="432" class="n">ઘરભાડું · HRA</text><text x="556" y="432" text-anchor="end" class="n">2,500</text>
+<rect x="32" y="470" width="536" height="56" rx="10" fill="#f4eefb" stroke="#d9c8ef" stroke-width="1.5"/>
+<text x="48" y="505" class="v">ચોખ્ખો પગાર · Net pay</text>
+<text x="552" y="505" text-anchor="end" class="v">₹ 18,500</text>
+<rect x="32" y="542" width="536" height="56" rx="10" fill="#fff" stroke="#d9c8ef" stroke-width="1.5"/>
+<text x="48" y="577" class="v">વાર્ષિક · Yearly (×12)</text>
+<text x="552" y="577" text-anchor="end" class="v">₹ 2,22,000</text>
+<path d="M392 690c12-20 20-22 24-7s9 11 18-4 14-9 16 4 12 0 22-9" fill="none" stroke="#3a3a8a" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M380 708H556" stroke="#7c6b91" stroke-width="1.5"/>
+<text x="468" y="730" text-anchor="middle" class="l">સહી · Signature</text>
+<text x="300" y="770" text-anchor="middle" font-size="12" fill="#a596b8">SAMPLE · demo drawing, not a real document</text>
+</svg>
