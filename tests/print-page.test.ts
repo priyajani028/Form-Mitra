@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Session } from '../lib/types';
 import { reopenReview, step } from '../lib/engine';
 import { t } from '../lib/i18n';
+import { IDLE_WIPE_MS, PRINT_RETURN_MS } from '../lib/thresholds';
 import {
-  markResume, paperNoteKey, RESUME_KEY, resumeFromPrint, SESSION_KEY, takeResume, wipeStored,
+  clockText, crossedMark, markResume, nextCountdown, paperNoteKey, remainingMs, RESUME_KEY, resumeFromPrint, secondsLeft,
+  SESSION_KEY, startCountdown, takeResume, wipeStored, type Countdown,
 } from '../lib/printpage';
+
+const opts = { totalMs: PRINT_RETURN_MS, maxPauseMs: IDLE_WIPE_MS };
 
 /** A finished correction form, as the print page finds it in sessionStorage. Dummy values. */
 const printed = (lang: Session['lang'] = 'en'): Session => ({
@@ -46,6 +50,89 @@ const blocked = {
   setItem: () => { throw new Error('blocked'); },
   removeItem: () => { throw new Error('blocked'); },
 };
+
+describe('print page countdown', () => {
+  it('is two minutes long', () => {
+    expect(PRINT_RETURN_MS).toBe(120_000);
+  });
+
+  it('counts down from the full time on the wall clock and stops at zero', () => {
+    const c = startCountdown(PRINT_RETURN_MS, 1_000);
+    expect(remainingMs(c, 1_000)).toBe(120_000);
+    expect(remainingMs(c, 61_000)).toBe(60_000);
+    expect(remainingMs(c, 121_000)).toBe(0);
+    expect(remainingMs(c, 500_000)).toBe(0);
+  });
+
+  it('pauses while the print dialog is open: the time left stays put however long it takes', () => {
+    let c: Countdown = startCountdown(PRINT_RETURN_MS, 0);
+    c = nextCountdown(c, 'beforeprint', 30_000, opts);
+    expect(remainingMs(c, 30_000)).toBe(90_000);
+    expect(remainingMs(c, 200_000)).toBe(90_000);
+    // A second beforeprint (Ctrl+P while open, say) does not move the pause.
+    expect(nextCountdown(c, 'beforeprint', 100_000, opts)).toBe(c);
+    // Ticks while paused change nothing until the pause has lasted the idle-wipe time.
+    expect(nextCountdown(c, 'tick', 30_000 + IDLE_WIPE_MS - 1, opts)).toBe(c);
+  });
+
+  it('starts again from the full two minutes when the dialog closes, printed or cancelled', () => {
+    let c: Countdown = startCountdown(PRINT_RETURN_MS, 0);
+    c = nextCountdown(c, 'tick', 100_000, opts);
+    c = nextCountdown(c, 'beforeprint', 100_000, opts);
+    c = nextCountdown(c, 'afterprint', 160_000, opts);
+    expect(c.pausedAt).toBeNull();
+    expect(remainingMs(c, 160_000)).toBe(120_000);
+    // afterprint without a beforeprint (some browsers) also restarts.
+    const d = nextCountdown(startCountdown(PRINT_RETURN_MS, 0), 'afterprint', 50_000, opts);
+    expect(remainingMs(d, 50_000)).toBe(120_000);
+  });
+
+  it('a tap on the page ends a pause the browser never reported, and is ignored while running', () => {
+    const running = startCountdown(PRINT_RETURN_MS, 0);
+    expect(nextCountdown(running, 'touch', 10_000, opts)).toBe(running);
+    const paused = nextCountdown(running, 'beforeprint', 10_000, opts);
+    const after = nextCountdown(paused, 'touch', 40_000, opts);
+    expect(after.pausedAt).toBeNull();
+    expect(remainingMs(after, 40_000)).toBe(120_000);
+  });
+
+  it('never leaves the sheet up for good: a pause that outlasts the idle-wipe time starts the countdown again', () => {
+    const paused = nextCountdown(startCountdown(PRINT_RETURN_MS, 0), 'beforeprint', 10_000, opts);
+    const c = nextCountdown(paused, 'tick', 10_000 + IDLE_WIPE_MS, opts);
+    expect(c.pausedAt).toBeNull();
+    expect(remainingMs(c, 10_000 + IDLE_WIPE_MS + PRINT_RETURN_MS)).toBe(0);
+  });
+
+  it('shows whole seconds rounded up, as mm:ss', () => {
+    expect(secondsLeft(120_000)).toBe(120);
+    expect(secondsLeft(119_001)).toBe(120);
+    expect(secondsLeft(119_000)).toBe(119);
+    expect(secondsLeft(1)).toBe(1);
+    expect(secondsLeft(0)).toBe(0);
+    expect(secondsLeft(-50)).toBe(0);
+    expect(clockText(120)).toBe('02:00');
+    expect(clockText(65)).toBe('01:05');
+    expect(clockText(9)).toBe('00:09');
+    expect(clockText(0)).toBe('00:00');
+    expect(clockText(-3)).toBe('00:00');
+  });
+
+  it('announces at 60, 30 and 10 seconds only, the lowest when a slow timer skips several', () => {
+    expect(crossedMark(61, 60)).toBe(60);
+    expect(crossedMark(60, 59)).toBeNull();
+    expect(crossedMark(31, 29)).toBe(30);
+    expect(crossedMark(11, 10)).toBe(10);
+    expect(crossedMark(61, 9)).toBe(10);
+    expect(crossedMark(45, 44)).toBeNull();
+    // A restart after printing goes up: nothing to say. Zero is the end, not an announcement.
+    expect(crossedMark(25, 120)).toBeNull();
+    expect(crossedMark(5, 0)).toBeNull();
+    // Every second from 2:00 to 0:00 announces exactly three times.
+    let n = 0;
+    for (let s = 119; s >= 0; s--) if (crossedMark(s + 1, s) !== null) n++;
+    expect(n).toBe(3);
+  });
+});
 
 describe('go back to edit', () => {
   it('keeps the session for one return to the review, in the same language and with the same answers', () => {
