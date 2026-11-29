@@ -303,7 +303,11 @@ describe('go back to edit', () => {
   });
 
   it('drops any edit in progress from before the print, so a stale return cannot survive into the review', () => {
-    const stale = { ...printed(), editing: true, edit: { field: 'dob', back: 'REVIEW' } } as Session;
+    const stale: Session = {
+      ...printed(),
+      editing: true,
+      edit: { field: 'dob', back: { step: 'REVIEW', fieldIdx: 0, awaiting: 'value', pending: null, pendingLatin: null, pendingLocal: null } },
+    };
     const out = reopenReview(stale);
     expect(out.session.step).toBe('REVIEW');
     expect(out.session.editing).toBe(false);
