@@ -216,12 +216,15 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
 }
 
 
-/** The sentence without its yes/no words: "no, it is Aarav" -> "it is Aarav". Used to hear a correction. */
+/**
+ * The sentence without its yes/no words: "no, it is Aarav" -> "it is Aarav". Used to hear a correction.
+ * Numbers stay whole, with their slashes: "no, B 2019 04812" -> "B 2019 04812".
+ */
 export function stripPolarity(text: string): string {
   return text
     .split(/\s+/)
     .filter((w) => {
-      const tk = w.toLowerCase().replace(/[^\p{L}\p{M}']/gu, '');
+      const tk = w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}']/gu, '');
       return tk && !YES.has(tk) && !NO.has(tk) && !NEG.has(tk);
     })
     .join(' ');
