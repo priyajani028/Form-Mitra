@@ -98,7 +98,7 @@ export default function Home() {
       return;
     }
     silent.current = 0;
-    void handleText(r.text, r);
+    void handleText(r.text, { heard: r });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -126,13 +126,13 @@ export default function Home() {
   );
 
   const handleText = useCallback(
-    async (text: string, heard?: ListenResult) => {
+    async (text: string, opts: { heard?: ListenResult } = {}) => {
       stopSpeaking();
       stopListening();
       runId.current++;
       setPanel(false);
       const cur = sRef.current;
-      const turn = turnLog.begin(heard?.timing);
+      const turn = turnLog.begin(opts.heard?.timing);
       setPhase('processing');
       setMood('thinking');
       setHeard(text);
@@ -143,7 +143,7 @@ export default function Home() {
         skill: skillOf(cur),
       });
       // How sure the recogniser was (unknown for typed text and server speech). The engine decides what it means.
-      if (heard?.confidence !== undefined) i.confidence = heard.confidence;
+      if (opts.heard?.confidence !== undefined) i.confidence = opts.heard.confidence;
       // Optional AI upgrade for sentences the offline rules cannot place. It only labels; the engine decides.
       const words = text.trim().split(/\s+/).length;
       const unsure = i.intent === 'unknown' || (i.intent === 'value' && words >= 5) || (cur.step === 'WELCOME' && i.intent === 'service' && !i.value) || (cur.step === 'DOCS' && i.intent !== 'doc' && words >= 3);
