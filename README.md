@@ -89,7 +89,9 @@ flowchart LR
 4. **Ask the model only when stuck.** If local matching returns nothing and a key is set, the server asks Gemini or Groq to label the sentence. The answer is untrusted: only a known intent is kept, and below a confidence of 0.6 it is ignored and the person is asked again.
 5. **Validate in code.** Registration numbers, dates (real, not in the future) and names are parsed and checked by code. The model never fills, corrects or invents a value.
 6. **Read back and confirm.** Every value is spoken and shown, and kept only after a yes. After two failed tries the screen offers large yes/no buttons or the keypad.
-7. **Speak the next question.** Pre-recorded clip if present, else the server voice, else the browser voice.
+7. **Speak the next question.** Pre-recorded clip if present, else the server voice, else the browser voice, in the voice and speed picked in the top bar's voice sheet (saved on the device). The server audio for every line is requested at once and kept in memory, so the next line and repeated prompts start without waiting.
+
+Each turn's timings (end of speech, speech to text, interpretation, first sound) print as one `[turn]` line in the browser console in development; open the app with `?debug=1` to see the last 20 on screen. The server logs only route, status and duration.
 
 ## Why it is built this way
 
