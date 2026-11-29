@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="856" height="540" viewBox="0 0 856 540">
+<!-- SAMPLE drawing for the Form Mitra demo. Dummy data; generic seal; no UIDAI marks; not a real card. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1e1e22}
+</style>
+<defs>
+<clipPath id="card"><rect width="856" height="540" rx="30"/></clipPath>
+<linearGradient id="saf" x1="0" x2="1"><stop offset="0" stop-color="#f29a3a"/><stop offset=".75" stop-color="#f7c48c"/><stop offset="1" stop-color="#f7c48c" stop-opacity="0"/></linearGradient>
+<linearGradient id="grn" x1="0" x2="1"><stop offset="0" stop-color="#3f9b48"/><stop offset=".75" stop-color="#9fd2a2"/><stop offset="1" stop-color="#9fd2a2" stop-opacity="0"/></linearGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f6f7f9"/></linearGradient>
+<pattern id="wm" width="360" height="220" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="30" y="130" font-size="60" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+</defs>
+<g clip-path="url(#card)">
+<rect width="856" height="540" fill="url(#bg)"/>
+<g transform="translate(560 300)" fill="none" stroke="#9aa3b5" stroke-opacity=".08" stroke-width="1.2">
+<circle r="60"/><circle r="90"/><circle r="120"/><circle r="150"/><circle r="180"/>
+</g>
+</g>
+<rect x="1.5" y="1.5" width="853" height="537" rx="29" fill="none" stroke="#d4d8e0" stroke-width="3"/>
+<g transform="translate(78 64)" fill="none" stroke="#6b6f78">
+<circle r="28" stroke-width="2.5"/><circle r="21" stroke-width="1"/>
+<path d="M0-16C3-7 7-3 16 0C7 3 3 7 0 16C-3 7-7 3-16 0C-7-3-3-7 0-16Z" fill="#8a8f99" fill-opacity=".35" stroke-width="1.2"/>
+</g>
+<rect x="150" y="30" width="420" height="30" fill="url(#saf)"/>
+<rect x="150" y="66" width="420" height="30" fill="url(#grn)"/>
+<text x="168" y="54" font-size="22" font-weight="700">ભારત સરકાર</text>
+<text x="168" y="89" font-size="21" font-weight="600">Government of India</text>
+<rect x="56" y="136" width="150" height="182" rx="6" fill="#e2e4e8"/>
+<rect x="56" y="136" width="150" height="182" rx="6" fill="none" stroke="#c9ccd2" stroke-width="1.5"/>
+<circle cx="131" cy="205" r="36" fill="#9a9ea6"/>
+<path d="M70 318c3-50 30-74 61-74s58 24 61 74z" fill="#9a9ea6"/>
+<text x="236" y="166" font-size="25" font-weight="700">રુદ્ર મહેન્દ્રભાઈ પટેલ</text>
+<text x="236" y="199" font-size="25" font-weight="700">Rudra Mahendrabhai Patel</text>
+<text x="236" y="246" font-size="21">જન્મ તારીખ / DOB : 15/08/2019</text>
+<text x="236" y="282" font-size="21">પુરુષ / MALE</text>
+<text x="428" y="408" text-anchor="middle" font-size="48" font-weight="700" letter-spacing="6">1234 1234 1234</text>
+<rect x="40" y="432" width="776" height="4" fill="#c4262e"/>
+<text x="428" y="480" text-anchor="middle" font-size="24" font-weight="600" style="fill:#c4262e">નમૂનો · SAMPLE — not a real card</text>
+<rect width="856" height="540" fill="url(#wm)" clip-path="url(#card)"/>
+</svg>
