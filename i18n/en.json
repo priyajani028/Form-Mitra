@@ -139,6 +139,7 @@
   "privacy.restart_ask": "Start again for a new person? All the answers given so far will be cleared.",
   "privacy.restart_yes": "Yes, clear everything",
   "privacy.restart_no": "No, continue",
+  "field.reg_no.example": "B/2019/04821",
   "faq.official": "This is a demo with a sample form. It is not an official form and nothing is sent anywhere.",
   "faq.capability": "I help you fill civic-centre forms by speaking, and I answer questions about the papers and steps for the form you choose.",
   "faq.unknown": "I don't have verified information about that. Please ask the employee at the counter.",

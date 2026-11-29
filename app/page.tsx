@@ -419,7 +419,7 @@ export default function Home() {
 
       {panel && started && !isReview && (
         (f?.type === 'regno' || keypadOnly(f)) && s.awaiting === 'value' ? (
-          <Keypad lang={lang} onDone={(d) => void handleText(d, { keypad: true })} />
+          <Keypad lang={lang} field={f} onDone={(d) => void handleText(d, { keypad: true })} />
         ) : (
           <form className="sheetpanel" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { const v = typed; setTyped(''); void handleText(v); } }}>
             <div className="typed">
