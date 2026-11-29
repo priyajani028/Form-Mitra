@@ -37,6 +37,7 @@
   "readback.unsure": "Did you say {value}?",
   "unsure.slow": "Sorry. Please say it slowly.",
   "retry.type": "Let's type it instead: tap the keypad. Or I can call the desk helper.",
+  "lang.unsupported": "I speak Gujarati, Hindi or English. Tap a language, or I can call the desk helper.",
   "docs.ask": "Do you have these papers?",
   "docs.all": "Great! You have everything. Let's fill in the details.",
   "docs.missing": "Okay. Missing: {missing}. I'll note it on your checklist. Let's continue.",

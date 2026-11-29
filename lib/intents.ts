@@ -128,7 +128,7 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
   return out;
 }
 
-/* ---- handoffs: the desk helper and "I said it wrong" ---- */
+/* ---- handoffs: the desk helper, "I said it wrong", languages we do not speak ---- */
 
 /** Words for a person (helper, employee): asking for one is always a request for the desk helper. */
 const HELPER_WORDS = {
@@ -158,6 +158,23 @@ export function wantsHelper(low: string, toks: string[], aboutPaper = false): bo
   return wordHit(low, toks, HELP_WORDS) && !aboutPaper && askKind(low, toks) === null;
 }
 
+const SUPPORTED_SCRIPT = /[\p{Script=Gujarati}\p{Script=Devanagari}\p{Script=Latin}]/u;
+
+/**
+ * True when most letters are in a script other than Gujarati, Devanagari or Latin (Tamil, Telugu, Bengali, Urdu...).
+ * Mitra then says which languages it speaks instead of guessing. Digits and punctuation do not count.
+ */
+export function otherScript(text: string): boolean {
+  let ours = 0;
+  let other = 0;
+  for (const ch of text) {
+    if (!/\p{L}/u.test(ch)) continue;
+    if (SUPPORTED_SCRIPT.test(ch)) ours++;
+    else other++;
+  }
+  return other > ours;
+}
+
 const COUNT = /(\d|\bone\b|\btwo\b|\bthree\b|એક|બે|ત્રણ|एक|दो|तीन)/u;
 const PARTIAL = /(out of|માંથી|में से|mathi|\bonly\b|ફક્ત|માત્ર|सिर्फ|सिर्फ़|केवल)/u;
 
@@ -168,6 +185,8 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   const toks = tokenize(raw);
   const base = { text: raw };
   if (!toks.length) return { ...base, intent: 'unknown' };
+  // A language Mitra does not speak: never guess, never switch silently.
+  if (otherScript(raw)) return { ...base, intent: 'unsupported_lang' };
 
   // Language switch: short utterances naming a language
   if (toks.length <= 4) {

@@ -151,6 +151,11 @@ function blockedSays(s: Session): Say[] {
   return [sayK(s.lang, failedGate(s)?.failKey ?? 'gate.fail'), sayK(s.lang, 'gate.handoff')];
 }
 
+/** "I speak Gujarati, Hindi or English", one line in each language, each spoken in its own voice. */
+function otherLangSays(): Say[] {
+  return (['gu', 'hi', 'en'] as Lang[]).map((l) => ({ ...sayK(l, 'lang.unsupported'), lang: l }));
+}
+
 const servicesList = (lang: Lang) => READY_SKILLS.map((x) => t(lang, x.titleKey)).join(', ');
 const welcomeOptions = (lang: Lang): Say => sayK(lang, 'welcome.options', { list: servicesList(lang) });
 
@@ -322,6 +327,8 @@ export function step(s0: Session, i0: Interp): Out {
     s.lang = i.lang;
     return mk(s, [sayK(s.lang, 'lang.switched'), ...promptFor(s)], 'happy');
   }
+  // A language Mitra does not speak: say which ones it does, in all three. Nothing changes, and the language is never switched silently.
+  if (i.intent === 'unsupported_lang') return mk(s, otherLangSays(), 'confused');
   // The desk helper is called (the screen shows "Helper needed"; nothing is sent anywhere). The conversation carries on.
   // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made.
   if (i.intent === 'human_help' || (s.blocked && i.intent === 'yes')) {

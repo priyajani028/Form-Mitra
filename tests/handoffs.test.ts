@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localInterpret } from '../lib/intents';
+import { localInterpret, otherScript } from '../lib/intents';
 import { expectsInput, expectsYesNo, failedGate, helperDone, newSession, offersTyping, skillOf, step } from '../lib/engine';
 import { t } from '../lib/i18n';
 import { getSkill, SKILLS } from '../lib/skills';
@@ -158,6 +158,33 @@ describe('the desk helper, from anywhere', () => {
     expect(o.session.helper).toBe(true);
     expect(o.session.step).toBe('WELCOME');
     expect(texts(o)).toMatch(/डेस्क सहायक/);
+  });
+});
+
+describe('a language Mitra does not speak', () => {
+  it('spots Tamil, Telugu, Kannada, Malayalam, Bengali, Gurmukhi, Odia and Urdu, but not our three scripts', () => {
+    for (const line of ['எனக்கு உதவி வேண்டும்', 'నాకు సహాయం కావాలి', 'ನನಗೆ ಸಹಾಯ ಬೇಕು', 'എനിക്ക് സഹായം വേണം', 'আমার সাহায্য দরকার', 'ਮੈਨੂੰ ਮਦਦ ਚਾਹੀਦੀ ਹੈ', 'ମୋତେ ସାହାଯ୍ୟ ଦରକାର', 'مجھے مدد چاہیے']) {
+      expect(otherScript(line), line).toBe(true);
+    }
+    for (const line of ['મારે મદદ જોઈએ', 'मुझे मदद चाहिए', 'I need help', 'B/2019/04821', '१५ अगस्त', 'Rudra நன்றி Patel']) {
+      expect(otherScript(line), line).toBe(false);
+    }
+  });
+
+  it('says "I speak Gujarati, Hindi or English" once in each language, each in its own voice, and switches nothing', () => {
+    const s = birthFields();
+    const o = say(s, 'எனக்கு உதவி வேண்டும்');
+    expect(o.say.map((x) => x.lang)).toEqual(['gu', 'hi', 'en']);
+    expect(o.say.map((x) => x.text)).toEqual([t('gu', 'lang.unsupported'), t('hi', 'lang.unsupported'), t('en', 'lang.unsupported')]);
+    expect(texts(o)).toMatch(/desk helper/);
+    expect(o.session).toEqual(s);
+  });
+
+  it('answers the same way from the "Other language" chip, before anything is chosen', () => {
+    const o = step(newSession('gu'), { intent: 'unsupported_lang', text: '' });
+    expect(o.session.lang).toBe('gu');
+    expect(o.session.step).toBe('WELCOME');
+    expect(o.say).toHaveLength(3);
   });
 });
 
