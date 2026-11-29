@@ -166,10 +166,10 @@ describe('speaking with the server voice', () => {
 
   it('marks the first sound of a reply for the turn it answers', async () => {
     const turn = turnLog.begin();
-    turnLog.markInterpret(turn, 'local');
+    turnLog.markInterpret(turn, 'fast', 'yes_no');
     await speakAll(lines('timed reply', 'second line'), 'gu');
     const last = turnLog.recent().at(-1)!;
-    expect(last).toMatchObject({ input: 'typed', interpretVia: 'local', audioVia: 'server' });
+    expect(last).toMatchObject({ input: 'typed', via: 'fast', reason: 'yes_no', audioVia: 'server' });
     expect(last.ttsFirstMs).toBeGreaterThanOrEqual(0);
     expect(Object.values(last).join(' ')).not.toContain('timed reply');
   });

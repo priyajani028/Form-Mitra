@@ -1,13 +1,13 @@
 import type { FaqId, Interp, Session } from './types';
 import { currentField, expectsYesNo, skillOf } from './engine';
-import { hearsYesNo, localInterpret, plainYesNo } from './intents';
+import { hearsYesNo, localInterpret, plainYesNo, pureCommand } from './intents';
 import { monthFromToken, normalizeDigits, parseByType, WORD_DIGITS } from './parsers';
 import { keypadOnly, maskPrivateNumbers } from './privacy';
 import { ASK_BELOW, isLlmIntent } from './thresholds';
 import { isFaqId } from './faq';
 import { groundedIn } from './grounding';
 import { isNumberWord } from './numwords';
-import type { InterpretVia } from './turnlog';
+import type { TurnVia } from './turnlog';
 
 /**
  * One turn, from the words that came in to the label the engine acts on (design §2, D1; debate log 29 Nov "LLM-first").
@@ -34,73 +34,226 @@ export interface PreparedTurn {
   local: Interp;
   /** True when code answers this turn with no model call. */
   fast: boolean;
+  /** Which fast-path rule answered, or why the model is needed (a code, never text). */
+  reason: FastReason | ModelReason;
 }
 
-/** Commands that only ever mean one thing, said in a few words: answered by code, never sent to a model. */
-const COMMAND_WORDS: Partial<Record<Interp['intent'], number>> = { repeat: 4, slow: 5, back: 4, restart: 6 };
-/** Field types whose values code recognises outright: registration numbers, digit strings and dates. */
+/**
+ * Why a turn was answered the way it was (contract C4: `via` and `reason`, kept in the turn log). Codes only, never text.
+ * - fast: the fast-path rule that answered, with no model call
+ * - llm: why the model was asked (its label was used)
+ * - local: why the offline rules decided a turn the model was needed for
+ */
+export type FastReason = 'tap' | 'keypad' | 'yes_no' | 'lang' | 'other_lang' | 'helper' | 'repeat' | 'slow' | 'back' | 'restart' | 'print' | 'value';
+export type ModelReason =
+  | 'request' | 'name' | 'free_text' | 'amount' | 'value_plus' | 'yes_no_plus' | 'not_yes_no' | 'question' | 'papers'
+  | 'change' | 'dont_have' | 'command_plus' | 'lang_plus' | 'print_plus' | 'unclear';
+export type FallbackReason = 'no_model' | 'masked' | 'timeout' | 'error' | 'http' | 'bad_reply' | 'unknown' | 'unsure' | 'unfit';
+export type TurnReason = FastReason | ModelReason | FallbackReason;
+
+export interface Route {
+  fast: boolean;
+  reason: FastReason | ModelReason;
+}
+
+/** How long a model turn may run before Mitra says a short holding line ("Okay…") once (audit Tier 1 #12). */
+export const HOLD_AFTER_MS = 600;
+
+const tokensOf = (text: string): string[] => text.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
+
+/** Field types whose values code recognises outright: registration numbers, digit strings and dates (amounts: see bareAmount). */
 const BARE_TYPES = new Set(['regno', 'digits', 'date']);
 const LETTER_WORDS = new Set(['bi', 'bee', 'બી', 'बी']);
 const NUMBER_HELPERS = new Set(['st', 'nd', 'rd', 'th', 'double', 'triple', 'ડબલ', 'ટ્રિપલ', 'डबल', 'ट्रिपल']);
+/**
+ * Words that may stand beside a clean value without adding anything to it: "my number is …", "date of birth 15 August 2019",
+ * "૧૫ ઓગસ્ટ ૨૦૧૯ છે". Any other word ("…, and his name is Aarav", "not the 15th") sends the sentence to the model.
+ */
+const VALUE_FILLER = new Set([
+  'my', 'the', 'is', 'it', 'its', "it's", 'this', 'number', 'date', 'of', 'birth', 'born', 'on', 'was', 'registration', 'reg', 'tenement', 'deed', 'dob',
+  'his', 'her', 'he', 'she', 'sir', 'madam', 'please', 'ji', 'mera', 'meri', 'hai', 'tha', 'thi', 'ki', 'ka', 'ko', 'che', 'chhe', 'maro', 'mari', 'tarikh', 'janam',
+  'મારો', 'મારી', 'મારું', 'નંબર', 'તારીખ', 'જન્મ', 'જન્મતારીખ', 'છે', 'હતો', 'હતી', 'હતું', 'નોંધણી', 'જી', 'તેનો', 'તેની', 'એનો', 'એની', 'ની', 'નો', 'નું',
+  'मेरा', 'मेरी', 'नंबर', 'तारीख', 'जन्म', 'है', 'था', 'थी', 'को', 'की', 'का', 'के', 'पंजीकरण', 'जी', 'उसका', 'उसकी', 'इसका', 'यह',
+]);
+/** For amounts, also: rupees and the words of the question ("my yearly income is ₹ 1,20,000"). */
+const AMOUNT_FILLER = new Set([
+  'rs', 'rupees', 'rupee', 'rupaye', 'rupiya', 'rupiye', 'inr', 'income', 'yearly', 'annual', 'per', 'year', 'salary', 'total', 'salana', 'saal', 'aavak',
+  'રૂપિયા', 'રૂ', 'આવક', 'વાર્ષિક', 'વર્ષની', 'रुपये', 'रुपए', 'रुपया', 'रु', 'आय', 'सालाना', 'वार्षिक', 'कमाई',
+]);
+const AMOUNT_UNITS = new Set(['lakh', 'lakhs', 'lac', 'lacs', 'thousand', 'hazar', 'hazaar', 'crore', 'લાખ', 'હજાર', 'કરોડ', 'लाख', 'हजार', 'हज़ार', 'करोड़']);
 
-/** How many words of the sentence are not part of a number (in digits or words), a date or a registration number. */
-function wordsBesideValue(text: string): number {
+/** The words of the sentence that are not part of a number (in digits or words), a date or a registration number. */
+function wordsBesideValue(text: string): string[] {
   const toks = normalizeDigits(text)
     .replace(/(\p{L})(?=\d)/gu, '$1 ')
     .replace(/(\d)(?=\p{L})/gu, '$1 ')
-    .split(/[^\p{L}\p{N}\p{M}]+/u)
+    .split(/[^\p{L}\p{N}\p{M}']+/u)
     .filter(Boolean);
   return toks.filter((tk) => {
     const low = tk.toLowerCase();
     if (/^\d+$/.test(tk) || /^[a-z]$/i.test(tk)) return false;
     if (WORD_DIGITS[low] !== undefined || WORD_DIGITS[tk] !== undefined || LETTER_WORDS.has(low) || NUMBER_HELPERS.has(low) || isNumberWord(tk)) return false;
     return monthFromToken(tk) === 0;
-  }).length;
+  }).map((tk) => tk.toLowerCase());
 }
 
 /**
- * A registration number, digit string or date that the field's parser accepts as it is, with at most one other word:
- * "B 2019 04821", "15 August 2019", "૧૫/૦૮/૨૦૧૯". A longer sentence ("she was born on the 15th, her name is Aarav") goes
- * to the model, which can also hear the other values in it.
+ * An amount written in digits, perhaps with lakh or thousand after a number and the word rupees: "1,20,000", "₹ 1.2 lakh",
+ * "1 lakh 20 thousand". Amounts said in words ("સાડા ત્રણ લાખ", "पच्चीस हजार") and two numbers side by side go to the model:
+ * the offline amount reader gets those wrong (audit Tier 1 #16).
+ */
+function bareAmount(text: string): boolean {
+  const toks = normalizeDigits(text).toLowerCase().replace(/(\d),(?=\d)/g, '$1').split(/[^\p{L}\p{N}\p{M}.']+/u).map((tk) => tk.replace(/^\.+|\.+$/g, '')).filter(Boolean);
+  let digits = 0;
+  let prev: 'num' | 'unit' | 'word' | '' = '';
+  for (const tk of toks) {
+    if (/^\d+(\.\d+)?$/.test(tk)) {
+      if (prev === 'num') return false;
+      digits++;
+      prev = 'num';
+    } else if (AMOUNT_UNITS.has(tk)) {
+      if (prev !== 'num') return false;
+      prev = 'unit';
+    } else if (AMOUNT_FILLER.has(tk) || VALUE_FILLER.has(tk)) prev = 'word';
+    else return false;
+  }
+  return digits > 0;
+}
+
+/**
+ * A clean value for the current field that its parser accepts as it is, with nothing else said: a registration number,
+ * digit string or date ("B 2019 04821", "15 August 2019", "૧૫/૦૮/૨૦૧૯ છે"), or an amount in digits. A sentence with any
+ * other word in it ("she was born on the 15th, her name is Aarav") goes to the model, which also hears the other values.
  */
 function bareValue(s: Session, text: string): boolean {
   const f = currentField(s);
-  if (s.step !== 'FIELDS' || s.blocked || !f || !BARE_TYPES.has(f.type)) return false;
-  return !!parseByType(f.type, text) && wordsBesideValue(text) <= 1;
+  if (s.step !== 'FIELDS' || s.blocked || !f || !parseByType(f.type, text)) return false;
+  if (f.type === 'amount') return bareAmount(text);
+  return BARE_TYPES.has(f.type) && wordsBesideValue(text).every((w) => VALUE_FILLER.has(w));
+}
+
+/** Words that may go with a language name: "Hindi mein bolo", "ગુજરાતીમાં", "speak in English please". */
+const LANG_COMPANIONS = new Set([
+  'in', 'speak', 'talk', 'please', 'language', 'switch', 'to', 'mein', 'me', 'main', 'ma', 'maa', 'bolo', 'boliye', 'baat', 'karo', 'kijiye', 'ji', 'bhasha', 'chalega',
+  'में', 'बोलो', 'बोलिए', 'बात', 'करो', 'कीजिए', 'करें', 'भाषा', 'जी', 'માં', 'બોલો', 'વાત', 'કરો', 'ભાષા', 'જી',
+]);
+/** Only a language name, perhaps with "in" or "speak": a sentence that mentions one ("English medium school") is not a switch. */
+const bareLanguage = (text: string): boolean => tokensOf(text).filter((tk) => !LANG_COMPANIONS.has(tk)).length === 1;
+
+/** Print and words that only go with it: "print", "print it please", "everything is fine, print". Not "don't print yet". */
+const PRINT_WORDS = new Set(['print', 'printout', 'प्रिंट', 'पिंट', 'છાપો', 'છાપ', 'છાપી', 'પ્રિન્ટ']);
+const PRINT_COMPANIONS = new Set([
+  'please', 'it', 'now', 'do', 'the', 'form', 'go', 'ahead', 'everything', 'all', 'is', 'fine', 'good', 'ok', 'okay', 'yes', 'haan', 'ji', 'karo', 'kar', 'kijiye', 'sab', 'theek', 'hai',
+  'हाँ', 'हां', 'करो', 'कर', 'दो', 'दीजिए', 'कीजिए', 'करें', 'जी', 'सब', 'ठीक', 'है', 'अब',
+  'હા', 'કરો', 'આપો', 'જી', 'બધું', 'બરાબર', 'છે', 'હવે', 'કરી', 'દો',
+]);
+const plainPrint = (text: string): boolean => {
+  const toks = tokensOf(text);
+  return toks.length <= 6 && toks.some((tk) => PRINT_WORDS.has(tk)) && toks.every((tk) => PRINT_WORDS.has(tk) || PRINT_COMPANIONS.has(tk));
+};
+
+/** Why a value or an unplaceable sentence needs the model, by what is being asked. */
+function valueReason(s: Session): ModelReason {
+  if (s.step === 'WELCOME' || s.step === 'REQUEST') return 'request';
+  const f = s.step === 'FIELDS' ? currentField(s) : null;
+  if (!f) return 'unclear';
+  if (f.type === 'person_name') return 'name';
+  if (f.type === 'text') return 'free_text';
+  if (f.type === 'amount') return 'amount';
+  return 'value_plus';
 }
 
 /**
- * The fast path (design §7): turns code answers at once, with no model call.
+ * The fast path (design §7): turns code answers at once, with no model call, and the reason; everything else goes to the
+ * model when one is set, with the reason it is needed. Fast:
  * - keypad entries and taps (yes/no buttons, date picker, print button); the name boxes, chips and tiles call the engine directly
  * - a plain yes or no where one is expected ("haan ji", "ના", "no, that's wrong"; not "no, it is Aarav")
- * - a bare language name, a language Mitra does not speak, a request for the desk helper
- * - short commands: repeat, slowly, back, start again, and print at the review
- * - a registration number, digit string or date the field's parser accepts outright
- * Everything else, typed or spoken, goes to the model when one is set.
+ * - a bare language name ("Hindi", "ગુજરાતીમાં"), a language Mitra does not speak, a request for the desk helper
+ * - a command and nothing else: repeat, slowly, back ("please say it again", "ધીમે બોલો"; not "ધીરેન પટેલ"), start again
+ * - print at the review, said plainly ("print it"; not "don't print yet")
+ * - a registration number, digit string, date or amount in digits that the field's parser accepts, with nothing else said
  */
-export function isFastPath(s: Session, text: string, local: Interp, source: TurnSource): boolean {
-  if (source === 'keypad' || source === 'tap') return true;
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
+export function routeTurn(s: Session, text: string, local: Interp, source: TurnSource): Route {
+  const fast = (reason: FastReason): Route => ({ fast: true, reason });
+  const model = (reason: ModelReason): Route => ({ fast: false, reason });
+  if (source === 'keypad') return fast('keypad');
+  if (source === 'tap') return fast('tap');
   switch (local.intent) {
-    case 'lang':
     case 'unsupported_lang':
+      return fast('other_lang');
     case 'human_help':
-      return true;
+      return fast('helper');
+    case 'lang':
+      return bareLanguage(text) ? fast('lang') : model('lang_plus');
     case 'repeat':
     case 'slow':
     case 'back':
+      return pureCommand(text) === local.intent ? fast(local.intent) : model('command_plus');
     case 'restart':
-      return words <= (COMMAND_WORDS[local.intent] ?? 0);
+      return tokensOf(text).length <= 6 ? fast('restart') : model('command_plus');
     case 'print':
-      return s.step === 'REVIEW';
+      return s.step === 'REVIEW' && plainPrint(text) ? fast('print') : model('print_plus');
     case 'yes':
     case 'no':
-      return expectsYesNo(s) && plainYesNo(text, s.step === 'DOCS');
+      if (!expectsYesNo(s)) return model(s.step === 'FIELDS' ? valueReason(s) : 'not_yes_no');
+      return plainYesNo(text, s.step === 'DOCS') ? fast('yes_no') : model('yes_no_plus');
     case 'value':
     case 'unknown':
-      return bareValue(s, text);
+      return bareValue(s, text) ? fast('value') : model(valueReason(s));
+    case 'service':
+      return model('request');
+    case 'why':
+    case 'what':
+    case 'where':
+    case 'question':
+      return model('question');
+    case 'doc':
+    case 'partial':
+      return model('papers');
+    case 'change':
+    case 'spell':
+      return model('change');
+    case 'dont_have':
+    case 'skip':
+      return model('dont_have');
     default:
-      return false;
+      return model('unclear');
+  }
+}
+
+/** True when code answers this turn with no model call (see routeTurn). */
+export function isFastPath(s: Session, text: string, local: Interp, source: TurnSource): boolean {
+  return routeTurn(s, text, local, source).fast;
+}
+
+/** True when this turn will be sent to the model: not fast, nothing hidden, and a model is set. */
+export const asksModel = (p: PreparedTurn, enabled: boolean): boolean => enabled && !p.fast && !p.masked && !p.privateEntry;
+
+/**
+ * A short code for where the conversation is, for the turn log and the routing report: welcome, confirm, gate, blocked,
+ * docs (docs_which, docs_rest, docs_each), a field's type while its value is asked (regno, name, date, amount, text, digits),
+ * rb_<type> at its read-back, which_part and fix_word while a name is corrected, review. Never a value.
+ */
+export function stepCode(s: Session): string {
+  if (s.blocked) return 'blocked';
+  switch (s.step) {
+    case 'WELCOME':
+      return 'welcome';
+    case 'REQUEST':
+      return 'confirm';
+    case 'GATES':
+      return 'gate';
+    case 'DOCS':
+      return s.docMode === 'all' ? 'docs' : `docs_${s.docMode}`;
+    case 'FIELDS': {
+      const type = currentField(s)?.type ?? 'field';
+      const short = type === 'person_name' ? 'name' : type;
+      if (s.awaiting === 'value') return short;
+      if (s.fixing && s.fixing.pending === s.pending) return s.fixing.part === 'which' ? 'which_part' : 'fix_word';
+      return `rb_${short}`;
+    }
+    default:
+      return s.step.toLowerCase();
   }
 }
 
@@ -116,10 +269,12 @@ export function prepareTurn(s: Session, raw: string, opts: { source: TurnSource;
     expectYesNo: expectsYesNo(s),
     inField: s.step === 'FIELDS' && s.awaiting === 'value',
     skill: skillOf(s),
+    nameField: s.step === 'FIELDS' && field?.type === 'person_name',
   });
   if (hidden.masked) local = { ...local, masked: true };
   // How sure the recogniser was (unknown for typed text and server speech). The engine decides what it means.
   if (opts.confidence !== undefined) local.confidence = opts.confidence;
+  const route = routeTurn(s, hidden.text, local, opts.source);
   return {
     text: hidden.text,
     masked: hidden.masked,
@@ -127,7 +282,8 @@ export function prepareTurn(s: Session, raw: string, opts: { source: TurnSource;
     source: opts.source,
     heardConfidence: opts.confidence,
     local,
-    fast: isFastPath(s, hidden.text, local, opts.source),
+    fast: route.fast,
+    reason: route.reason,
   };
 }
 
@@ -280,14 +436,34 @@ export interface ModelDeps {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
 }
 
+export interface TurnResult {
+  interp: Interp;
+  /** fast: code answered with no call; llm: the model's label was used; local: the offline rules decided a turn the model was needed for. */
+  via: TurnVia;
+  /** The fast-path rule, why the model was asked, or why its answer was not used (see TurnReason). */
+  reason: TurnReason;
+}
+
+/** Why a model reply was not used, or null when its label stands. */
+function unused(s: Session, p: PreparedTurn, j: ModelReply): FallbackReason | null {
+  if (!isLlmIntent(j.intent)) return j.intent === 'unknown' ? 'unknown' : 'bad_reply';
+  if (j.confidence < ASK_BELOW) return 'unsure';
+  return labelFits(s, p, j.intent, j.confidence) ? null : 'unfit';
+}
+
 /**
- * The label for one turn: the fast path or the offline rules with no call, else the model's, with the offline label as
- * fallback. `via` is 'llm' only when the model's label was used; a failed, refused, timed-out or unsure call reports 'local'.
+ * The label for one turn: the fast path with no call, else the model's, with the offline label as fallback. `via` is 'llm'
+ * only when the model's label was used; a failed, refused, timed-out or unsure call, no model, or a hidden number reports
+ * 'local', with the reason.
  */
-export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps): Promise<{ interp: Interp; via: InterpretVia }> {
+export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps): Promise<TurnResult> {
   // A hidden number means nothing in the sentence is used, so nothing is sent (D9).
-  if (p.fast || p.masked || p.privateEntry || !deps.enabled) return { interp: p.local, via: 'local' };
+  if (p.masked) return { interp: p.local, via: 'local', reason: 'masked' };
+  if (p.fast) return { interp: p.local, via: 'fast', reason: p.reason };
+  if (p.privateEntry) return { interp: p.local, via: 'local', reason: 'masked' };
+  if (!deps.enabled) return { interp: p.local, via: 'local', reason: 'no_model' };
   let reply: ModelReply | null = null;
+  let fail: FallbackReason | null = null;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), deps.timeoutMs);
   try {
@@ -298,11 +474,14 @@ export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps
       body: JSON.stringify({ text: p.text, ctx: modelContext(s) }),
     });
     if (r.ok) reply = readReply(await r.json());
+    else fail = 'http';
+    if (!reply && !fail) fail = 'bad_reply';
   } catch {
-    /* timeout or network: the offline label stands */
+    // Timeout or network: the offline label stands.
+    fail = ctl.signal.aborted ? 'timeout' : 'error';
   } finally {
     clearTimeout(timer);
   }
-  const used = !!reply && isLlmIntent(reply.intent) && labelFits(s, p, reply.intent, reply.confidence);
-  return { interp: mergeReply(s, p, reply), via: used ? 'llm' : 'local' };
+  fail ??= reply ? unused(s, p, reply) : 'bad_reply';
+  return { interp: mergeReply(s, p, reply), via: fail ? 'local' : 'llm', reason: fail ?? p.reason };
 }

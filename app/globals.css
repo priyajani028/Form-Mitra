@@ -454,3 +454,10 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .namepart small { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
 .namepart.on { border-color: var(--amber); background: var(--cream); }
 .namepart:active { transform: scale(.97); }
+
+/* ---- haiku coverage ---- */
+.turnlog-sum { margin: 0 6px 4px; color: #c9cdf3; font-weight: 600; }
+.turnlog td.tl-code { text-align: left; }
+.turnlog td.tl-fast { color: #9ff0c4; }
+.turnlog td.tl-llm { color: #ffd88a; }
+.turnlog td.tl-local { color: #ffb0b0; }

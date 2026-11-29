@@ -5,7 +5,7 @@ import type { Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
 import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
-import { interpretTurn, prepareTurn, type TurnSource } from '@/lib/turn';
+import { interpretTurn, prepareTurn, stepCode, type TurnSource } from '@/lib/turn';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
@@ -180,7 +180,7 @@ export default function Home() {
       const my = ++runId.current;
       setPanel(false);
       const cur = sRef.current;
-      const turn = turnLog.begin(opts.heard?.timing);
+      const turn = turnLog.begin(opts.heard?.timing, stepCode(cur));
       // Private numbers are hidden first; then the offline rules label the sentence and decide whether the model is needed (lib/turn.ts).
       const p = prepareTurn(cur, raw, { source: opts.source ?? (opts.heard ? 'voice' : 'typed'), confidence: opts.heard?.confidence });
       setPhase('processing');
@@ -188,8 +188,8 @@ export default function Home() {
       setHeard(p.privateEntry ? MASK : p.text);
       // Every sentence but the fast path goes to the model when one is set; it only labels, and the engine decides.
       const h = getHealth();
-      const { interp, via } = await interpretTurn(cur, p, { enabled: h.llm, timeoutMs: clientAbortMs(h.llmTimeoutMs), fetch: (u, init) => fetch(u, init) });
-      turnLog.markInterpret(turn, via);
+      const { interp, via, reason } = await interpretTurn(cur, p, { enabled: h.llm, timeoutMs: clientAbortMs(h.llmTimeoutMs), fetch: (u, init) => fetch(u, init) });
+      turnLog.markInterpret(turn, via, reason);
       // Anything since (a wipe, a tap, a new turn) wins: a late model answer must not bring back an old session.
       if (my !== runId.current) return;
       await apply(step(cur, interp));
