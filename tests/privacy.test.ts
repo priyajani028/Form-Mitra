@@ -3,7 +3,7 @@ import { SKILLS } from '../lib/skills';
 import { expectsYesNo, newSession, qrPayload, skillOf, step } from '../lib/engine';
 import { localInterpret } from '../lib/intents';
 import { parseAmount, parseDate, parseRegNo } from '../lib/parsers';
-import { MASK, createIdleWatch, keypadOnly, maskPrivateNumbers } from '../lib/privacy';
+import { MASK, createIdleWatch, hasPersonalData, keypadOnly, maskPrivateNumbers } from '../lib/privacy';
 import { IDLE_WIPE_MS } from '../lib/thresholds';
 import type { Out, Session, Skill } from '../lib/types';
 
@@ -197,5 +197,17 @@ describe('the session is wiped after 5 minutes idle', () => {
     now += 60 * 60 * 1000;
     w.check();
     expect(wiped).toBe(true);
+  });
+});
+
+describe('"Start again" asks first when there are answers to lose', () => {
+  it('asks only once the person has said something about themselves', () => {
+    const fresh = birthFields();
+    expect(hasPersonalData(newSession('gu'))).toBe(false);
+    expect(hasPersonalData(fresh)).toBe(false); // a chosen form, gates and papers hold nothing personal
+    const pending = hear(fresh, 'B 2019 04821').session;
+    expect(hasPersonalData(pending)).toBe(true); // a value waiting for its yes
+    expect(hasPersonalData(hear(pending, 'yes').session)).toBe(true); // a kept answer
+    expect(hasPersonalData({ ...fresh, prefill: { dob: { value: '2019-08-15' } } })).toBe(true); // a value heard early
   });
 });

@@ -1,5 +1,5 @@
 import { normalizeDigits, WORD_DIGITS } from './parsers';
-import type { SkillField } from './types';
+import type { Session, SkillField } from './types';
 
 /**
  * Privacy guards (design D2 and D9). Pure functions, used by the browser and the server alike.
@@ -84,6 +84,11 @@ export function maskPrivateNumbers(input: string): Masked {
   let out = text;
   for (const [a, b] of spans.reverse()) out = out.slice(0, a) + MASK + out.slice(b);
   return { text: out, masked: spans.length > 0 || text.includes(MASK) };
+}
+
+/** True when the session holds something the person said about themselves: an answer, a value waiting for a yes, or one heard early. */
+export function hasPersonalData(s: Session): boolean {
+  return Object.keys(s.answers).length > 0 || !!s.pending || Object.keys(s.prefill ?? {}).length > 0;
 }
 
 /** A field whose value comes from the keypad only: never listened for, never sent to a model. */

@@ -8,9 +8,10 @@ import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
-import { MASK, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
+import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import Mitra from '@/components/Mitra';
 import { useIdleWipe } from '@/components/useIdleWipe';
+import ConfirmWipe from '@/components/ConfirmWipe';
 import Waveform from '@/components/Waveform';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
@@ -35,6 +36,7 @@ export default function Home() {
   const [started, setStarted] = useState(false);
   const [notice, setNotice] = useState('');
   const [panel, setPanel] = useState(false);
+  const [confirmWipe, setConfirmWipe] = useState(false);
   const silent = useRef(0);
   const runId = useRef(0);
 
@@ -214,7 +216,18 @@ export default function Home() {
     setHeard('');
     setTyped('');
     setPanel(false);
+    setConfirmWipe(false);
     silent.current = 0;
+  };
+  // "Start again" clears everything, so it asks first when there are answers to lose.
+  const askRestart = () => {
+    if (!hasPersonalData(sRef.current)) return restart();
+    stopSpeaking();
+    stopListening();
+    runId.current++;
+    setPhase('idle');
+    setMood('idle');
+    setConfirmWipe(true);
   };
   // Five minutes with no tap and no answer: everything is wiped and the welcome screen returns (lib/thresholds.ts).
   useIdleWipe(started, restart, s);
@@ -288,7 +301,7 @@ export default function Home() {
           {started && !isReview && s.step !== 'REQUEST' && s.step !== 'WELCOME' && (
             <button className="iconbtn" onClick={goBack} aria-label="Back"><BackIcon size={20} /></button>
           )}
-          {started && <button className="iconbtn" onClick={restart} aria-label={t(lang, 'ui.restart')}><RestartIcon size={20} /></button>}
+          {started && <button className="iconbtn" onClick={askRestart} aria-label={t(lang, 'ui.restart')}><RestartIcon size={20} /></button>}
           <LangChips lang={lang} onPick={pickLang} />
         </div>
       </div>
@@ -459,6 +472,7 @@ export default function Home() {
           </>
         )}
       </div>
+      {confirmWipe && <ConfirmWipe lang={lang} onYes={restart} onNo={() => setConfirmWipe(false)} />}
     </main>
   );
 }
