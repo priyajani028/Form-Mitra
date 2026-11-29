@@ -469,10 +469,11 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 
 /* ---- landing wide ---- */
 /* The welcome screen on a tablet or laptop. From 900 px: Mitra, the greeting and the mic on the left, every form as large
-   cards on the right, and only the cards scroll. Portrait tablet (600–899 px): the greeting on top, the cards below.
-   The cards go into columns wherever the list is wide enough, also beside the conversation on the WELCOME step.
-   Phones keep the single column above. Type grows with the screen (clamp). */
-@media (min-width: 600px) {
+   cards on the right, and only the cards scroll. Portrait tablet (600–899 px wide, 700 px or taller): the greeting on top,
+   the cards below. The cards go into columns wherever the list is wide enough, also beside the conversation on the
+   WELCOME step. Phones, held either way, keep the single column above. Type grows with the screen (clamp); Mitra and the
+   mic shrink on short screens so the mic and its label always stay in view. */
+@media (min-width: 600px) and (min-height: 700px), (min-width: 900px) {
   .catalogue { container-type: inline-size; gap: 14px; }
   .cat-title { display: block; margin: 0 4px; font-size: clamp(22px, 1.1vw + 12px, 30px); line-height: 1.2; font-weight: 800; color: var(--ink); }
   .cat-search { gap: 12px; padding: 0 18px; border-radius: 20px; }
@@ -501,11 +502,11 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   .app.intro .hello { padding: .24em .7em .2em; border-radius: 24px 24px 24px 6px; box-shadow: 0 8px 18px rgba(41, 46, 127, .18); }
   .app.intro .micring { width: var(--ring); height: var(--ring); }
   .app.intro .mic { width: calc(var(--ring) * .76); height: calc(var(--ring) * .76); }
-  .app.intro .mic svg { width: 44px; height: 44px; }
+  .app.intro .mic svg { width: clamp(26px, calc(var(--ring) * .3), 46px); height: clamp(26px, calc(var(--ring) * .3), 46px); }
   .app.intro .mic-label { font-size: clamp(19px, .6vw + 14px, 26px); }
 }
-@media (min-width: 600px) and (max-width: 899.98px) {
-  .app.intro { max-width: 820px; padding-inline: 32px; --ring: 136px; }
+@media (min-width: 600px) and (max-width: 899.98px) and (min-height: 700px) {
+  .app.intro { --ring: 136px; }
   .app.intro .main { margin: 0 -16px; padding: 2px 16px 8px; }
   .app.intro .welcome { justify-content: flex-start; gap: 14px; padding-top: 6px; }
   .app.intro .halo { --d: 300px; width: var(--d); height: var(--d); }
@@ -513,11 +514,13 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   .app.intro .sub { font-size: 22px; }
 }
 @media (min-width: 900px) {
-  /* rows: top bar, helper bar, notice, then the two columns; the left one is centred between two flexible rows */
+  /* rows: top bar, helper bar, notice, then the two columns; the left one is centred between two flexible rows.
+     Sizes follow the height first; on a screen too short even for the smallest sizes the page scrolls, never clips. */
   .app.intro {
-    --halo: clamp(220px, min(28vw, 33dvh), 360px); --ring: clamp(120px, 17dvh, 156px);
+    --halo: clamp(110px, min(28vw, 32dvh), 360px); --ring: clamp(76px, 15dvh, 156px);
     display: grid; grid-template-columns: minmax(330px, 2fr) minmax(0, 3fr);
     grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto minmax(0, 1fr); column-gap: clamp(32px, 4vw, 72px); row-gap: 0;
+    overflow-y: auto;
   }
   .app.intro > * { grid-column: 1 / -1; }
   .app.intro > .top { grid-area: 1 / 1 / 2 / -1; }
@@ -528,9 +531,18 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   .app.intro .halo { --d: var(--halo); grid-area: 5 / 1; justify-self: center; width: var(--d); height: var(--d); }
   .app.intro .hello { font-size: clamp(26px, 2vw + 8px, 42px); }
   .app.intro .sub { grid-area: 6 / 1; justify-self: center; max-width: 24em; margin-top: 18px; font-size: clamp(19px, 1.2vw + 8px, 28px); line-height: 1.3; }
-  .app.intro > .dock { grid-area: 7 / 1; margin-top: clamp(14px, 3dvh, 32px); }
+  .app.intro > .dock { grid-area: 7 / 1; margin-top: clamp(10px, 3dvh, 32px); }
   .app.intro .askhint { grid-area: 8 / 1; margin-top: 8px; }
   .app.intro .catalogue { grid-area: 4 / 2 / 10 / 3; min-height: 0; margin-top: 18px; }
   /* room inside the scroll box for the cards' shadows */
   .app.intro .cat-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: -6px -20px 0; padding: 6px 20px 24px; }
+}
+/* short laptop or landscape tablet screens (a 1366 x 768 laptop zoomed in, a 1024 x 600 tablet with the browser bar) */
+@media (min-width: 900px) and (max-height: 700px) {
+  .app.intro { --halo: clamp(110px, min(28vw, 27dvh), 360px); --ring: clamp(76px, 14dvh, 156px); }
+  .app.intro .hello { font-size: clamp(22px, 4dvh, 30px); }
+  .app.intro .sub { margin-top: 10px; font-size: clamp(17px, .8vw + 9px, 22px); }
+  .app.intro .mic-label { font-size: 18px; }
+  .app.intro .askhint { display: none; }
+  .app.intro .catalogue { margin-top: 12px; }
 }
