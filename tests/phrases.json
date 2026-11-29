@@ -2072,5 +2072,32 @@
    "intent": "service",
    "value": "property-tax-payment"
   }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "digits",
+  "say": "tenement number 0614, 0712, 3456",
+  "expect": {
+   "value": "061407123456"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "digits",
+  "say": "टेनामेंट नंबर ०६१४, ०७१२, ३४५६",
+  "expect": {
+   "value": "061407123456"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "digits",
+  "say": "૦૬૧૪, ૦૭૧૨, ૩૪૫૬",
+  "expect": {
+   "value": "061407123456"
+  }
  }
 ]
