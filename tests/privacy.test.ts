@@ -3,7 +3,7 @@ import { SKILLS } from '../lib/skills';
 import { expectsYesNo, newSession, qrPayload, rowDisplay, skillOf, step } from '../lib/engine';
 import { localInterpret } from '../lib/intents';
 import { parseAmount, parseDate, parseRegNo } from '../lib/parsers';
-import { MASK, createIdleWatch, hasPersonalData, keypadOnly, maskPrivateNumbers } from '../lib/privacy';
+import { MASK, createIdleWatch, hasPersonalData, keypadOnly, longNumbersAllowed, looksPrivate, maskPrivateNumbers, verhoeffValid } from '../lib/privacy';
 import { IDLE_WIPE_MS } from '../lib/thresholds';
 import type { Out, Session, Skill } from '../lib/types';
 
@@ -125,6 +125,27 @@ describe('spoken or typed Aadhaar and mobile numbers are hidden (D9)', () => {
     expect(maskPrivateNumbers('15/08/2019 98765 43210')).toEqual({ text: `15/08/2019 ${MASK}`, masked: true });
     expect(hidden('2019 98765 43210')).toBe(MASK); // a year and a mobile, not a registration number
     expect(maskPrivateNumbers('B 2019 98765 43210 15 August 2019')).toEqual({ text: `B ${MASK} 15 August 2019`, masked: true });
+  });
+
+  it('lets a field that takes long numbers keep them, but never an Aadhaar or mobile number', () => {
+    const allowLong = { allowLong: true };
+    // 234567890124 is a made-up number that passes the Verhoeff check; 234567890123 does not.
+    expect(verhoeffValid('234567890124')).toBe(true);
+    expect(verhoeffValid('234567890123')).toBe(false);
+    for (const t of ['tenement 1234 5678 9012', '0123 4567 8901', '234567890123', '12345678901234', 'property no 5555 6666 7777']) {
+      expect(maskPrivateNumbers(t, allowLong), t).toEqual({ text: t, masked: false });
+      expect(maskPrivateNumbers(t).masked, t).toBe(true);
+    }
+    for (const t of ['9876543210', '+91 98765 43210', '098765 43210', '2345 6789 0124', 'nine eight seven six five four three two one zero']) {
+      expect(maskPrivateNumbers(t, allowLong).masked, t).toBe(true);
+    }
+    expect(looksPrivate('5987654321')).toBe(false); // a mobile starts with 6 to 9
+  });
+
+  it('decides "takes long numbers" from the skill pack only', () => {
+    expect(longNumbersAllowed('birth-cert-name-correction', 'reg_no')).toBe(false);
+    expect(longNumbersAllowed('no-such-skill', 'x')).toBe(false);
+    expect(longNumbersAllowed(null, null)).toBe(false);
   });
 
   it('reports a number hidden earlier, for example by the server speech route', () => {

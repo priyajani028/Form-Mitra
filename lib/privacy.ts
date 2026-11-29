@@ -1,4 +1,5 @@
 import { monthFromToken, normalizeDigits, WORD_DIGITS } from './parsers';
+import { getSkill } from './skills';
 import type { Session, SkillField } from './types';
 
 /**
@@ -69,6 +70,39 @@ function spansOf(re: RegExp, norm: string, ok?: (m: RegExpExecArray) => boolean)
   return spans;
 }
 
+const VD = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 0, 6, 7, 8, 9, 5], [2, 3, 4, 0, 1, 7, 8, 9, 5, 6], [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+  [4, 0, 1, 2, 3, 9, 5, 6, 7, 8], [5, 9, 8, 7, 6, 0, 4, 3, 2, 1], [6, 5, 9, 8, 7, 1, 0, 4, 3, 2], [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+  [8, 7, 6, 5, 9, 3, 2, 1, 0, 4], [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+];
+const VP = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5, 7, 6, 2, 8, 3, 0, 9, 4], [5, 8, 0, 3, 7, 9, 6, 1, 4, 2], [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+  [9, 4, 5, 3, 1, 2, 6, 8, 7, 0], [4, 2, 8, 6, 5, 7, 3, 9, 0, 1], [2, 7, 9, 3, 8, 0, 6, 4, 1, 5], [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
+];
+
+/** The Verhoeff check that every Aadhaar number passes. */
+export function verhoeffValid(digits: string): boolean {
+  if (!/^\d+$/.test(digits)) return false;
+  let c = 0;
+  const rev = digits.split('').reverse().map(Number);
+  for (let i = 0; i < rev.length; i++) c = VD[c][VP[i % 8][rev[i]]];
+  return c === 0;
+}
+
+/** An Aadhaar (12 digits, first 2 to 9, passes Verhoeff) or a mobile (10 digits, first 6 to 9, maybe after 0 or 91). */
+export function looksPrivate(digits: string): boolean {
+  if (/^(?:0|91)?[6-9]\d{9}$/.test(digits)) return true;
+  return /^[2-9]\d{11}$/.test(digits) && verhoeffValid(digits);
+}
+
+/**
+ * True when the field asked right now takes long numbers (a 12-digit property number, say), so only Aadhaar- and
+ * mobile-shaped numbers are hidden. The answer comes from the skill pack, never from a flag the browser sends.
+ */
+export function longNumbersAllowed(skillId: string | null | undefined, fieldId: string | null | undefined): boolean {
+  return !!getSkill(skillId ?? null)?.fields.find((f) => f.id === fieldId)?.allowLongNumbers;
+}
+
 interface Tok {
   start: number;
   end: number;
@@ -78,6 +112,8 @@ interface Tok {
   repeat: number;
   /** A word that names a month. */
   month: boolean;
+  /** The ASCII digits the token stands for, if it is a number. */
+  value: string;
 }
 
 export interface Masked {
@@ -92,7 +128,7 @@ export interface Masked {
  * Dates (15/08/2019, a number next to a month name), registration numbers (B/2019/04821) and financial years
  * (2024-25) are recognised first and never counted, so "B 2019 04821 15 August 2019" stays as it is.
  */
-export function maskPrivateNumbers(input: string): Masked {
+export function maskPrivateNumbers(input: string, opts: { allowLong?: boolean } = {}): Masked {
   const text = input.normalize('NFC');
   const norm = normalizeDigits(text); // same length as text: each Indian digit becomes one ASCII digit
   const kept = KEEP.flatMap(({ re, ok }) => spansOf(re, norm, ok));
@@ -104,7 +140,8 @@ export function maskPrivateNumbers(input: string): Masked {
     const end = start + w.length;
     const inKept = kept.some(([a, b]) => start >= a && end <= b);
     const digits = inKept ? 0 : /^\p{Nd}+$/u.test(w) ? w.length : WORD_DIGITS[low] !== undefined || WORD_DIGITS[w] !== undefined ? 1 : 0;
-    toks.push({ start, end, digits, repeat: REPEAT[low] ?? REPEAT[w] ?? 0, month: /\p{L}/u.test(w) && monthFromToken(w) > 0 });
+    const value = /^\p{Nd}+$/u.test(w) ? w : WORD_DIGITS[low] ?? WORD_DIGITS[w] ?? '';
+    toks.push({ start, end, digits, repeat: REPEAT[low] ?? REPEAT[w] ?? 0, month: /\p{L}/u.test(w) && monthFromToken(w) > 0, value });
   }
   // A number written next to a month name is part of a date: "15 August", "August 2019", "15th August".
   const near = (k: number, dir: 1 | -1): Tok | undefined => {
@@ -143,12 +180,16 @@ export function maskPrivateNumbers(input: string): Masked {
     if (!numeric(k)) continue;
     const first = k;
     let count = 0;
+    let digits = '';
     for (;;) {
-      count += toks[k].digits > 0 ? toks[k].digits : toks[k].repeat - 1;
+      const t = toks[k];
+      count += t.digits > 0 ? t.digits : t.repeat - 1;
+      digits += t.digits > 0 ? t.value : (toks[k + 1]?.value[0] ?? '').repeat(t.repeat - 1);
       if (numeric(k + 1) && linked(k, k + 1)) k++;
       else break;
     }
-    if (count >= PRIVATE_MIN_DIGITS) spans.push([toks[first].start, toks[k].end]);
+    // A field that takes long numbers keeps them, except ones shaped like an Aadhaar or a mobile number.
+    if (count >= PRIVATE_MIN_DIGITS && (!opts.allowLong || looksPrivate(digits))) spans.push([toks[first].start, toks[k].end]);
   }
   let out = text;
   for (const [a, b] of spans.reverse()) out = out.slice(0, a) + MASK + out.slice(b);

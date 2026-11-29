@@ -22,6 +22,7 @@ export interface SkillField {
   sensitive?: boolean;
   /** How the value may be given. Absent means voice, typing, or the keypad where the screen offers one. */
   input?: 'voice' | 'keypad' | 'voice_or_keypad';
+  allowLongNumbers?: boolean;
 }
 
 export interface SkillDoc {

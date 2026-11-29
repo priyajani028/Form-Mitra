@@ -81,7 +81,10 @@ export default function Home() {
     setPhase('listening');
     setMood('listening');
     setHeard('');
-    const r = await listen(cur.lang, { longPause: currentField(cur)?.type === 'person_name', onPartial: (p) => setHeard(maskPrivateNumbers(p).text) });
+    // While a field that takes long numbers waits for its value, only Aadhaar- and mobile-shaped numbers are hidden.
+    const asked = cur.step === 'FIELDS' && cur.awaiting === 'value' && cur.skillId ? { skillId: cur.skillId, fieldId: currentField(cur)?.id ?? '' } : undefined;
+    const allowLong = !!currentField(cur)?.allowLongNumbers && !!asked;
+    const r = await listen(cur.lang, { longPause: currentField(cur)?.type === 'person_name', onPartial: (p) => setHeard(maskPrivateNumbers(p, { allowLong }).text), field: asked });
     if (my !== runId.current) return;
     if (r.error === 'unsupported' || r.error === 'denied') {
       setPhase('idle');
@@ -142,7 +145,8 @@ export default function Home() {
       const cur = sRef.current;
       // Aadhaar- or mobile-shaped numbers are hidden before they are shown, sent or kept. Only the keypad on a keypad-only field skips this.
       const privateEntry = !!opts.keypad && keypadOnly(currentField(cur));
-      const hidden = privateEntry ? { text, masked: false } : maskPrivateNumbers(text);
+      const allowLong = cur.step === 'FIELDS' && cur.awaiting === 'value' && !!currentField(cur)?.allowLongNumbers;
+      const hidden = privateEntry ? { text, masked: false } : maskPrivateNumbers(text, { allowLong });
       text = hidden.text;
       const masked = hidden.masked;
       setPhase('processing');
