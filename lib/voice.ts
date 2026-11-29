@@ -382,25 +382,31 @@ async function readyAudio(text: string, lang: Lang, voice: string | undefined, p
  * only if its sound is ready at once: a clip, server audio already in memory (prefetched), or the browser voice when there is
  * no server voice. Otherwise it is skipped, so it never adds a wait of its own, and never switches voices mid-conversation.
  * `skip` aborted before it starts to sound (the reply is ready) skips it too; once sounding, it is short and ends by itself.
- * It is interrupted like any line, and does not count as the reply's first sound. Resolves when it has ended or was skipped.
+ * It is interrupted like any line, and does not count as the reply's first sound. Resolves when it has ended or was skipped:
+ * true if it sounded.
  */
-export async function speakHold(item: Say, lang: Lang, skip?: AbortSignal): Promise<void> {
+export async function speakHold(item: Say, lang: Lang, skip?: AbortSignal): Promise<boolean> {
   const myToken = token;
   const turn = turnLog.current();
   const p = getVoicePrefs();
   const l = item.lang ?? lang;
-  const mark = (via: AudioVia) => () => turnLog.markHold(turn, via);
+  let sounded = false;
+  const mark = (via: AudioVia) => () => {
+    sounded = true;
+    turnLog.markHold(turn, via);
+  };
   const live = () => token === myToken && !skip?.aborted;
   const clip = clipsAllowed(false, p) ? await clipFor(item, l) : null;
-  if (!live()) return;
-  if (clip && (await playUrl(clip, clipRate(p.pace, false), myToken, mark('clip')))) return;
-  if (!live()) return;
+  if (!live()) return false;
+  if (clip && (await playUrl(clip, clipRate(p.pace, false), myToken, mark('clip')))) return sounded;
+  if (!live()) return false;
   if (health.tts) {
     const url = await readyAudio(item.text, l, p.server[l], p.pace);
     if (url && live()) await playUrl(url, 1, myToken, mark('cache'));
-    return;
+    return sounded;
   }
   await browserSay(item.text, l, browserRate(p.pace, false), p.browser[l], myToken, mark('browser'));
+  return sounded;
 }
 
 /** The chosen browser voice for a language if it is still installed, else the best one (natural or online first). */

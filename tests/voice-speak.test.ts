@@ -302,12 +302,12 @@ describe('the holding line', () => {
   const hold: Say = { key: 'hold.ok', text: 'holding line', fixed: true };
   it('is said only when its sound is ready, and is not the reply\'s first sound', async () => {
     const turn = turnLog.begin();
-    await speakHold(hold, 'en'); // nothing ready: skipped, and nothing is asked for
+    expect(await speakHold(hold, 'en')).toBe(false); // nothing ready: skipped, and nothing is asked for
     expect(log.filter((l) => l.startsWith('play:'))).toEqual([]);
     expect(asked()).toEqual([]);
     prefetchSpeech([{ say: [hold], lang: 'en' }]);
     await sleep(30);
-    await speakHold(hold, 'en');
+    expect(await speakHold(hold, 'en')).toBe(true);
     expect(log).toContain('play:holding line@1');
     turnLog.markInterpret(turn, 'llm', 'name');
     await speakAll(lines('the reply itself'), 'en');
@@ -322,7 +322,7 @@ describe('the holding line', () => {
     const ready = new AbortController();
     const p = speakHold(hold, 'en', ready.signal);
     ready.abort();
-    await p;
+    expect(await p).toBe(false);
     expect(log.filter((l) => l.startsWith('play:'))).toEqual([]);
   });
   it('stops when interrupted', async () => {

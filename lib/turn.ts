@@ -1,4 +1,4 @@
-import type { FaqId, Interp, Session } from './types';
+import type { FaqId, Interp, Say, Session } from './types';
 import { currentField, expectsYesNo, skillOf } from './engine';
 import { hearsYesNo, localInterpret, plainYesNo, pureCommand } from './intents';
 import { monthFromToken, normalizeDigits, parseByType, WORD_DIGITS } from './parsers';
@@ -57,8 +57,12 @@ export interface Route {
   reason: FastReason | ModelReason;
 }
 
-/** How long a model turn may run before Mitra says a short holding line ("Okay…") once (audit Tier 1 #12). */
-export const HOLD_AFTER_MS = 600;
+/**
+ * How long a model turn may run before Mitra says a short holding line ("Okay…") once (audit Tier 1 #12). A warm call often
+ * answers in under a second; holding off until 800 ms keeps "Okay…" from delaying a reply that was nearly there, and still
+ * breaks the silence about 1.3 to 1.6 s after the person stopped (speech to text comes first).
+ */
+export const HOLD_AFTER_MS = 800;
 
 const tokensOf = (text: string): string[] => text.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
 
@@ -225,6 +229,11 @@ export function routeTurn(s: Session, text: string, local: Interp, source: TurnS
 /** True when code answers this turn with no model call (see routeTurn). */
 export function isFastPath(s: Session, text: string, local: Interp, source: TurnSource): boolean {
   return routeTurn(s, text, local, source).fast;
+}
+
+/** After the holding line ("Okay…") was said this turn, the reply does not open with another acknowledgement ("Got it."). */
+export function afterHold<T extends { say: Say[] }>(out: T, held: boolean): T {
+  return held && out.say[0]?.key.startsWith('ack.') ? { ...out, say: out.say.slice(1) } : out;
 }
 
 /** True when this turn will be sent to the model: not fast, nothing hidden, and a model is set. */

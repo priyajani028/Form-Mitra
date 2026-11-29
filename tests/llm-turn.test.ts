@@ -4,7 +4,7 @@ import { currentField, expectsYesNo, newSession, skillOf, step } from '../lib/en
 import { getSkill } from '../lib/skills';
 import { t } from '../lib/i18n';
 import { spellWord } from '../lib/corrections';
-import { interpretTurn, mergeReply, modelContext, prepareTurn, readReply, type ModelDeps, type ModelReply, type TurnSource } from '../lib/turn';
+import { afterHold, interpretTurn, mergeReply, modelContext, prepareTurn, readReply, type ModelDeps, type ModelReply, type TurnSource } from '../lib/turn';
 import type { Interp, Lang, Out, Session } from '../lib/types';
 
 /**
@@ -301,6 +301,17 @@ describe('the model labels; the engine still validates, reads back and waits for
       expect(r.interp.intent, JSON.stringify(reply)).toBe(r.p.local.intent);
       expect(r.out.session.pending).toBe('Aarav Patel');
     }
+  });
+});
+
+describe('after the holding line', () => {
+  it('the reply does not open with another acknowledgement, and nothing else is dropped', async () => {
+    const r = await turn(atName(), "my son's name is Aarav Patel", server({ intent: 'value', value: 'Aarav Patel', ack: 'got_it', confidence: 0.95 }));
+    expect(keys(r.out)).toEqual(['ack.got_it', 'readback.person_name']);
+    expect(keys(afterHold(r.out, true))).toEqual(['readback.person_name']);
+    expect(afterHold(r.out, false)).toBe(r.out);
+    const plain = step(atName(), { intent: 'value', text: 'Aarav Patel' });
+    expect(afterHold(plain, true)).toBe(plain);
   });
 });
 
