@@ -126,6 +126,7 @@
     {
       "id": "tenement_no",
       "type": "digits",
+      "allowLongNumbers": true,
       "labelKey": "field.tenement_no.label",
       "askKey": "field.tenement_no.ask",
       "whyKey": "help.why.tenement_no",

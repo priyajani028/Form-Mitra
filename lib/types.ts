@@ -16,6 +16,7 @@ export interface SkillField {
   whereKey?: string;
   /** "Show where it is": one of this skill's documents, and a box [left, top, width, height] in percent of its picture. */
   where?: { doc: string; box: [number, number, number, number] };
+  allowLongNumbers?: boolean;
 }
 
 export interface SkillDoc {

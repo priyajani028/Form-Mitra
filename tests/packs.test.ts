@@ -89,6 +89,15 @@ describe('the three new packs', () => {
   });
 });
 
+describe('long numbers', () => {
+  it('lets the 12-digit tenement number through the masker for long digit runs', () => {
+    const f = getSkill('property-name-transfer')!.fields.find((x) => x.id === 'tenement_no')!;
+    expect(f.type).toBe('digits');
+    expect(f.allowLongNumbers).toBe(true);
+    for (const sk of SKILLS) for (const x of sk.fields) if (x.id !== 'tenement_no') expect(x.allowLongNumbers, `${sk.id}:${x.id}`).toBeUndefined();
+  });
+});
+
 describe('copy of a birth certificate, end to end', () => {
   it('goes from the request to print', () => {
     let s = toDocs('en', 'birth-certificate-copy');
