@@ -28,6 +28,7 @@
   "gate.fail": "For this, please see an employee. They will help you.",
   "gate.handoff": "I can call the desk helper for you. If you said it wrong, say: go back.",
   "gate.again": "Okay, let's answer that question again.",
+  "gate.options": "You can say: go back. Or say: call the helper.",
   "gate.title": "The counter decides",
   "gate.said_wrong": "I said it wrong",
   "gate.registered.fail": "This centre corrects names only for births registered in Ahmedabad. The counter decides.",

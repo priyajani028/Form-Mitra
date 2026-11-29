@@ -495,7 +495,7 @@ export function step(s0: Session, i0: Interp): Out {
 
 /**
  * While stopped at a failed rule check: "go back" or "I said it wrong" returns to that question; why, what, repeat and slow
- * explain the rule again; anything else explains it again with the options. Language, questions and the helper are handled above.
+ * explain the rule again; anything else gets one short line with the options. Language, questions and the helper are handled above.
  */
 function blockedStep(s: Session, i: Interp): Out {
   if (i.intent === 'back') {
@@ -504,7 +504,7 @@ function blockedStep(s: Session, i: Interp): Out {
   }
   if (i.intent === 'slow') return mk(s, blockedSays(s), 'speaking', { slow: true });
   if (i.intent === 'repeat' || i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, blockedSays(s));
-  return mk(s, blockedSays(s), 'confused');
+  return mk(s, [sayK(s.lang, 'gate.options')], 'confused');
 }
 
 /** Speech recognition below FLAG_BELOW. A value typed or tapped carries no confidence and counts as sure. */

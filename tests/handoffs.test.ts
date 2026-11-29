@@ -72,10 +72,16 @@ describe('a failed rule check explains the rule and hands off, never a dead end'
     expect(say(s, 'slowly').slow).toBe(true);
   });
 
-  it('any other input explains the rule again with the options', () => {
+  it('any other input gets one short line with the options, and each option it names works', () => {
     const o = say(blockedAtCorrection(), 'banana');
     expect(o.session.blocked).toBe(true);
-    expect(keys(o)).toEqual(['gate.corrected_before.fail', 'gate.handoff']);
+    expect(keys(o)).toEqual(['gate.options']);
+    for (const [lang, back, helper] of [['en', 'go back', 'call the helper'], ['gu', 'પાછળ જાઓ', 'સહાયકને બોલાવો'], ['hi', 'वापस जाओ', 'सहायक को बुलाओ']] as [Lang, string, string][]) {
+      expect(t(lang, 'gate.options')).toContain(back);
+      expect(t(lang, 'gate.options')).toContain(helper);
+      expect(say(blockedAtCorrection(lang), back).session.blocked, `${lang}: ${back}`).toBe(false);
+      expect(say(blockedAtCorrection(lang), helper).session.helper, `${lang}: ${helper}`).toBe(true);
+    }
   });
 
   it('switches language while stopped, and explains the rule in the new language', () => {
@@ -111,7 +117,7 @@ describe('a failed rule check explains the rule and hands off, never a dead end'
     }
     const no = say(blockedAtCorrection(), 'no');
     expect(no.session.helper).toBeUndefined();
-    expect(keys(no)).toEqual(['gate.corrected_before.fail', 'gate.handoff']);
+    expect(keys(no)).toEqual(['gate.options']);
   });
 
   it('works for the second pack', () => {
