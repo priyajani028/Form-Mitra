@@ -6,6 +6,7 @@
 import type { NameSpot } from './types';
 import { detectScript, devanagariToGujarati, gujaratiToDevanagari, spellLetters, toGujarati, toLatin, type Script } from './speller';
 import { monthFromToken, normalizeDigits, parseDate, parseName } from './parsers';
+import { wordsToDigits } from './numwords';
 
 /** A name in the three forms the app keeps: as said (any script), English capitals, Gujarati. */
 export interface NameValue {
@@ -172,6 +173,9 @@ const FILLERS = new Set([
   'theek', 'thik', 'sahi', 'mat', 'very', 'bit', 'part', 'thing', 'word', 'actually', 'basically', 'sir', 'madam', "that's", 'thats',
   // "change it", "badlo", "સુધારો", "बदलो"
   'edit', 'correction', 'badlo', 'badal', 'badli', 'sudharo', 'sudhar', 'sudharvo', 'બદલો', 'બદલ', 'બદલી', 'સુધારો', 'સુધાર', 'સુધારી', 'बदलो', 'बदल', 'बदलें', 'बदलिए', 'सुधारो', 'सुधार', 'सुधारें', 'सुधारिए',
+  // "पिता का नाम बदलना है", "અટક બદલવી છે", "surname update karna hai": asking for the change, never a new word
+  'update', 'modify', 'badalna', 'badalni', 'badalvu', 'badalvi', 'karna', 'karni', 'karvu', 'karvi', 'बदलना', 'बदलनी', 'बदलवाना', 'बदलवानी', 'सुधारना', 'सुधारनी', 'करना', 'करनी',
+  'બદલવું', 'બદલવુ', 'બદલવી', 'બદલવો', 'બદલવાનું', 'સુધારવું', 'સુધારવી', 'સુધારવો', 'કરવું', 'કરવી', 'કરવો', 'दीजिए', 'कीजिए',
   'અરે', 'હં', 'લખો', 'લખજો', 'કરો', 'अरे', 'हम्म', 'वो', 'यह', 'ये', 'लिखिए', 'लिखना',
   // everyday replies and instructions, never a name: "go ahead", "next", "one second", "chalo aage"
   'go', 'ahead', 'next', 'continue', 'proceed', 'done', 'wait', 'second', 'seconds', 'minute', 'moment', 'sorry', 'what', 'hello', 'hi', 'hey',
@@ -479,6 +483,30 @@ export function correctName(cur: NameValue, text: string, opts: CorrectOpts = {}
   return r.kind === 'unclear' && !aboutName(cur, text) ? { kind: 'unclear', nothing: true } : r;
 }
 
+/**
+ * True when the sentence names a part of a name: "surname", "first name", "father's name", "અટક", "उपनाम", "सरनेम". A bare
+ * ordinal counts only as it would in a correction ("the second one"). Used to tell that "change the surname" is about a name.
+ */
+export function mentionsNamePart(text: string): boolean {
+  return findPhrase(joinSpelledLetters(tokenize(text))) !== null;
+}
+
+/** "The whole name", "both", "all of it", "આખું", "પૂરું નામ", "पूरा", "दोनों": every word is wrong, not one part. */
+const WHOLE = new Set([
+  'whole', 'entire', 'full', 'complete', 'both', 'all', 'everything', 'poora', 'pura', 'poore', 'pure', 'sara', 'saara', 'sab', 'dono', 'donon', 'aakhu', 'akhu', 'aakhun', 'banne', 'badhu',
+  'આખું', 'આખુ', 'પૂરું', 'પૂરુ', 'પુરું', 'બંને', 'બન્ને', 'બધું', 'બધુ', 'સંપૂર્ણ',
+  'पूरा', 'पूरे', 'पूरी', 'सारा', 'सारे', 'दोनों', 'दोनो', 'सब', 'संपूर्ण',
+]);
+
+/**
+ * True when the answer to "which part is wrong?" is all of it ("the whole name", "both", "આખું નામ", "पूरा नाम गलत है"):
+ * a whole-word and nothing that could be a new spelling. The engine then asks for the whole name again.
+ */
+export function meansWholeName(text: string): boolean {
+  const toks = tokenize(text);
+  return toks.some((t) => WHOLE.has(t.low)) && toks.every((t) => WHOLE.has(t.low) || isFiller(t.raw));
+}
+
 /** Whether a sentence says anything about the name: a part of it, a letter count, or a word close to one of its words. */
 function aboutName(cur: NameValue, text: string): boolean {
   const words = nameWords(cur);
@@ -642,13 +670,18 @@ function lastRun(c: Cand[]): Cand[] {
 
 /* ------------------------------ dates ------------------------------ */
 
-/** "No, the 16th" or "No, September": changes only the day, month or year of a pending ISO date. Null if nothing fits. */
+/**
+ * "No, the 16th", "No, September" or "no, sixteenth": changes only the day, month or year of a pending ISO date, with numbers
+ * in digits or in words in any of the three languages (lib/numwords.ts). Null if nothing fits.
+ */
 export function correctDate(iso: string, text: string): string | null {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
   let [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
   let changed = false;
-  const toks = normalizeDigits(text).normalize('NFC').split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
+  // Numbers said in words count too: "no, sixteenth", "ના, સોળ તારીખ", "नहीं, सोलह".
+  const words = wordsToDigits(normalizeDigits(text), (tk) => monthFromToken(tk) > 0);
+  const toks = words.normalize('NFC').split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
   for (const tk of toks) {
     const num = tk.toLowerCase().match(/^(\d{1,4})(?:st|nd|rd|th)?$/);
     if (num) {
