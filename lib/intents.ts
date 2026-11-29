@@ -1,6 +1,6 @@
 import type { FieldType, Interp, Lang, Skill, Step } from './types';
 import { routeRequest } from './skills';
-import { looksLikeQuestion, matchFaq } from './faq';
+import { askingParts, asksInWords, COUNTER_FAQ, faqTopic, looksLikeQuestion, matchFaq } from './faq';
 import { KB_EXTRA, kbMatch, papersHeard } from './kb';
 import { t } from './i18n';
 import { mentionsNamePart } from './corrections';
@@ -116,6 +116,8 @@ const WRONG_CUES = new Set(['wrong', 'incorrect', 'mistake', 'galat', 'galt', 'g
 const SET_CUES = ['करो', 'कर दो', 'कीजिए', 'करें', 'लिखो', 'लिखिए', 'કરો', 'કરી દો', 'કરજો', 'લખો', 'karo', 'kar do', 'kardo', 'kijiye', 'likho', 'lakho', 'make', 'put', 'write'];
 const SPELL = ['spell', 'spelling', 'letters', 'સ્પેલ', 'સ્પેલિંગ', 'અક્ષર', 'स्पेल', 'स्पेलिंग', 'अक्षर'];
 const PRINT = ['છાપો', 'છાપ', 'प्रिंट', 'print', 'पिंट'];
+/** "Is it needed?": with a paper's name and no "have" or "not", the sentence asks about the paper. */
+const NEED = ['જોઈએ', 'જોઇએ', 'જરૂરી', 'चाहिए', 'ज़रूरी', 'जरूरी', 'need', 'required', 'chahiye', 'chaiye', 'joie', 'joiye', 'jaruri', 'zaroori'];
 
 /**
  * Words for a kind of field, in every language: "change the name", "the date is wrong", "the number". Matched as whole words
@@ -307,11 +309,18 @@ const ASK_PHRASES: Record<'where' | 'why' | 'what', RegExp> = {
   what: /\b(?:kya (?:hai|hota|hoti|matlab|hota hai)|ye kya|yeh kya|shu (?:che|hoy|hoy che)|e shu|aa shu|su che|kise kehte|what is|what does)\b/,
 };
 
+/** English "what" and "where" ask only where a part of the sentence starts: "what is this?", not "that's what I said". */
+const AT_START = new Set(['what', 'where']);
+
+/** askKind for a whole sentence. */
+export const askKindOf = (text: string): 'where' | 'why' | 'what' | null => askKind(text.toLowerCase().normalize('NFC'), tokenize(text));
+
 /** Which kind of help the sentence asks for, or null when it is not asking for help. Where beats why beats what. */
 export function askKind(low: string, toks: string[]): 'where' | 'why' | 'what' | null {
+  const latinHit = (x: string) => (x.includes(' ') ? low.includes(x) : toks.includes(x) && (!AT_START.has(x) || asksInWords(low)));
   for (const kind of ['where', 'why', 'what'] as const) {
     const w = ASK_WORDS[kind];
-    if (w.latin.some((x) => (x.includes(' ') ? low.includes(x) : toks.includes(x))) || w.indic.some((x) => low.includes(x)) || ASK_PHRASES[kind].test(low)) return kind;
+    if (w.latin.some(latinHit) || w.indic.some((x) => low.includes(x)) || ASK_PHRASES[kind].test(low)) return kind;
   }
   return null;
 }
@@ -447,12 +456,104 @@ export function otherScript(text: string): boolean {
   return other > ours;
 }
 
+/** Prepared answers whose words no name or purpose would hold, so that with a "?" they ask even at a value question. */
+const FIELD_SAFE_TOPICS = new Set(['privacy', 'official', 'capability', 'fees', 'time', 'hours', 'status', 'online', 'proxy', 'how', 'eligibility']);
+
+/** Requests that may be put as questions: "can you repeat?", "can I change the name?", "could you go back?". */
+function commandWords(low: string, toks: string[]): boolean {
+  return [CHANGE, BACK, PRINT, SPELL, SKIP, REPEAT, SLOW].some((w) => has(low, w)) || toks.some((tk) => CHANGE_EN.includes(tk));
+}
+
 const COUNT = /(\d|\bone\b|\btwo\b|\bthree\b|એક|બે|ત્રણ|एक|दो|तीन)/u;
 const PARTIAL = /(out of|માંથી|में से|mathi|\bonly\b|ફક્ત|માત્ર|सिर्फ|सिर्फ़|केवल)/u;
 
 /** Fast, offline interpretation. Works with no keys at all. */
 export function localInterpret(text: string, ctx: IntentCtx): Interp {
   const raw = text.trim();
+  return answerAndQuestion(raw, ctx) ?? interpretOne(raw, ctx);
+}
+
+/* ---- an answer and a question in one sentence ---- */
+
+const ASKING = new Set(['question', 'why', 'what', 'where']);
+/** Words that are no answer on their own, where a value is asked for: "okay, what is this?" is only a question. */
+const NO_VALUE = new Set([
+  'ok', 'okay', 'hmm', 'hm', 'sir', 'madam', 'maam', 'please', 'sorry', 'wait', 'hello', 'hi', 'achha', 'accha', 'acha', 'theek', 'thik', 'bhai', 'ben', 'ji', 'so', 'and', 'also', 'but', 'then',
+  'अच्छा', 'ठीक', 'जी', 'सर', 'मैडम', 'भाई', 'सुनिए', 'सुनो', 'साहब', 'સાહેબ', 'ભાઈ', 'બેન', 'જી', 'સાંભળો', 'ઠીક', 'અચ્છા',
+]);
+/** Words that say whether the person has a paper. A paper named with none of them ("આધાર પણ જોઈએ?") is not an answer. */
+const HAVE_WORDS = (toks: string[]) => toks.some((tk) => DOC_YES.has(tk) || NEG.has(tk) || YES.has(tk) || NO.has(tk));
+
+/** Whether this part is an answer to what is being asked now. */
+function answersNow(a: Interp, text: string, ctx: IntentCtx): boolean {
+  const toks = tokenize(text);
+  switch (ctx.step) {
+    case 'WELCOME':
+      return a.intent === 'service' && !!a.value;
+    case 'REQUEST':
+      return a.intent === 'yes' || a.intent === 'no' || (a.intent === 'service' && !!a.value);
+    case 'GATES':
+      return a.intent === 'yes' || a.intent === 'no';
+    case 'DOCS':
+      return ['yes', 'no', 'partial', 'dont_have'].includes(a.intent) || (a.intent === 'doc' && HAVE_WORDS(toks));
+    case 'FIELDS':
+      if (!ctx.inField) return ['yes', 'no', 'value', 'change', 'spell', 'dont_have'].includes(a.intent);
+      if (a.intent === 'dont_have' || a.intent === 'skip') return true;
+      return a.intent === 'value' && !plainYesNo(text) && !toks.every((tk) => NO_VALUE.has(tk));
+    case 'REVIEW':
+      return ['yes', 'no', 'print', 'change'].includes(a.intent);
+    default:
+      return false;
+  }
+}
+
+/**
+ * The question part as the engine takes it (design C6): a prepared answer's id, or for one paper or field the text that
+ * answers it. A question that names nothing is about the one paper the answer part named: "no Aadhaar, where do I get it?".
+ */
+function extraOf(q: Interp, a: Interp, skill: Skill | null | undefined): NonNullable<Interp['extra']> {
+  const intent = q.intent as NonNullable<Interp['extra']>['intent'];
+  if (intent === 'question') return { intent, faq: q.faq ?? 'unknown' };
+  const f = skill?.fields.find((x) => x.id === q.field);
+  const named = Object.keys(a.docs ?? {});
+  const doc = q.doc ?? (!f && named.length === 1 ? named[0] : undefined);
+  const key = doc ? `doc.${intent}.${doc}` : f ? (intent === 'why' ? f.whyKey : intent === 'what' ? f.whatKey : f.whereKey ?? f.whatKey) : undefined;
+  return key ? { intent, sources: [key] } : { intent };
+}
+
+/**
+ * "Yes, but why do you need it?", "B 2019 04821, where is this on the paper?", "Rudra Patel, is my data safe?", "હા, પણ આ
+ * કેમ જોઈએ?": an answer to the current question and a question of the person's own. The answer part is labelled as usual
+ * (its text is all the engine sees) and the question goes in `extra`, so both are handled. A sentence that is only a
+ * question, or whose other part is no answer to what is asked now, is left to the usual rules.
+ */
+function answerAndQuestion(raw: string, ctx: IntentCtx): Interp | null {
+  if (ctx.step === 'PRINT') return null;
+  let parts = askingParts(raw);
+  // Said with no pause or comma: "haan kitne din lagenge", "ના આ કેમ જોઈએ".
+  if (parts.length === 1) {
+    const [first, ...rest] = raw.split(/\s+/);
+    const tk = first.toLowerCase().replace(/[^\p{L}\p{M}']/gu, '');
+    if ((YES.has(tk) || NO.has(tk)) && rest.length && asksInWords(rest.join(' '))) parts = [{ part: first, asks: false }, { part: rest.join(' '), asks: true }];
+  }
+  const asked = parts.filter((p) => p.asks).map((p) => p.part);
+  const said = parts.filter((p) => !p.asks).map((p) => p.part);
+  if (!asked.length || !said.length) return null;
+  const question = asked.join(' ');
+  const q = interpretOne(question, { ...ctx, expectYesNo: false, inField: false });
+  if (!ASKING.has(q.intent)) return null;
+  const answer = said.join(', ');
+  // A part that tells the knowledge base what is wrong with a paper ("the name on the Aadhaar is different, what do I do?")
+  // belongs to the question: the sentence is one question.
+  const kb = ctx.skill ? kbMatch(ctx.skill, answer) : null;
+  if (kb?.sure && KB_EXTRA.includes(kb.topic)) return null;
+  const a = interpretOne(answer, ctx);
+  if (!answersNow(a, answer, ctx)) return null;
+  return { ...a, extra: extraOf(q, a, ctx.skill) };
+}
+
+/** One sentence (or one part of it), offline. */
+function interpretOne(raw: string, ctx: IntentCtx): Interp {
   const low = raw.toLowerCase().normalize('NFC');
   const toks = tokenize(raw);
   const base = { text: raw };
@@ -475,12 +576,16 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   // Not at a rule check: a factual question ("is the child under 15?") takes only a plain yes or no.
   const softYes = ctx.step !== 'GATES' && toks.length <= 4 && toks.some((tk) => SOFT_YES.has(tk)) && !toks.some((tk) => NO.has(tk) || NEG.has(tk));
   const tokYes = !turned && (toks.some((tk) => YES.has(tk)) || softYes);
+  // "Kahaan" is also a name: "Kahaan Patel" at a name question is a name, not "where".
+  const nameOnly = ctx.inField && /^kahaa?n$/.test(toks[0] ?? '') && toks.length <= 3 && !asksInWords(toks.slice(1).join(' ')) && !askKindOf(toks.slice(1).join(' '));
 
   if (ctx.step === 'WELCOME' || ctx.step === 'REQUEST') {
     // "Say that again" or "slowly" before a form is chosen: the same question again (the engine handles both there).
     const cmd = onlyCommandWords(toks) ? commandIn(toks) : null;
     if (cmd === 'repeat' || cmd === 'slow') return { ...base, intent: cmd };
-    if (ctx.step === 'REQUEST') {
+    // "Is it free?", "can I do this online?": a question, never taken as the yes or no it may hold ("no" in "no fee?").
+    const asks = asksInWords(raw) && !plainYesNo(raw);
+    if (ctx.step === 'REQUEST' && !asks) {
       if (tokNo && !tokYes) return { ...base, intent: 'no' };
       if (tokYes) return { ...base, intent: 'yes' };
     }
@@ -494,9 +599,14 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
       }
     }
     if (looksLikeQuestion(raw)) {
-      const faq = matchFaq(raw);
-      if (faq) return { ...base, intent: 'question', faq };
+      const topic = faqTopic(raw);
+      // "What is this?" when a form is offered: about that form.
+      if (!topic && ctx.step === 'REQUEST' && askKind(low, toks) === 'what') return { ...base, intent: 'what' };
+      return { ...base, intent: 'question', faq: topic ?? 'unknown' };
     }
+    // At the form question, words about a prepared answer with no yes or no in them ("ઓનલાઇન થાય") are that question.
+    const about = ctx.step === 'REQUEST' && !tokYes && !tokNo && !route.pick ? faqTopic(raw) : null;
+    if (about) return { ...base, intent: 'question', faq: about };
     // One clear form (ready or planned) gives its id; several equal matches leave it empty and the engine asks which one.
     return { ...base, intent: 'service', value: route.pick ?? '' };
   }
@@ -504,7 +614,8 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   // The desk helper, at any moment. "I said it wrong" at a rule question goes back to it.
   const answering = ctx.inField || (ctx.step === 'FIELDS' && ctx.expectYesNo);
   if (wantsHelper(low, toks, answering ? 'answer' : 'other', !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
-  if (ctx.step === 'GATES' && has(low, SAID_WRONG)) return { ...base, intent: 'back' };
+  // "What if I make a mistake?" asks; "I made a mistake" (or "mistake, go back") goes back.
+  if (ctx.step === 'GATES' && has(low, SAID_WRONG) && !(asksInWords(raw) && !has(low, BACK))) return { ...base, intent: 'back' };
   if (has(low, RESTART)) return { ...base, intent: 'restart' };
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
@@ -515,14 +626,19 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
     // correction is being given ("no, the spelling is as on the Aadhaar"); the others need a question.
     const kb = kbMatch(ctx.skill, raw);
     const extra = kb && KB_EXTRA.includes(kb.topic) && ((kb.sure && !answering) || asksQuestion(raw)) ? kb : null;
-    const kind = askKind(low, toks) ?? (extra ? 'what' : null);
+    const kind = nameOnly ? null : askKind(low, toks) ?? (extra ? 'what' : null);
     const aboutPlace = /\b(?:office|offices|address|counter|centre|center|branch|timing|timings)\b|ઓફિસ|સરનામ|કાઉન્ટર|ऑफिस|दफ्तर|पता |काउंटर|ऑफ़िस/u.test(low);
-    if (kind && !(aboutPlace && !docHits.length && !extra)) {
+    // "When will I get it?" ("kab milega", "ક્યારે મળશે") is about time, not where to get a paper: only the counter knows.
+    const topic = faqTopic(raw);
+    const counterOnly = !extra && !!topic && topic !== 'place' && COUNTER_FAQ.includes(topic);
+    if (kind && !counterOnly && !(aboutPlace && !docHits.length && !extra)) {
       // The paper's own name must not count as a field word: "income proof" is a paper, not the income field.
       let rest = low;
       for (const d of ctx.skill.documents.filter((x) => docHits.includes(x.id))) for (const a of [...d.aliases].sort((x, y) => y.length - x.length)) rest = rest.split(a.toLowerCase()).join(' ');
       const field = extra ? undefined : fieldByWords(ctx.skill, rest);
       const doc = extra?.doc.id ?? docHits[0];
+      // Not about one paper or field, but about a prepared answer ("what if I make a mistake?", "what are the rules?"): that answer.
+      if (!field && !doc && topic && topic !== 'docs' && topic !== 'services') return { ...base, intent: 'question', faq: topic };
       return { ...base, intent: kind, ...(field ? { field } : {}), ...(doc ? { doc } : {}) };
     }
   }
@@ -530,15 +646,31 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   if (ctx.step === 'DOCS' && ctx.skill) {
     const docs = docsFromText(ctx.skill, raw);
     const negated = toks.some((tk) => NEG.has(tk));
-    // A question that names a paper ("which documents do I need?", "how much does the Aadhaar cost?") says nothing about having it.
-    const question = toks.length > 1 && !negated && asksQuestion(raw);
-    if (Object.keys(docs).length && !question) return { ...base, intent: 'doc', docs };
+    // A question that names a paper ("which documents do I need?", "આધાર પણ જોઈએ?") says nothing about having it.
+    const question = toks.length > 1 && !negated && !toks.some((tk) => DOC_YES.has(tk)) && (asksQuestion(raw) || asksInWords(raw) || has(low, NEED));
+    if (Object.keys(docs).length && question) return { ...base, intent: 'question', faq: faqTopic(raw) ?? 'docs' };
+    if (Object.keys(docs).length) return { ...base, intent: 'doc', docs };
     if ((COUNT.test(low) && PARTIAL.test(low)) || onlySome(raw, ctx.skill.documents.length)) return { ...base, intent: 'partial' };
-    if (!negated && toks.some((tk) => DOC_YES.has(tk))) return { ...base, intent: 'yes' };
+    // "છે" and "है" say "I have them", but not in "ફી કેટલી છે?", "ડેટા સુરક્ષિત છે?" or "फीस कितनी है?".
+    const topic = faqTopic(raw);
+    if (!negated && !asksInWords(raw) && (!topic || topic === 'docs') && toks.some((tk) => DOC_YES.has(tk))) return { ...base, intent: 'yes' };
   }
 
   const cmd = commandIn(toks, ctx.nameField);
   if (cmd === 'repeat' || cmd === 'slow') return { ...base, intent: cmd };
+
+  // Where a yes or no is expected, a question that holds one ("can I apply if the name is wrong?", "what if I say no?") is
+  // a question, not an answer. Requests put as questions ("can I change the name?", "can you go back?") stay requests.
+  if (ctx.expectYesNo && asksInWords(raw) && !plainYesNo(raw, ctx.step === 'DOCS') && !commandWords(low, toks)) {
+    return { ...base, intent: 'question', faq: matchFaq(raw) ?? 'unknown' };
+  }
+  // Yes-or-no questions often have no question word ("ઓનલાઇન થાય?", "मेरी जगह कोई और आ सकता है?"): with no yes or no in
+  // them, words about a prepared answer ask for it. Not at a read-back, where a corrected value may hold such words, and
+  // not "galat" or "wrong", which answer (or take back) a rule question.
+  if (ctx.expectYesNo && ctx.step !== 'FIELDS' && !tokYes && !tokNo && !commandWords(low, toks)) {
+    const topic = faqTopic(raw);
+    if (topic && topic !== 'mistake') return { ...base, intent: 'question', faq: topic };
+  }
 
   if (ctx.expectYesNo) {
     if (ctx.step === 'REVIEW' && has(low, PRINT)) return { ...base, intent: 'print' };
@@ -560,9 +692,15 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
 
   if (has(low, WHY)) return { ...base, intent: 'why' };
   if (has(low, WHAT)) return { ...base, intent: 'what' };
-  if (looksLikeQuestion(raw)) {
-    const faq = matchFaq(raw);
-    if (faq && !(ctx.inField && toks.length <= 2)) return { ...base, intent: 'question', faq };
+  // Where an answer is expected the words decide, not a "?" (speech recognisers add one to a rising tone: "Aarav Patel?").
+  // A "?" counts there only with words about a prepared answer that no name or purpose would hold ("મારો ડેટા સુરક્ષિત છે?").
+  const topicAsked = ctx.step === 'FIELDS' && /[?？]/.test(raw) && FIELD_SAFE_TOPICS.has(faqTopic(raw) ?? '');
+  if (!nameOnly && (ctx.inField || ctx.expectYesNo ? asksInWords(raw) || topicAsked : looksLikeQuestion(raw))) {
+    const topic = faqTopic(raw);
+    if (topic) return { ...base, intent: 'question', faq: topic };
+    // "isme kya likhu?", "kya?": about the question on screen, so its help answers it. Never kept as the value.
+    if (ctx.inField && toks.length <= 4) return { ...base, intent: 'what' };
+    return { ...base, intent: 'question', faq: 'unknown' };
   }
   if (ctx.inField && has(low, SKIP)) return { ...base, intent: 'skip' };
   if (has(low, DONT_HAVE)) return { ...base, intent: 'dont_have' };

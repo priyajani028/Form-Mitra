@@ -151,7 +151,9 @@ export type IntentName =
   | 'question' | 'doc' | 'partial' | 'spell' | 'set'
   | 'value' | 'unknown';
 
-export type FaqId = 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | 'services' | 'capability' | 'unknown';
+export type FaqId =
+  | 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | 'services' | 'capability' | 'how' | 'mistake'
+  | 'fees' | 'time' | 'hours' | 'place' | 'status' | 'online' | 'proxy' | 'unknown';
 
 /**
  * The model's acknowledgement, chosen by id from a fixed list (contract C3) and said from i18n `ack.<id>`: never the

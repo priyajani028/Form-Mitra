@@ -1,4 +1,4 @@
-import { FAQ_IDS, isFaqId } from '../faq';
+import { FAQ_IDS, FAQ_MEANING, isFaqId, saidAsWritten } from '../faq';
 import { t } from '../i18n';
 import { LLM_INTENTS, isLlmIntent } from '../thresholds';
 import { CATALOGUE, READY_SKILLS, catalogueEntry, getSkill } from '../skills';
@@ -7,17 +7,6 @@ import type { FaqId, Lang } from '../types';
 import { guardAck, guardAnswer } from './guards';
 import { sourcesFor } from './sources';
 import type { InterpretContext, InterpretResult } from './types';
-
-const FAQ_MEANING: Record<string, string> = {
-  docs: 'which papers/documents to bring',
-  eligibility: 'who can apply, the conditions, the rules',
-  next: 'what happens next, the process, how it is submitted',
-  privacy: 'is my data safe, stored, saved',
-  official: 'is this a real/official form or a demo',
-  services: 'which forms or services are available',
-  capability: 'who are you, what can you do',
-  unknown: 'anything else: fees, time taken, office hours, address, status, or anything not listed above',
-};
 
 export const LANG_NAME: Record<Lang, string> = { gu: 'Gujarati', hi: 'Hindi', en: 'English' };
 
@@ -119,7 +108,7 @@ MIXED: when one sentence both answers (value, doc, partial, service, yes, no or 
 ANSWERS, only for question, why, what and where (and the question in "extra"):
 - Write "answer" in ${language}, at most 40 words, plain spoken sentences, by rewording ONLY the TEXTS below. Put the [key] of every text you used in "sources".
 - Add nothing that is not in those texts: no fact, number, date, fee, time, office hour, address, website or promise. Never say whether the person qualifies.
-- If no text answers it (fees, how long it takes, office hours, addresses, application status, anything else), set "faq" to "unknown", "answer" to "" and "sources" to [].
+- If only the counter can answer it (the fee, how long it takes, office hours, where exactly to go, an application's status, applying online, someone else applying), set "faq" to fees, time, hours, place, status, online or proxy; if no text answers it, to "unknown". Then "answer" is "" and "sources" is [].
 - Do not ask the current question again; the app does that.
 - Mitra has no fixed gender. In Hindi and Gujarati never use a first-person form that shows gender (करूँगा, करूँगी, सकता हूँ, सकती हूँ, રહ્યો છું, રહી છું); say it about the person, the form or the counter instead.
 For every other intent "answer" is "" and "sources" is [].
@@ -196,7 +185,7 @@ function extraOf(raw: unknown, intent: string, supplied: Record<string, string>,
   const kind = (EXTRA_INTENTS as readonly string[]).includes(r.intent as string) ? (r.intent as (typeof EXTRA_INTENTS)[number]) : null;
   if (!kind) return undefined;
   const faq: FaqId | '' = isFaqId(r.faq) ? r.faq : '';
-  const answer = faq !== 'unknown' ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
+  const answer = !saidAsWritten(faq) ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
   return { intent: kind, ...(faq ? { faq } : {}), ...(answer ? { answer: answer.text, sources: answer.sources } : {}) };
 }
 
@@ -235,7 +224,8 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
   const faq = isFaqId(r.faq) ? r.faq : '';
   const supplied = sourcesFor(skill?.id ?? null, lang);
   // A question no prepared text answers gets the prepared "please ask the employee", never the model's words.
-  const answer = ANSWER_INTENTS.includes(intent) && faq !== 'unknown' ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
+  // A question only the counter can answer (fees, time, hours, status...) gets its prepared line, never the model's words.
+  const answer = ANSWER_INTENTS.includes(intent) && !saidAsWritten(faq) ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
   const ack = ACK_INTENTS.includes(intent) ? guardAck(r.ack) : '';
   const extra = extraOf(r.extra, intent, supplied, lang);
   const c = Number(r.confidence);

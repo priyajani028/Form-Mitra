@@ -3,8 +3,8 @@ import { t } from './i18n';
 import { catalogueEntry, getSkill, matchSkill, officeKey, pickFromChoices, READY_SKILLS, routeRequest } from './skills';
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
-import { faqSays, matchFaq } from './faq';
-import { changeCue, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity } from './intents';
+import { asksInWords, faqSays, faqTopic, matchFaq, saidAsWritten } from './faq';
+import { askKindOf, changeCue, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity } from './intents';
 import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
 import { isAckId } from './llm';
 import { correctDate, correctName, meansWholeName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
@@ -329,11 +329,12 @@ type HelpKind = 'why' | 'what' | 'where';
 
 /**
  * The model's answer to a question, when it wrote one: a rewording of prepared texts that the server checked against the
- * texts it supplied (lib/adapters/guards.ts). Said like any other line, but never as a fixed clip. An answer to a question
- * with no prepared text ("unknown") is never used: that gets the prepared "please ask the employee".
+ * texts it supplied (lib/adapters/guards.ts). Said like any other line, but never as a fixed clip. A question only the
+ * counter can answer (fees, time, hours, where to go, status, online, someone else applying, anything else) never gets the
+ * model's words: its prepared text is said as written (COUNTER_FAQ in lib/faq.ts).
  */
 function modelAnswer(i: Interp): Say[] | null {
-  if (!i.answer || i.faq === 'unknown') return null;
+  if (!i.answer || saidAsWritten(i.faq)) return null;
   return [{ key: 'answer', text: i.answer, fixed: false }];
 }
 
@@ -402,7 +403,72 @@ function absorb(s: Session, sk: Skill, i: Interp): void {
 function faqFor(s: Session, i: Interp): Say[] {
   const id: FaqId = i.faq ?? matchFaq(i.text) ?? 'unknown';
   const skill = skillOf(s) ?? getSkill(matchSkill(i.text));
-  return faqSays(s.lang, skill, id);
+  return faqSays(s.lang, skill, id, i.text ? routeRequest(i.text).pick ?? undefined : undefined);
+}
+
+const ASKING = new Set(['question', 'why', 'what', 'where']);
+
+/** Prepared texts named by key and said as written: the offline answer to a question about one paper or field (lib/intents.ts). */
+function preparedSays(lang: Lang, keys: string[] | undefined): Say[] | null {
+  const ok = (keys ?? []).filter((k) => /^(?:help|doc|faq)\./.test(k) && t(lang, k) !== k && !t(lang, k).includes('{'));
+  return ok.length ? ok.map((k) => sayK(lang, k)) : null;
+}
+
+/**
+ * The answer to a question, wherever it is asked: the model's checked rewording, else the prepared text for it. A question
+ * about the form (why / what / where) gets the help for the field, paper or rule it is about; before a form is under way,
+ * every question is answered from the prepared answers. Nothing here changes the session.
+ */
+function answerQuestion(s: Session, q: Interp): Say[] {
+  const written = modelAnswer(q) ?? (q.answer ? null : preparedSays(s.lang, q.sources)) ?? paperAnswer(s, q);
+  if (written) return written;
+  // "What is this?" at the form question: what that form is, from the catalogue.
+  const about = q.intent === 'what' && s.step === 'REQUEST' ? catalogueEntry(s.skillId)?.descriptionKey : undefined;
+  if (about) return [sayK(s.lang, about)];
+  if (q.intent === 'question' || !skillOf(s) || s.step === 'WELCOME' || s.step === 'REQUEST' || s.step === 'PRINT') return faqFor(s, q);
+  // Stopped at a failed rule check, "why?" is about that rule: its own text, which ends with "the counter decides".
+  if (s.blocked && !q.field && !q.doc && !Object.keys(q.docs ?? {}).length) return [sayK(s.lang, failedGate(s)?.failKey ?? 'gate.fail')];
+  return helpFor(s, q.intent as HelpKind, q);
+}
+
+/** Answers that already end by asking which form, so nothing needs asking after them at the start. */
+const ASKS_FORM = new Set(['welcome.options', 'catalogue.which', 'catalogue.pick_one', 'faq.ask_form', 'faq.place.none']);
+
+/**
+ * After an answer to a question, the question that was waiting, asked again: the same prompt (while stopped at a failed rule,
+ * the rule and the offer of the desk helper), except that at the review only its last line is said, not every row again.
+ */
+function resume(s: Session, said: Say[]): Say[] {
+  if (s.step === 'PRINT') return [];
+  if (s.step === 'WELCOME') {
+    if (ASKS_FORM.has(said.at(-1)?.key ?? '')) return [];
+    return [s.choices?.length ? whichOne(s.lang, s.choices) : sayK(s.lang, 'faq.ask_form')];
+  }
+  if (s.step === 'REVIEW') return reviewSays(s).slice(-1);
+  const f = currentField(s);
+  // A value heard unsurely is still asked as "Did you say …?".
+  if (s.step === 'FIELDS' && f && s.awaiting === 'confirm' && s.pending && s.unsure?.field === f.id && s.unsure.pending) return doubtReadback(s, f);
+  return promptFor(s);
+}
+
+/** A question answered, then the waiting question again (a line already said is not said twice). */
+const answered = (s: Session, q: Interp): Say[] => {
+  const said = answerQuestion(s, q);
+  return [...said, ...resume(s, said).filter((r) => !said.some((x) => x.key === r.key && x.text === r.text))];
+};
+
+/**
+ * A question said where a value was asked for ("kyon chahiye?", "આ શું છે?"), as the question it is: never kept as a name
+ * or a purpose, even when a model labelled it a value. Null for a value. "Kahan" is also a name, so it alone does not ask.
+ */
+function questionInValue(f: SkillField, i: Interp): Interp | null {
+  if (i.intent === 'set') return null;
+  const said = i.fields?.[f.id] || i.value || i.text;
+  if (!said || !asksInWords(said.replace(/\b(?:kahaan|kahan)\b/giu, ' '))) return null;
+  // A registration number, date, amount or digit string that parses is a value, whatever else was said.
+  if (f.type !== 'person_name' && f.type !== 'text' && parseByType(f.type, said)) return null;
+  const topic = faqTopic(said);
+  return topic ? { intent: 'question', text: said, faq: topic } : { intent: askKindOf(said) ?? 'what', text: said };
 }
 
 /** Which of the stored name spellings a typed or spoken correction replaces. */
@@ -415,7 +481,22 @@ function nameParsed(p: Parsed): Parsed {
  * are handled exactly like the offline rules' labels. Values are still parsed, read back from the templates and confirmed.
  */
 export function step(s0: Session, i0: Interp): Out {
-  return withAck(s0, i0, turn(s0, i0));
+  return withQuestion(s0, i0, withAck(s0, i0, turn(s0, i0)));
+}
+
+/**
+ * A question asked along with an answer (design C6: "yes, but why do you need it?", "Rudra Patel, is my data safe?"). The
+ * answer is handled as usual; the question is answered before what comes next (after a short acknowledgement, if any). It
+ * is answered about where the person was when they asked: the rule, field or paper they were looking at.
+ */
+function withQuestion(s0: Session, i: Interp, out: Out): Out {
+  const x = i.extra;
+  if (!x || !ASKING.has(x.intent) || i.masked || ASKING.has(i.intent) || s0.step === 'PRINT') return out;
+  const at: Session = { ...clone(s0), lang: out.session.lang, skillId: s0.skillId ?? out.session.skillId };
+  const q: Interp = { intent: x.intent, text: '', faq: x.faq, answer: x.answer, sources: x.sources };
+  const said = answerQuestion(at, q).filter((a) => !out.say.some((b) => b.key === a.key));
+  const lead = out.say[0]?.key.startsWith('ack.') ? 1 : 0;
+  return said.length ? { ...out, say: [...out.say.slice(0, lead), ...said, ...out.say.slice(lead)] } : out;
 }
 
 /**
@@ -451,8 +532,6 @@ function turn(s0: Session, i0: Interp): Out {
   }
   let i = i0;
   if (i.intent === 'service' && s.step !== 'WELCOME' && s.step !== 'REQUEST') i = { ...i, intent: 'unknown' };
-  // Before a form is under way, "what is a non-availability certificate?" with a written answer is a question like any other.
-  if ((i.intent === 'why' || i.intent === 'what' || i.intent === 'where') && i.answer && (s.step === 'WELCOME' || s.step === 'REQUEST')) i = { ...i, intent: 'question' };
 
   // ---- global intents ----
   if (i.intent === 'lang' && i.lang) {
@@ -469,12 +548,10 @@ function turn(s0: Session, i0: Interp): Out {
   }
   // "Start again" by voice points to the button; it never wipes the session by itself.
   if (i.intent === 'restart') return mk(s, [sayK(lang, 'restart.hint'), ...askAgain(s)]);
+  // A question is answered wherever the person is, and the question that was waiting is then asked again. Nothing else changes.
+  // Before a form is under way (and after printing), "what is a non-availability certificate?" is a question like any other.
+  if (i.intent === 'question' || (ASKING.has(i.intent) && (s.step === 'WELCOME' || s.step === 'REQUEST' || s.step === 'PRINT'))) return mk(s, answered(s, i));
   if (s.step === 'PRINT') return mk(s, [], 'idle');
-  // A question is answered wherever the person is, and the current question is then asked again. Nothing else changes.
-  if (i.intent === 'question') {
-    const say = modelAnswer(i) ?? paperAnswer(s, i) ?? faqFor(s, i);
-    return mk(s, s.step === 'WELCOME' ? say : [...say, ...promptFor(s)]);
-  }
   if (s.blocked) return blockedStep(s, i);
   if (i.intent === 'repeat') return mk(s, promptFor(s));
   if (i.intent === 'slow') return mk(s, promptFor(s), 'speaking', { slow: true });
@@ -509,9 +586,7 @@ function turn(s0: Session, i0: Interp): Out {
   if (i.fields || (s.step === 'FIELDS' && s.awaiting === 'value')) absorb(s, sk, i);
 
   // ---- help and navigation that work everywhere ----
-  if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') {
-    return mk(s, [...helpFor(s, i.intent, i), ...promptFor(s)]);
-  }
+  if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, answered(s, i));
   // ---- changing a detail: at any time during the fields or at the review ----
   if (s.step === 'FIELDS' || s.step === 'REVIEW') {
     const ch = changeStep(s, sk, i);
@@ -587,6 +662,8 @@ function turn(s0: Session, i0: Interp): Out {
 
     // awaiting a value
     if (i.intent === 'value' || i.intent === 'unknown' || i.intent === 'yes' || i.intent === 'no' || i.intent === 'set') {
+      const asked = questionInValue(f, i);
+      if (asked) return mk(s, answered(s, asked));
       const parsed = parseValue(f, i);
       if (parsed) {
         s.awaiting = 'confirm';
@@ -619,8 +696,9 @@ function turn(s0: Session, i0: Interp): Out {
 }
 
 /**
- * While stopped at a failed rule check: "go back" or "I said it wrong" returns to that question; why, what, repeat and slow
- * explain the rule again; anything else gets one short line with the options. Language, questions and the helper are handled above.
+ * While stopped at a failed rule check: "go back" or "I said it wrong" returns to that question; repeat, slow and a plain
+ * "why?" explain the rule again; a question about a paper or field is answered first; anything else gets one short line
+ * with the options. Language, questions and the helper are handled above.
  */
 function blockedStep(s: Session, i: Interp): Out {
   if (i.intent === 'back' || saysWrong(i.text)) {
@@ -628,7 +706,8 @@ function blockedStep(s: Session, i: Interp): Out {
     return mk(s, [sayK(s.lang, 'gate.again'), ...promptFor(s)]);
   }
   if (i.intent === 'slow') return mk(s, blockedSays(s), 'speaking', { slow: true });
-  if (i.intent === 'repeat' || i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, blockedSays(s));
+  if (i.intent === 'repeat') return mk(s, blockedSays(s));
+  if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, answered(s, i));
   return mk(s, [sayK(s.lang, 'gate.options')], 'confused');
 }
 

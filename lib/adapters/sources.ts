@@ -1,6 +1,6 @@
 import type { Lang } from '../types';
 import { t } from '../i18n';
-import { faqSays } from '../faq';
+import { citableFaq } from '../faq';
 import { CATALOGUE, getSkill } from '../skills';
 import { kbSources } from '../kb';
 
@@ -39,10 +39,10 @@ export function sourcesFor(skillId: string | null, lang: Lang): Record<string, s
     add('help.why.gate');
     add('help.what.gate');
     add('help.why.docs');
-    // The two prepared answers that list this form's papers and rule questions, with the list filled in.
-    for (const id of ['docs', 'eligibility'] as const) for (const say of faqSays(lang, skill, id)) add(say.key, say.text);
   }
-  for (const id of ['next', 'privacy', 'official', 'capability'] as const) add(`faq.${id}`);
+  // The prepared answers about the form and the app, filled in (the papers and rule questions need a form). The answers only
+  // the counter can give (fees, time, hours, status...) are never offered: they are said as written (lib/faq.ts).
+  for (const say of citableFaq(lang, skill)) add(say.key, say.text);
   for (const e of CATALOGUE) add(e.descriptionKey);
   cache.set(key, out);
   return out;

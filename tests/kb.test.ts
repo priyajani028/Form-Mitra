@@ -197,7 +197,7 @@ describe('paper questions in the conversation', () => {
 
   it('never answers a fee question from the knowledge base', () => {
     const o = say(atDocs('property-name-transfer'), 'how much does a copy of the sale deed cost?');
-    expect(keys(o)[0]).toBe('faq.unknown');
+    expect(keys(o)[0]).toBe('faq.fees');
     expect(o.session.docs).toEqual({});
   });
 
