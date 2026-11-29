@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+'use client';
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import type { Mood } from '@/lib/types';
 
 /**
@@ -8,8 +9,9 @@ import type { Mood } from '@/lib/types';
  * `talking` moves the mouth while Mitra speaks, whatever the pose.
  *
  * Poses: hello (waves), listening (hand at the ear), thinking (hand at the chin), asking (open hand),
- * pointing (at the picture: down-right on a phone, right on a wide screen, set by --mi-point),
- * thumbs (both thumbs up), confused (shrug). The engine's "speaking" shows as asking, "happy" as thumbs.
+ * pointing, thumbs (both thumbs up), confused (shrug). The engine's "speaking" shows as asking, "happy" as thumbs.
+ * Pointing aims at the element `aim` finds (the highlighted part of the picture, say), wherever the layout puts it;
+ * with nothing to aim at it points down-right on a phone and right on a wide screen (--mi-point).
  */
 
 type Hand = 'fist' | 'palm' | 'point' | 'thumb';
@@ -69,6 +71,49 @@ const HEART = 'M0 2 C-1 -1 -5 -2 -6 1 C-7 4 -3 7 0 9 C3 7 7 4 6 1 C5 -2 1 -1 0 2
 /** Sets `d` as a style too, which is what lets Chrome, Edge and Firefox animate between shapes. */
 const morph = (d: string): CSSProperties => ({ d: `path("${d}")` }) as CSSProperties;
 
+const RIGHT_SHOULDER = { x: 88, y: 76 };
+
+interface Aim {
+  angle: number;
+  look: [number, number];
+}
+
+/**
+ * The right arm's angle from the shoulder to the centre of the element `selector` finds, and where the eyes look.
+ * Re-measured while pointing, so it follows the picture as cards rise in, the picture zooms or the window resizes.
+ */
+function useAim(svg: RefObject<SVGSVGElement>, selector?: string): Aim | null {
+  const [aim, setAim] = useState<Aim | null>(null);
+  useEffect(() => {
+    if (!selector) return;
+    const measure = () => {
+      const el = svg.current;
+      const target = document.querySelector(selector);
+      const m = el?.getScreenCTM();
+      if (!el || !target || !m) return setAim(null);
+      const pt = el.createSVGPoint();
+      pt.x = RIGHT_SHOULDER.x;
+      pt.y = RIGHT_SHOULDER.y;
+      const from = pt.matrixTransform(m);
+      const r = target.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - from.x;
+      const dy = r.top + r.height / 2 - from.y;
+      const len = Math.hypot(dx, dy) || 1;
+      // 0 deg hangs down; the right arm turns outwards with negative angles. Kept to the arm's natural range.
+      const angle = Math.round(Math.min(-20, Math.max(-165, (Math.atan2(-dx, dy) * 180) / Math.PI)));
+      setAim((a) => (a && Math.abs(a.angle - angle) < 2 ? a : { angle, look: [(2.2 * dx) / len, (2.2 * dy) / len] }));
+    };
+    measure();
+    const timer = window.setInterval(measure, 400);
+    window.addEventListener('resize', measure);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('resize', measure);
+    };
+  }, [svg, selector]);
+  return selector ? aim : null;
+}
+
 /** One arm, drawn hanging down from its shoulder and turned into the pose with a CSS transform. */
 function Arm({ side, angle, hand }: { side: 'l' | 'r'; angle: number | string; hand: Hand }) {
   const x = side === 'l' ? 24 : 88;
@@ -87,12 +132,15 @@ function Arm({ side, angle, hand }: { side: 'l' | 'r'; angle: number | string; h
   );
 }
 
-export default function Mitra({ mood, talking = false }: { mood: Mood; talking?: boolean }) {
+/** `aim`: a CSS selector for what the pointing hand should point at. */
+export default function Mitra({ mood, talking = false, aim }: { mood: Mood; talking?: boolean; aim?: string }) {
+  const svg = useRef<SVGSVGElement>(null);
+  const aimed = useAim(svg, mood === 'pointing' ? aim : undefined);
   const p = POSES[mood] ?? POSES.idle;
-  const [lx, ly] = p.look ?? [0, 0];
+  const [lx, ly] = aimed?.look ?? p.look ?? [0, 0];
   const brows = p.brows ?? BROWS.rest;
   return (
-    <svg className={`mitra m-${mood}${talking ? ' talking' : ''}`} viewBox="0 0 108 124" overflow="visible" role="img" aria-label="Mitra">
+    <svg ref={svg} className={`mitra m-${mood}${talking ? ' talking' : ''}`} viewBox="0 0 108 124" overflow="visible" role="img" aria-label="Mitra">
       <ellipse cx="54" cy="119" rx="28" ry="4" fill="#292e7f" opacity=".12" />
       <path d="M42 108 L42 116 M66 108 L66 116" stroke="#292e7f" strokeWidth="5" strokeLinecap="round" />
       {/* paper body with folded corner */}
@@ -121,7 +169,7 @@ export default function Mitra({ mood, talking = false }: { mood: Mood; talking?:
       <path className="mi-x mi-check" d="M66 86 L72 92 L84 78" stroke="#2f9e63" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       {/* arms, in front of the body so a hand can reach the chin */}
       <Arm side="l" angle={p.l} hand={p.lh ?? 'fist'} />
-      <Arm side="r" angle={p.r} hand={p.rh ?? 'fist'} />
+      <Arm side="r" angle={aimed?.angle ?? p.r} hand={p.rh ?? 'fist'} />
       {/* extras: each one fades in with its mood */}
       <g className="mi-x mi-sound" stroke="#f5a721" strokeWidth="3" strokeLinecap="round" fill="none">
         <path d="M99 42 Q104 50 99 58" />

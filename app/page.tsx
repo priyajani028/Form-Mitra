@@ -338,7 +338,7 @@ export default function Home() {
         <>
         <div className="talk">
           <div className="stage">
-            <Mitra mood={faceFor(mood, s, now?.key)} talking={phase === 'speaking'} />
+            <Mitra mood={faceFor(mood, s, now?.key)} talking={phase === 'speaking'} aim={isReview ? '.main > .scene-live .rrow.reading' : '.main > .scene-live .where-box'} />
             <div className={`bubble${phase === 'speaking' ? ' talking' : ''}`} aria-live="polite">
               <button className="spk" onClick={repeat} aria-label="Repeat"><SpeakerIcon size={18} /></button>
               <Scene kind="text" k={line}><span>{line}</span></Scene>
