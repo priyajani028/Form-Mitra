@@ -1,0 +1,173 @@
+{
+  "id": "birth-certificate-copy",
+  "status": "ready",
+  "note": "ILLUSTRATIVE dummy rules for the demo, not official rules: gates, documents, fields and the highlight boxes are samples. Check the municipal corporation's published rules before real use.",
+  "titleKey": "service.birth_copy",
+  "confirmKey": "request.confirm.birth_copy",
+  "triggers": {
+    "any": [
+      "જન્મ",
+      "जन्म",
+      "birth",
+      "janam",
+      "janm"
+    ],
+    "also": [
+      "નકલ",
+      "કૉપી",
+      "કોપી",
+      "ખોવાઈ",
+      "ફરીથી",
+      "नकल",
+      "कॉपी",
+      "कोपी",
+      "प्रति",
+      "खो गया",
+      "खो गई",
+      "दोबारा",
+      "copy",
+      "copies",
+      "duplicate",
+      "another",
+      "extra",
+      "lost",
+      "again"
+    ]
+  },
+  "gates": [
+    {
+      "id": "registered_here",
+      "type": "yes_no",
+      "askKey": "gate.copy.registered",
+      "pass": true,
+      "failKey": "gate.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar",
+      "labelKey": "doc.aadhaar",
+      "required": true,
+      "picture": "aadhaar_card",
+      "aliases": [
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "આધાર",
+        "आधार"
+      ]
+    },
+    {
+      "id": "old_certificate",
+      "labelKey": "doc.old_certificate",
+      "required": false,
+      "picture": "birth_certificate",
+      "aliases": [
+        "old",
+        "certificate",
+        "birth certificate",
+        "copy",
+        "જૂનો",
+        "જૂનું",
+        "જુનું",
+        "દાખલો",
+        "પ્રમાણપત્ર",
+        "નકલ",
+        "पुराना",
+        "पुराने",
+        "प्रमाणपत्र",
+        "सर्टिफिकेट",
+        "कॉपी",
+        "certi"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "copy_name",
+      "type": "person_name",
+      "labelKey": "field.copy_name.label",
+      "askKey": "field.copy_name.ask",
+      "whyKey": "help.why.copy_name",
+      "whatKey": "help.what.copy_name",
+      "whereKey": "help.where.copy_name",
+      "spell": true,
+      "where": {
+        "doc": "old_certificate",
+        "box": [
+          8,
+          30,
+          62,
+          6
+        ]
+      }
+    },
+    {
+      "id": "copy_dob",
+      "type": "date",
+      "labelKey": "field.copy_dob.label",
+      "askKey": "field.copy_dob.ask",
+      "whyKey": "help.why.copy_dob",
+      "whatKey": "help.what.copy_dob",
+      "whereKey": "help.where.copy_dob",
+      "where": {
+        "doc": "old_certificate",
+        "box": [
+          8,
+          37,
+          40,
+          6
+        ]
+      }
+    },
+    {
+      "id": "copy_parent",
+      "type": "person_name",
+      "labelKey": "field.copy_parent.label",
+      "askKey": "field.copy_parent.ask",
+      "whyKey": "help.why.copy_parent",
+      "whatKey": "help.what.copy_parent",
+      "whereKey": "help.where.copy_parent",
+      "spell": true,
+      "where": {
+        "doc": "old_certificate",
+        "box": [
+          8,
+          51,
+          62,
+          13
+        ]
+      }
+    },
+    {
+      "id": "copy_place",
+      "type": "text",
+      "labelKey": "field.copy_place.label",
+      "askKey": "field.copy_place.ask",
+      "whyKey": "help.why.copy_place",
+      "whatKey": "help.what.copy_place",
+      "whereKey": "help.where.copy_place",
+      "where": {
+        "doc": "old_certificate",
+        "box": [
+          8,
+          44,
+          70,
+          6
+        ]
+      }
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "copy_name",
+      "copy_dob",
+      "copy_parent",
+      "copy_place"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

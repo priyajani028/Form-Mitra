@@ -1,8 +1,17 @@
 import birth from '../skills/birth-cert-name-correction.json';
 import income from '../skills/income-certificate.json';
+import birthCopy from '../skills/birth-certificate-copy.json';
+import addName from '../skills/birth-cert-add-name.json';
+import propertyTransfer from '../skills/property-name-transfer.json';
 import type { Skill } from './types';
 
-export const SKILLS: Skill[] = [birth as unknown as Skill, income as unknown as Skill];
+export const SKILLS: Skill[] = [
+  birth as unknown as Skill,
+  income as unknown as Skill,
+  birthCopy as unknown as Skill,
+  addName as unknown as Skill,
+  propertyTransfer as unknown as Skill,
+];
 export const READY_SKILLS: Skill[] = SKILLS.filter((s) => s.status === 'ready');
 
 export function getSkill(id: string | null): Skill | null {
