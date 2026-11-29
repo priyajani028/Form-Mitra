@@ -363,9 +363,12 @@ export default function Home() {
 
           {inFields && f && (
             <Card className="fieldcard">
+              <FieldVisual lang={lang} field={f} documents={sk?.documents ?? []} />
+              <FieldBox key={s.awaiting === 'confirm' && fieldView ? `v:${fieldView.display}` : 'ask'} lang={lang} field={f} view={s.awaiting === 'confirm' ? fieldView : null} boxes={boxes} />
+              {/* Below the box, so the picture and the box stay put when the picker goes away on the read-back. */}
               {f.type === 'date' ? (
                 s.awaiting === 'value' && (
-                  <div style={{ marginBottom: 10 }}>
+                  <div style={{ marginTop: 12 }}>
                     <input
                       className="dateinput"
                       type="date"
@@ -376,8 +379,6 @@ export default function Home() {
                   </div>
                 )
               ) : null}
-              <FieldVisual lang={lang} field={f} documents={sk?.documents ?? []} />
-              <FieldBox key={s.awaiting === 'confirm' && fieldView ? `v:${fieldView.display}` : 'ask'} lang={lang} field={f} view={s.awaiting === 'confirm' ? fieldView : null} boxes={boxes} />
               {s.awaiting === 'confirm' && fieldView?.names && (
                 <NameEdit key={`${fieldView.names.local}|${fieldView.names.latin}`} lang={lang} local={fieldView.names.local} latin={fieldView.names.latin} onSave={onSaveName} />
               )}
