@@ -56,6 +56,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    // This screen never resumes a session, so whatever a reload or Back from /print left in storage is wiped now.
+    try {
+      sessionStorage.removeItem(KEY);
+    } catch {
+      /* storage may be blocked */
+    }
     void loadHealth().then((h) => {
       if (!h.stt && !browserVoiceAvailable(sRef.current.lang) && typeof window !== 'undefined') {
         const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
