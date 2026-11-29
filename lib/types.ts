@@ -99,6 +99,7 @@ export interface Interp {
   /** For intent 'set': a name typed in the two edit boxes. */
   latin?: string;
   local?: string;
+  confidence?: number;
 }
 
 export interface Say {
@@ -106,6 +107,7 @@ export interface Say {
   text: string;
   fixed: boolean;
   focus?: string;
+  lang?: Lang;
 }
 
 export interface Out {
