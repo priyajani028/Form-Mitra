@@ -127,6 +127,10 @@
   "print.empty": "blank",
   "print.have": "have",
   "print.missing": "missing",
+  "print.optional": "if you have it",
+  "print.sign": "Signature or thumb impression",
+  "print.date": "Date",
+  "print.place": "Place",
   "months": [
     "January",
     "February",

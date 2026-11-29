@@ -127,6 +127,10 @@
   "print.empty": "ખાલી",
   "print.have": "છે",
   "print.missing": "નથી",
+  "print.optional": "જો હોય તો",
+  "print.sign": "સહી અથવા અંગૂઠાનું નિશાન",
+  "print.date": "તારીખ",
+  "print.place": "સ્થળ",
   "months": [
     "જાન્યુઆરી",
     "ફેબ્રુઆરી",

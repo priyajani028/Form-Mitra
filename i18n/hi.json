@@ -127,6 +127,10 @@
   "print.empty": "खाली",
   "print.have": "है",
   "print.missing": "नहीं है",
+  "print.optional": "अगर हो तो",
+  "print.sign": "हस्ताक्षर या अंगूठे का निशान",
+  "print.date": "तारीख",
+  "print.place": "स्थान",
   "months": [
     "जनवरी",
     "फ़रवरी",

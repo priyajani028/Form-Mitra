@@ -448,6 +448,7 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 /* the sheet: an A4-wide page; the rotated watermark is clipped to it (no sideways scroll on a phone) and sized to it */
 .sheet { position: relative; overflow: hidden; container-type: inline-size; width: 100%; max-width: 794px; margin: 0 auto; padding: 28px; background: #fff; color: #000; border: 1px solid #ccc; }
 .sheet h1 { font-size: 22px; margin: 0 0 4px; }
+.sheet .sample { color: #a00; font-weight: 700; font-size: 14px; }
 .sheet .wm { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 110px; font-size: 19cqw; font-weight: 900; letter-spacing: .04em; color: rgba(200, 0, 0, .07); -webkit-text-stroke: 2px rgba(200, 0, 0, .28); transform: rotate(-24deg); }
 .sheet table { width: 100%; border-collapse: collapse; margin: 14px 0; }
 .sheet td { border: 1px solid #555; padding: 10px; font-size: 17px; vertical-align: top; }
@@ -457,6 +458,13 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .sheet .qr img { display: block; margin: 0 auto 4px; }
 .sheet h3 { margin: 16px 0 4px; font-size: 18px; }
 .sheet ul { margin: 0; padding: 0; list-style: none; line-height: 1.8; font-size: 17px; }
+.sheet .decl { margin-top: 14px; font-size: 16px; }
+/* sign or thumb on the left; date and place on the right */
+.sheet .signbox { display: grid; grid-template-columns: 3fr 2fr; margin-top: 10px; border: 1px solid #555; break-inside: avoid; }
+.sheet .signbox .sign { min-height: 112px; padding: 6px 10px; border-right: 1px solid #555; font-size: 13px; color: #333; }
+.sheet .signbox .dp { display: grid; grid-template-rows: 1fr 1fr; }
+.sheet .signbox .dp > div { min-height: 56px; padding: 6px 10px; font-size: 13px; color: #333; }
+.sheet .signbox .dp > div + div { border-top: 1px solid #555; }
 .sheet .note { font-size: 13px; color: #444; margin-top: 12px; }
 @media (max-width: 519.98px) {
   .sheet { padding: 18px 16px; }
@@ -472,5 +480,5 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   /* a grey outline and a light fill: still plain on a black-and-white laser printer, and the values stay readable */
   .sheet .wm { color: rgba(0, 0, 0, .06); -webkit-text-stroke: 1.6px rgba(0, 0, 0, .38); }
   .sheet .qr img { width: 150px; height: 150px; }
-  .sheet table, .sheet li { break-inside: avoid; }
+  .sheet table, .sheet li, .sheet .signbox { break-inside: avoid; }
 }
