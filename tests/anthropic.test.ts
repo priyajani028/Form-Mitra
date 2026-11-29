@@ -74,6 +74,7 @@ describe('Anthropic interpret contract (fake network)', () => {
     expect(messages[0].content).toContain(currentMoment(ctx));
     expect(body.system).toContain('never answer a question yourself');
     expect(body.system).not.toContain('Current moment');
+    expect(body.system).toBe(buildSystemPrompt(ctx, { withMoment: false, lists: true }));
   });
   it('sends the configured model', async () => {
     const { seen, f } = recorder();
@@ -153,5 +154,16 @@ describe('Anthropic interpret contract (fake network)', () => {
     expect(buildSystemPrompt(ctx)).toContain(`${currentMoment(ctx)} Fields of this service: reg_no (`);
     expect(buildSystemPrompt(ctx, { withMoment: false })).not.toContain('Current moment');
     expect(buildSystemPrompt(ctx, { withMoment: false })).toContain('Fields of this service: reg_no (');
+  });
+  it('describes fields and docs as lists for Claude, so the instruction matches its schema', () => {
+    const maps = buildSystemPrompt(ctx);
+    const lists = buildSystemPrompt(ctx, { withMoment: false, lists: true });
+    for (const said of ['"fields": object', '"docs": object', '{field id: literal text}', 'maps a paper id', 'paper id in "docs" as true']) {
+      expect(maps).toContain(said);
+      expect(lists).not.toContain(said);
+    }
+    expect(lists).toContain('"fields": [{"id": string, "value": string}], "docs": [{"id": string, "has": boolean}]');
+    expect(lists).toContain('put them in "fields" as {"id": field id, "value": literal text}');
+    expect(lists).toContain('put {"id": that paper id, "has": true} in "docs"');
   });
 });

@@ -30,9 +30,6 @@ export const ANTHROPIC_SCHEMA = item({
   confidence: { type: 'number' },
 });
 
-const SHAPE_NOTE = `
-In your JSON, "fields" is a list of {"id": field id, "value": literal text} and "docs" is a list of {"id": paper id, "has": true or false}. Use an empty list when there is nothing to put in one.`;
-
 const userMessage = (text: string, ctx: InterpretContext) => `${currentMoment(ctx)}\nLanguage shown on screen: ${ctx.lang}\nPerson said: ${text}`;
 
 /** Turns the lists back into the {id: value} maps that sanitize() reads. A null prototype keeps "__proto__" a plain key. */
@@ -96,7 +93,7 @@ export function anthropicInterpret(env: Env, doFetch: FetchLike = fetch): Interp
           model: env.anthropicModel,
           max_tokens: MAX_TOKENS,
           // Stable instruction first; the per-turn moment goes with the sentence. No temperature: Haiku 5.5 rejects it.
-          system: buildSystemPrompt(ctx, { withMoment: false }) + SHAPE_NOTE,
+          system: buildSystemPrompt(ctx, { withMoment: false, lists: true }),
           messages: [{ role: 'user', content: userMessage(text, ctx) }],
           // Thinking stays adaptive (the default); low effort keeps it short or skips it for a one-line label.
           output_config: { effort: 'low', format: { type: 'json_schema', schema: ANTHROPIC_SCHEMA } },
