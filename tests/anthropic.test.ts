@@ -134,6 +134,18 @@ describe('Anthropic interpret contract (fake network)', () => {
       expect(seen).toHaveLength(1);
     }
   });
+  it('logs nothing, even with ANTHROPIC_LOG=debug in the environment', async () => {
+    vi.stubEnv('ANTHROPIC_LOG', 'debug');
+    const spies = (['log', 'info', 'debug', 'warn', 'error'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
+    try {
+      await anthropicInterpret(env(), mockAnthropicFetch(answer)).interpret('Person said haan', ctx);
+      await anthropicInterpret(env(), vendorError(400)).interpret('Person said haan', ctx).catch(() => null);
+      await anthropicInterpret(env(), async () => { throw new TypeError('fetch failed'); }).interpret('Person said haan', ctx).catch(() => null);
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  });
   it('turns an unreachable network into a vendor error', async () => {
     const err = await anthropicInterpret(env(), async () => { throw new TypeError('fetch failed'); }).interpret('x', ctx).catch((e) => e);
     expect(err).toBeInstanceOf(UpstreamError);
