@@ -147,7 +147,9 @@ function hear(s: Session, said: string): Out {
   return step(s, masked ? { ...i, masked: true } : i);
 }
 const run = (s: Session, ...lines: string[]) => lines.reduce((acc, l) => hear(acc, l).session, s);
-const birthFields = () => run(newSession('en'), 'birth certificate name change', 'yes', 'yes', 'yes', 'yes');
+/** Yes to the form, each gate's passing answer from the pack, then yes to the papers: the way to the first field. */
+const toFields = (id: string) => ['yes', ...SKILLS.find((x) => x.id === id)!.gates.map((g) => (g.pass ? 'yes' : 'no')), 'yes'];
+const birthFields = () => run(newSession('en'), 'birth certificate name change', ...toFields('birth-cert-name-correction'));
 
 describe('the engine with a hidden number', () => {
   it('uses nothing from the sentence, asks once not to say such numbers aloud, and asks again', () => {
@@ -179,7 +181,7 @@ describe('the engine with a hidden number', () => {
 
   it('keeps the normal flow for registration numbers and amounts', () => {
     expect(hear(birthFields(), 'B 2019 04821').session.pending).toBe('B/2019/04821');
-    const income = run(newSession('en'), 'income certificate', 'yes', 'yes', 'yes', 'Rudra Shah', 'yes');
+    const income = run(newSession('en'), 'income certificate', ...toFields('income-certificate'), 'Rudra Shah', 'yes');
     expect(income.step).toBe('FIELDS');
     expect(hear(income, 'my income is 1,20,000').session.pending).toBe('120000');
     expect(hear(income, 'two lakh fifty thousand').session.pending).toBe('250000');
