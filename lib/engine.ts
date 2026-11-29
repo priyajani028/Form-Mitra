@@ -5,7 +5,7 @@ import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
 import { saysWrong, stripPolarity } from './intents';
-import { ASK_BELOW, FLAG_BELOW } from './thresholds';
+import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
 import { correctDate, correctName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
 import type { NameSpot } from './types';
 
@@ -311,10 +311,22 @@ function afterField(s: Session): Say[] {
 type HelpKind = 'why' | 'what' | 'where';
 
 /**
+ * The model's answer to a question, when it wrote one: a rewording of prepared texts that the server checked against the
+ * texts it supplied (lib/adapters/guards.ts). Said like any other line, but never as a fixed clip. An answer to a question
+ * with no prepared text ("unknown") is never used: that gets the prepared "please ask the employee".
+ */
+function modelAnswer(i: Interp): Say[] | null {
+  if (!i.answer || i.faq === 'unknown') return null;
+  return [{ key: 'answer', text: i.answer, fixed: false }];
+}
+
+/**
  * Prepared help for the thing the person is asking about: a field or a paper they name, otherwise whatever is on screen.
  * The texts live in i18n/ and are chosen by id, so nothing here is made up and the form's state never changes.
  */
 function helpFor(s: Session, kind: HelpKind, i: Interp): Say[] {
+  const written = modelAnswer(i);
+  if (written) return written;
   const lang = s.lang;
   const sk = skillOf(s);
   const fieldId = i.field ?? i.value;
@@ -360,8 +372,32 @@ function nameParsed(p: Parsed): Parsed {
   return p.latin && p.local ? p : { value: p.value, ...nameForms(p.value) };
 }
 
-/** The one place where conversation state changes. The LLM never calls this directly. */
+/**
+ * The one place where conversation state changes. The LLM never calls this directly: its labels arrive as an Interp and
+ * are handled exactly like the offline rules' labels. Values are still parsed, read back from the templates and confirmed.
+ */
 export function step(s0: Session, i0: Interp): Out {
+  return withAck(s0, i0, turn(s0, i0));
+}
+
+/**
+ * The model's acknowledgement ("Got it.") goes before the reply, but only when the turn moved forward: a value heard and
+ * read back plainly, a value confirmed, a rule answered, papers noted, a form chosen. Never with a doubt, an error, an
+ * unclear answer, a question or a hidden number, and never when LLM_ACK is off.
+ */
+function withAck(s0: Session, i: Interp, out: Out): Out {
+  if (!LLM_ACK || !i.ack || i.masked || out.mood === 'confused') return out;
+  const doubtful = (x: Say) => x.key.startsWith('readback.unsure') || x.key.startsWith('invalid.') || x.key === 'yesno.unclear' || x.key === 'confirm.unsure' || x.key === 'fix.got' || x.key === 'answer';
+  if (!out.say.length || out.say.some(doubtful)) return out;
+  const n = out.session;
+  const moved =
+    n.step !== s0.step || n.skillId !== s0.skillId || n.gateIdx !== s0.gateIdx || n.fieldIdx !== s0.fieldIdx ||
+    n.awaiting !== s0.awaiting || n.pending !== s0.pending || JSON.stringify(n.docs) !== JSON.stringify(s0.docs);
+  if (!moved || n.blocked) return out;
+  return { ...out, say: [{ key: 'ack', text: i.ack, fixed: false }, ...out.say] };
+}
+
+function turn(s0: Session, i0: Interp): Out {
   const s = clone(s0);
   const lang = s.lang;
   const sk = skillOf(s);
@@ -376,6 +412,8 @@ export function step(s0: Session, i0: Interp): Out {
   }
   let i = i0;
   if (i.intent === 'service' && s.step !== 'WELCOME' && s.step !== 'REQUEST') i = { ...i, intent: 'unknown' };
+  // Before a form is under way, "what is a non-availability certificate?" with a written answer is a question like any other.
+  if ((i.intent === 'why' || i.intent === 'what' || i.intent === 'where') && i.answer && (s.step === 'WELCOME' || s.step === 'REQUEST')) i = { ...i, intent: 'question' };
 
   // ---- global intents ----
   if (i.intent === 'lang' && i.lang) {
@@ -395,7 +433,7 @@ export function step(s0: Session, i0: Interp): Out {
   if (s.step === 'PRINT') return mk(s, [], 'idle');
   // A question is answered wherever the person is, and the current question is then asked again. Nothing else changes.
   if (i.intent === 'question') {
-    const say = faqFor(s, i);
+    const say = modelAnswer(i) ?? faqFor(s, i);
     return mk(s, s.step === 'WELCOME' ? say : [...say, ...promptFor(s)]);
   }
   if (s.blocked) return blockedStep(s, i);
@@ -422,7 +460,7 @@ export function step(s0: Session, i0: Interp): Out {
     // Another form named instead of yes or no: route it like a new request.
     if (i.intent === 'service') {
       const r = i.value ? null : routeRequest(i.text);
-      if (catalogueEntry(i.value) || r?.pick || r?.choices.length) return routeStep(s, i);
+      if (catalogueEntry(i.value) || r?.pick || r?.choices.length || offeredForms(i).length > 1) return routeStep(s, i);
     }
     return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
   }
@@ -655,6 +693,14 @@ function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
 function routeStep(s: Session, i: Interp): Out {
   const lang = s.lang;
   let id = catalogueEntry(i.value) || getSkill(i.value ?? null) ? (i.value as string) : null;
+  // The model found the request fits several forms equally: ask which one, as the word rules would.
+  const offered = offeredForms(i);
+  if (!id && offered.length > 1) {
+    s.skillId = null;
+    s.step = 'WELCOME';
+    s.choices = offered;
+    return mk(s, [whichOne(lang, offered)]);
+  }
   if (!id && s.choices?.length) id = pickFromChoices(s.choices, i.text);
   const r = id || !i.text ? null : routeRequest(i.text);
   id = id ?? r?.pick ?? null;
@@ -677,6 +723,11 @@ function routeStep(s: Session, i: Interp): Out {
   if (r && r.choices.length > 1) s.choices = r.choices;
   if (s.choices?.length) return mk(s, [whichOne(lang, s.choices)], r && r.choices.length > 1 ? 'speaking' : 'confused');
   return mk(s, [welcomeOptions(lang)], 'confused');
+}
+
+/** The forms the model offered for an unclear request: known catalogue ids only, at most three. */
+function offeredForms(i: Interp): string[] {
+  return Array.from(new Set((i.choices ?? []).filter((id) => !!catalogueEntry(id) || !!getSkill(id)))).slice(0, 3);
 }
 
 /** A value for this field from what came in: a field the model tagged, then its value, then the whole sentence. */

@@ -136,8 +136,19 @@ export interface Interp {
   docs?: Record<string, boolean>;
   /** For why / what / where: the paper the question is about, when it names one. */
   doc?: string;
-  /** For intent 'question': which prepared answer fits. The model picks one; it never writes the answer. */
+  /** For intent 'question': which prepared answer fits. Said when the model wrote no answer, or its answer failed the guards. */
   faq?: FaqId;
+  /**
+   * For question / why / what / where: the model's short answer, a rewording of prepared texts only (design D7). The server
+   * kept it only if every cited text was one it supplied and it passed the guards (lib/adapters/guards.ts).
+   */
+  answer?: string;
+  /** The keys of the prepared texts the answer rewords. */
+  sources?: string[];
+  /** A short acknowledgement from the model ("Got it."), said before the next question after an understood answer. */
+  ack?: string;
+  /** For intent 'service': two or three forms the request fits equally, to ask which one. Catalogue ids. */
+  choices?: string[];
   /** For intent 'set': a name typed in the two edit boxes. */
   latin?: string;
   local?: string;

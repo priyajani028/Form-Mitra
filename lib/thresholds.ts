@@ -16,6 +16,12 @@ export function isLlmIntent(v: unknown): v is LlmIntent {
   return typeof v === 'string' && (LLM_INTENTS as readonly string[]).includes(v);
 }
 
+/**
+ * The model's short acknowledgement ("Got it.", "સમજાઈ ગયું.") before the next question, after an answer it understood.
+ * It is dropped whenever it fails the guards (lib/adapters/guards.ts) or the turn did not move forward. false turns it off.
+ */
+export const LLM_ACK = true;
+
 /** After this long with no tap, key press or spoken answer, the session is wiped and the welcome screen returns. */
 export const IDLE_WIPE_MS = 5 * 60 * 1000;
 
