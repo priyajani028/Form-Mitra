@@ -94,7 +94,7 @@
   "invalid.regno": "The number looks like this: B/2019/04821. Please say it again or type it.",
   "invalid.date": "I didn't catch the date. For example: 15 August 2019. Please say it again.",
   "invalid.person_name": "I didn't catch the name. Please say it slowly again or type it.",
-  "welcome.options": "I can help you with: {list}. Which one do you need?",
+  "welcome.options": "I can fill forms like {list}, and more in the list below. Which one do you need?",
   "catalogue.title": "All forms",
   "catalogue.search": "Search for a form",
   "catalogue.none": "No form matches that. Tell me what you need, or ask the desk helper.",

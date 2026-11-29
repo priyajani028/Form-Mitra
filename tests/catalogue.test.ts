@@ -161,6 +161,16 @@ describe('engine: choosing a form', () => {
     expect(en1).not.toMatch(/fee|days|₹|document|bring/i);
   });
 
+  it('keeps the spoken list of forms short: two examples, the rest on screen', () => {
+    for (const lang of LANGS) {
+      const o = say(newSession(lang), lang === 'en' ? 'I want a driving licence' : lang === 'gu' ? 'મારે લાઇસન્સ જોઈએ' : 'मुझे लाइसेंस चाहिए');
+      expect(o.say.map((x) => x.key), lang).toEqual(['welcome.options']);
+      const named = SKILLS.filter((sk) => o.say[0].text.includes(t(lang, sk.titleKey)));
+      expect(named.length, lang).toBe(2);
+    }
+    expect(texts(say(newSession('en'), 'I want a driving licence'))).toMatch(/list below/);
+  });
+
   it('names the office when a service is not handled at the civic centre', () => {
     const marriage = tap(newSession('en'), 'marriage-registration');
     expect(marriage.session.step).toBe('WELCOME');

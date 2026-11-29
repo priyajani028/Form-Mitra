@@ -133,7 +133,8 @@ export function expectsInput(s: Session): boolean {
   return s.step !== 'PRINT' && !s.blocked;
 }
 
-const servicesList = (lang: Lang) => READY_SKILLS.map((x) => t(lang, x.titleKey)).join(', ');
+/** Two ready forms as examples; the rest are on the list on screen, so Mitra does not read out every title. */
+const servicesList = (lang: Lang) => READY_SKILLS.slice(0, 2).map((x) => t(lang, x.titleKey)).join(', ');
 const welcomeOptions = (lang: Lang): Say => sayK(lang, 'welcome.options', { list: servicesList(lang) });
 const titleOf = (lang: Lang, id: string): string => t(lang, catalogueEntry(id)?.titleKey ?? getSkill(id)?.titleKey ?? id);
 const whichOne = (lang: Lang, ids: string[]): Say => sayK(lang, 'catalogue.which', { list: ids.map((id) => titleOf(lang, id)).join(', ') });
