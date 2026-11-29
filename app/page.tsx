@@ -12,6 +12,7 @@ import { faceFor } from '@/lib/screen';
 import Mitra from '@/components/Mitra';
 import Waveform from '@/components/Waveform';
 import ProgressDots from '@/components/ProgressDots';
+import FormStrip from '@/components/FormStrip';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
 import {
@@ -384,13 +385,7 @@ export default function Home() {
             </Card>
           )}
 
-          {!isReview && sk && s.step === 'FIELDS' && s.answers && Object.values(s.answers).some((a) => a.confirmed) && (
-            <div className="bring" style={{ marginTop: 2 }}>
-              {sk.fields.filter((fl) => s.answers[fl.id]?.confirmed).map((fl) => (
-                <Chip key={fl.id}><CheckIcon size={12} /> {rowDisplay(s, fl).replace(' · ', ' ')}</Chip>
-              ))}
-            </div>
-          )}
+          {sk && s.step === 'FIELDS' && <FormStrip s={s} />}
         </div>
       )}
 
