@@ -31,7 +31,7 @@ const TURNERS = new Set([...Array.from(NO), 'not', "isn't", 'isnt', "don't", 'do
 
 /**
  * Softer ways of saying yes: "theek hai", "હો", "બરોબર", "yup". They count only in a short reply with no no-word,
- * so "theek nahi hai" stays a no and "bilkul theek nahi" is never read as yes.
+ * so "theek nahi hai" stays a no and "bilkul theek nahi" is never read as yes, and never at a rule check.
  */
 const SOFT_YES = new Set([
   'theek', 'thik', 'thek', 'barobar', 'barabar', 'yup', 'sahi', 'bilkul', 'sachu', 'saachu', 'perfect', 'alright', 'fine', 'chalega', 'chalse',
@@ -243,7 +243,8 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   const plainYes = toks.some((tk) => YES.has(tk) && !TURNED_BY_NO.has(tk));
   const turned = negated && !plainYes && toks.some((tk) => TURNED_BY_NO.has(tk) || SOFT_YES.has(tk));
   const tokNo = toks.some((tk) => NO.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']) || turned;
-  const softYes = toks.length <= 4 && toks.some((tk) => SOFT_YES.has(tk)) && !toks.some((tk) => NO.has(tk) || NEG.has(tk));
+  // Not at a rule check: a factual question ("is the child under 15?") takes only a plain yes or no.
+  const softYes = ctx.step !== 'GATES' && toks.length <= 4 && toks.some((tk) => SOFT_YES.has(tk)) && !toks.some((tk) => NO.has(tk) || NEG.has(tk));
   const tokYes = !turned && (toks.some((tk) => YES.has(tk)) || softYes);
 
   if (ctx.step === 'WELCOME' || ctx.step === 'REQUEST') {

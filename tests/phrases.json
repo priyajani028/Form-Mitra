@@ -1918,6 +1918,32 @@
   }
  },
  {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "theek hai",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "हाँ",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
   "kind": "field",
   "lang": "en",
   "type": "person_name",

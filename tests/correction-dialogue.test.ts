@@ -167,14 +167,21 @@ describe('conversation: everyday ways of saying yes at a read-back', () => {
     }
   });
 
-  it('still hears a no in "theek nahi hai", and does not let a soft yes pass a gate it negates', () => {
+  it('still hears a no in "theek nahi hai", and takes no soft yes at a rule check', () => {
     const o = say(say(atName('hi'), RMP).session, 'theek nahi hai');
     expect(o.session.answers.correct_name).toBeUndefined();
     expect(texts(o)).toBe('कौन सा हिस्सा गलत है? बोलिए या दबाइए।');
     const gate = { step: 'GATES' as const, expectYesNo: true, inField: false };
-    expect(localInterpret('theek hai', gate).intent).toBe('yes');
+    for (const soft of ['theek hai', 'fine', 'chalega', 'બરોબર છે', 'yup']) expect(localInterpret(soft, gate).intent, soft).not.toBe('yes');
+    expect(localInterpret('yes', gate).intent).toBe('yes');
     expect(localInterpret('theek nahi hai', gate).intent).toBe('no');
     expect(localInterpret('ho sakta hai', gate).intent).not.toBe('yes');
+    // At a gate the question is asked again rather than passed.
+    const gateAt = run(newSession('hi'), BIRTH, 'yes');
+    expect(gateAt.step).toBe('GATES');
+    const atGate = say(gateAt, 'theek hai').session;
+    expect(atGate.gateIdx).toBe(gateAt.gateIdx);
+    expect(atGate.step).toBe('GATES');
   });
 });
 
