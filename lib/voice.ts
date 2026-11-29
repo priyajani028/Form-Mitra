@@ -1,4 +1,5 @@
 import type { Health, Lang, Say } from './types';
+import { browserRate, clipRate } from './voices';
 
 /**
  * Browser-side voice layer. Everything here works with NO keys:
@@ -78,7 +79,8 @@ async function prerecorded(say: Say, lang: Lang, rate: number, myToken: number):
   return playUrl(`/audio/${lang}/${say.key}.mp3`, rate, myToken);
 }
 
-async function serverSay(text: string, lang: Lang, slow: boolean, rate: number, myToken: number): Promise<boolean> {
+/** The server voice is made at the wanted speed (Sarvam's pace), so it always plays at 1.0: stretching it sounds robotic. */
+async function serverSay(text: string, lang: Lang, slow: boolean, myToken: number): Promise<boolean> {
   if (!health.tts) return false;
   try {
     const r = await fetch('/api/say', {
@@ -89,7 +91,7 @@ async function serverSay(text: string, lang: Lang, slow: boolean, rate: number, 
     if (!r.ok) return false;
     const j = (await r.json()) as { audio?: string; mime?: string };
     if (!j.audio) return false;
-    return await playUrl(`data:${j.mime ?? 'audio/wav'};base64,${j.audio}`, rate, myToken);
+    return await playUrl(`data:${j.mime ?? 'audio/wav'};base64,${j.audio}`, 1, myToken);
   } catch {
     return false;
   }
@@ -140,15 +142,17 @@ export async function speakAll(
 ): Promise<boolean> {
   stopSpeaking();
   const myToken = token;
-  const rate = opts.slow ? 0.75 : 0.95;
+  const slow = !!opts.slow;
+  // A clip can only be stretched; when the server voice is on, a slow reply is made slow there instead.
+  const clips = !(slow && health.tts);
   for (let i = 0; i < items.length; i++) {
     if (token !== myToken) return false;
     const it = items[i];
     opts.onItem?.(i, it);
     const done =
-      (await prerecorded(it, lang, rate, myToken)) ||
-      (token === myToken && (await serverSay(it.text, lang, !!opts.slow, rate, myToken)));
-    if (!done && token === myToken) await browserSay(it.text, lang, rate, myToken);
+      (clips && (await prerecorded(it, lang, clipRate('normal', slow), myToken))) ||
+      (token === myToken && (await serverSay(it.text, lang, slow, myToken)));
+    if (!done && token === myToken) await browserSay(it.text, lang, browserRate('normal', slow), myToken);
   }
   return token === myToken;
 }
