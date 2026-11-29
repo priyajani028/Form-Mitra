@@ -1,12 +1,13 @@
 import type { Lang } from '../types';
-import { normalizeDigits } from '../parsers';
+import { normalizeDigits, WORD_DIGITS } from '../parsers';
 
 /**
  * Guards for the two kinds of free text a model may write (design D7, §6). Anything that fails is dropped, and the app
  * says its prepared text instead: the model's words are a nicety, never needed for the conversation to work.
  *
  * - An answer to a question may only reword prepared texts. It must cite them by key, every key must have been supplied in
- *   that request, and it must be short, in the session's script, with no web address and no number the cited texts lack.
+ *   that request, and it must be short, in the session's script, with no web address, no number (in digits or words) the
+ *   cited texts lack, no fee, time or verdict word the cited texts lack, and mostly the cited texts' own words.
  * - An acknowledgement ("Got it.") must be a few words in the session's script, with no digit and no word the person said
  *   or the value read back (so it can never carry a name or a value).
  */
@@ -46,7 +47,57 @@ const hasControl = (s: string) => Array.from(s).some((ch) => {
 });
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean);
-const numbersIn = (s: string) => normalizeDigits(s).match(/\d+/g) ?? [];
+/** Lower-case words in any script (letters and their vowel signs), digits made ASCII. */
+const tokensOf = (s: string) => normalizeDigits(s).normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+
+/**
+ * Number words, counted like digits. "one", "एक" and "એક" are left out: in Hindi and Gujarati they are also the word "a",
+ * and a fee, time or count they could carry is caught by the block list below.
+ */
+const NUMBER_WORDS: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(WORD_DIGITS).filter(([w]) => !['one', 'oh', 'एक', 'એક'].includes(w))),
+  ten: '10', eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15', sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19',
+  twenty: '20', thirty: '30', forty: '40', fifty: '50', sixty: '60', seventy: '70', eighty: '80', ninety: '90', hundred: '100', thousand: '1000', lakh: '100000', crore: '10000000',
+  'दस': '10', 'ग्यारह': '11', 'बारह': '12', 'पंद्रह': '15', 'बीस': '20', 'तीस': '30', 'चालीस': '40', 'पचास': '50', 'सौ': '100', 'हजार': '1000', 'हज़ार': '1000', 'लाख': '100000', 'करोड़': '10000000',
+  'દસ': '10', 'અગિયાર': '11', 'બાર': '12', 'પંદર': '15', 'વીસ': '20', 'ત્રીસ': '30', 'ચાલીસ': '40', 'પચાસ': '50', 'સો': '100', 'હજાર': '1000', 'લાખ': '100000', 'કરોડ': '10000000',
+};
+/** The numbers a text holds: digit groups in any script, and number words. */
+const numbersIn = (s: string) => [...(normalizeDigits(s).match(/\d+/g) ?? []), ...tokensOf(s).flatMap((t) => (NUMBER_WORDS[t] ? [NUMBER_WORDS[t]] : []))];
+
+/**
+ * Words about fees, time taken and verdicts, in the three languages. An answer may use one only if a cited text has it
+ * (for example "day, month and year" in the date help): a model must never state a fee, a delay or an eligibility verdict.
+ */
+const BLOCKED = new Set([
+  'fee', 'fees', 'free', 'charge', 'charges', 'charged', 'cost', 'costs', 'price', 'pay', 'paid', 'rupee', 'rupees', 'rs', 'inr',
+  'day', 'days', 'week', 'weeks', 'month', 'months', 'hour', 'hours', 'deadline',
+  'eligible', 'ineligible', 'eligibility', 'qualify', 'qualifies', 'qualified', 'approve', 'approved', 'approval', 'reject', 'rejected', 'guarantee', 'guaranteed',
+  'फीस', 'फ़ीस', 'शुल्क', 'मुफ्त', 'मुफ़्त', 'रुपये', 'रुपए', 'रुपया', 'पैसे', 'दिन', 'दिनों', 'हफ्ते', 'हफ़्ते', 'हफ्ता', 'सप्ताह', 'महीने', 'महीना', 'महीनों', 'घंटे', 'घंटा',
+  'पात्र', 'पात्रता', 'योग्य', 'अयोग्य', 'मंजूर', 'मंज़ूर', 'स्वीकृत', 'अस्वीकार', 'खारिज', 'गारंटी',
+  'ફી', 'શુલ્ક', 'મફત', 'રૂપિયા', 'રૂપિયો', 'પૈસા', 'દિવસ', 'દિવસો', 'દિવસમાં', 'અઠવાડિયા', 'અઠવાડિયું', 'અઠવાડિયામાં', 'મહિના', 'મહિનો', 'મહિનામાં', 'કલાક',
+  'પાત્ર', 'પાત્રતા', 'લાયક', 'અયોગ્ય', 'મંજૂર', 'નામંજૂર', 'ગેરંટી',
+]);
+
+/** Common words that carry no fact; the overlap check below looks at the rest. */
+const STOP = new Set([
+  'the', 'and', 'for', 'you', 'your', 'yours', 'this', 'that', 'these', 'those', 'are', 'was', 'were', 'can', 'will', 'with', 'from', 'have', 'has', 'had',
+  'not', 'only', 'but', 'its', "it's", 'our', 'they', 'them', 'their', 'there', 'here', 'what', 'which', 'who', 'any', 'all', 'also', 'just', 'then', 'than',
+  'into', 'about', 'please', 'must', 'may', 'need', 'needs', 'should', 'would', 'could', 'yes', 'okay', 'one', 'when', 'where', 'why', 'how', 'it', 'is',
+  'आप', 'आपका', 'आपकी', 'आपके', 'आपको', 'यह', 'इसे', 'इसका', 'इसकी', 'इसके', 'और', 'लेकिन', 'भी', 'सिर्फ', 'केवल', 'हैं', 'होगा', 'होगी', 'होता', 'करें', 'कृपया',
+  'चाहिए', 'होना', 'होनी', 'होने', 'सकते', 'सकती',
+  'તમે', 'તમારું', 'તમારા', 'તમારી', 'તમને', 'અને', 'પણ', 'ફક્ત', 'માત્ર', 'કૃપા', 'કરીને', 'હોય', 'શકો', 'કરો', 'જોઈએ', 'હોવું', 'હોવી', 'હોવા',
+]);
+const letters = (w: string) => (w.match(/\p{L}/gu) ?? []).length;
+/** The same word, or the same stem with a different ending ("child"/"children", "દાખલો"/"દાખલામાં"). */
+function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const short = Math.min(a.length, b.length);
+  let n = 0;
+  while (n < short && a[n] === b[n]) n++;
+  return n >= 4 && n >= 0.75 * short;
+}
+/** At least this share of the answer's content words must be words of the cited texts. */
+export const ANSWER_MIN_OVERLAP = 0.7;
 const clean = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFC').replace(/\s+/g, ' ').trim() : '');
 
 /**
@@ -62,9 +113,18 @@ export function guardAnswer(answer: unknown, sources: unknown, supplied: Record<
   if (!sources.every((k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(supplied, k))) return null;
   const keys = Array.from(new Set(sources as string[]));
   if (URL_LIKE.test(text) || MARKUP.test(text) || !inScript(text, lang)) return null;
-  // A number may appear only if a cited text has it: no invented fee, date, count or time.
+  // A number, in digits or words, may appear only if a cited text has it: no invented fee, date, count or time.
   const known = new Set(keys.flatMap((k) => numbersIn(supplied[k])));
   if (numbersIn(text).some((n) => !known.has(n))) return null;
+  const cited = keys.flatMap((k) => tokensOf(supplied[k]));
+  const said = tokensOf(text);
+  // No fee, time or verdict word unless a cited text has that very word.
+  if (said.some((w) => BLOCKED.has(w) && !cited.includes(w))) return null;
+  if (text.includes('₹') && !keys.some((k) => supplied[k].includes('₹'))) return null;
+  // Mostly the cited texts' own words: a rewording, not a new statement.
+  // Numbers were checked above, so digits and number words are left out here.
+  const content = said.filter((w) => letters(w) >= 3 && !STOP.has(w) && !/^\d+$/.test(w) && !NUMBER_WORDS[w]);
+  if (!content.length || content.filter((w) => cited.some((c) => sameWord(w, c))).length < ANSWER_MIN_OVERLAP * content.length) return null;
   return { text, sources: keys };
 }
 
