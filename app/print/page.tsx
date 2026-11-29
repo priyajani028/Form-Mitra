@@ -7,7 +7,7 @@ import { t } from '@/lib/i18n';
 import { qrPayload, skillOf } from '@/lib/engine';
 import { clearSpeechCache, speakAll, stopSpeaking } from '@/lib/voice';
 import { PRINT_RETURN_MS } from '@/lib/thresholds';
-import { crossedMark, markResume, SESSION_KEY, wipeStored } from '@/lib/printpage';
+import { countdownUp, crossedMark, loadCountdown, markResume, SESSION_KEY, wipeStored } from '@/lib/printpage';
 import Mitra from '@/components/Mitra';
 import PrintSheet from '@/components/PrintSheet';
 import PrintCountdown from '@/components/PrintCountdown';
@@ -41,6 +41,13 @@ export default function PrintPage() {
     try {
       const raw = sessionStorage.getItem(SESSION_KEY);
       if (!raw) return void router.replace('/');
+      // A reload after the time ran out: the previous applicant's sheet must not come back, not even for a moment.
+      const saved = loadCountdown();
+      if (saved && countdownUp(saved, Date.now())) {
+        wipeStored();
+        clearSpeechCache();
+        return void router.replace('/');
+      }
       const sess = JSON.parse(raw) as Session;
       if (!skillOf(sess)) return void router.replace('/');
       setS(sess);

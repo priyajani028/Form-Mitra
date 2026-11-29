@@ -4,8 +4,9 @@ import { reopenReview, step } from '../lib/engine';
 import { t } from '../lib/i18n';
 import { PRINT_RETURN_MS } from '../lib/thresholds';
 import {
-  clockText, crossedMark, markResume, nextCountdown, paperNoteKey, remainingMs, RESUME_KEY, resumeFromPrint, secondsLeft,
-  SESSION_KEY, startCountdown, takeResume, wipeStored, type Countdown,
+  clockText, COUNTDOWN_KEY, countdownUp, crossedMark, loadCountdown, markResume, nextCountdown, paperNoteKey, remainingMs,
+  restoreCountdown, RESUME_KEY, resumeFromPrint, saveCountdown, secondsLeft, SESSION_KEY, startCountdown, takeResume,
+  wipeStored, type Countdown,
 } from '../lib/printpage';
 
 const opts = { totalMs: PRINT_RETURN_MS, maxPauseMs: PRINT_RETURN_MS };
@@ -133,6 +134,71 @@ describe('print page countdown', () => {
     let n = 0;
     for (let s = 119; s >= 0; s--) if (crossedMark(s + 1, s) !== null) n++;
     expect(n).toBe(3);
+  });
+});
+
+describe('print countdown across a reload', () => {
+  it('is stored next to the session and read back as it was, running or paused', () => {
+    const st = store();
+    const running = startCountdown(PRINT_RETURN_MS, 5_000);
+    saveCountdown(running, st);
+    expect(loadCountdown(st)).toEqual(running);
+    const paused = nextCountdown(running, 'beforeprint', 20_000, opts);
+    saveCountdown(paused, st);
+    expect(loadCountdown(st)).toEqual(paused);
+  });
+
+  it('reads nothing back from a missing, garbled or foreign value, or from blocked storage', () => {
+    expect(loadCountdown(store())).toBeNull();
+    for (const raw of ['{oops', 'null', '42', '{"endsAt":"soon","pausedAt":null}', '{"endsAt":1000}', '{"endsAt":1000,"pausedAt":"x"}']) {
+      expect(loadCountdown(store({ [COUNTDOWN_KEY]: raw })), raw).toBeNull();
+    }
+    expect(loadCountdown(blocked)).toBeNull();
+    expect(() => saveCountdown(startCountdown(PRINT_RETURN_MS, 0), blocked)).not.toThrow();
+  });
+
+  it('a reload carries on with the time that was left, instead of starting again', () => {
+    const saved = startCountdown(PRINT_RETURN_MS, 0);
+    const c = restoreCountdown(saved, 75_000, PRINT_RETURN_MS);
+    expect(remainingMs(c, 75_000)).toBe(45_000);
+    // nothing stored: a new countdown
+    expect(remainingMs(restoreCountdown(null, 75_000, PRINT_RETURN_MS), 75_000)).toBe(PRINT_RETURN_MS);
+  });
+
+  it('a reload while paused resumes with the time left, since no print dialog survives a reload', () => {
+    const paused = nextCountdown(startCountdown(PRINT_RETURN_MS, 0), 'beforeprint', 30_000, opts);
+    const c = restoreCountdown(paused, 500_000, PRINT_RETURN_MS);
+    expect(c.pausedAt).toBeNull();
+    expect(remainingMs(c, 500_000)).toBe(90_000);
+  });
+
+  it('a reload after the time ran out finds it up, so the page wipes the session and goes home', () => {
+    const saved = startCountdown(PRINT_RETURN_MS, 0);
+    expect(countdownUp(saved, PRINT_RETURN_MS - 1)).toBe(false);
+    expect(countdownUp(saved, PRINT_RETURN_MS)).toBe(true);
+    expect(countdownUp(restoreCountdown(saved, 999_000, PRINT_RETURN_MS), 999_000)).toBe(true);
+    // a pause is never up
+    expect(countdownUp(nextCountdown(saved, 'beforeprint', 10_000, opts), 999_000)).toBe(false);
+  });
+
+  it('never gives more than the full time: values from a clock set back start afresh', () => {
+    const future = { endsAt: 10_000_000, pausedAt: null };
+    expect(remainingMs(restoreCountdown(future, 0, PRINT_RETURN_MS), 0)).toBe(PRINT_RETURN_MS);
+    const pausedLater = { endsAt: 200_000, pausedAt: 150_000 };
+    expect(remainingMs(restoreCountdown(pausedLater, 100_000, PRINT_RETURN_MS), 100_000)).toBe(PRINT_RETURN_MS);
+  });
+
+  it('is removed by every wipe and when the review comes back, so the next print starts a new one', () => {
+    const wiped = store({ [SESSION_KEY]: JSON.stringify(printed()), [COUNTDOWN_KEY]: '{"endsAt":1,"pausedAt":null}' });
+    wipeStored(wiped);
+    expect(wiped.has(COUNTDOWN_KEY)).toBe(false);
+    const edited = store({ [SESSION_KEY]: JSON.stringify(printed()), [RESUME_KEY]: '1', [COUNTDOWN_KEY]: '{"endsAt":1,"pausedAt":null}' });
+    expect(resumeFromPrint(edited)?.session.step).toBe('REVIEW');
+    expect(edited.has(COUNTDOWN_KEY)).toBe(false);
+    // no flag (a reload of the welcome screen, or Back): it goes too
+    const back = store({ [COUNTDOWN_KEY]: '{"endsAt":1,"pausedAt":null}' });
+    expect(takeResume(back)).toBeNull();
+    expect(back.has(COUNTDOWN_KEY)).toBe(false);
   });
 });
 

@@ -10,7 +10,7 @@ import { checklist, currentField, describeValue, expectsInput, expectsYesNo, mis
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
-import { resumeFromPrint } from '@/lib/printpage';
+import { resumeFromPrint, wipeStored } from '@/lib/printpage';
 import Mitra from '@/components/Mitra';
 import { reducedMotion, Scene, viewTransition } from '@/components/Motion';
 import { useIdleWipe } from '@/components/useIdleWipe';
@@ -79,12 +79,8 @@ export default function Home() {
       setStarted(true);
       void apply(resumed.current);
     } else {
-      // Whatever a reload or Back from /print left in storage is wiped now.
-      try {
-        sessionStorage.removeItem(KEY);
-      } catch {
-        /* storage may be blocked */
-      }
+      // Whatever a reload or Back from /print left in storage (the session, the print countdown) is wiped now.
+      wipeStored();
       // Audio kept from an earlier applicant (who may have left via the print page) goes too.
       clearSpeechCache();
     }
