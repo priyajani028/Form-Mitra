@@ -4,7 +4,8 @@
  * Run: npm run doctor            (or -- --models to time Gemini models, -- --voices to try every listed voice,
  *      -- --turns to send dummy sentences through the app's own model adapter; add --show-text to see its answers,
  *      --model <id> --thinking off|adaptive --effort low|medium --smart <id> to try Claude settings, and --compare
- *      [--configs ...] [--repeat n] [--no-warm] to score Claude configurations side by side: see scripts/doctor-turns.ts)
+ *      [--set easy|hard|all] [--show-answers] [--configs ...] [--repeat n] [--no-warm] to score Claude configurations side
+ *      by side: see scripts/doctor-turns.ts)
  * Prints the status and the vendor's own error message. It never prints a key.
  */
 import { readFileSync, existsSync } from 'node:fs';
@@ -252,6 +253,8 @@ if (process.argv.includes('--turns')) {
     effort: argValue('--effort'),
     smart: argValue('--smart'),
     compare: process.argv.includes('--compare'),
+    set: argValue('--set'),
+    showAnswers: process.argv.includes('--show-answers'),
     configs: argValue('--configs'),
     repeat: argValue('--repeat') ? Number(argValue('--repeat')) : undefined,
     warm: !process.argv.includes('--no-warm'),

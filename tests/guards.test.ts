@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sourcesFor } from '../lib/adapters/sources';
-import { ANSWER_MAX_WORDS, blockedStem, guardAck, guardAnswer, inScript } from '../lib/adapters/guards';
+import { ANSWER_MAX_WORDS, answerProblem, blockedStem, guardAck, guardAnswer, inScript } from '../lib/adapters/guards';
 import { ACK_IDS } from '../lib/llm';
 import { t } from '../lib/i18n';
 
@@ -143,6 +143,20 @@ describe('answer guard: money, today and tomorrow, loanwords and stems (audit Ti
   });
   it('still lets a cited text\'s own word through, in any of its forms', () => {
     expect(guardAnswer('Say the day, month and year of birth.', ['help.what.dob'], en, 'en')).not.toBeNull();
+  });
+});
+
+describe('answerProblem: why the guard dropped an answer (for the doctor\'s report)', () => {
+  const en = sourcesFor('birth-cert-name-correction', 'en');
+  it('names the first guard that fails, and null for an answer that passes', () => {
+    expect(answerProblem('The employee needs this number to find the old record.', ['help.why.reg_no'], en, 'en')).toBeNull();
+    expect(answerProblem('', ['faq.docs'], en, 'en')).toBe('empty');
+    expect(answerProblem('Bring your papers.', [], en, 'en')).toBe('no_sources');
+    expect(answerProblem('Bring your papers.', ['help.why.made_up'], en, 'en')).toBe('unknown_source');
+    expect(answerProblem('See uidai.gov.in for it.', ['doc.where.child_aadhaar'], en, 'en')).toBe('url');
+    expect(answerProblem('It takes 7 days.', ['faq.next'], en, 'en')).toBe('number');
+    expect(answerProblem('Yes, it is free.', ['faq.docs'], en, 'en')).toBe('blocked:free');
+    expect(answerProblem('Bring a passport photo and a stamped envelope.', ['faq.docs'], en, 'en')).toBe('novel_words');
   });
 });
 

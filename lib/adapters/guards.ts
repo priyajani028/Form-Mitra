@@ -127,34 +127,56 @@ function sameWord(a: string, b: string): boolean {
 export const ANSWER_MIN_OVERLAP = 0.7;
 const clean = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFC').replace(/\s+/g, ' ').trim() : '');
 
+/** Why an answer was dropped, for the doctor's report: a short code, never shown to people. */
+export type AnswerProblem =
+  | 'control' | 'empty' | 'too_long' | 'no_sources' | 'unknown_source' | 'url' | 'markup' | 'script' | 'number'
+  | `blocked:${string}` | 'rupee' | 'no_content' | 'novel_words' | 'low_overlap';
+
 /**
- * The answer and its sources, or null when any guard fails. `supplied` is every prepared text given to the model in this
- * request, by key (lib/adapters/sources.ts).
+ * The first guard an answer fails, or null when it passes them all. `supplied` is every prepared text given to the model in
+ * this request, by key (lib/adapters/sources.ts).
  */
-export function guardAnswer(answer: unknown, sources: unknown, supplied: Record<string, string>, lang: Lang): { text: string; sources: string[] } | null {
-  if (typeof answer === 'string' && hasControl(answer)) return null;
+export function answerProblem(answer: unknown, sources: unknown, supplied: Record<string, string>, lang: Lang): AnswerProblem | null {
+  if (typeof answer === 'string' && hasControl(answer)) return 'control';
   const text = clean(answer);
-  if (!text || text.length > ANSWER_MAX_CHARS || words(text).length > ANSWER_MAX_WORDS) return null;
-  if (!Array.isArray(sources) || sources.length === 0 || sources.length > ANSWER_MAX_SOURCES) return null;
+  if (!text) return 'empty';
+  if (text.length > ANSWER_MAX_CHARS || words(text).length > ANSWER_MAX_WORDS) return 'too_long';
+  if (!Array.isArray(sources) || sources.length === 0 || sources.length > ANSWER_MAX_SOURCES) return 'no_sources';
   // Every cited key must be one this request supplied: a made-up or foreign key drops the whole answer.
-  if (!sources.every((k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(supplied, k))) return null;
+  if (!sources.every((k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(supplied, k))) return 'unknown_source';
   const keys = Array.from(new Set(sources as string[]));
-  if (URL_LIKE.test(text) || MARKUP.test(text) || !inScript(text, lang)) return null;
+  if (URL_LIKE.test(text)) return 'url';
+  if (MARKUP.test(text)) return 'markup';
+  if (!inScript(text, lang)) return 'script';
   // A number, in digits or words, may appear only if a cited text has it: no invented fee, date, count or time.
   const known = new Set(keys.flatMap((k) => numbersIn(supplied[k])));
-  if (numbersIn(text).some((n) => !known.has(n))) return null;
+  if (numbersIn(text).some((n) => !known.has(n))) return 'number';
   const cited = keys.flatMap((k) => tokensOf(supplied[k]));
   const said = tokensOf(text);
   // No money, time, date or verdict word unless a cited text has a word of the same stem.
   const citedStems = new Set(cited.map(blockedStem).filter(Boolean));
-  if (said.some((w) => { const st = blockedStem(w); return st !== null && !citedStems.has(st); })) return null;
-  if (text.includes('₹') && !keys.some((k) => supplied[k].includes('₹'))) return null;
+  for (const w of said) {
+    const st = blockedStem(w);
+    if (st !== null && !citedStems.has(st)) return `blocked:${st}`;
+  }
+  if (text.includes('₹') && !keys.some((k) => supplied[k].includes('₹'))) return 'rupee';
   // Mostly the cited texts' own words: a rewording, not a new statement. At most ANSWER_MAX_NOVEL content words may be new.
   // Numbers were checked above, so digits and number words are left out here.
   const content = said.filter((w) => letters(w) >= 3 && !STOP.has(w) && !/^\d+$/.test(w) && !NUMBER_WORDS[w]);
+  if (!content.length) return 'no_content';
   const novel = content.filter((w) => !cited.some((c) => sameWord(w, c))).length;
-  if (!content.length || novel > ANSWER_MAX_NOVEL || content.length - novel < ANSWER_MIN_OVERLAP * content.length) return null;
-  return { text, sources: keys };
+  if (novel > ANSWER_MAX_NOVEL) return 'novel_words';
+  if (content.length - novel < ANSWER_MIN_OVERLAP * content.length) return 'low_overlap';
+  return null;
+}
+
+/**
+ * The answer and its sources, or null when any guard fails (answerProblem). `supplied` is every prepared text given to the
+ * model in this request, by key (lib/adapters/sources.ts).
+ */
+export function guardAnswer(answer: unknown, sources: unknown, supplied: Record<string, string>, lang: Lang): { text: string; sources: string[] } | null {
+  if (answerProblem(answer, sources, supplied, lang)) return null;
+  return { text: clean(answer), sources: Array.from(new Set(sources as string[])) };
 }
 
 /** The acknowledgement id (contract C3), or '' for anything else: the model never writes the words. */

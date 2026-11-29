@@ -149,6 +149,8 @@ npm run doctor -- --turns    # sends 13 dummy sentences (gu/hi/en) through the a
 npm run doctor -- --turns --compare   # about 25 labelled dummy turns on several Claude setups, interleaved, after a warm-up:
                              # accuracy, median and p90 time, answers kept, tokens and cache reads per setup, side by side
                              # --configs "haiku:off:low,sonnet:adaptive:low,haiku:off:low+sonnet" picks the setups; --repeat 3; --no-warm
+                             # --set hard: about 30 messy turns from the audit (or --set all); --show-answers prints each setup's
+                             # answers and acknowledgement ids per turn, and what the guards dropped and why
 npm run typecheck
 npm run lint
 npm test
