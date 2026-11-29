@@ -65,7 +65,7 @@ describe('the three new packs', () => {
   });
 
   it('reuse the shared papers and give the same physical paper the same picture', () => {
-    const want: Record<string, string> = { aadhaar: 'aadhaar_card', child_aadhaar: 'aadhaar_card', old_certificate: 'birth_certificate', parent_id: 'parent_id' };
+    const want: Record<string, string> = { aadhaar: 'aadhaar_card', child_aadhaar: 'aadhaar_card', old_certificate: 'birth_certificate', parent_id: 'pan_card' };
     const ids = new Set<string>();
     for (const id of NEW) {
       for (const d of pictureOf(getSkill(id)!)) {

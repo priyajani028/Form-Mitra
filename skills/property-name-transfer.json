@@ -133,12 +133,7 @@
       "whereKey": "help.where.tenement_no",
       "where": {
         "doc": "property_tax_bill",
-        "box": [
-          55,
-          16,
-          40,
-          7
-        ]
+        "box": [65, 3.1, 30.6, 8.6]
       }
     },
     {
@@ -152,12 +147,7 @@
       "spell": true,
       "where": {
         "doc": "property_tax_bill",
-        "box": [
-          8,
-          27,
-          60,
-          7
-        ]
+        "box": [4.8, 24.6, 47.2, 4.2]
       }
     },
     {
@@ -171,12 +161,7 @@
       "spell": true,
       "where": {
         "doc": "sale_deed",
-        "box": [
-          10,
-          40,
-          60,
-          7
-        ]
+        "box": [12.2, 61.2, 41.8, 2.1]
       }
     },
     {
@@ -189,12 +174,7 @@
       "whereKey": "help.where.deed_date",
       "where": {
         "doc": "sale_deed",
-        "box": [
-          10,
-          18,
-          40,
-          6
-        ]
+        "box": [12.2, 41.3, 27, 2]
       }
     }
   ],

@@ -72,7 +72,7 @@
       "id": "parent_id",
       "labelKey": "doc.parent_id",
       "required": true,
-      "picture": "parent_id",
+      "picture": "pan_card",
       "aliases": [
         "id",
         "identity",
@@ -107,12 +107,7 @@
       "whereKey": "help.where.reg_no",
       "where": {
         "doc": "old_certificate",
-        "box": [
-          58,
-          14,
-          36,
-          6
-        ]
+        "box": [7, 7.7, 39.2, 2.9]
       },
       "pattern": "^[A-Z]/\\d{4}/\\d{5}$"
     },
@@ -136,12 +131,7 @@
       "whereKey": "help.where.dob",
       "where": {
         "doc": "old_certificate",
-        "box": [
-          8,
-          37,
-          40,
-          6
-        ]
+        "box": [7.2, 38.6, 41.8, 2.7]
       }
     }
   ],
