@@ -80,7 +80,7 @@ export interface Session {
 
 export type IntentName =
   | 'yes' | 'no' | 'repeat' | 'slow' | 'back' | 'why' | 'what' | 'where'
-  | 'human_help' | 'unsupported_lang'
+  | 'human_help' | 'unsupported_lang' | 'restart'
   | 'dont_have' | 'skip' | 'change' | 'lang' | 'service' | 'print'
   | 'question' | 'doc' | 'partial' | 'spell' | 'set'
   | 'value' | 'unknown';

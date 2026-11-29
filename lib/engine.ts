@@ -156,6 +156,12 @@ function otherLangSays(): Say[] {
   return (['gu', 'hi', 'en'] as Lang[]).map((l) => ({ ...sayK(l, 'lang.unsupported'), lang: l }));
 }
 
+/** After a side remark (the helper, a restart hint): the current question again, or the services at the start. Nothing while stopped at a rule or reviewing. */
+function askAgain(s: Session): Say[] {
+  if (s.step === 'WELCOME') return [welcomeOptions(s.lang)];
+  return s.blocked || s.step === 'REVIEW' || s.step === 'PRINT' ? [] : promptFor(s);
+}
+
 const servicesList = (lang: Lang) => READY_SKILLS.map((x) => t(lang, x.titleKey)).join(', ');
 const welcomeOptions = (lang: Lang): Say => sayK(lang, 'welcome.options', { list: servicesList(lang) });
 
@@ -333,9 +339,10 @@ export function step(s0: Session, i0: Interp): Out {
   // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made.
   if (i.intent === 'human_help' || (s.blocked && i.intent === 'yes')) {
     s.helper = true;
-    const again = s.step === 'WELCOME' ? [welcomeOptions(lang)] : s.blocked || s.step === 'REVIEW' || s.step === 'PRINT' ? [] : promptFor(s);
-    return mk(s, [sayK(lang, 'helper.calling'), ...again], 'happy');
+    return mk(s, [sayK(lang, 'helper.calling'), ...askAgain(s)], 'happy');
   }
+  // "Start again" by voice points to the button; it never wipes the session by itself.
+  if (i.intent === 'restart') return mk(s, [sayK(lang, 'restart.hint'), ...askAgain(s)]);
   if (s.step === 'PRINT') return mk(s, [], 'idle');
   // A question is answered wherever the person is, and the current question is then asked again. Nothing else changes.
   if (i.intent === 'question') {

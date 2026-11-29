@@ -854,6 +854,45 @@
  },
  {
   "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "start again",
+  "expect": {
+   "intent": "restart"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "फिर से शुरू करो",
+  "expect": {
+   "intent": "restart"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ફરી શરૂ કરો",
+  "expect": {
+   "intent": "restart"
+  }
+ },
+ {
+  "kind": "intent",
   "lang": "other",
   "ctx": {
    "step": "FIELDS",

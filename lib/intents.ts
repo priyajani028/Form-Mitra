@@ -164,6 +164,12 @@ export function saysWrong(text: string): boolean {
   return toks.length > 0 && toks.length <= 3 && toks.some((tk) => WRONG_WORDS.includes(tk));
 }
 
+/** "Start again": never a "repeat", though both say "again" (फिर से, ફરી). */
+const RESTART = [
+  'start again', 'start over', 'restart', 'new applicant', 'from the beginning', 'fir se shuru', 'phir se shuru', 'firse shuru', 'shuru se', 'fari sharu',
+  'फिर से शुरू', 'फिरसे शुरू', 'शुरू से', 'नए सिरे', 'ફરી શરૂ', 'ફરીથી શરૂ', 'શરૂઆતથી', 'નવેસરથી',
+];
+
 function wordHit(low: string, toks: string[], w: { latin: string[]; indic: string[] }): boolean {
   return w.latin.some((x) => toks.includes(x)) || w.indic.some((x) => low.includes(x));
 }
@@ -246,6 +252,7 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   const answering = ctx.inField || (ctx.step === 'FIELDS' && ctx.expectYesNo);
   if (wantsHelper(low, toks, answering ? 'answer' : 'other', !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
   if (ctx.step === 'GATES' && has(low, SAID_WRONG)) return { ...base, intent: 'back' };
+  if (has(low, RESTART)) return { ...base, intent: 'restart' };
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
   if (ctx.skill && ctx.step !== 'PRINT') {

@@ -107,6 +107,19 @@ describe('a failed rule check explains the rule and hands off, never a dead end'
     expect(texts(o)).toMatch(/Only one name correction/);
   });
 
+  it('"start again" is never heard as "repeat": it points to the button and changes nothing', () => {
+    const s = blockedAtCorrection();
+    for (const line of ['start again', 'फिर से शुरू करें', 'ફરી શરૂ કરો', 'phir se shuru karo']) {
+      const o = say(s, line);
+      expect(keys(o), line).toEqual(['restart.hint']);
+      expect(o.session, line).toEqual(s);
+    }
+    const f = birthFields();
+    expect(keys(say(f, 'start again'))).toEqual(['restart.hint', 'field.reg_no.ask']);
+    expect(keys(say(f, 'repeat'))).toEqual(['field.reg_no.ask']);
+    expect(keys(say(f, 'ફરીથી'))).toEqual(['field.reg_no.ask']);
+  });
+
   it('keeps listening while stopped, so the person can speak', () => {
     expect(expectsInput(blockedAtCorrection())).toBe(true);
   });
