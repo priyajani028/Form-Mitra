@@ -489,7 +489,7 @@ export default function Home() {
           </>
         )}
       </div>
-      {confirmWipe && <ConfirmWipe lang={lang} onYes={restart} onNo={() => setConfirmWipe(false)} />}
+      {confirmWipe && <ConfirmWipe lang={lang} onYes={restart} onNo={() => { setConfirmWipe(false); repeat(); }} />}
     </main>
   );
 }
