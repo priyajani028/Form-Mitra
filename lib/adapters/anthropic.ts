@@ -1,12 +1,17 @@
 /**
- * Claude (Anthropic) labelling of one unclear sentence. Server only: imported by lib/adapters/interpret.ts.
+ * Claude (Anthropic) understanding of one sentence. Server only: imported by lib/adapters/interpret.ts.
  * The answer is untrusted like every model's: it is reshaped and passed through the same sanitize() as the others.
+ *
+ * Latency: the instruction (rules, catalogue, the chosen form and its prepared texts) depends only on the form and the
+ * language, so it is one system block marked for prompt caching; everything per turn goes in the user message. After the
+ * first turn of a form and language, the instruction is read from the cache (usage.cache_read_input_tokens).
  */
 import Anthropic from '@anthropic-ai/sdk';
 import type { Env } from '../env';
+import { FAQ_IDS } from '../faq';
 import { LLM_INTENTS } from '../thresholds';
-import { buildSystemPrompt, currentMoment, sanitize } from './prompt';
-import { KeyNotSet, UpstreamError, type FetchLike, type InterpretAdapter, type InterpretContext } from './types';
+import { buildSystemPrompt, sanitize, turnMessage } from './prompt';
+import { KeyNotSet, UpstreamError, type FetchLike, type InterpretAdapter, type ModelUsage } from './types';
 
 /**
  * Room for adaptive thinking plus the small JSON answer. Thinking counts toward this cap; a response cut off by it
@@ -19,6 +24,8 @@ const item = (props: Record<string, unknown>) => ({ type: 'object', additionalPr
 /**
  * Structured outputs need a closed schema (every object has `required` and `additionalProperties: false`), so the
  * free-form maps of the other providers become lists here: fields as {id, value}, docs as {id, has}.
+ * The schema is the same for every request (ids are checked by sanitize(), not by an enum per form), so it is compiled
+ * once and stays cached on the vendor's side. "sources" comes before "answer", so the texts are chosen before they are reworded.
  */
 export const ANTHROPIC_SCHEMA = item({
   intent: { type: 'string', enum: [...LLM_INTENTS, 'unknown'] },
@@ -26,11 +33,20 @@ export const ANTHROPIC_SCHEMA = item({
   fields: { type: 'array', items: item({ id: { type: 'string' }, value: { type: 'string' } }) },
   docs: { type: 'array', items: item({ id: { type: 'string' }, has: { type: 'boolean' } }) },
   service: { type: 'string' },
-  faq: { type: 'string' },
+  choices: { type: 'array', items: { type: 'string' } },
+  faq: { type: 'string', enum: [...FAQ_IDS, ''] },
+  sources: { type: 'array', items: { type: 'string' } },
+  answer: { type: 'string' },
+  ack: { type: 'string' },
   confidence: { type: 'number' },
 });
 
-const userMessage = (text: string, ctx: InterpretContext) => `${currentMoment(ctx)}\nLanguage shown on screen: ${ctx.lang}\nPerson said: ${text}`;
+const usageOf = (u: Anthropic.Usage | undefined): ModelUsage => ({
+  input: u?.input_tokens ?? 0,
+  output: u?.output_tokens ?? 0,
+  cacheRead: u?.cache_read_input_tokens ?? 0,
+  cacheWrite: u?.cache_creation_input_tokens ?? 0,
+});
 
 /** Turns the lists back into the {id: value} maps that sanitize() reads. A null prototype keeps "__proto__" a plain key. */
 function toMaps(raw: unknown): unknown {
@@ -92,9 +108,9 @@ export function anthropicInterpret(env: Env, doFetch: FetchLike = fetch): Interp
         msg = await client.messages.create({
           model: env.anthropicModel,
           max_tokens: MAX_TOKENS,
-          // Stable instruction first; the per-turn moment goes with the sentence. No temperature: Haiku 5.5 rejects it.
-          system: buildSystemPrompt(ctx, { withMoment: false, lists: true }),
-          messages: [{ role: 'user', content: userMessage(text, ctx) }],
+          // The stable instruction is one cached block; the per-turn moment goes with the sentence. No temperature: Haiku 5.5 rejects it.
+          system: [{ type: 'text', text: buildSystemPrompt(ctx, { lists: true }), cache_control: { type: 'ephemeral' } }],
+          messages: [{ role: 'user', content: turnMessage(text, ctx) }],
           // Thinking stays adaptive (the default); low effort keeps it short or skips it for a one-line label.
           output_config: { effort: 'low', format: { type: 'json_schema', schema: ANTHROPIC_SCHEMA } },
         });
@@ -104,13 +120,14 @@ export function anthropicInterpret(env: Env, doFetch: FetchLike = fetch): Interp
       // A refusal (Haiku has no server-side fallback) or a cut-off answer: let the offline rules handle the turn.
       if (msg.stop_reason !== 'end_turn') return null;
       const block = msg.content.find((b) => b.type === 'text');
-      return sanitize(toMaps(parseJson(block?.type === 'text' ? block.text : undefined)), ctx);
+      const out = sanitize(toMaps(parseJson(block?.type === 'text' ? block.text : undefined)), ctx, text);
+      return out && { ...out, usage: usageOf(msg.usage) };
     },
   };
 }
 
 /** Test double for the vendor: a fake network that answers like the Messages API with `output` as the JSON text. */
-export function mockAnthropicFetch(output: unknown, stopReason: Anthropic.StopReason = 'end_turn'): FetchLike {
+export function mockAnthropicFetch(output: unknown, stopReason: Anthropic.StopReason = 'end_turn', usage: Partial<Anthropic.Usage> = {}): FetchLike {
   return async () =>
     new Response(
       JSON.stringify({
@@ -124,7 +141,7 @@ export function mockAnthropicFetch(output: unknown, stopReason: Anthropic.StopRe
         ],
         stop_reason: stopReason,
         stop_sequence: null,
-        usage: { input_tokens: 1, output_tokens: 1 },
+        usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, ...usage },
       }),
       { status: 200, headers: { 'content-type': 'application/json' } },
     );

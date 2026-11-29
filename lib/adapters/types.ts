@@ -73,24 +73,54 @@ export interface TtsAdapter {
   speak(text: string, lang: Lang, slow: boolean, opts?: TtsOptions): Promise<{ audio: string; mime: string }>;
 }
 
-/** What the app tells the model about the moment, so it can label a sentence correctly. */
+/**
+ * What the app tells the model about the moment, so it can label a sentence correctly. The server builds the instruction
+ * from the ids here (skill, field, gate, language), never from text the browser sends; the sentence and the value read back
+ * are data in the per-turn message.
+ */
 export interface InterpretContext {
   lang: Lang;
   step: string;
   awaiting: string;
   skillId: string | null;
   fieldId: string | null;
+  /** At a rule question: its id in the pack. */
+  gateId?: string | null;
+  /** At a read-back: the value read out and waiting for a yes. Never a keypad-only number; masked like the sentence. */
+  readback?: string;
+  /** Forms just offered after a request that fitted several (catalogue ids). */
+  choices?: string[];
 }
 
-/** Everything here is a label or a literal quote of what was said. The engine and the parsers decide what to do with it. */
+/** Token counts from the vendor, for the server log and the doctor. Never sent to the browser. */
+export interface ModelUsage {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}
+
+/**
+ * Everything here is a label, a literal quote of what was said, or a rewording of prepared texts that passed the guards
+ * in lib/adapters/guards.ts. The engine and the parsers decide what to do with it.
+ */
 export interface InterpretResult {
   intent: string;
   value: string;
   fields: Record<string, string>;
   docs: Record<string, boolean>;
   service: string;
+  /** Two or three catalogue ids when a request fits several forms equally; otherwise empty. */
+  choices: string[];
   faq: FaqId | '';
+  /** For question / why / what / where: a short answer that rewords only the prepared texts in `sources`, or ''. */
+  answer: string;
+  /** The keys of the prepared texts the answer rewords. Every one was supplied in the request. Empty without an answer. */
+  sources: string[];
+  /** A short acknowledgement ("Got it.") for an understood answer, or ''. Never holds a name, number or value. */
+  ack: string;
   confidence: number;
+  usage?: ModelUsage;
 }
 
 export interface InterpretAdapter {

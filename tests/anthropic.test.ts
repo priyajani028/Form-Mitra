@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { capabilities, readEnv } from '../lib/env';
 import { createInterpret } from '../lib/adapters/interpret';
 import { ANTHROPIC_SCHEMA, anthropicInterpret, mockAnthropicFetch } from '../lib/adapters/anthropic';
-import { buildSystemPrompt, currentMoment } from '../lib/adapters/prompt';
+import { buildSystemPrompt, turnMessage } from '../lib/adapters/prompt';
 import { KeyNotSet, UpstreamError, type FetchLike, type InterpretContext } from '../lib/adapters/types';
 
 const ctx: InterpretContext = { lang: 'gu', step: 'FIELDS', awaiting: 'value', skillId: 'birth-cert-name-correction', fieldId: 'correct_name' };
 const env = (extra: Record<string, string> = {}) => readEnv({ LLM_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'test-key', ...extra });
-const answer = { intent: 'yes', value: '', fields: [], docs: [], service: '', faq: '', confidence: 0.95 };
+const answer = { intent: 'yes', value: '', fields: [], docs: [], service: '', choices: [], faq: '', sources: [], answer: '', ack: '', confidence: 0.95 };
 
 interface Seen {
   url: string;
@@ -50,7 +50,7 @@ describe('Anthropic in the typed env', () => {
 });
 
 describe('Anthropic interpret contract (fake network)', () => {
-  it('sends the model, the explicit key, low effort and a JSON schema; no sampling, thinking or prefill', async () => {
+  it('sends the model, the explicit key, low effort, a JSON schema and a cached instruction; no sampling, thinking or prefill', async () => {
     // Ambient settings the SDK would otherwise pick up must not change where the key goes or which key is sent.
     vi.stubEnv('ANTHROPIC_BASE_URL', 'https://elsewhere.example');
     vi.stubEnv('ANTHROPIC_AUTH_TOKEN', 'ambient-token');
@@ -71,10 +71,13 @@ describe('Anthropic interpret contract (fake network)', () => {
     expect(messages).toHaveLength(1);
     expect(messages[0].role).toBe('user');
     expect(messages[0].content).toContain('Person said: haan');
-    expect(messages[0].content).toContain(currentMoment(ctx));
-    expect(body.system).toContain('never answer a question yourself');
-    expect(body.system).not.toContain('Current moment');
-    expect(body.system).toBe(buildSystemPrompt(ctx, { withMoment: false, lists: true }));
+    expect(messages[0].content).toBe(turnMessage('haan', ctx));
+    // One system block, the whole stable instruction, marked for prompt caching. Nothing per turn is in it.
+    const system = body.system as { type: string; text: string; cache_control?: unknown }[];
+    expect(system).toEqual([{ type: 'text', text: buildSystemPrompt(ctx, { lists: true }), cache_control: { type: 'ephemeral' } }]);
+    expect(system[0].text).not.toContain('Person said');
+    expect(system[0].text).not.toContain('Question asked');
+    expect(body).not.toHaveProperty('cache_control');
   });
   it('sends the configured model', async () => {
     const { seen, f } = recorder();
@@ -100,7 +103,8 @@ describe('Anthropic interpret contract (fake network)', () => {
     });
     expect(await anthropicInterpret(env(), reply).interpret('x', ctx)).toEqual({
       intent: 'value', value: 'Aarav Patel', fields: { dob: '15 August 2019' }, docs: { old_certificate: false },
-      service: 'income-certificate', faq: 'docs', confidence: 0.9,
+      service: 'income-certificate', choices: [], faq: 'docs', answer: '', sources: [], ack: '', confidence: 0.9,
+      usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 },
     });
     expect(({} as Record<string, unknown>).x).toBeUndefined();
     const wild = await anthropicInterpret(env(), mockAnthropicFetch({ ...answer, intent: 'delete_everything', value: 'a'.repeat(500), confidence: 5, faq: 'wire_money', service: 'bank-loan' })).interpret('x', ctx);
@@ -162,14 +166,21 @@ describe('Anthropic interpret contract (fake network)', () => {
   it('is picked by createInterpret for LLM_PROVIDER=anthropic with a key', async () => {
     expect(await createInterpret(env(), mockAnthropicFetch({ ...answer, intent: 'no', confidence: 0.8 })).interpret('nahi', ctx)).toMatchObject({ intent: 'no', confidence: 0.8 });
   });
-  it('keeps the per-turn moment out of its instruction only; the other providers get the same prompt as before', () => {
-    expect(buildSystemPrompt(ctx)).toContain(`${currentMoment(ctx)} Fields of this service: reg_no (`);
-    expect(buildSystemPrompt(ctx, { withMoment: false })).not.toContain('Current moment');
-    expect(buildSystemPrompt(ctx, { withMoment: false })).toContain('Fields of this service: reg_no (');
+  it('keeps everything per turn out of the instruction, for every provider', () => {
+    const a = buildSystemPrompt(ctx);
+    for (const other of [{ ...ctx, step: 'DOCS', fieldId: null }, { ...ctx, fieldId: 'dob', awaiting: 'confirm', readback: 'Aarav' }, { ...ctx, step: 'GATES', gateId: 'registered_here' }]) {
+      expect(buildSystemPrompt(other)).toBe(a);
+    }
+    expect(a).toContain('Fields (id, type, label): reg_no (regno)');
+    expect(a).not.toContain('Person said');
+    const turn = turnMessage('Aarav', { ...ctx, awaiting: 'confirm', readback: 'આરવ' });
+    expect(turn).toContain('Current field: correct_name (person_name)');
+    expect(turn).toContain('Value read back, waiting for a yes: "આરવ"');
+    expect(turn.endsWith('Person said: Aarav')).toBe(true);
   });
   it('describes fields and docs as lists for Claude, so the instruction matches its schema', () => {
     const maps = buildSystemPrompt(ctx);
-    const lists = buildSystemPrompt(ctx, { withMoment: false, lists: true });
+    const lists = buildSystemPrompt(ctx, { lists: true });
     for (const said of ['"fields": object', '"docs": object', '{field id: literal text}', 'maps a paper id', 'paper id in "docs" as true']) {
       expect(maps).toContain(said);
       expect(lists).not.toContain(said);

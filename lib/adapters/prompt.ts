@@ -1,6 +1,10 @@
 import { FAQ_IDS, isFaqId } from '../faq';
+import { t } from '../i18n';
 import { LLM_INTENTS, isLlmIntent } from '../thresholds';
 import { CATALOGUE, READY_SKILLS, catalogueEntry, getSkill } from '../skills';
+import type { Lang } from '../types';
+import { guardAck, guardAnswer } from './guards';
+import { sourcesFor } from './sources';
 import type { InterpretContext, InterpretResult } from './types';
 
 const FAQ_MEANING: Record<string, string> = {
@@ -14,60 +18,149 @@ const FAQ_MEANING: Record<string, string> = {
   unknown: 'anything else: fees, time taken, office hours, address, status, or anything not listed above',
 };
 
-/** Where the conversation is now. It changes every turn, so a provider that keeps its instruction stable sends this with the sentence. */
-export const currentMoment = (ctx: InterpretContext): string =>
-  `Current moment: step=${ctx.step}, waiting for=${ctx.awaiting}, service=${ctx.skillId ?? 'not chosen'}, current field=${ctx.fieldId ?? 'none'}.`;
+export const LANG_NAME: Record<Lang, string> = { gu: 'Gujarati', hi: 'Hindi', en: 'English' };
+
+/** Intents whose turn may carry an answer the model wrote from prepared texts. */
+export const ANSWER_INTENTS = ['question', 'why', 'what', 'where'];
+/** Intents whose turn may carry a short acknowledgement: the person answered something. */
+export const ACK_INTENTS = ['value', 'doc', 'partial', 'service', 'yes', 'no'];
+
+/** One line per catalogue form: id, whether Mitra can fill it, its title and description in the session language, and the words people use. */
+function formsBlock(lang: Lang): string {
+  return CATALOGUE.map((e) => {
+    const said = Array.from(new Set([...e.triggers[lang], ...(lang === 'en' ? [] : e.triggers.en)])).join(', ');
+    return `${e.id} | ${e.status} | ${t(lang, e.titleKey)} | ${t(lang, e.descriptionKey)} | words: ${said}`;
+  }).join('\n');
+}
+
+/** The chosen form: its fields, papers and rule questions, in the session language. */
+function formBlock(skillId: string | null, lang: Lang): string {
+  const skill = getSkill(skillId);
+  if (!skill) return 'No form chosen yet.';
+  const fields = skill.fields.map((f) => `${f.id} (${f.type}): ${t(lang, f.labelKey)}`).join('; ');
+  const docs = skill.documents.map((d) => `${d.id}: ${t(lang, d.labelKey)} (words: ${d.aliases.slice(0, 6).join(', ')})`).join('; ');
+  const gates = skill.gates.length ? skill.gates.map((g) => `${g.id}: ${t(lang, g.askKey)}`).join(' | ') : 'none';
+  return `${skill.id}: ${t(lang, skill.titleKey)}\nFields (id, type, label): ${fields}\nPapers (id: label): ${docs}\nRule questions: ${gates}`;
+}
 
 /**
- * The instruction for the model. Built from the skill files, so a new service needs no prompt change.
- * `withMoment: false` leaves the per-turn moment out; `lists: true` describes "fields" and "docs" as lists of
- * {id, value} and {id, has}, for a provider whose JSON schema cannot hold free-form maps.
+ * The model's instruction. Built from the skill files and the language files, so a new form needs no prompt change.
+ * It depends only on the chosen form and the session language, never on the step, the field or the sentence: the same form
+ * and language always give the same bytes, so a provider can cache it (Claude: cache_control on this block). Everything that
+ * changes per turn goes in turnMessage().
+ * `lists: true` describes "fields" and "docs" as lists of {id, value} and {id, has}, for a provider whose JSON schema cannot
+ * hold free-form maps.
  */
-export function buildSystemPrompt(ctx: InterpretContext, { withMoment = true, lists = false } = {}): string {
-  const skill = getSkill(ctx.skillId);
-  const services = READY_SKILLS.map((s) => `${s.id} (${s.triggers.any.join(', ')})`).join('; ');
-  const planned = CATALOGUE.filter((e) => e.status === 'planned').map((e) => `${e.id} (${e.triggers.en.slice(0, 3).join(', ')})`).join('; ');
-  const fields = skill ? skill.fields.map((f) => `${f.id} (${f.type})`).join(', ') : 'none yet';
-  const docs = skill ? skill.documents.map((d) => `${d.id} (${d.aliases.slice(0, 4).join(', ')})`).join('; ') : 'none yet';
+export function buildSystemPrompt(ctx: Pick<InterpretContext, 'lang' | 'skillId'> & Partial<InterpretContext>, { lists = false } = {}): string {
+  const lang = ctx.lang;
+  const language = LANG_NAME[lang];
   const shape = lists
     ? {
-        keys: '{"intent": string, "value": string, "fields": [{"id": string, "value": string}], "docs": [{"id": string, "has": boolean}], "service": string, "faq": string, "confidence": number}\n"fields" and "docs" are empty lists when there is nothing to put in them.',
+        keys: '{"intent": string, "value": string, "fields": [{"id": string, "value": string}], "docs": [{"id": string, "has": boolean}], "service": string, "choices": [string], "faq": string, "sources": [string], "answer": string, "ack": string, "confidence": number}\n"fields", "docs", "choices" and "sources" are empty lists when there is nothing to put in them.',
         docs: 'lists {"id": paper id, "has": true (has) or false (does not have)}',
         aboutPaper: 'put {"id": that paper id, "has": true} in "docs"',
         field: '{"id": field id, "value": literal text}',
       }
     : {
-        keys: '{"intent": string, "value": string, "fields": object, "docs": object, "service": string, "faq": string, "confidence": number}',
+        keys: '{"intent": string, "value": string, "fields": object, "docs": object, "service": string, "choices": [string], "faq": string, "sources": [string], "answer": string, "ack": string, "confidence": number}',
         docs: 'maps a paper id to true (has) or false (does not have)',
         aboutPaper: 'put that paper id in "docs" as true',
         field: '{field id: literal text}',
       };
-  return `You label ONE short sentence from a person filling a government form at a city civic centre in India. They speak Gujarati, Hindi or English, often mixed.
+  const texts = Object.entries(sourcesFor(ctx.skillId, lang)).map(([k, v]) => `[${k}] ${v}`).join('\n');
+  return `You understand ONE sentence from a person filling a government form at a city civic centre in India, helped by a voice assistant called Form Mitra.
+They speak Gujarati, Hindi or English, often mixed, and speech recognition may have misheard some words.
+The app, not you, decides what happens next, checks every value and reads it back for a yes. You label the sentence, copy out values, and for questions reword prepared texts.
 Output JSON only, with exactly these keys:
 ${shape.keys}
 
 intent is one of: ${LLM_INTENTS.join(', ')}, unknown.
 - yes / no: an answer to a yes-or-no question.
-- value: they are giving the answer to the current question. Put ONLY the answer in "value", without filler words ("the name is Aarav Patel" -> "Aarav Patel"), in the script they spoke.
-- doc: they say which papers they have or do not have. "docs" ${shape.docs}, only for papers they clearly mention. Papers: ${docs}.
+- value: they are giving the answer to the current question.
+- doc: they say which papers they have or do not have. "docs" ${shape.docs}, only for papers they clearly mention.
 - partial: they say they have only some papers (for example "two out of three") without naming which.
-- question: they ask something. Set "faq" to the best fit of: ${FAQ_IDS.map((f) => `${f} = ${FAQ_MEANING[f]}`).join('; ')}.
-- service: they name a form they want. Set "service" to one of: ${services}. These are listed but not built yet; still use their id when asked for: ${planned}. If the sentence fits several forms equally (for example just "birth certificate"), leave "service" empty so the app can ask which one.
-- why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, ${shape.aboutPaper}; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc".
-- change: they want to correct an earlier answer. repeat, slow, back, dont_have, skip, spell: as the words say.
-- When waiting for=confirm and they correct the value just read back ("no, with two As", "the surname is Shah", "no, the 16th"), that is "no", not change: the app reads their own words to apply the fix.
-${withMoment ? `${currentMoment(ctx)} ` : ''}Fields of this service: ${fields}.
-If they also give values for OTHER fields in the same sentence (a name and a birth date, say), put them in "fields" as ${shape.field}.
-Rules: never decide eligibility, never invent or complete data, never answer a question yourself (only pick "faq"). "value" and "fields" hold only what the person literally said. confidence is 0 to 1; use below 0.6 when unsure.`;
+- service: they name the form they want (at the start, or instead of yes or no). Set "service" to one id from FORMS, ready or planned. If the sentence fits two or three forms equally (for example just "birth certificate"), leave "service" empty and put their ids in "choices". When forms were just offered, an answer such as "the second one" or "the copy" picks one of them.
+- question: they ask something (papers, steps, rules, data safety, what you can do). Set "faq" to the best fit of: ${FAQ_IDS.map((f) => `${f} = ${FAQ_MEANING[f]}`).join('; ')}. Write "answer" (see ANSWERS).
+- why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, ${shape.aboutPaper}; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc". Write "answer" (see ANSWERS).
+- change: they want to correct an earlier answer; put that field's id in "value" if they name it. repeat, slow, back, dont_have, skip, spell: as the words say.
+- When the value read back is waiting for a yes and they correct it ("no, with two As", "the surname is Shah", "no, the 16th"), that is "no", not change: the app reads their own words to apply the fix.
+- unknown: nothing above fits, or the sentence makes no sense.
+
+VALUES: "value" holds ONLY the answer to the current question, without filler words ("the name is Aarav Patel" -> "Aarav Patel"), in the script they spoke. If they also give values for OTHER fields of the chosen form in the same sentence (a name and a birth date, say), put them in "fields" as ${shape.field}. Never translate, complete, correct or invent a value: copy what they said.
+
+ANSWERS, only for question, why, what and where:
+- Write "answer" in ${language}, at most 40 words, plain spoken sentences, by rewording ONLY the TEXTS below. Put the [key] of every text you used in "sources".
+- Add nothing that is not in those texts: no fact, number, date, fee, time, office hour, address, website or promise. Never say whether the person qualifies.
+- If no text answers it (fees, how long it takes, office hours, addresses, application status, anything else), set "faq" to "unknown", "answer" to "" and "sources" to [].
+- Do not ask the current question again; the app does that.
+For every other intent "answer" is "" and "sources" is [].
+
+ACK: when the sentence is an answer you understood (value, doc, partial, service, yes, no), "ack" may hold a short friendly acknowledgement in ${language}, at most 4 words, such as "Got it." or "Thank you." Never put a name, a number or any value in it. Otherwise "ack" is "".
+
+confidence is 0 to 1: how sure you are of the intent and the value. Use below 0.85 when the sentence looks misheard (words that make no sense, a value that does not fit the question), and below 0.6 when you are guessing.
+Rules: never decide eligibility, never choose the next step, never fill a value the person did not say.
+
+Session language: ${language}.
+
+FORMS (id | ready = Mitra fills it, planned = listed only | title | what it is | words people use):
+${formsBlock(lang)}
+
+CHOSEN FORM:
+${formBlock(ctx.skillId, lang)}
+
+TEXTS you may reword for an answer ([key] text):
+${texts}`;
+}
+
+/** What the app is waiting for, in words, from the ids the browser sent. */
+function stepLine(ctx: InterpretContext): string {
+  const lang = ctx.lang;
+  const skill = getSkill(ctx.skillId);
+  switch (ctx.step) {
+    case 'WELCOME':
+      return 'start: asking which form they need';
+    case 'REQUEST':
+      return `asking whether they want "${skill ? t(lang, skill.titleKey) : 'this form'}" (yes or no)`;
+    case 'GATES': {
+      const g = skill?.gates.find((x) => x.id === ctx.gateId);
+      return g ? `rule question (yes or no): "${t(lang, g.askKey)}"` : 'rule question (yes or no)';
+    }
+    case 'DOCS':
+      return 'papers: asking which of the papers of the chosen form they have';
+    case 'FIELDS':
+      return ctx.awaiting === 'confirm' ? 'a value was read back; waiting for yes, or for a correction' : 'asking for the value of the current field';
+    case 'REVIEW':
+      return 'reviewing the whole form; waiting for yes (print) or for which detail to change';
+    default:
+      return ctx.step || 'unknown';
+  }
+}
+
+/** Everything that changes per turn: the step, the field, the value read back, the forms offered, and the sentence. */
+export function turnMessage(text: string, ctx: InterpretContext): string {
+  const lang = ctx.lang;
+  const field = getSkill(ctx.skillId)?.fields.find((f) => f.id === ctx.fieldId);
+  const lines = [`Step: ${stepLine(ctx)}`];
+  if (field && ctx.step === 'FIELDS') lines.push(`Current field: ${field.id} (${field.type}). Question asked: "${t(lang, field.askKey)}"`);
+  if (ctx.readback) lines.push(`Value read back, waiting for a yes: "${ctx.readback}"`);
+  if (ctx.choices?.length) lines.push(`Forms just offered to choose from, in order: ${ctx.choices.join(', ')}`);
+  lines.push(`Person said: ${text}`);
+  return lines.join('\n');
 }
 
 const clip = (v: unknown, n = 80): string => (typeof v === 'string' ? v.slice(0, n) : '');
 
-/** Model output is untrusted input: keep only known intents, known ids, short strings and a confidence in 0..1. */
-export function sanitize(raw: unknown, ctx?: Pick<InterpretContext, 'skillId'>): InterpretResult | null {
+/**
+ * Model output is untrusted input: keep only known intents, known ids, short strings and a confidence in 0..1. An answer is
+ * kept only for a question and only if it passes guardAnswer against the texts this request supplied; an acknowledgement
+ * only for an answer-like intent and only if it passes guardAck. `said` is the sentence as sent (masked), so an
+ * acknowledgement can never repeat it.
+ */
+export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'skillId' | 'lang' | 'readback'>>, said = ''): InterpretResult | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const skill = getSkill(ctx?.skillId ?? null);
+  const lang: Lang = ctx?.lang ?? 'en';
   const fieldIds = new Set((skill ? skill.fields : READY_SKILLS.flatMap((s) => s.fields)).map((f) => f.id));
   const docIds = new Set(skill ? skill.documents.map((d) => d.id) : []);
   const fields: Record<string, string> = {};
@@ -79,14 +172,24 @@ export function sanitize(raw: unknown, ctx?: Pick<InterpretContext, 'skillId'>):
     for (const [k, v] of Object.entries(r.docs as Record<string, unknown>)) if (docIds.has(k) && typeof v === 'boolean') docs[k] = v;
   }
   const service = typeof r.service === 'string' && catalogueEntry(r.service) ? r.service : '';
+  const offered = Array.isArray(r.choices) ? Array.from(new Set(r.choices.filter((x): x is string => typeof x === 'string' && !!catalogueEntry(x)))).slice(0, 3) : [];
+  const intent = isLlmIntent(r.intent) ? r.intent : 'unknown';
+  const faq = isFaqId(r.faq) ? r.faq : '';
+  // A question no prepared text answers gets the prepared "please ask the employee", never the model's words.
+  const answer = ANSWER_INTENTS.includes(intent) && faq !== 'unknown' ? guardAnswer(r.answer, r.sources, sourcesFor(skill?.id ?? null, lang), lang) : null;
+  const ack = ACK_INTENTS.includes(intent) ? guardAck(r.ack, lang, [said, ctx?.readback ?? '']) : '';
   const c = Number(r.confidence);
   return {
-    intent: isLlmIntent(r.intent) ? r.intent : 'unknown',
+    intent,
     value: clip(r.value),
     fields,
     docs,
     service,
-    faq: isFaqId(r.faq) ? r.faq : '',
+    choices: !service && offered.length >= 2 ? offered : [],
+    faq,
+    answer: answer?.text ?? '',
+    sources: answer?.sources ?? [],
+    ack,
     confidence: Number.isFinite(c) ? Math.min(1, Math.max(0, c)) : 0,
   };
 }
