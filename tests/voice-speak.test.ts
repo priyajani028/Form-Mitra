@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadHealth, speakAll, stopSpeaking } from '../lib/voice';
+import { combineConfidence, loadHealth, speakAll, stopSpeaking } from '../lib/voice';
 import type { Say } from '../lib/types';
 
 /** A shared event log, so order across the fake network, the fake player and callbacks can be checked. */
@@ -94,5 +94,15 @@ describe('speaking with the server voice', () => {
     const p = speakAll(lines('long a', 'long b'), 'gu');
     setTimeout(stopSpeaking, 5);
     expect(await p).toBe(false);
+  });
+});
+
+describe('recogniser confidence', () => {
+  it('keeps the lowest known value and treats 0 or missing as unknown', () => {
+    expect(combineConfidence([0.92, 0.71])).toBe(0.71);
+    expect(combineConfidence([0, undefined, 0.8])).toBe(0.8);
+    expect(combineConfidence([0, undefined])).toBeUndefined();
+    expect(combineConfidence([])).toBeUndefined();
+    expect(combineConfidence([Number.NaN, 7])).toBeUndefined();
   });
 });

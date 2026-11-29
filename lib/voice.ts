@@ -202,6 +202,18 @@ export async function speakAll(
 export interface ListenResult {
   text: string;
   error?: 'denied' | 'unsupported' | 'none';
+  /**
+   * How sure the recogniser is, 0 to 1, when it says. Browser recognition gives one for final results
+   * (0 means "not given" there). Sarvam's REST speech to text returns none (only a language probability,
+   * and only when the language is not sent), so server turns leave it undefined.
+   */
+  confidence?: number;
+}
+
+/** One confidence for the turn: the lowest known value, ignoring 0, missing or out-of-range ones. */
+export function combineConfidence(values: readonly (number | undefined)[]): number | undefined {
+  const known = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 1);
+  return known.length ? Math.min(...known) : undefined;
 }
 
 let stopListenFn: (() => void) | null = null;
@@ -211,7 +223,7 @@ export function stopListening(): void {
 
 interface SRResult {
   isFinal: boolean;
-  0: { transcript: string };
+  0: { transcript: string; confidence?: number };
 }
 interface SREvent {
   resultIndex: number;
@@ -242,12 +254,15 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
     let final = '';
     let last = '';
     let denied = false;
+    const confidences: (number | undefined)[] = [];
     rec.onresult = (e) => {
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
-        if (r.isFinal) final += r[0].transcript;
-        else interim += r[0].transcript;
+        if (r.isFinal) {
+          final += r[0].transcript;
+          confidences.push(r[0].confidence);
+        } else interim += r[0].transcript;
       }
       last = final || interim;
       onPartial?.(last);
@@ -257,7 +272,8 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
     };
     rec.onend = () => {
       stopListenFn = null;
-      resolve(denied ? { text: '', error: 'denied' } : { text: (final || last).trim() });
+      // Only final results carry a confidence; text from an interim result has none.
+      resolve(denied ? { text: '', error: 'denied' } : { text: (final || last).trim(), confidence: final ? combineConfidence(confidences) : undefined });
     };
     stopListenFn = () => {
       try {

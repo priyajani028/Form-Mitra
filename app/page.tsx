@@ -7,7 +7,7 @@ import { ASK_BELOW, isLlmIntent } from '@/lib/thresholds';
 import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
-import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
+import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import Mitra from '@/components/Mitra';
 import Waveform from '@/components/Waveform';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
@@ -94,7 +94,7 @@ export default function Home() {
       return;
     }
     silent.current = 0;
-    void handleText(r.text);
+    void handleText(r.text, r);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -122,7 +122,7 @@ export default function Home() {
   );
 
   const handleText = useCallback(
-    async (text: string) => {
+    async (text: string, heard?: ListenResult) => {
       stopSpeaking();
       stopListening();
       runId.current++;
@@ -137,6 +137,8 @@ export default function Home() {
         inField: cur.step === 'FIELDS' && cur.awaiting === 'value',
         skill: skillOf(cur),
       });
+      // How sure the recogniser was (unknown for typed text and server speech). The engine decides what it means.
+      if (heard?.confidence !== undefined) i.confidence = heard.confidence;
       // Optional AI upgrade for sentences the offline rules cannot place. It only labels; the engine decides.
       const words = text.trim().split(/\s+/).length;
       const unsure = i.intent === 'unknown' || (i.intent === 'value' && words >= 5) || (cur.step === 'WELCOME' && i.intent === 'service' && !i.value) || (cur.step === 'DOCS' && i.intent !== 'doc' && words >= 3);
