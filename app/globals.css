@@ -188,6 +188,3 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .vmeta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .vmeta em { font-style: normal; font-weight: 800; color: var(--green); }
 .vhear { flex: none; max-width: 42%; min-height: 56px; padding: 0 12px; border-radius: 16px; background: var(--cream); color: var(--brand); font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; text-align: left; }
-/* The voice button makes the top bar wider: on narrow phones its buttons move to a second row instead of being cut off. */
-.top { flex-wrap: wrap; row-gap: 8px; }
-.topr { margin-left: auto; }
