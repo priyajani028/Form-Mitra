@@ -32,6 +32,11 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 beforeAll(async () => {
   vi.stubGlobal('Audio', FakeAudio);
+  // Storage blocked (as in some private windows): every access throws, and the voice layer must carry on.
+  const blocked = () => {
+    throw new Error('storage blocked');
+  };
+  vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url === '/api/health') return json({ stt: false, tts: true, llm: false });
     if (url === '/audio/manifest.json') return json({ gu: [], hi: [], en: [] });
@@ -40,8 +45,16 @@ beforeAll(async () => {
       sayBodies.push(b);
       log.push(`say:${b.text}`);
       maxInFlight = Math.max(maxInFlight, ++inFlight);
-      await new Promise((r) => setTimeout(r, 10));
-      inFlight--;
+      const wait = b.text.startsWith('slow') ? 300 : 10;
+      try {
+        // Honours the abort signal like the real fetch does.
+        await new Promise<void>((res, rej) => {
+          const t = setTimeout(res, wait);
+          init?.signal?.addEventListener('abort', () => (clearTimeout(t), log.push(`abort:${b.text}`), rej(new DOMException('aborted', 'AbortError'))));
+        });
+      } finally {
+        inFlight--;
+      }
       if (b.text.startsWith('broken')) return json({ error: 'vendor' }, 502);
       return json({ audio: Buffer.from(b.text).toString('base64'), mime: 'audio/mpeg' });
     }
@@ -72,6 +85,22 @@ describe('speaking with the server voice', () => {
     expect(sayBodies).toHaveLength(6);
     expect(maxInFlight).toBe(3);
     expect(log.filter((l) => l.startsWith('play:'))).toEqual(['play:r1@1', 'play:r2@1', 'play:r3@1', 'play:r4@1', 'play:r5@1', 'play:r6@1']);
+  });
+
+  it('drops the interrupted reply\'s requests so the next reply is not stuck behind them', async () => {
+    const old = speakAll(lines('slow a', 'slow b', 'slow c', 'slow d', 'slow e'), 'gu');
+    await new Promise((r) => setTimeout(r, 5));
+    const t0 = Date.now();
+    await speakAll(lines('fresh reply'), 'gu'); // speakAll interrupts the old reply first
+    expect(await old).toBe(false);
+    const asked = sayBodies.map((b) => b.text);
+    expect(asked).toEqual(['slow a', 'slow b', 'slow c', 'fresh reply']); // d and e were queued: never sent
+    expect(log.filter((l) => l.startsWith('abort:'))).toEqual(['abort:slow a', 'abort:slow b', 'abort:slow c']);
+    expect(log).toContain('play:fresh reply@1');
+    expect(Date.now() - t0).toBeLessThan(200); // did not wait for the 300 ms stale requests
+    // Aborted lines are not cached as failures or successes: asking again sends a new request.
+    await speakAll(lines('slow a'), 'gu');
+    expect(sayBodies.filter((b) => b.text === 'slow a')).toHaveLength(2);
   });
 
   it('plays a repeated prompt from memory without asking the server again', async () => {
@@ -122,7 +151,7 @@ describe('speaking with the server voice', () => {
 
 describe('the chosen voice and speed', () => {
   it('asks the server for the chosen voice and speed, and keeps their audio apart', async () => {
-    // No localStorage here: saving fails quietly and the choice still holds for the page.
+    // Storage is blocked here: saving fails quietly and the choice still holds for the page.
     setVoicePrefs({ server: { gu: 'pooja_gu_customer' }, browser: {}, pace: 'slower' });
     await speakAll(lines('chosen voice'), 'gu');
     await speakAll(lines('chosen voice'), 'hi');

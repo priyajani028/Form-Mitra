@@ -66,6 +66,8 @@ let currentAudio: HTMLAudioElement | null = null;
 
 export function stopSpeaking(): void {
   token++;
+  // The interrupted reply's remaining lines are not needed: free their request slots for the next reply.
+  cancelPendingSpeech();
   try {
     currentAudio?.pause();
   } catch {
@@ -119,26 +121,47 @@ async function clipFor(say: Say, lang: Lang): Promise<string | null> {
 const ttsCache = new Lru<string, Promise<string | null>>(TTS_CACHE_SIZE);
 
 let ttsActive = 0;
-const ttsWaiting: (() => void)[] = [];
-/** Runs `fn` when one of TTS_PARALLEL slots is free, first come first served. A finished call hands its slot to the next. */
-async function ttsSlot<T>(fn: () => Promise<T>): Promise<T> {
-  if (ttsActive < TTS_PARALLEL) ttsActive++;
-  else await new Promise<void>((r) => ttsWaiting.push(r));
-  try {
-    return await fn();
-  } finally {
-    const next = ttsWaiting.shift();
-    if (next) next();
-    else ttsActive--;
-  }
+const ttsWaiting: { run: () => void; cancel: () => void }[] = [];
+const ttsInFlight = new Set<AbortController>();
+
+/**
+ * Runs `fn` when one of TTS_PARALLEL slots is free, first come first served; a finished call hands its slot to the next.
+ * cancelPendingSpeech() resolves queued calls with null before they start and aborts the ones in flight.
+ */
+function ttsSlot(fn: (signal: AbortSignal) => Promise<string | null>): Promise<string | null> {
+  return new Promise((resolve) => {
+    const run = () => {
+      const ctl = new AbortController();
+      ttsInFlight.add(ctl);
+      fn(ctl.signal)
+        .then(resolve, () => resolve(null))
+        .finally(() => {
+          ttsInFlight.delete(ctl);
+          const next = ttsWaiting.shift();
+          if (next) next.run();
+          else ttsActive--;
+        });
+    };
+    if (ttsActive < TTS_PARALLEL) {
+      ttsActive++;
+      run();
+    } else ttsWaiting.push({ run, cancel: () => resolve(null) });
+  });
 }
 
-async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace): Promise<string | null> {
+/** Drops every server voice request still outstanding: queued ones never start, in-flight ones are aborted. Their cache entries go too. */
+function cancelPendingSpeech(): void {
+  for (const job of ttsWaiting.splice(0)) job.cancel();
+  for (const ctl of ttsInFlight) ctl.abort();
+}
+
+async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace, signal: AbortSignal): Promise<string | null> {
   try {
     const r = await fetch('/api/say', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, lang, slow, pace, ...(voice ? { voice } : {}) }),
+      signal,
     });
     if (!r.ok) return null;
     const j = (await r.json()) as { audio?: string; mime?: string };
@@ -153,7 +176,7 @@ function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | un
   const key = [lang, voice ?? '', ttsPace(pace, slow), text].join('|');
   const hit = ttsCache.get(key);
   if (hit) return { url: hit, cached: true };
-  const url = ttsSlot(() => fetchSay(text, lang, slow, voice, pace));
+  const url = ttsSlot((signal) => fetchSay(text, lang, slow, voice, pace, signal));
   ttsCache.set(key, url);
   void url.then((u) => {
     if (!u && ttsCache.peek(key) === url) ttsCache.delete(key);
