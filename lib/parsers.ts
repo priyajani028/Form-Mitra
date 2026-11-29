@@ -53,17 +53,33 @@ export function parseRegNo(text: string): string | null {
 
 /**
  * A number read out digit by digit, such as a tenement or connection number: 4 to 16 digits, typed, spoken as digit words,
- * or in Gujarati or Devanagari digits. Spaces, dashes and filler words are ignored. Returns the digits, or null.
+ * or in Gujarati or Devanagari digits. Digits count together only when joined by spaces or dashes, and the longest such run
+ * wins, so "my tenement is 0614 0712 3456 since 2015" gives 061407123456. Returns the digits, or null.
  */
 export function parseDigits(text: string): string | null {
-  const toks = tokens(text.replace(/([\p{L}\p{M}])(?=\p{N})/gu, '$1 ').replace(/(\p{N})(?=\p{L})/gu, '$1 '));
-  let digits = '';
-  for (const tk of toks) {
-    const low = tk.toLowerCase();
-    if (/^\d+$/.test(tk)) digits += tk;
-    else if (WORD_DIGITS[low] !== undefined) digits += WORD_DIGITS[low];
+  const spaced = normalizeDigits(text)
+    .replace(/([\p{L}\p{M}])(?=\d)/gu, '$1 ')
+    .replace(/(\d)(?=\p{L})/gu, '$1 ')
+    .replace(/[-\u2010-\u2014]/g, ' ');
+  let best = '';
+  let run = '';
+  const end = () => {
+    if (run.length > best.length) best = run;
+    run = '';
+  };
+  for (const word of spaced.split(/\s+/).filter(Boolean)) {
+    // A number or a word, perhaps with punctuation after it ("3456," or "four."): the punctuation ends the run.
+    const m = word.match(/^(\d+|[\p{L}\p{M}]+)(\p{P}*)$/u);
+    const digit = m && (/^\d+$/.test(m[1]) ? m[1] : WORD_DIGITS[m[1].toLowerCase()] ?? WORD_DIGITS[m[1]]);
+    if (!m || digit === undefined) {
+      end();
+      continue;
+    }
+    run += digit;
+    if (m[2]) end();
   }
-  return digits.length >= 4 && digits.length <= 16 ? digits : null;
+  end();
+  return best.length >= 4 && best.length <= 16 ? best : null;
 }
 
 const EXTRA_MONTHS: string[][] = [

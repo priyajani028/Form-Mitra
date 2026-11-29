@@ -16,6 +16,13 @@ describe('digits: a number read out digit by digit', () => {
     expect(parseByType('digits', '૦૬૧૪૦૭')).toEqual({ value: '061407' });
   });
 
+  it('takes the longest run of digits joined by spaces or dashes, not every digit in the sentence', () => {
+    expect(parseDigits('my tenement is 0614 0712 3456 since 2015')).toBe('061407123456');
+    expect(parseDigits('0614 0712 3456.')).toBe('061407123456');
+    expect(parseDigits('number 0614-0712, bill of 2025')).toBe('06140712');
+    expect(parseDigits('bill 2025 and the number is zero six one four seven two')).toBe('061472');
+  });
+
   it('refuses too few or too many digits, and text with none', () => {
     expect(parseDigits('12')).toBeNull();
     expect(parseDigits('1'.repeat(17))).toBeNull();
