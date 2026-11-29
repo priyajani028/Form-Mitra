@@ -9,7 +9,8 @@ import { SearchIcon } from './Icons';
 /**
  * Every civic-centre form on the welcome screen: grouped, searchable by typing, and tappable. A tap sends the same request
  * speech would, so the engine decides what happens: a ready form starts, a planned one gets the honest "not yet" line
- * (and the office that handles it). Every card looks the same: its title and one line on what it is for.
+ * (and the office that handles it). Every card looks the same: its title and one line on what it is for; whether the
+ * form is ready is only read out to screen readers.
  * When a spoken request fitted several forms, they are shown first as chips.
  */
 export default function Catalogue({ lang, choices, onChoose }: { lang: Lang; choices?: string[]; onChoose: (id: string) => void }) {
@@ -56,6 +57,7 @@ export default function Catalogue({ lang, choices, onChoose }: { lang: Lang; cho
                   <button key={e.id} type="button" className="cat-item" onClick={() => onChoose(e.id)}>
                     <span className="cat-name">{t(lang, e.titleKey)}</span>
                     <span className="cat-desc">{t(lang, e.descriptionKey)}</span>
+                    <span className="cat-status">{t(lang, e.status === 'ready' ? 'catalogue.ready' : 'catalogue.not_ready')}</span>
                   </button>
                 ))}
               </div>

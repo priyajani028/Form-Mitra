@@ -443,7 +443,9 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .cat-group h3 { margin: 6px 4px 0; font-size: 14px; font-weight: 800; color: var(--muted); }
 /* every card looks the same, ready or not: whether a form can be filled yet is said after the tap, not shown on the card */
 .cat-item { width: 100%; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); transition: border-color .2s, transform .15s var(--ease-out); }
-.cat-item:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.cat-item:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+/* the card's status is still read out by a screen reader, though every card looks the same */
+.cat-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: hover) { .cat-item:hover { border-color: var(--brand); } }
 .cat-name { font-size: 17px; font-weight: 800; color: var(--ink); }
 .cat-desc { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.3; }
@@ -495,9 +497,9 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
     .cat-list { display: block; columns: 2; column-gap: 16px; }
     .cat-group { display: block; break-inside: avoid; }
     .cat-group:only-child { break-inside: auto; } /* one group left after a search: its cards share the columns */
+    .cat-group + .cat-group { margin-top: 6px; } /* a margin, so it is dropped where a group starts a column */
     .cat-group h3 { margin: 0 4px 10px; break-after: avoid; }
     .cat-item { margin-bottom: 14px; break-inside: avoid; }
-    .cat-group:not(:first-child) h3 { padding-top: 6px; }
   }
   .app.intro .sub { color: var(--ink); }
   .app.intro .askhint { font-size: clamp(15px, .3vw + 12px, 18px); }
