@@ -13,7 +13,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 8px; }
 /* top bar: brand on the left; .topr takes any number of .iconbtn buttons and wraps to a second line before it overflows */
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; flex: none; }
-.top .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; color: var(--ink); }
+.top .brand { flex: 1 1 0; min-width: min-content; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; line-height: 1.15; color: var(--ink); }
 .top .brand::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
 /* on a phone the dot gives way so the name can wrap and the 44 px buttons stay on one row */
 @media (max-width: 459.98px) { .top .brand::before { display: none; } }
