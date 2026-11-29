@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { problemsIn, secretValues } from '../scripts/check-staged.mjs';
+import { fileURLToPath } from 'node:url';
+import { isEntry, problemsIn, secretValues } from '../scripts/check-staged.mjs';
 
 // A made-up env file. None of these values is real.
 const ENV = [
@@ -36,5 +37,15 @@ describe('commit guard', () => {
     expect(problemsIn('a.ts', `const g = "gsk_${'a'.repeat(24)}";`, local)[0]).toMatch(/Groq API key/);
     expect(problemsIn('.env.example', 'GROQ_API_KEY=abc\nGROQ_MODEL=openai/gpt-oss-20b', local)).toEqual(['.env.example: GROQ_API_KEY must have no value']);
     expect(problemsIn('.env.example', 'GROQ_API_KEY=\nGROQ_MODEL=', local)).toEqual([]);
+  });
+});
+
+describe('commit guard start-up', () => {
+  const self = fileURLToPath(new URL('../scripts/check-staged.mjs', import.meta.url));
+  it('runs as the hook, stays quiet when imported, and runs the checks whenever it cannot tell', () => {
+    expect(isEntry(self, self)).toBe(true);
+    expect(isEntry(fileURLToPath(import.meta.url), self)).toBe(false);
+    expect(isEntry(undefined, self)).toBe(true);
+    expect(isEntry('/no/such/file.mjs', self)).toBe(true);
   });
 });
