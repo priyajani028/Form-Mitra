@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1300" viewBox="0 0 1000 1300">
+<!-- SAMPLE drawing for the Form Mitra demo. "City Municipal Corporation" is made up; generic seal; dummy data; not a real bill. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1d2230}
+.g{fill:#5b6273}
+.w{fill:#fff}
+.b{font-weight:700}
+.l{font-size:13px}
+.v{font-size:16px;font-weight:700}
+.n{font-size:15px}
+.r{text-anchor:end}
+.m{text-anchor:middle}
+.k{fill:#1f3a6e}
+.i{fill:#5a2d82}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="c" d="M-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/>
+<path id="c2" d="M-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0"/>
+</defs>
+<rect width="1000" height="1300" fill="#fff"/>
+<rect x="20" y="20" width="960" height="1260" fill="none" stroke="#1f3a6e" stroke-width="2.5"/>
+<rect x="26" y="26" width="948" height="1248" fill="none" stroke="#1f3a6e" stroke-width=".8"/>
+<g transform="translate(100 98)" fill="none" stroke="#1f3a6e">
+<circle r="58" stroke-width="3"/><circle r="36" stroke-width="1.4"/>
+<text font-size="11" letter-spacing=".8" class="k" style="stroke:none"><textPath href="#c">CITY MUNICIPAL CORPORATION ★ શહેર મહાનગરપાલિકા ★</textPath></text>
+<path d="M0-24C5-10 10-5 24 0C10 5 5 10 0 24C-5 10-10 5-24 0C-10-5-5-10 0-24Z" fill="#e8a33a" fill-opacity=".55" stroke-width="1.4"/>
+<circle r="7" fill="#1f3a6e" fill-opacity=".6" stroke="none"/>
+</g>
+<text x="410" y="68" class="m b k" font-size="24">શહેર મહાનગરપાલિકા</text>
+<text x="410" y="100" class="m b k" font-size="25" letter-spacing="1">CITY MUNICIPAL CORPORATION</text>
+<text x="410" y="124" class="m g" font-size="13">Property Tax Department · મિલકત વેરા વિભાગ</text>
+<rect x="650" y="40" width="306" height="112" rx="8" fill="#fff8e8" stroke="#e8a33a" stroke-width="2.5"/>
+<text x="803" y="70" class="m b" font-size="15">ટેનામેન્ટ નંબર / Tenement No.</text>
+<text x="803" y="112" class="m b" font-size="27" letter-spacing="1" style="fill:#b3261e">0412-23-0567-0001-A</text>
+<text x="803" y="138" class="m g l">Keep this number for every payment</text>
+<rect x="40" y="170" width="920" height="42" fill="#1f3a6e"/>
+<text x="500" y="198" class="m b w" font-size="19" letter-spacing="1">મિલકત વેરા બિલ / PROPERTY TAX BILL · 2025-26</text>
+<rect x="40" y="226" width="920" height="70" fill="#f2f5fb" stroke="#c9d3e6" stroke-width="1.2"/>
+<path d="M270 226V296M500 226V296M730 226V296" stroke="#c9d3e6" stroke-width="1.2"/>
+<text x="56" y="252" class="l g">બિલ નંબર / Bill No.</text><text x="56" y="280" class="v">PT/2025-26/000123</text>
+<text x="286" y="252" class="l g">આકારણી વર્ષ / Assessment Year</text><text x="286" y="280" class="v">2025-26</text>
+<text x="516" y="252" class="l g">બિલ તારીખ / Bill Date</text><text x="516" y="280" class="v">01-06-2025</text>
+<text x="746" y="252" class="l g">છેલ્લી તારીખ / Due Date</text><text x="746" y="280" class="v" style="fill:#b3261e">31-07-2025</text>
+<text x="56" y="336" class="l g">માલિકનું નામ / Owner's Name</text>
+<text x="56" y="364" font-size="21" class="b">PATEL MAHENDRABHAI JAYANTILAL</text>
+<text x="56" y="400" class="l g">મિલકતનું સરનામું / Property Address</text>
+<text x="56" y="425" font-size="17">12, Sample Society, Near City Garden, Ring Road,</text>
+<text x="56" y="448" font-size="17">Ahmedabad - 380000, Gujarat</text>
+<rect x="640" y="316" width="320" height="146" rx="8" fill="#f2f5fb" stroke="#c9d3e6" stroke-width="1.2"/>
+<text x="656" y="344" class="l g">ઝોન / Zone</text><text x="944" y="344" class="r v">WEST</text>
+<text x="656" y="372" class="l g">વોર્ડ / Ward</text><text x="944" y="372" class="r v">04 - SAMPLE WARD</text>
+<text x="656" y="400" class="l g">પ્રકાર / Property Type</text><text x="944" y="400" class="r v">RESIDENTIAL</text>
+<text x="656" y="428" class="l g">ક્ષેત્રફળ / Carpet Area</text><text x="944" y="428" class="r v">65.00 sq.m</text>
+<text x="656" y="452" class="l g">ઉપયોગ / Occupancy</text><text x="944" y="452" class="r v">SELF</text>
+<rect x="40" y="484" width="920" height="40" fill="#1f3a6e"/>
+<text x="56" y="510" class="b w" font-size="14">વેરાની વિગત / Tax Head</text>
+<text x="640" y="510" class="r b w" font-size="14">Current Year (₹)</text>
+<text x="790" y="510" class="r b w" font-size="14">Arrears (₹)</text>
+<text x="944" y="510" class="r b w" font-size="14">Total (₹)</text>
+<rect x="40" y="768" width="920" height="40" fill="#e8eef8"/>
+<rect x="40" y="484" width="920" height="324" fill="none" stroke="#c9d3e6" stroke-width="1.2"/>
+<path d="M40 558H960M40 592H960M40 626H960M40 660H960M40 694H960M40 728H960M40 766H960" stroke="#e1e6ef" stroke-width="1"/>
+<path d="M500 484V808M660 484V808M810 484V808" stroke="#d3dbe8" stroke-width="1"/>
+<g class="n">
+<text x="56" y="547" class="n">General Tax / સામાન્ય વેરો</text><text x="640" y="547" class="n r">2,340.00</text><text x="790" y="547" class="n r">0.00</text><text x="944" y="547" class="n r">2,340.00</text>
+<text x="56" y="581" class="n">Water Tax / પાણી વેરો</text><text x="640" y="581" class="n r">450.00</text><text x="790" y="581" class="n r">0.00</text><text x="944" y="581" class="n r">450.00</text>
+<text x="56" y="615" class="n">Conservancy Tax / સફાઈ વેરો</text><text x="640" y="615" class="n r">380.00</text><text x="790" y="615" class="n r">0.00</text><text x="944" y="615" class="n r">380.00</text>
+<text x="56" y="649" class="n">Education Cess / શિક્ષણ ઉપકર</text><text x="640" y="649" class="n r">210.00</text><text x="790" y="649" class="n r">0.00</text><text x="944" y="649" class="n r">210.00</text>
+<text x="56" y="683" class="n">Garbage Collection / કચરા ચાર્જ</text><text x="640" y="683" class="n r">365.00</text><text x="790" y="683" class="n r">0.00</text><text x="944" y="683" class="n r">365.00</text>
+<text x="56" y="717" class="n">Interest, Penalty / વ્યાજ, દંડ</text><text x="640" y="717" class="n r">0.00</text><text x="790" y="717" class="n r">0.00</text><text x="944" y="717" class="n r">0.00</text>
+<text x="56" y="753" class="n">Rebate, paid on time / વળતર</text><text x="640" y="753" class="n r">-187.00</text><text x="790" y="753" class="n r">0.00</text><text x="944" y="753" class="n r">-187.00</text>
+</g>
+<text x="56" y="795" class="v">Total / કુલ</text><text x="640" y="795" class="v r">3,558.00</text><text x="790" y="795" class="v r">0.00</text><text x="944" y="795" class="v r">3,558.00</text>
+<rect x="40" y="828" width="920" height="84" rx="8" fill="#fff8e8" stroke="#e8a33a" stroke-width="2"/>
+<text x="60" y="862" font-size="19" class="b">ભરવાપાત્ર રકમ / AMOUNT PAYABLE</text>
+<text x="60" y="892" font-size="13" class="g">(Rupees Three Thousand Five Hundred Fifty Eight Only)</text>
+<text x="940" y="884" class="r b" font-size="36">₹ 3,558.00</text>
+<text x="56" y="946" class="b" font-size="13" style="fill:#b3261e">સૂચના / NOTE:</text>
+<text x="56" y="966" class="g" font-size="12.5">1. Pay by the due date to keep the rebate. After it, interest is added as per the rules.</text>
+<text x="56" y="984" class="g" font-size="12.5">2. Pay online, at any civic centre or at a listed bank. Quote the tenement number.</text>
+<text x="56" y="1002" class="g" font-size="12.5">3. SAMPLE drawing for a demo: the corporation, names, numbers and amounts are all made up.</text>
+<g transform="translate(770 1000) rotate(-8)" fill="none" stroke="#5a2d82" stroke-opacity=".85">
+<circle r="50" stroke-width="2.5"/><circle r="30" stroke-width="1.2"/>
+<text font-size="10" letter-spacing=".5" class="i" style="fill-opacity:.85;stroke:none"><textPath href="#c2">TAX DEPARTMENT ★ CITY MUNICIPAL CORP. ★</textPath></text>
+<text y="4" class="m b i" font-size="10" style="stroke:none">SAMPLE</text>
+</g>
+<path d="M716 1026c6-16 12-30 8-34m2 18c8-18 16-20 14-6s-10 16-12 8m20-8c8-8 12-4 8 4 10-8 16-10 20-4s12-4 26-8" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="800" y="1072" class="m l">Asst. Assessor &amp; Collector (Tax)</text>
+<text x="800" y="1089" class="m l g">સહાયક આકારણી અધિકારી</text>
+<path d="M20 1112H980" stroke="#8a93a6" stroke-width="1.5" stroke-dasharray="10 6"/>
+<rect x="420" y="1102" width="160" height="22" fill="#1f3a6e"/>
+<text x="500" y="1118" class="m w b" font-size="12">PAYMENT COUNTERFOIL</text>
+<text x="56" y="1158" class="l g">ટેનામેન્ટ નંબર / Tenement No.</text><text x="56" y="1182" class="v">0412-23-0567-0001-A</text>
+<text x="340" y="1158" class="l g">બિલ નંબર / Bill No.</text><text x="340" y="1182" class="v">PT/2025-26/000123</text>
+<text x="620" y="1158" class="l g">રકમ / Amount</text><text x="620" y="1182" class="v">₹ 3,558.00</text>
+<text x="800" y="1158" class="l g">છેલ્લી તારીખ / Due</text><text x="800" y="1182" class="v">31-07-2025</text>
+<rect x="56" y="1202" width="396" height="50" fill="none" stroke="#9aa0ad" stroke-width="1"/>
+<g transform="translate(59 1206) scale(1 42)"><path fill="#2a2f3a" d="M0 0h2v1h-2zM4 0h1v1h-1zM7 0h2v1h-2zM10 0h2v1h-2zM13 0h3v1h-3zM17 0h3v1h-3zM21 0h1v1h-1zM25 0h1v1h-1zM29 0h2v1h-2zM34 0h2v1h-2zM38 0h2v1h-2zM41 0h1v1h-1zM44 0h3v1h-3zM48 0h1v1h-1zM51 0h3v1h-3zM56 0h1v1h-1zM58 0h2v1h-2zM63 0h1v1h-1zM65 0h2v1h-2zM69 0h3v1h-3zM74 0h3v1h-3zM78 0h2v1h-2zM83 0h1v1h-1zM85 0h3v1h-3zM90 0h2v1h-2zM93 0h1v1h-1zM97 0h1v1h-1zM101 0h2v1h-2zM106 0h1v1h-1zM108 0h2v1h-2zM112 0h3v1h-3zM118 0h3v1h-3zM123 0h3v1h-3zM128 0h2v1h-2zM133 0h2v1h-2zM138 0h2v1h-2zM142 0h1v1h-1zM146 0h3v1h-3zM151 0h1v1h-1zM153 0h2v1h-2zM158 0h2v1h-2zM162 0h3v1h-3zM168 0h1v1h-1zM170 0h1v1h-1zM173 0h1v1h-1zM177 0h3v1h-3zM183 0h3v1h-3zM189 0h3v1h-3zM195 0h1v1h-1zM199 0h2v1h-2zM204 0h2v1h-2zM207 0h2v1h-2zM212 0h1v1h-1zM215 0h3v1h-3zM221 0h3v1h-3zM225 0h1v1h-1zM228 0h2v1h-2zM231 0h2v1h-2zM236 0h3v1h-3zM242 0h1v1h-1zM245 0h2v1h-2zM250 0h2v1h-2zM254 0h3v1h-3zM259 0h2v1h-2zM262 0h2v1h-2zM267 0h3v1h-3zM273 0h2v1h-2zM277 0h1v1h-1zM279 0h1v1h-1zM281 0h3v1h-3zM285 0h2v1h-2zM288 0h3v1h-3zM292 0h1v1h-1zM294 0h3v1h-3zM300 0h2v1h-2zM305 0h1v1h-1zM309 0h2v1h-2zM312 0h2v1h-2zM316 0h1v1h-1zM319 0h3v1h-3zM324 0h1v1h-1zM328 0h3v1h-3zM334 0h1v1h-1zM338 0h1v1h-1zM342 0h2v1h-2zM346 0h2v1h-2zM350 0h1v1h-1zM354 0h1v1h-1zM357 0h3v1h-3zM362 0h2v1h-2zM367 0h3v1h-3zM372 0h2v1h-2zM375 0h3v1h-3zM380 0h1v1h-1zM383 0h3v1h-3zM388 0h1v1h-1z"/></g>
+<text x="944" y="1244" class="r g" font-size="12">Cashier's stamp and signature</text>
+<rect x="700" y="1196" width="244" height="30" fill="none" stroke="#c9d3e6" stroke-width="1" stroke-dasharray="4 3"/>
+<rect width="1000" height="1300" fill="url(#wm)"/>
+</svg>
