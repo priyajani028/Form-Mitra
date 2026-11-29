@@ -138,6 +138,7 @@
   "privacy.masked": "Please don't say Aadhaar or mobile numbers aloud. If the form needs one, I will ask you to type it on the keypad.",
   "privacy.masked_field": "I hid a long number. Please say only the {field}, or type it.",
   "privacy.masked_short": "I hid a long number. Please answer again without it.",
+  "privacy.ending": "the number ending in {digits}",
   "privacy.restart_ask": "Start again for a new person? All the answers given so far will be cleared.",
   "privacy.restart_yes": "Yes, clear everything",
   "privacy.restart_no": "No, continue",

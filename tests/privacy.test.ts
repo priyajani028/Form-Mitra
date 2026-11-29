@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../lib/skills';
-import { expectsYesNo, newSession, qrPayload, skillOf, step } from '../lib/engine';
+import { expectsYesNo, newSession, qrPayload, rowDisplay, skillOf, step } from '../lib/engine';
 import { localInterpret } from '../lib/intents';
 import { parseAmount, parseDate, parseRegNo } from '../lib/parsers';
 import { MASK, createIdleWatch, hasPersonalData, keypadOnly, maskPrivateNumbers } from '../lib/privacy';
@@ -254,5 +254,26 @@ describe('"Start again" asks first when there are answers to lose', () => {
     expect(hasPersonalData(pending)).toBe(true); // a value waiting for its yes
     expect(hasPersonalData(hear(pending, 'yes').session)).toBe(true); // a kept answer
     expect(hasPersonalData({ ...fresh, prefill: { dob: { value: '2019-08-15' } } })).toBe(true); // a value heard early
+  });
+});
+
+describe('a private number typed on the keypad is never spoken', () => {
+  it('reads back and reviews only the last four digits, so the full number never reaches Say.text', () => {
+    const sk: Skill = { ...withMobile(), id: 'test-private', gates: [] };
+    sk.fields = sk.fields.filter((f) => f.id === 'mobile').map((f) => ({ ...f, labelKey: 'field.reg_no.label', askKey: 'field.reg_no.ask' }));
+    SKILLS.push(sk);
+    try {
+      const s = { ...newSession('en'), skillId: sk.id, step: 'FIELDS' as const };
+      const typed = step(s, { intent: 'value', text: '9876543210' }); // the keypad entry, which is not masked
+      expect(typed.session.pending).toBe('9876543210');
+      expect(typed.say.map((x) => x.text)).toEqual(['the number ending in 3 2 1 0. Correct?']);
+      const review = step(typed.session, { intent: 'yes', text: 'yes' });
+      expect(review.session.step).toBe('REVIEW');
+      for (const o of [typed, review]) expect(JSON.stringify(o.say)).not.toMatch(/98765|9876543210/);
+      expect(review.say.map((x) => x.text).join(' ')).toContain('3 2 1 0');
+      expect(rowDisplay(review.session, sk.fields[0])).toBe('9876543210'); // the printed sheet still shows it
+    } finally {
+      SKILLS.splice(SKILLS.indexOf(sk), 1);
+    }
   });
 });

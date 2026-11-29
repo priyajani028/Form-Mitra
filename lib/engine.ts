@@ -60,6 +60,11 @@ export type ValueLike = Pick<Answer, 'value'> & { latin?: string | null; local?:
 export function describeValue(s: Session, field: SkillField, v: ValueLike): ValueView {
   const lang = s.lang;
   const value = v.value;
+  // A private number never goes into what Mitra says (Say.text may be sent to a voice service): only its last four digits.
+  if (field.sensitive) {
+    const tail = value.replace(/\D/g, '').slice(-4).split('').join(' ');
+    return { display: value, spoken: t(lang, 'privacy.ending', { digits: tail }), parts: [value] };
+  }
   if (field.type === 'regno') {
     const [letter, year, serial] = value.split('/');
     return { display: value, spoken: `${letter}, ${year}, ${Array.from(serial ?? '').join(' ')}`, parts: [letter, year, serial].filter(Boolean) as string[] };
