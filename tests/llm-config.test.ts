@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { readEnv } from '../lib/env';
 import { createInterpret } from '../lib/adapters/interpret';
+import { buildSystemPrompt } from '../lib/adapters/prompt';
+import { SKILLS } from '../lib/skills';
 import type { FetchLike, InterpretContext } from '../lib/adapters/types';
 
 const ctx: InterpretContext = { lang: 'en', step: 'FIELDS', awaiting: 'value', skillId: 'birth-cert-name-correction', fieldId: 'reg_no' };
@@ -48,5 +50,16 @@ describe('Groq request', () => {
     await createInterpret(readEnv({ LLM_PROVIDER: 'groq', GROQ_API_KEY: 'k', GROQ_MODEL: 'llama-3.3-70b-versatile' }), f).interpret('x', ctx);
     expect(bodies[0]).toMatchObject({ model: 'llama-3.3-70b-versatile', temperature: 0, response_format: { type: 'json_object' } });
     expect(bodies[0]).not.toHaveProperty('reasoning_effort');
+  });
+});
+
+describe('the model instruction names no city', () => {
+  it('describes the setting generically, whatever form is chosen', () => {
+    for (const skillId of [null, ...SKILLS.map((s) => s.id)]) {
+      // The first line is fixed text; the rest is built from the skill files, whose trigger words may name a place.
+      const intro = buildSystemPrompt({ ...ctx, skillId, fieldId: null }).split('\n')[0];
+      expect(intro).toContain('city civic centre');
+      expect(intro).not.toMatch(/Ahmedabad|\bAMC\b/i);
+    }
   });
 });

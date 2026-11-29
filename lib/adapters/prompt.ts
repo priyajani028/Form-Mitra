@@ -20,7 +20,7 @@ export function buildSystemPrompt(ctx: InterpretContext): string {
   const services = READY_SKILLS.map((s) => `${s.id} (${s.triggers.any.join(', ')})`).join('; ');
   const fields = skill ? skill.fields.map((f) => `${f.id} (${f.type})`).join(', ') : 'none yet';
   const docs = skill ? skill.documents.map((d) => `${d.id} (${d.aliases.slice(0, 4).join(', ')})`).join('; ') : 'none yet';
-  return `You label ONE short sentence from a person filling a government form at a civic centre in Ahmedabad. They speak Gujarati, Hindi or English, often mixed.
+  return `You label ONE short sentence from a person filling a government form at a city civic centre in India. They speak Gujarati, Hindi or English, often mixed.
 Output JSON only, with exactly these keys:
 {"intent": string, "value": string, "fields": object, "docs": object, "service": string, "faq": string, "confidence": number}
 
