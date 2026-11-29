@@ -290,7 +290,6 @@
   "ack.got_it": "Got it.",
   "ack.noted": "Noted.",
   "ack.good": "Good.",
-  "ack.one_moment": "One moment.",
   "invalid.amount": "I didn't catch the amount. Say it in rupees, for example: 1 lakh 20 thousand.",
   "invalid.text": "I didn't catch that. Please say it in a few words.",
   "unit.rupees": "rupees",
