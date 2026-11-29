@@ -304,6 +304,22 @@ describe('the model labels; the engine still validates, reads back and waits for
   });
 });
 
+describe('a question asked along with an answer (contract C6)', () => {
+  it('reaches the engine with the model\'s label, re-checked for shape', async () => {
+    const extra = { intent: 'why', sources: ['help.why.correct_name'], answer: 'This name goes on the new certificate.' };
+    const r = await turn(atName(), 'Aarav Patel, why do you need it?', server({ intent: 'value', value: 'Aarav Patel', extra: extra as never, confidence: 0.95 }));
+    expect(r.via).toBe('llm');
+    expect(r.interp.extra).toEqual(extra);
+    expect(readReply({ ...NONE, extra: { intent: 'value' } })!.extra).toBeUndefined();
+    expect(readReply({ ...NONE, extra: { intent: 'question', faq: 'privacy', answer: 'Safe.' } })!.extra).toEqual({ intent: 'question', faq: 'privacy' });
+  });
+  it('is not used when the model\'s label is not', async () => {
+    const r = await turn(atName(), 'Aarav Patel, why?', server({ intent: 'value', value: 'Aarav Patel', extra: { intent: 'why' } as never, confidence: 0.3 }), 'typed');
+    expect(r.via).toBe('local');
+    expect(r.interp.extra).toBeUndefined();
+  });
+});
+
 describe('a change names its target field, even with no new value (contract C1)', () => {
   const review = () => run(atDob(), '15 August 2019', 'yes');
   it('keeps a field named with an empty value as the target, and in `field`', async () => {

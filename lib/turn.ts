@@ -8,6 +8,7 @@ import { isFaqId } from './faq';
 import { groundedIn } from './grounding';
 import { isNumberWord } from './numwords';
 import type { TurnVia } from './turnlog';
+import { readExtra } from './llm';
 
 /**
  * One turn, from the words that came in to the label the engine acts on (design §2, D1; debate log 29 Nov "LLM-first").
@@ -316,6 +317,8 @@ export interface ModelReply {
   answer: string;
   sources: string[];
   ack: string;
+  /** A question asked in the same sentence as an answer (contract C6), already guarded by the server. */
+  extra?: Interp['extra'];
   confidence: number;
 }
 
@@ -345,6 +348,7 @@ export function readReply(raw: unknown): ModelReply | null {
     answer: sources.length ? answer : '',
     sources: answer ? sources : [],
     ack: str(j.ack, 40),
+    extra: readExtra(j.extra),
     confidence: Number.isFinite(c) ? Math.min(1, Math.max(0, c)) : 0,
   };
 }
@@ -429,6 +433,7 @@ export function mergeReply(s: Session, p: PreparedTurn, j: ModelReply | null): I
       answer: j.answer || undefined,
       sources: j.answer ? j.sources : undefined,
       ack: j.ack || undefined,
+      extra: j.extra,
     };
   }
   if (j && p.source === 'voice' && p.heardConfidence === undefined && s.step === 'FIELDS' && VALUE_TURNS.has(i.intent)) i = { ...i, confidence: j.confidence };
