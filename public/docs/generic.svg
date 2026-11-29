@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+<!-- SAMPLE drawing for the Form Mitra demo: shown for a paper that has no picture of its own. -->
+<defs><pattern id="wm" width="360" height="220" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><text x="30" y="130" font-family="system-ui,sans-serif" font-size="60" font-weight="800" fill="#c62828" fill-opacity=".05">SAMPLE</text></pattern></defs>
 <rect width="600" height="800" fill="#fbfcff"/>
 <path d="M1 1H520L599 80V799H1Z" fill="#ffffff" stroke="#d5dbec" stroke-width="2"/>
 <path d="M520 1V80H599" fill="#eef1f8" stroke="#d5dbec" stroke-width="2"/>
@@ -14,4 +16,5 @@
 </g>
 <path d="M380 700H540" stroke="#b9c1da" stroke-width="2"/>
 <text x="300" y="770" text-anchor="middle" font-family="system-ui,'Segoe UI',Roboto,Arial,sans-serif" font-size="12" fill="#9aa2bf">SAMPLE · demo drawing, not a real document</text>
+<rect width="600" height="800" fill="url(#wm)"/>
 </svg>

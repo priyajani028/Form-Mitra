@@ -80,7 +80,7 @@
     {
       "id": "parent_id",
       "labelKey": "doc.parent_id",
-      "picture": "photo_id",
+      "picture": "pan_card",
       "required": true,
       "aliases": [
         "id",
@@ -114,7 +114,7 @@
       "pattern": "^[A-Z]/\\d{4}/\\d{5}$",
       "where": {
         "doc": "old_certificate",
-        "box": [5.3, 29.5, 44.4, 8]
+        "box": [7, 7.7, 39.2, 2.9]
       },
       "whyKey": "help.why.reg_no",
       "whatKey": "help.what.reg_no",
@@ -128,7 +128,7 @@
       "spell": true,
       "where": {
         "doc": "child_aadhaar",
-        "box": [30.6, 23.4, 65, 26.2]
+        "box": [26.2, 25.2, 43.9, 13.7]
       },
       "whyKey": "help.why.correct_name",
       "whatKey": "help.what.correct_name",
@@ -141,7 +141,7 @@
       "askKey": "field.dob.ask",
       "where": {
         "doc": "old_certificate",
-        "box": [5.3, 45, 44.4, 8]
+        "box": [7.2, 38.6, 41.8, 2.7]
       },
       "whyKey": "help.why.dob",
       "whatKey": "help.what.dob",

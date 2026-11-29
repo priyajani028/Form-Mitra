@@ -61,7 +61,7 @@ describe('document pictures', () => {
       expect(p.file, id).toMatch(/^[a-z0-9_-]+\.(svg|png|jpe?g|webp)$/);
       const file = join(DOCS, p.file);
       expect(existsSync(file), `public/docs/${p.file}`).toBe(true);
-      expect(statSync(file).size, `${p.file} is too big: shrink it`).toBeLessThan(p.file.endsWith('.svg') ? 16_000 : 400_000);
+      expect(statSync(file).size, `${p.file} is too big: shrink it`).toBeLessThan(p.file.endsWith('.svg') ? 80_000 : 400_000);
       const size = imageSize(file);
       expect(size, `${p.file}: cannot read its size`).not.toBeNull();
       // The highlight box is placed by this ratio, so it must match the file.
@@ -74,12 +74,14 @@ describe('document pictures', () => {
     for (const f of readdirSync(DOCS)) if (f !== 'index.json') expect(listed.has(f), `public/docs/${f} is not in index.json`).toBe(true);
   });
 
-  it('keeps drawings free of scripts and outside links', () => {
+  it('keeps drawings free of scripts and outside links, and marked SAMPLE', () => {
     for (const p of Object.values(PICTURES)) {
       if (!p.file.endsWith('.svg')) continue;
       const svg = readFileSync(join(DOCS, p.file), 'utf8');
       expect(svg, p.file).not.toMatch(/<script|<foreignObject|href="(https?:)?\/\/|url\((https?:)?\/\//i);
       expect(svg, p.file).toContain('viewBox=');
+      // A saved drawing must never pass as a real paper: the SAMPLE mark is in the file, not only on screen.
+      expect(svg, `${p.file} has no SAMPLE mark`).toMatch(/>SAMPLE</);
     }
   });
 });

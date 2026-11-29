@@ -41,6 +41,7 @@
     {
       "id": "address_proof",
       "labelKey": "doc.address_proof",
+      "picture": "electricity_bill",
       "required": true,
       "aliases": [
         "address",
@@ -63,6 +64,7 @@
     {
       "id": "income_proof",
       "labelKey": "doc.income_proof",
+      "picture": "salary_slip",
       "required": true,
       "aliases": [
         "income",
@@ -89,7 +91,7 @@
       "spell": true,
       "where": {
         "doc": "aadhaar",
-        "box": [30.6, 23.4, 65, 26.2]
+        "box": [26.2, 25.2, 43.9, 13.7]
       },
       "whyKey": "help.why.applicant_name",
       "whatKey": "help.what.applicant_name",
