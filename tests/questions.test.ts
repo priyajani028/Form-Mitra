@@ -178,6 +178,24 @@ describe('an answer and a question in one sentence: both are handled (offline)',
     expect(keys(p)[0]).toBe('faq.next');
   });
 
+  it('keeps the value in Gujarati, and when a full stop splits the sentence', () => {
+    for (const [at, text, value, why] of [
+      [() => atName('gu'), 'આરવ પટેલ, પણ આ શા માટે?', 'આરવ પટેલ', 'help.why.correct_name'],
+      [() => atName('gu'), 'આરવ પટેલ, આ શા માટે જોઈએ?', 'આરવ પટેલ', 'help.why.correct_name'],
+      [() => atName('gu'), 'આરવ પટેલ. આ કેમ જોઈએ?', 'આરવ પટેલ', 'help.why.correct_name'],
+      [() => atName(), 'Aarav Patel. Why is it needed?', 'Aarav Patel', 'help.why.correct_name'],
+      [() => atDob('gu'), '15 ઓગસ્ટ 2019, પણ આ શા માટે?', '2019-08-15', 'help.why.dob'],
+    ] as const) {
+      const o = say(at(), text);
+      expect(o.session.pending, text).toBe(value);
+      expect(keys(o)[0], text).toBe(why);
+      expect(keys(o)[1], text).toMatch(/^readback\./);
+    }
+    // A full stop after an initial or a digit does not split.
+    expect(say(atName(), 'R. K. Patel').session.pending).toBe('R. K. Patel');
+    expect(localInterpret('R. K. Patel, why?', ctxOf(atName()))).toMatchObject({ intent: 'value', text: 'R. K. Patel', extra: { intent: 'why' } });
+  });
+
   it('does not split what is one answer or one question', () => {
     expect(say(atDocs(), 'I have aadhaar and ID but not the old certificate').session.docs).toEqual({ child_aadhaar: true, parent_id: true, old_certificate: false });
     expect(localInterpret('okay, what is this?', ctxOf(atName())).extra).toBeUndefined();

@@ -153,10 +153,14 @@ const ASK_START = new Set(['what', "what's", 'how', 'where', 'when', 'which', 'w
 /** Words that may come before the question word of a part: "ok so what", "and why", "sir, where". */
 const LEAD = new Set(['but', 'and', 'so', 'then', 'ok', 'okay', 'yes', 'no', 'haan', 'ha', 'han', 'hmm', 'also', 'wait', 'sorry', 'sir', 'madam', 'please', 'achha', 'accha', 'acha', 'ji', 'tell', 'me']);
 /** Question phrases that may stand anywhere: "yes, but can I do it online", "the name, is it needed". */
-const ASK_PHRASES = ['can i', 'do i', 'is it', 'is this', 'is that', 'is my', 'is there', 'are there', 'are you', 'will i', 'will it', 'will you', 'should i', 'can you', 'do you', 'can someone', 'can my', 'does it', 'what if', 'how much', 'how many', 'how long', 'tell me'];
+const ASK_PHRASES = ['can i', 'do i', 'is it', 'is this', 'is that', 'is my', 'is there', 'are there', 'are you', 'will i', 'will it', 'will you', 'should i', 'can you', 'do you', 'can someone', 'can my', 'does it', 'what if', 'how much', 'how many', 'how long', 'tell me',
+  'શા માટે', 'શાના માટે', 'શું કામ', 'किस लिए'];
 
-/** Where one sentence may hold two parts: punctuation, a dash, and "but" in each language. Never inside a number ("1,20,000"). */
-const PART_SPLIT = /(?<!\d),|,(?!\d)|[;!।॥]|(?<=[?？])|\s[-–—]\s|[–—]|\s(?:but|however|though|lekin|magar|parantu)\s|(?:^|\s)(?:પણ|પરંતુ|લેકિન|लेकिन|मगर|परंतु|किंतु)(?=\s|$)/iu;
+/**
+ * Where one sentence may hold two parts: punctuation, a full stop before a space, a dash, and "but" in each language. Never
+ * inside a number ("1,20,000"), and not after a digit or an initial ("R. K. Patel").
+ */
+const PART_SPLIT = /(?<!\d),|,(?!\d)|(?<!(?:^|[\s\d])\p{L}|\d)\.(?=\s)|[;!।॥]|(?<=[?？])|\s[-–—]\s|[–—]|\s(?:but|however|though|lekin|magar|parantu)\s|(?:^|\s)(?:પણ|પરંતુ|લેકિન|लेकिन|मगर|परंतु|किंतु)(?=\s|$)/iu;
 
 /** The parts of a sentence: "yes, but why do you need it?" -> "yes", "why do you need it?". */
 export function sentenceParts(text: string): string[] {
