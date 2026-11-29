@@ -70,12 +70,15 @@ function main() {
   }
 }
 
-// Runs as the hook (`node scripts/check-staged.mjs`); importing it, as the tests do, runs nothing.
-const runDirectly = () => {
+/**
+ * True when `entry` (process.argv[1]) is this script, so it runs as the hook; importing it, as the tests do, runs nothing.
+ * Fails closed: if the paths cannot be compared, the checks run.
+ */
+export function isEntry(entry, self = fileURLToPath(import.meta.url)) {
   try {
-    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+    return realpathSync(entry) === realpathSync(self);
   } catch {
-    return false;
+    return true;
   }
-};
-if (process.argv[1] && runDirectly()) main();
+}
+if (isEntry(process.argv[1])) main();

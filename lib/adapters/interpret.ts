@@ -59,6 +59,8 @@ export function groqInterpret(env: Env, doFetch: FetchLike = fetch): InterpretAd
             model: env.groqModel,
             temperature: 0,
             response_format: { type: 'json_object' },
+            // gpt-oss models reason before they answer. Labelling one sentence needs little of it, and "low" keeps the reply fast.
+            ...(/gpt-oss/.test(env.groqModel) ? { reasoning_effort: 'low' } : {}),
             messages: [
               { role: 'system', content: buildSystemPrompt(ctx) },
               { role: 'user', content: userMessage(text, ctx) },

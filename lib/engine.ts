@@ -61,6 +61,11 @@ export type ValueLike = Pick<Answer, 'value'> & { latin?: string | null; local?:
 export function describeValue(s: Session, field: SkillField, v: ValueLike): ValueView {
   const lang = s.lang;
   const value = v.value;
+  // A private number never goes into what Mitra says (Say.text may be sent to a voice service): only its last four digits.
+  if (field.sensitive) {
+    const tail = value.replace(/\D/g, '').slice(-4).split('').join(' ');
+    return { display: value, spoken: t(lang, 'privacy.ending', { digits: tail }), parts: [value] };
+  }
   if (field.type === 'regno') {
     const [letter, year, serial] = value.split('/');
     return { display: value, spoken: `${letter}, ${year}, ${Array.from(serial ?? '').join(' ')}`, parts: [letter, year, serial].filter(Boolean) as string[] };
@@ -333,6 +338,15 @@ export function step(s0: Session, i0: Interp): Out {
   const s = clone(s0);
   const lang = s.lang;
   const sk = skillOf(s);
+  // ---- a private number was heard and hidden before it reached here (D9) ----
+  // Nothing in that sentence is used. The first time Mitra explains why; after that it says a short line and asks again.
+  if (i0.masked && s.step !== 'PRINT') {
+    const f = s.step === 'FIELDS' && s.awaiting === 'value' && !s.blocked ? currentField(s) : null;
+    const again = f ? [sayK(lang, 'privacy.masked_field', { field: t(lang, f.labelKey) })] : [sayK(lang, 'privacy.masked_short'), ...promptFor(s)];
+    const say = s.privacyWarned ? again : [sayK(lang, 'privacy.masked'), ...promptFor(s)];
+    s.privacyWarned = true;
+    return mk(s, say);
+  }
   let i = i0;
   if (i.intent === 'service' && s.step !== 'WELCOME' && s.step !== 'REQUEST') i = { ...i, intent: 'unknown' };
 
@@ -736,12 +750,13 @@ export function checklist(s: Session): { id: string; labelKey: string; have: boo
   return sk.documents.map((d) => ({ id: d.id, labelKey: d.labelKey, have: s.docs[d.id] === true }));
 }
 
-export function qrPayload(s: Session): string {
-  const sk = skillOf(s);
+export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {
   if (!sk) return '';
   const data: Record<string, string> = {};
   for (const key of sk.print.qrFields) {
     if (key === 'service') data.service = sk.id;
+    // A private number never goes in the QR, even when a pack lists it there (D2).
+    else if (sk.fields.find((f) => f.id === key)?.sensitive) continue;
     else {
       const a = s.answers[key];
       if (a && a.value) data[key] = a.latin ?? a.value;

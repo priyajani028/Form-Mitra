@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import type { Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { checklist, qrPayload, rowDisplay, skillOf } from '@/lib/engine';
+import { useIdleWipe } from '@/components/useIdleWipe';
 import { clearSpeechCache } from '@/lib/voice';
 
 const KEY = 'formmitra.session';
@@ -36,6 +37,16 @@ export default function PrintPage() {
     window.addEventListener('afterprint', clear);
     return () => window.removeEventListener('afterprint', clear);
   }, [router]);
+  // Like the main screen, the sheet is wiped after five minutes without a touch.
+  useIdleWipe(s !== null, () => {
+    try {
+      sessionStorage.removeItem(KEY);
+    } catch {
+      /* ignore */
+    }
+    clearSpeechCache();
+    router.replace('/');
+  });
 
   if (!s) return null;
   const sk = skillOf(s);

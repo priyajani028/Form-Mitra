@@ -102,6 +102,7 @@
       "type": "regno",
       "labelKey": "field.reg_no.label",
       "askKey": "field.reg_no.ask",
+      "exampleKey": "field.reg_no.example",
       "whyKey": "help.why.reg_no",
       "whatKey": "help.what.reg_no",
       "whereKey": "help.where.reg_no",

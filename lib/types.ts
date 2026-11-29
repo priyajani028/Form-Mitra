@@ -19,6 +19,15 @@ export interface SkillField {
   /** "Show where it is": one of this skill's documents, and a box [left, top, width, height] in percent of its picture. */
   where?: { doc: string; box: [number, number, number, number] };
   allowLongNumbers?: boolean;
+  /**
+   * A private number (Aadhaar, mobile, bank account). Typed on the keypad only, never spoken or sent to a model,
+   * never put in the QR or the URL, and kept nowhere but sessionStorage (D2, D9). A sensitive field must have input 'keypad'.
+   */
+  sensitive?: boolean;
+  /** How the value may be given. Absent means voice, typing, or the keypad where the screen offers one. */
+  input?: 'voice' | 'keypad' | 'voice_or_keypad';
+  /** Text key of an example value, shown on the keypad (for example "B/2019/04821"). Its letters become keys. */
+  exampleKey?: string;
 }
 
 export interface SkillDoc {
@@ -78,6 +87,8 @@ export interface Session {
   pendingLocal: string | null;
   prefill: Record<string, Prefill>;
   answers: Record<string, Answer>;
+  /** Mitra has already asked, this session, not to say Aadhaar or mobile numbers aloud. */
+  privacyWarned?: boolean;
   editing: boolean;
   retries: number;
   /** The "Helper needed" state: the person asked for the desk helper. Cleared by the helper on screen or a new applicant. */
@@ -98,6 +109,8 @@ export type FaqId = 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | '
 export interface Interp {
   intent: IntentName;
   text: string;
+  /** A number shaped like an Aadhaar or mobile was hidden from `text` (lib/privacy.ts). Nothing in this sentence is used. */
+  masked?: boolean;
   value?: string;
   field?: string;
   lang?: Lang;
@@ -135,4 +148,6 @@ export interface Health {
   stt: boolean;
   tts: boolean;
   llm: boolean;
+  /** How long the server waits for the model. The browser waits a little longer (lib/thresholds.ts clientAbortMs). */
+  llmTimeoutMs?: number;
 }

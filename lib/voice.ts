@@ -455,7 +455,7 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
   });
 }
 
-async function listenServer(lang: Lang, silenceMs: number): Promise<ListenResult | null> {
+async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: string; fieldId: string }): Promise<ListenResult | null> {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return null;
   let stream: MediaStream;
   try {
@@ -516,6 +516,11 @@ async function listenServer(lang: Lang, silenceMs: number): Promise<ListenResult
         const fd = new FormData();
         fd.append('file', new Blob(chunks, { type: mime }), mime.includes('webm') ? 'turn.webm' : 'turn.m4a');
         fd.append('lang', lang);
+        // Which field is being asked, so the server can look up (never be told) whether it takes long numbers.
+        if (field) {
+          fd.append('skillId', field.skillId);
+          fd.append('fieldId', field.fieldId);
+        }
         const r = await fetch('/api/stt', { method: 'POST', body: fd });
         // The clip was fine but held no words: that is an empty turn, not a broken service.
         if (r.status === 422 && ((await r.json().catch(() => ({}))) as { error?: string }).error === 'no_speech') return resolve({ text: '' });
@@ -536,10 +541,10 @@ async function listenServer(lang: Lang, silenceMs: number): Promise<ListenResult
 /** Listens for one turn. `silenceMs` (see silenceMsFor in lib/thresholds.ts) applies where the app detects silence itself. */
 export async function listen(
   lang: Lang,
-  opts: { silenceMs?: number; onPartial?: (t: string) => void } = {},
+  opts: { silenceMs?: number; onPartial?: (t: string) => void; field?: { skillId: string; fieldId: string } } = {},
 ): Promise<ListenResult> {
   if (health.stt) {
-    const r = await listenServer(lang, opts.silenceMs ?? SILENCE_MS.default);
+    const r = await listenServer(lang, opts.silenceMs ?? SILENCE_MS.default, opts.field);
     if (r) return r;
   }
   return listenBrowser(lang, opts.onPartial);

@@ -16,7 +16,7 @@ export function normalizeDigits(text: string): string {
   return out;
 }
 
-const WORD_DIGITS: Record<string, string> = {
+export const WORD_DIGITS: Record<string, string> = {
   zero: '0', oh: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
   'શૂન્ય': '0', 'એક': '1', 'બે': '2', 'ત્રણ': '3', 'ચાર': '4', 'પાંચ': '5', 'છ': '6', 'સાત': '7', 'આઠ': '8', 'નવ': '9',
   'शून्य': '0', 'एक': '1', 'दो': '2', 'तीन': '3', 'चार': '4', 'पांच': '5', 'पाँच': '5', 'छह': '6', 'छः': '6', 'सात': '7', 'आठ': '8', 'नौ': '9',
@@ -88,7 +88,7 @@ const EXTRA_MONTHS: string[][] = [
   ['oct', 'october', 'अक्तूबर'], ['nov', 'november'], ['dec', 'december'],
 ];
 
-function monthFromToken(tk: string): number {
+export function monthFromToken(tk: string): number {
   const low = tk.toLowerCase();
   for (let m = 0; m < 12; m++) {
     const names = [

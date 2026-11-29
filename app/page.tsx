@@ -3,12 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Interp, Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { ASK_BELOW, isLlmIntent, silenceMsFor } from '@/lib/thresholds';
+import { ASK_BELOW, clientAbortMs, isLlmIntent, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
+import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import Mitra from '@/components/Mitra';
+import { useIdleWipe } from '@/components/useIdleWipe';
+import ConfirmWipe from '@/components/ConfirmWipe';
 import Catalogue from '@/components/Catalogue';
 import Waveform from '@/components/Waveform';
 import TurnTimings from '@/components/TurnTimings';
@@ -37,6 +40,7 @@ export default function Home() {
   const [started, setStarted] = useState(false);
   const [notice, setNotice] = useState('');
   const [panel, setPanel] = useState(false);
+  const [confirmWipe, setConfirmWipe] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const silent = useRef(0);
   const runId = useRef(0);
@@ -57,6 +61,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    // This screen never resumes a session, so whatever a reload or Back from /print left in storage is wiped now.
+    try {
+      sessionStorage.removeItem(KEY);
+    } catch {
+      /* storage may be blocked */
+    }
     // This page never resumes a session, so audio kept from an earlier applicant (who may have left via the print page) goes.
     clearSpeechCache();
     void loadHealth().then((h) => {
@@ -78,7 +88,10 @@ export default function Home() {
     setPhase('listening');
     setMood('listening');
     setHeard('');
-    const r = await listen(cur.lang, { silenceMs: silenceMsFor(cur, currentField(cur)), onPartial: setHeard });
+    // While a field that takes long numbers waits for its value, only Aadhaar- and mobile-shaped numbers are hidden.
+    const asked = cur.step === 'FIELDS' && cur.awaiting === 'value' && cur.skillId ? { skillId: cur.skillId, fieldId: currentField(cur)?.id ?? '' } : undefined;
+    const allowLong = !!currentField(cur)?.allowLongNumbers && !!asked;
+    const r = await listen(cur.lang, { silenceMs: silenceMsFor(cur, currentField(cur)), onPartial: (p) => setHeard(maskPrivateNumbers(p, { allowLong }).text), field: asked });
     if (my !== runId.current) return;
     if (r.error === 'unsupported' || r.error === 'denied') {
       setPhase('idle');
@@ -123,37 +136,46 @@ export default function Home() {
         router.push('/print');
         return;
       }
-      if (done && expectsInput(out.session)) void doListen();
+      // A private number is typed, never listened for: the keypad opens instead of the microphone.
+      if (done && out.session.step === 'FIELDS' && out.session.awaiting === 'value' && keypadOnly(currentField(out.session))) setPanel(true);
+      else if (done && expectsInput(out.session)) void doListen();
     },
     [commit, doListen, router],
   );
 
   const handleText = useCallback(
-    async (text: string, opts: { heard?: ListenResult } = {}) => {
+    async (text: string, opts: { keypad?: boolean; heard?: ListenResult } = {}) => {
       stopSpeaking();
       stopListening();
-      runId.current++;
+      const my = ++runId.current;
       setPanel(false);
       const cur = sRef.current;
       const turn = turnLog.begin(opts.heard?.timing);
+      // Aadhaar- or mobile-shaped numbers are hidden before they are shown, sent or kept. Only the keypad on a keypad-only field skips this.
+      const privateEntry = !!opts.keypad && keypadOnly(currentField(cur));
+      const allowLong = cur.step === 'FIELDS' && cur.awaiting === 'value' && !!currentField(cur)?.allowLongNumbers;
+      const hidden = privateEntry ? { text, masked: false } : maskPrivateNumbers(text, { allowLong });
+      text = hidden.text;
+      const masked = hidden.masked;
       setPhase('processing');
       setMood('thinking');
-      setHeard(text);
+      setHeard(privateEntry ? MASK : text);
       let i: Interp = localInterpret(text, {
         step: cur.step,
         expectYesNo: expectsYesNo(cur),
         inField: cur.step === 'FIELDS' && cur.awaiting === 'value',
         skill: skillOf(cur),
       });
+      if (masked) i = { ...i, masked: true };
       // How sure the recogniser was (unknown for typed text and server speech). The engine decides what it means.
       if (opts.heard?.confidence !== undefined) i.confidence = opts.heard.confidence;
       // Optional AI upgrade for sentences the offline rules cannot place. It only labels; the engine decides.
       const words = text.trim().split(/\s+/).length;
       const unsure = i.intent === 'unknown' || (i.intent === 'value' && words >= 5) || (cur.step === 'WELCOME' && i.intent === 'service' && !i.value) || (cur.step === 'DOCS' && i.intent !== 'doc' && words >= 3);
-      if (unsure && getHealth().llm) {
+      if (unsure && !masked && !privateEntry && getHealth().llm) {
         try {
           const ctl = new AbortController();
-          const timer = setTimeout(() => ctl.abort(), 7000);
+          const timer = setTimeout(() => ctl.abort(), clientAbortMs(getHealth().llmTimeoutMs));
           const r = await fetch('/api/interpret', {
             method: 'POST',
             signal: ctl.signal,
@@ -179,6 +201,8 @@ export default function Home() {
         }
       }
       turnLog.markInterpret(turn, unsure && getHealth().llm ? 'llm' : 'local');
+      // Anything since (a wipe, a tap, a new turn) wins: a late model answer must not bring back an old session.
+      if (my !== runId.current) return;
       await apply(step(cur, i));
     },
     [apply],
@@ -217,14 +241,31 @@ export default function Home() {
     setMood('idle');
     setPhase('idle');
     setHeard('');
+    setTyped('');
     setPanel(false);
+    setConfirmWipe(false);
     silent.current = 0;
   };
+  // "Start again" clears everything, so it asks first when there are answers to lose.
+  const askRestart = () => {
+    if (!hasPersonalData(sRef.current)) return restart();
+    stopSpeaking();
+    stopListening();
+    runId.current++;
+    setPhase('idle');
+    setMood('idle');
+    setConfirmWipe(true);
+  };
+  // Five minutes with no tap and no answer: everything is wiped and the welcome screen returns (lib/thresholds.ts).
+  useIdleWipe(started, restart, s);
 
   const onMic = () => {
     if (!started) return void start();
     if (phase === 'listening') return stopListening();
     stopSpeaking();
+    // A private number is typed, never spoken: on a keypad-only field the mic opens the keypad.
+    const cur = sRef.current;
+    if (cur.step === 'FIELDS' && cur.awaiting === 'value' && keypadOnly(currentField(cur))) return setPanel(true);
     silent.current = 0;
     void doListen();
   };
@@ -308,7 +349,7 @@ export default function Home() {
           {started && !isReview && s.step !== 'REQUEST' && s.step !== 'WELCOME' && (
             <button className="iconbtn" onClick={goBack} aria-label="Back"><BackIcon size={20} /></button>
           )}
-          {started && <button className="iconbtn" onClick={restart} aria-label={t(lang, 'ui.restart')}><RestartIcon size={20} /></button>}
+          {started && <button className="iconbtn" onClick={askRestart} aria-label={t(lang, 'ui.restart')}><RestartIcon size={20} /></button>}
           <VoiceButton lang={lang} onClick={openVoice} />
           <LangChips lang={lang} onPick={pickLang} />
         </div>
@@ -345,7 +386,7 @@ export default function Home() {
             <div className="heardchip"><MicIcon size={14} /> {heard}</div>
           )}
 
-          <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={restart} onType={() => setPanel(true)} onPickLang={pickLang} onSession={commit} />
+          <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={askRestart} onType={() => setPanel(true)} onPickLang={pickLang} onSession={commit} />
 
           {s.step === 'WELCOME' && <Catalogue lang={lang} choices={s.choices} onChoose={chooseService} />}
 
@@ -419,8 +460,8 @@ export default function Home() {
       )}
 
       {panel && started && !isReview && (
-        f?.type === 'regno' && s.awaiting === 'value' ? (
-          <Keypad lang={lang} onDone={(d) => void handleText(d)} />
+        (f?.type === 'regno' || keypadOnly(f)) && s.awaiting === 'value' ? (
+          <Keypad lang={lang} field={f} onDone={(d) => void handleText(d, { keypad: true })} />
         ) : (
           <form className="sheetpanel" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { const v = typed; setTyped(''); void handleText(v); } }}>
             <div className="typed">
@@ -473,6 +514,7 @@ export default function Home() {
           </>
         )}
       </div>
+      {confirmWipe && <ConfirmWipe lang={lang} onYes={restart} onNo={() => { setConfirmWipe(false); repeat(); }} />}
       {voiceOpen && <VoiceSheet lang={lang} onClose={() => setVoiceOpen(false)} />}
       <TurnTimings />
     </main>

@@ -29,9 +29,11 @@ const cfg = {
   geminiModel: env.GEMINI_MODEL || 'gemini-flash-lite-latest',
   geminiThinking: env.GEMINI_THINKING || '',
   groqKey: env.GROQ_API_KEY || '',
-  groqModel: env.GROQ_MODEL || 'llama-3.1-8b-instant',
+  groqModel: env.GROQ_MODEL || 'openai/gpt-oss-20b',
   anthropicKey: env.ANTHROPIC_API_KEY || '',
   anthropicModel: env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
+  // LLM_TIMEOUT_DEFAULT_MS in lib/thresholds.ts.
+  llmTimeoutMs: Number(env.LLM_TIMEOUT_MS) || 6000,
 };
 
 const ok = (m) => console.log(`  OK    ${m}`);
@@ -123,7 +125,7 @@ async function geminiCall(model, thinking, timeoutMs) {
 }
 
 async function checkGemini() {
-  const timeout = Number(env.LLM_TIMEOUT_MS || 6000);
+  const timeout = cfg.llmTimeoutMs;
   console.log(`Gemini (model ${cfg.geminiModel}${cfg.geminiThinking ? `, thinking ${cfg.geminiThinking}` : ''}; the app waits ${timeout} ms)`);
   const r = await geminiCall(cfg.geminiModel, cfg.geminiThinking, 30000);
   if (r.status === 200) {
@@ -157,16 +159,32 @@ async function compareModels() {
 }
 
 async function checkGroq() {
-  console.log(`Groq (model ${cfg.groqModel})`);
+  const timeout = cfg.llmTimeoutMs;
+  console.log(`Groq (model ${cfg.groqModel}; the app waits ${timeout} ms)`);
+  if (cfg.groqModel === 'llama-3.1-8b-instant') note('llama-3.1-8b-instant was retired on the free and developer tiers on 16 Aug 2026. Leave GROQ_MODEL empty to use openai/gpt-oss-20b.');
+  const t0 = Date.now();
   try {
+    // The same request shape as lib/adapters/interpret.ts.
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { Authorization: `Bearer ${cfg.groqKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: cfg.groqModel, messages: [{ role: 'user', content: 'Reply with the JSON {"ok":true}' }], response_format: { type: 'json_object' } }),
+      body: JSON.stringify({
+        model: cfg.groqModel,
+        temperature: 0,
+        response_format: { type: 'json_object' },
+        ...(/gpt-oss/.test(cfg.groqModel) ? { reasoning_effort: 'low' } : {}),
+        messages: [{ role: 'user', content: 'Reply with the JSON {"ok":true}' }],
+      }),
       signal: AbortSignal.timeout(15000),
     });
-    if (res.ok) return ok(`answered ${res.status}.`);
+    const ms = Date.now() - t0;
+    if (res.ok) {
+      ok(`answered ${res.status} in ${ms} ms.`);
+      if (ms > timeout) note(`That is slower than the ${timeout} ms the app waits.`);
+      return;
+    }
     bad(`${res.status}: ${await vendorMessage(res)}`);
+    if (res.status === 400 || res.status === 404) note('The model name is probably wrong or retired. See https://console.groq.com/docs/models');
   } catch (e) {
     bad(`could not reach Groq (${e.name}).`);
   }
@@ -174,7 +192,7 @@ async function checkGroq() {
 
 /** One tiny labelling request with the app's settings (low effort, a JSON schema). Prints status, model and time only. */
 async function checkAnthropic() {
-  const timeout = Number(env.LLM_TIMEOUT_MS || 6000);
+  const timeout = cfg.llmTimeoutMs;
   console.log(`Claude (model ${cfg.anthropicModel}; the app waits ${timeout} ms)`);
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const client = new Anthropic({ apiKey: cfg.anthropicKey, baseURL: 'https://api.anthropic.com', maxRetries: 0, timeout: 30000, logLevel: 'off', openTelemetry: { traces: false, propagation: false } });

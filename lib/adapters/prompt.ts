@@ -42,7 +42,7 @@ export function buildSystemPrompt(ctx: InterpretContext, { withMoment = true, li
         aboutPaper: 'put that paper id in "docs" as true',
         field: '{field id: literal text}',
       };
-  return `You label ONE short sentence from a person filling a government form at a civic centre in Ahmedabad. They speak Gujarati, Hindi or English, often mixed.
+  return `You label ONE short sentence from a person filling a government form at a city civic centre in India. They speak Gujarati, Hindi or English, often mixed.
 Output JSON only, with exactly these keys:
 ${shape.keys}
 

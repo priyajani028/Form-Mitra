@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { Lang, Session, Skill, SkillDoc, SkillField } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
 import type { ValueView } from '@/lib/engine';
+import { keypadExample, keypadKeys } from '@/lib/keypad';
 import { GENERIC_PICTURE, NO_ZOOM, cleanBox, getPicture, pictureOf, whereZoom, type Box, type Picture } from '@/lib/pictures';
 import { CheckIcon, DocIcon, SearchIcon, XIcon } from './Icons';
 
@@ -196,19 +197,20 @@ export function FieldBox({ lang, field, view, boxes }: { lang: Lang; field: Skil
   );
 }
 
-/* ---------- keypad sheet ---------- */
-export function Keypad({ onDone, lang }: { onDone: (digits: string) => void; lang: Lang }) {
+/* ---------- keypad sheet: the example and any letter keys come from the field (lib/keypad.ts) ---------- */
+export function Keypad({ onDone, lang, field }: { onDone: (digits: string) => void; lang: Lang; field?: SkillField | null }) {
   const [v, setV] = useState('');
-  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'B', '0', '⌫'];
+  const example = keypadExample(lang, field);
+  const keys = keypadKeys(example);
   return (
     <div className="sheetpanel">
-      <div className="kdisplay">{v || <span style={{ opacity: .35 }}>B/2019/04821</span>}</div>
+      <div className="kdisplay">{v || <span style={{ opacity: .35 }}>{example}</span>}</div>
       <div className="keypad">
-        {keys.map((k) => (
-          <button key={k} className={`key ${k === 'B' ? 'alt' : ''}`} onClick={() => setV((x) => (k === '⌫' ? x.slice(0, -1) : x + k))}>
+        {keys.map((k, i) => k ? (
+          <button key={k} className={`key ${/^[A-Z]$/.test(k) ? 'alt' : ''}`} onClick={() => setV((x) => (k === '⌫' ? x.slice(0, -1) : x + k))}>
             {k}
           </button>
-        ))}
+        ) : <span key={`gap-${i}`} aria-hidden="true" />)}
       </div>
       <button className="pill" disabled={!v} onClick={() => { onDone(v); setV(''); }}>
         <CheckIcon size={22} /> {t(lang, 'ui.send')}
