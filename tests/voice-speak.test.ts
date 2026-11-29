@@ -1,0 +1,93 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadHealth, speakAll, stopSpeaking } from '../lib/voice';
+import type { Say } from '../lib/types';
+
+/** A shared event log, so order across the fake network, the fake player and callbacks can be checked. */
+let log: string[] = [];
+let sayBodies: { text: string; lang: string; slow?: boolean }[] = [];
+const textOf = (src: string) => Buffer.from(src.split(',')[1] ?? '', 'base64').toString();
+
+class FakeAudio extends EventTarget {
+  onended: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  playbackRate = 1;
+  constructor(public src: string) {
+    super();
+  }
+  play() {
+    setTimeout(() => {
+      log.push(`play:${textOf(this.src)}@${this.playbackRate}`);
+      this.dispatchEvent(new Event('playing'));
+      setTimeout(() => this.onended?.(), 15);
+    }, 0);
+    return Promise.resolve();
+  }
+  pause() {}
+}
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+beforeAll(async () => {
+  vi.stubGlobal('Audio', FakeAudio);
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url === '/api/health') return json({ stt: false, tts: true, llm: false });
+    if (url === '/audio/manifest.json') return json({ gu: [], hi: [], en: [] });
+    if (url === '/api/say') {
+      const b = JSON.parse(String(init?.body));
+      sayBodies.push(b);
+      log.push(`say:${b.text}`);
+      await new Promise((r) => setTimeout(r, 10));
+      if (b.text.startsWith('broken')) return json({ error: 'vendor' }, 502);
+      return json({ audio: Buffer.from(b.text).toString('base64'), mime: 'audio/mpeg' });
+    }
+    return json({}, 404);
+  });
+  await loadHealth();
+});
+
+beforeEach(() => {
+  log = [];
+  sayBodies = [];
+});
+
+const lines = (...texts: string[]): Say[] => texts.map((text, i) => ({ key: `k${i}`, text, fixed: false }));
+
+describe('speaking with the server voice', () => {
+  it('asks for every line at once, then plays them in order at natural speed', async () => {
+    const done = await speakAll(lines('one', 'two', 'three'), 'gu', { onItem: (i) => log.push(`item:${i}`) });
+    expect(done).toBe(true);
+    const firstPlay = log.findIndex((l) => l.startsWith('play:'));
+    expect(log.slice(0, firstPlay).filter((l) => l.startsWith('say:'))).toHaveLength(3);
+    expect(log.filter((l) => !l.startsWith('say:'))).toEqual(['play:one@1', 'item:0', 'play:two@1', 'item:1', 'play:three@1', 'item:2']);
+  });
+
+  it('plays a repeated prompt from memory without asking the server again', async () => {
+    await speakAll(lines('again'), 'hi');
+    expect(sayBodies).toHaveLength(1);
+    await speakAll(lines('again'), 'hi');
+    expect(sayBodies).toHaveLength(1);
+    expect(log.filter((l) => l.startsWith('play:'))).toEqual(['play:again@1', 'play:again@1']);
+    await speakAll(lines('again'), 'en');
+    expect(sayBodies).toHaveLength(2);
+  });
+
+  it('makes a slow reply slow at the server instead of stretching it', async () => {
+    await speakAll(lines('slowly please'), 'en', { slow: true });
+    expect(sayBodies[0]).toMatchObject({ text: 'slowly please', slow: true });
+    expect(log).toContain('play:slowly please@1');
+  });
+
+  it('still reports a line it could not play, and does not keep the failure', async () => {
+    const items: number[] = [];
+    await speakAll(lines('broken one', 'fine'), 'gu', { onItem: (i) => items.push(i) });
+    expect(items).toEqual([0, 1]);
+    await speakAll(lines('broken one'), 'gu');
+    expect(sayBodies.filter((b) => b.text === 'broken one')).toHaveLength(2);
+  });
+
+  it('stops when interrupted and says so', async () => {
+    const p = speakAll(lines('long a', 'long b'), 'gu');
+    setTimeout(stopSpeaking, 5);
+    expect(await p).toBe(false);
+  });
+});
