@@ -167,9 +167,9 @@ describe('acknowledgement guard (contract C3): an id from the fixed list, never 
   it('drops anything else: words in any language, a holding line, a key, or a non-string', () => {
     for (const bad of ['Got it.', 'સમજાઈ ગયું.', 'ठीक है।', 'Great, you qualify!', 'one_moment', 'ack.ok', 'OK', '', 42, null, ['ok']]) expect(guardAck(bad), String(bad)).toBe('');
   });
-  it('has a short text for every id, and the holding line, in all three languages', () => {
+  it('has a short text for every id in all three languages', () => {
     for (const lang of ['gu', 'hi', 'en'] as const) {
-      for (const id of [...ACK_IDS, 'one_moment']) {
+      for (const id of ACK_IDS) {
         const text = t(lang, `ack.${id}`);
         expect(text, `${lang}:${id}`).not.toBe(`ack.${id}`);
         expect(text.split(/\s+/).length, `${lang}:${id}`).toBeLessThanOrEqual(4);

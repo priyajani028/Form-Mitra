@@ -4,6 +4,8 @@
  * Server only: never import this from client code, and never prefix a secret with NEXT_PUBLIC_.
  */
 import { LLM_TIMEOUT_DEFAULT_MS } from './thresholds';
+import { DEFAULT_VOICES, findVoice } from './voices';
+import type { Lang } from './types';
 
 export type LlmProvider = 'none' | 'gemini' | 'groq' | 'anthropic';
 
@@ -48,6 +50,11 @@ export interface Env {
   sttModel: string;
   ttsModel: string;
   ttsSpeaker: string;
+  /**
+   * The voice for each language when the person picked none: SARVAM_TTS_SPEAKER_GU / _HI / _EN (a listed voice), else
+   * SARVAM_TTS_SPEAKER for every language, else the language's default in lib/voices.json.
+   */
+  ttsSpeakers: Record<Lang, string>;
   /** Optional, 0.01 to 1. Sarvam's expressiveness: higher sounds livelier but can add glitches. Unset uses the vendor default (0.6). */
   ttsTemperature?: number;
   llmProvider: LlmProvider;
@@ -100,6 +107,18 @@ const range = (v: string | undefined, min: number, max: number, name: string, pr
   return undefined;
 };
 
+/** The voice per language: a per-language override (must be a listed voice), else SARVAM_TTS_SPEAKER, else the list's default. */
+function speakersFrom(src: Source, problems: string[]): Record<Lang, string> {
+  const out = { ...DEFAULT_VOICES };
+  for (const l of ['gu', 'hi', 'en'] as Lang[]) {
+    const name = `SARVAM_TTS_SPEAKER_${l.toUpperCase()}`;
+    const own = src[name];
+    if (own && !findVoice(own)) problems.push(`${name} must be one of the voices in lib/voices.json`);
+    out[l] = own && findVoice(own) ? own : src.SARVAM_TTS_SPEAKER || DEFAULT_VOICES[l];
+  }
+  return out;
+}
+
 export function readEnv(src: Source = process.env): Env {
   const problems: string[] = [];
   const rawProvider = (src.LLM_PROVIDER || 'none').toLowerCase();
@@ -112,6 +131,7 @@ export function readEnv(src: Source = process.env): Env {
     sttModel: src.SARVAM_STT_MODEL || 'saaras:v4',
     ttsModel: src.SARVAM_TTS_MODEL || 'bulbul:v4-flash',
     ttsSpeaker: src.SARVAM_TTS_SPEAKER || 'shubh_enhi_companion',
+    ttsSpeakers: speakersFrom(src, problems),
     ttsTemperature: range(src.SARVAM_TTS_TEMPERATURE, 0.01, 1, 'SARVAM_TTS_TEMPERATURE', problems),
     llmProvider,
     anthropicKey: src.ANTHROPIC_API_KEY || '',
