@@ -123,6 +123,8 @@ const ttsCache = new Lru<string, Promise<string | null>>(TTS_CACHE_SIZE);
 let ttsActive = 0;
 const ttsWaiting: { run: () => void; cancel: () => void }[] = [];
 const ttsInFlight = new Set<AbortController>();
+/** Cache entries whose request has not finished yet, so a cancel can drop them at once. */
+const ttsPending = new Map<string, Promise<string | null>>();
 
 /**
  * Runs `fn` when one of TTS_PARALLEL slots is free, first come first served; a finished call hands its slot to the next.
@@ -158,8 +160,14 @@ export function clearSpeechCache(): void {
   ttsCache.clear();
 }
 
-/** Drops every server voice request still outstanding: queued ones never start, in-flight ones are aborted. Their cache entries go too. */
+/**
+ * Drops every server voice request still outstanding: queued ones never start, in-flight ones are aborted.
+ * Their cache entries are removed right away (not when the promise settles), because the next reply usually
+ * asks for the same lines in the same tick and must send fresh requests rather than reuse a cancelled one.
+ */
 function cancelPendingSpeech(): void {
+  for (const [key, url] of ttsPending) if (ttsCache.peek(key) === url) ttsCache.delete(key);
+  ttsPending.clear();
   for (const job of ttsWaiting.splice(0)) job.cancel();
   for (const ctl of ttsInFlight) ctl.abort();
 }
@@ -187,7 +195,9 @@ function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | un
   if (hit) return { url: hit, cached: true };
   const url = ttsSlot((signal) => fetchSay(text, lang, slow, voice, pace, signal));
   ttsCache.set(key, url);
+  ttsPending.set(key, url);
   void url.then((u) => {
+    if (ttsPending.get(key) === url) ttsPending.delete(key);
     if (!u && ttsCache.peek(key) === url) ttsCache.delete(key);
   });
   return { url, cached: false };

@@ -49,7 +49,7 @@ beforeAll(async () => {
       sayBodies.push(b);
       log.push(`say:${b.text}`);
       maxInFlight = Math.max(maxInFlight, ++inFlight);
-      const wait = b.text.startsWith('slow') ? 300 : 10;
+      const wait = b.text.startsWith('slow') ? 300 : b.text.startsWith('mid') ? 40 : 10;
       try {
         // Honours the abort signal like the real fetch does.
         await new Promise<void>((res, rej) => {
@@ -105,6 +105,19 @@ describe('speaking with the server voice', () => {
     // Aborted lines are not cached as failures or successes: asking again sends a new request.
     await speakAll(lines('slow a'), 'gu');
     expect(sayBodies.filter((b) => b.text === 'slow a')).toHaveLength(2);
+  });
+
+  it('sends fresh requests when the same lines are spoken again in the same tick as the stop', async () => {
+    const same = () => lines('mid a', 'mid b', 'mid c', 'mid d', 'mid e');
+    const old = speakAll(same(), 'hi');
+    await new Promise((r) => setTimeout(r, 5));
+    stopSpeaking(); // as repeat() does: stop, then speak again at once
+    const again = speakAll(same(), 'hi');
+    expect(await old).toBe(false);
+    expect(await again).toBe(true);
+    // Every line is heard in the server voice (no silent browser fallback), from new requests.
+    expect(log.filter((l) => l.startsWith('play:'))).toEqual(['play:mid a@1', 'play:mid b@1', 'play:mid c@1', 'play:mid d@1', 'play:mid e@1']);
+    expect(sayBodies.map((b) => b.text)).toEqual(['mid a', 'mid b', 'mid c', 'mid a', 'mid b', 'mid c', 'mid d', 'mid e']);
   });
 
   it('plays a repeated prompt from memory without asking the server again', async () => {
