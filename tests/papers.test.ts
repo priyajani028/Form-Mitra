@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { docsFromText } from '../lib/intents';
+import { docsFromText, localInterpret } from '../lib/intents';
 import { getSkill } from '../lib/skills';
+import { faqSays } from '../lib/faq';
+import { checklist, expectsYesNo, missingDocs, newSession, skillOf, step, toggleDoc } from '../lib/engine';
+import type { Lang, Out, Session } from '../lib/types';
 
 const skill = (id: string) => getSkill(id)!;
 const docs = (id: string, text: string) => docsFromText(skill(id), text);
+
+const say = (s: Session, text: string): Out =>
+  step(s, localInterpret(text, { step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) }));
+const run = (s: Session, ...lines: string[]): Session => lines.reduce((acc, l) => say(acc, l).session, s);
+const keys = (o: Out) => o.say.map((x) => x.key);
+const texts = (o: Out) => o.say.map((x) => x.text).join(' ');
+const YES: Record<Lang, string> = { en: 'yes', gu: 'હા', hi: 'हाँ' };
+const NO: Record<Lang, string> = { en: 'no', gu: 'ના', hi: 'नहीं' };
+/** At the papers step of a form: confirmed, every rule question passed. */
+function atDocs(id: string, lang: Lang = 'en'): Session {
+  const s = step(newSession(lang), { intent: 'service', text: '', value: id }).session;
+  return run(s, YES[lang], ...skill(id).gates.map((g) => (g.pass ? YES[lang] : NO[lang])));
+}
 
 describe('paper words people use', () => {
   it('hears light bills and rent agreements for the income address proof, in every script', () => {
@@ -56,5 +72,65 @@ describe("a parent's own Aadhaar", () => {
 
   it('is still the Aadhaar on forms where the applicant brings their own', () => {
     expect(docs('income-certificate', 'मेरा आधार है')).toEqual({ aadhaar: true });
+  });
+});
+
+describe('optional papers', () => {
+  it('the copy form has its own optional old copy, not the old certificate', () => {
+    const d = skill('birth-certificate-copy').documents.find((x) => x.id === 'old_copy');
+    expect(d?.required).toBe(false);
+    expect(skill('birth-certificate-copy').documents.some((x) => x.id === 'old_certificate')).toBe(false);
+  });
+
+  it('never calls an optional paper missing', () => {
+    const s0 = atDocs('birth-certificate-copy');
+    const o = say(s0, "I don't have an old copy");
+    expect(o.session.docs).toEqual({ old_copy: false });
+    expect(keys(o)).toEqual(['docs.optional', 'docs.rest']);
+    expect(texts(o)).not.toMatch(/Noted|Missing/);
+    const done = say(o.session, 'yes');
+    expect(done.session.step).toBe('FIELDS');
+    expect(keys(done)[0]).toBe('docs.optional_ok');
+    expect(done.mood).toBe('happy');
+    expect(missingDocs(done.session)).toEqual([]);
+  });
+
+  it('still says a needed paper is missing, and only that one', () => {
+    const s = run(atDocs('birth-certificate-copy'), 'no');
+    expect(s.docMode).toBe('which');
+    const o = say(toggleDoc(toggleDoc(s, 'old_copy'), 'aadhaar'), 'yes');
+    expect(keys(o)[0]).toBe('docs.missing');
+    expect(texts(o)).toMatch(/Missing: Your Aadhaar\./);
+    expect(texts(o)).not.toMatch(/Old copy/);
+    expect(missingDocs(o.session)).toEqual(['aadhaar']);
+  });
+
+  it('asks about an optional paper as "only if you have it"', () => {
+    const s = run(atDocs('birth-certificate-copy', 'gu'), 'ના');
+    const o = say(s, 'ના');
+    expect(o.session.docMode).toBe('each');
+    const asked = say(o.session, 'હા');
+    expect(keys(asked)).toEqual(['doc.one.ask_optional']);
+  });
+
+  it('marks optional papers on the checklist (C5)', () => {
+    const s = run(atDocs('birth-certificate-copy'), 'yes');
+    expect(checklist(s)).toEqual([
+      { id: 'aadhaar', labelKey: 'doc.aadhaar', have: true },
+      { id: 'old_copy', labelKey: 'doc.old_copy', have: true, optional: true },
+    ]);
+    for (const id of ['birth-cert-name-correction', 'income-certificate', 'property-name-transfer', 'birth-cert-add-name']) {
+      expect(checklist(run(atDocs(id), 'yes')).some((c) => c.optional), id).toBe(false);
+    }
+  });
+
+  it('lists the optional paper apart in the papers answer', () => {
+    for (const lang of ['en', 'gu', 'hi'] as Lang[]) {
+      const [line] = faqSays(lang, skill('birth-certificate-copy'), 'docs');
+      expect(line.key).toBe('faq.docs_optional');
+      expect(line.text).not.toMatch(/\{|\}/);
+    }
+    expect(faqSays('en', skill('birth-certificate-copy'), 'docs')[0].text).toBe('For this you need: Your Aadhaar. If you have it, also bring: Old copy of the certificate.');
+    expect(faqSays('en', skill('income-certificate'), 'docs')[0].key).toBe('faq.docs');
   });
 });

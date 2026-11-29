@@ -40,8 +40,13 @@ export function faqSays(lang: Lang, skill: Skill | null, id: FaqId): Say[] {
   const mk = (key: string, vars?: Record<string, string>): Say => ({ key, text: t(lang, key, vars), fixed: !vars });
   const services = READY_SKILLS.map((s) => t(lang, s.titleKey)).join(', ');
   switch (id) {
-    case 'docs':
-      return skill ? [mk('faq.docs', { docs: skill.documents.map((d) => t(lang, d.labelKey)).join(', ') })] : [mk('welcome.options', { list: services })];
+    case 'docs': {
+      if (!skill) return [mk('welcome.options', { list: services })];
+      // The papers the form needs, then any it asks for only if the person has one ("required": false).
+      const papers = (optional: boolean) => skill.documents.filter((d) => (d.required === false) === optional).map((d) => t(lang, d.labelKey)).join(', ');
+      const optional = papers(true);
+      return [optional ? mk('faq.docs_optional', { docs: papers(false), optional }) : mk('faq.docs', { docs: papers(false) })];
+    }
     case 'eligibility':
       return skill
         ? [mk('faq.eligibility', { gates: skill.gates.map((g) => t(lang, g.askKey)).join(' ') })]

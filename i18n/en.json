@@ -347,5 +347,13 @@
   "doc.where.address_proof": "A recent light bill or your rent agreement is usually the easiest. Ask the employee which papers are accepted.",
   "doc.what.income_proof": "A paper that shows what the family earns, like a salary slip or a letter from the employer.",
   "doc.why.income_proof": "The certificate states the family's income, and the employee checks it against this paper.",
-  "doc.where.income_proof": "Your employer can give a salary slip or a letter. If you don't have one, ask the employee what else is accepted."
+  "doc.where.income_proof": "Your employer can give a salary slip or a letter. If you don't have one, ask the employee what else is accepted.",
+  "doc.one.ask_optional": "Do you have the {doc}? It's fine if you don't.",
+  "docs.optional": "That's fine, {docs} is not required.",
+  "docs.optional_ok": "That's fine, {docs} is not required. Let's fill in the details.",
+  "faq.docs_optional": "For this you need: {docs}. If you have it, also bring: {optional}.",
+  "doc.old_copy": "Old copy of the certificate",
+  "doc.what.old_copy": "An earlier copy of this birth certificate, if you have one at home. It is not required.",
+  "doc.why.old_copy": "It is not required, but it shows the registration number and the spellings, so the employee can find the record faster.",
+  "doc.where.old_copy": "Look at home for an earlier copy. If you have none, that's fine: the name, date and place of birth help the employee find the record."
 }

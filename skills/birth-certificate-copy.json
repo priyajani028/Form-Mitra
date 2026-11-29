@@ -59,8 +59,8 @@
       ]
     },
     {
-      "id": "old_certificate",
-      "labelKey": "doc.old_certificate",
+      "id": "old_copy",
+      "labelKey": "doc.old_copy",
       "required": false,
       "picture": "birth_certificate",
       "aliases": [
@@ -103,7 +103,7 @@
       "whereKey": "help.where.copy_name",
       "spell": true,
       "where": {
-        "doc": "old_certificate",
+        "doc": "old_copy",
         "box": [7.2, 27.9, 85, 2.7]
       }
     },
@@ -116,7 +116,7 @@
       "whatKey": "help.what.copy_dob",
       "whereKey": "help.where.copy_dob",
       "where": {
-        "doc": "old_certificate",
+        "doc": "old_copy",
         "box": [7.2, 38.6, 41.8, 2.7]
       }
     },
@@ -130,7 +130,7 @@
       "whereKey": "help.where.copy_parent",
       "spell": true,
       "where": {
-        "doc": "old_certificate",
+        "doc": "old_copy",
         "box": [7.2, 30.6, 85, 5.4]
       }
     },
@@ -143,7 +143,7 @@
       "whatKey": "help.what.copy_place",
       "whereKey": "help.where.copy_place",
       "where": {
-        "doc": "old_certificate",
+        "doc": "old_copy",
         "box": [7.2, 44, 60, 4.7]
       }
     }
