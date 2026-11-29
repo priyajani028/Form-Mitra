@@ -15,15 +15,15 @@ import { usePrintCountdown } from '@/components/usePrintCountdown';
 import { BackIcon, PrintIcon, SpeakerIcon } from '@/components/Icons';
 
 const TOTAL_SECS = Math.round(PRINT_RETURN_MS / 1000);
-/** Mitra waves goodbye for the last seconds. */
-const WAVE_AT = 10;
+/** Mitra says goodbye for the last seconds. */
+const BYE_AT = 10;
 /** The one spoken reminder, for people who cannot read the clock. */
 const REMIND_AT = 30;
 
 const line = (lang: Lang, key: string, vars?: Record<string, number>): Say => ({ key, text: t(lang, key, vars), fixed: !vars });
 
 /**
- * The last screen: the filled SAMPLE sheet, with Mitra (thumbs up, then waving goodbye) and a two-minute countdown back
+ * The last screen: the filled SAMPLE sheet, with Mitra (thumbs up, then goodbye) and a two-minute countdown back
  * to the welcome screen. The session is read, never changed, here. It is wiped by "Start now" or when the time is up;
  * "Go back to edit" keeps it for the review. The countdown pauses while the print dialog is open and starts again from
  * the full two minutes when it closes (lib/printpage.ts says why). Only the sheet prints.
@@ -106,7 +106,7 @@ export default function PrintPage() {
   const sk = skillOf(s);
   if (!sk) return null;
 
-  const ending = !paused && secs <= WAVE_AT;
+  const ending = !paused && secs <= BYE_AT;
   const now = ending ? line(lang, 'print.bye') : said ?? line(lang, 'print.done');
   const mood: Mood = ending ? 'hello' : talking && now.key === 'print.timer_say' ? 'asking' : 'thumbs';
 
@@ -114,7 +114,7 @@ export default function PrintPage() {
     <main className="app sheetpage" lang={lang}>
       <section className="pp-side noprint">
         <div className="pp-stage">
-          <Mitra mood={mood} talking={talking} />
+          <Mitra mood={mood} />
           <div className={`bubble${talking ? ' talking' : ''}`}>
             <button type="button" className="spk" onClick={() => say(now, lang)} aria-label={t(lang, 'print.repeat')}><SpeakerIcon size={18} /></button>
             <span>{now.text}</span>

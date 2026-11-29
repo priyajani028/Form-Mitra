@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { PACES, voicesFor, type Pace } from '@/lib/voices';
+import Mitra from './Mitra';
 import {
   browserVoices, getHealth, getVoicePrefs, onBrowserVoicesChanged, previewVoice, setVoicePrefs, stopSpeaking, type BrowserVoiceInfo,
 } from '@/lib/voice';
@@ -98,6 +99,7 @@ export default function VoiceSheet({ lang, onClose }: { lang: Lang; onClose: () 
     <div className="vsheet-back" onClick={onClose}>
       <div className="vsheet" role="dialog" aria-modal="true" aria-labelledby="vsheet-title" onClick={(e) => e.stopPropagation()}>
         <div className="vsheet-head">
+          <Mitra mood="idle" />
           <h2 id="vsheet-title">{t(lang, 'voice.title')}</h2>
           <button className="vdone" onClick={onClose} autoFocus>{t(lang, 'voice.done')}</button>
         </div>
