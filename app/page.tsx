@@ -134,7 +134,7 @@ export default function Home() {
   );
 
   const handleText = useCallback(
-    async (said: string, opts: { keypad?: boolean } = {}) => {
+    async (text: string, opts: { keypad?: boolean } = {}) => {
       stopSpeaking();
       stopListening();
       const my = ++runId.current;
@@ -142,7 +142,9 @@ export default function Home() {
       const cur = sRef.current;
       // Aadhaar- or mobile-shaped numbers are hidden before they are shown, sent or kept. Only the keypad on a keypad-only field skips this.
       const privateEntry = !!opts.keypad && keypadOnly(currentField(cur));
-      const { text, masked } = privateEntry ? { text: said, masked: false } : maskPrivateNumbers(said);
+      const hidden = privateEntry ? { text, masked: false } : maskPrivateNumbers(text);
+      text = hidden.text;
+      const masked = hidden.masked;
       setPhase('processing');
       setMood('thinking');
       setHeard(privateEntry ? MASK : text);
