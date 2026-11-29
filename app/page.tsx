@@ -84,6 +84,14 @@ export default function Home() {
     return () => window.clearInterval(id);
   }, [started]);
 
+  // Review: keep the row being read aloud in view.
+  const readingField = phase === 'speaking' ? reading?.focus : undefined;
+  useEffect(() => {
+    if (!readingField) return;
+    const row = rowsRef.current?.querySelector<HTMLElement>(`[data-field="${CSS.escape(readingField)}"]`);
+    row?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, [readingField]);
+
   const doListen = useCallback(async () => {
     const my = ++runId.current;
     const cur = sRef.current;
@@ -292,14 +300,6 @@ export default function Home() {
   const rowIcon = (type: string) => (type === 'regno' || type === 'amount' ? <HashIcon size={20} /> : type === 'date' ? <CalendarIcon size={20} /> : type === 'text' ? <DocIcon size={20} /> : <PersonIcon size={20} />);
   const helloLang = LANGS[(LANGS.findIndex((l) => l.code === lang) + helloIdx) % LANGS.length].code;
   const micIcon = phase === 'listening' ? <Waveform mode="listening" /> : phase === 'speaking' ? <Waveform mode="speaking" /> : <MicIcon size={34} />;
-  const readingField = now?.focus;
-
-  // Review: keep the row being read aloud in view.
-  useEffect(() => {
-    if (!readingField) return;
-    const row = rowsRef.current?.querySelector<HTMLElement>(`[data-field="${CSS.escape(readingField)}"]`);
-    row?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
-  }, [readingField]);
 
   return (
     <main className={`app ${started ? 'live' : 'intro'}`}>
