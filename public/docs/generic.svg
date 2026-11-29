@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+<!-- SAMPLE drawing for the Form Mitra demo: shown for a paper that has no picture of its own. -->
+<defs><pattern id="wm" width="360" height="220" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><text x="30" y="130" font-family="system-ui,sans-serif" font-size="60" font-weight="800" fill="#c62828" fill-opacity=".05">SAMPLE</text></pattern></defs>
+<rect width="600" height="800" fill="#fbfcff"/>
+<path d="M1 1H520L599 80V799H1Z" fill="#ffffff" stroke="#d5dbec" stroke-width="2"/>
+<path d="M520 1V80H599" fill="#eef1f8" stroke="#d5dbec" stroke-width="2"/>
+<text x="300" y="104" text-anchor="middle" font-family="'Noto Sans Gujarati','Shruti','Gujarati Sangam MN',system-ui,'Segoe UI',Roboto,Arial,sans-serif" font-size="26" font-weight="700" fill="#5d6587">દસ્તાવેજ · DOCUMENT</text>
+<path d="M60 134H540" stroke="#d5dbec" stroke-width="2"/>
+<g fill="#dfe4f2">
+<rect x="60" y="176" width="180" height="12" rx="6"/><rect x="60" y="200" width="420" height="18" rx="9"/>
+<rect x="60" y="256" width="150" height="12" rx="6"/><rect x="60" y="280" width="360" height="18" rx="9"/>
+<rect x="60" y="336" width="200" height="12" rx="6"/><rect x="60" y="360" width="460" height="18" rx="9"/>
+<rect x="60" y="416" width="130" height="12" rx="6"/><rect x="60" y="440" width="300" height="18" rx="9"/>
+<rect x="60" y="496" width="170" height="12" rx="6"/><rect x="60" y="520" width="400" height="18" rx="9"/>
+<rect x="60" y="576" width="140" height="12" rx="6"/><rect x="60" y="600" width="260" height="18" rx="9"/>
+</g>
+<path d="M380 700H540" stroke="#b9c1da" stroke-width="2"/>
+<text x="300" y="770" text-anchor="middle" font-family="system-ui,'Segoe UI',Roboto,Arial,sans-serif" font-size="12" fill="#9aa2bf">SAMPLE · demo drawing, not a real document</text>
+<rect width="600" height="800" fill="url(#wm)"/>
+</svg>

@@ -5,7 +5,7 @@
  */
 import { LLM_TIMEOUT_DEFAULT_MS } from './thresholds';
 
-export type LlmProvider = 'none' | 'gemini' | 'groq';
+export type LlmProvider = 'none' | 'gemini' | 'groq' | 'anthropic';
 
 export interface Env {
   sarvamKey: string;
@@ -13,6 +13,9 @@ export interface Env {
   ttsModel: string;
   ttsSpeaker: string;
   llmProvider: LlmProvider;
+  anthropicKey: string;
+  /** Claude model id, for example claude-haiku-5-5. */
+  anthropicModel: string;
   geminiKey: string;
   geminiModel: string;
   /** Optional: minimal, low, medium or high. Gemini 3 models think before answering, which is slow; "minimal" or "low" speeds them up. */
@@ -40,14 +43,16 @@ export function readEnv(src: Source = process.env): Env {
   const problems: string[] = [];
   const rawProvider = (src.LLM_PROVIDER || 'none').toLowerCase();
   let llmProvider: LlmProvider = 'none';
-  if (rawProvider === 'gemini' || rawProvider === 'groq' || rawProvider === 'none') llmProvider = rawProvider;
-  else problems.push('LLM_PROVIDER must be none, gemini or groq');
+  if (rawProvider === 'gemini' || rawProvider === 'groq' || rawProvider === 'anthropic' || rawProvider === 'none') llmProvider = rawProvider;
+  else problems.push('LLM_PROVIDER must be none, gemini, groq or anthropic');
   return {
     sarvamKey: src.SARVAM_API_KEY || '',
     sttModel: src.SARVAM_STT_MODEL || 'saaras:v4',
     ttsModel: src.SARVAM_TTS_MODEL || 'bulbul:v4-flash',
     ttsSpeaker: src.SARVAM_TTS_SPEAKER || 'shubh_enhi_companion',
     llmProvider,
+    anthropicKey: src.ANTHROPIC_API_KEY || '',
+    anthropicModel: src.ANTHROPIC_MODEL || 'claude-haiku-5-5',
     geminiKey: src.GEMINI_API_KEY || '',
     geminiModel: src.GEMINI_MODEL || 'gemini-flash-lite-latest',
     geminiThinking: ['minimal', 'low', 'medium', 'high'].includes(src.GEMINI_THINKING ?? '') ? (src.GEMINI_THINKING as string) : '',
@@ -68,6 +73,6 @@ export interface Capabilities {
 
 export function capabilities(e: Env): Capabilities {
   const sarvam = !!e.sarvamKey;
-  const llm = (e.llmProvider === 'gemini' && !!e.geminiKey) || (e.llmProvider === 'groq' && !!e.groqKey);
+  const llm = (e.llmProvider === 'gemini' && !!e.geminiKey) || (e.llmProvider === 'groq' && !!e.groqKey) || (e.llmProvider === 'anthropic' && !!e.anthropicKey);
   return { stt: sarvam, tts: sarvam, llm };
 }

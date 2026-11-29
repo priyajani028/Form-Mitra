@@ -9,12 +9,14 @@ export interface SkillField {
   labelKey: string;
   askKey: string;
   pattern?: string;
-  visual?: string;
   spell?: boolean;
   whyKey: string;
   whatKey: string;
   /** "Where do I find this?" Falls back to whatKey when a skill has none. */
   whereKey?: string;
+  /** "Show where it is": one of this skill's documents, and a box [left, top, width, height] in percent of its picture. */
+  where?: { doc: string; box: [number, number, number, number] };
+  allowLongNumbers?: boolean;
   /**
    * A private number (Aadhaar, mobile, bank account). Typed on the keypad only, never spoken or sent to a model,
    * never put in the QR or the URL, and kept nowhere but sessionStorage (D2, D9). A sensitive field must have input 'keypad'.
@@ -22,7 +24,6 @@ export interface SkillField {
   sensitive?: boolean;
   /** How the value may be given. Absent means voice, typing, or the keypad where the screen offers one. */
   input?: 'voice' | 'keypad' | 'voice_or_keypad';
-  allowLongNumbers?: boolean;
   /** Text key of an example value, shown on the keypad (for example "B/2019/04821"). Its letters become keys. */
   exampleKey?: string;
 }
@@ -33,6 +34,8 @@ export interface SkillDoc {
   required: boolean;
   /** Words people use for this paper, in every language. Used to understand "I don't have the Aadhaar". */
   aliases: string[];
+  /** Picture id in public/docs/index.json. Defaults to the document id, so papers can share one picture. */
+  picture?: string;
 }
 
 export interface Skill {

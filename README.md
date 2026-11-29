@@ -22,7 +22,7 @@ The app starts and works with **no `.env` file**:
 |---|---|---|
 | Listening | Browser speech recognition | Sarvam speech to text |
 | Speaking | Pre-recorded clips if present, else browser speech synthesis | Sarvam text to speech |
-| Understanding | Local matching of yes/no, numbers, dates, names and interruptions | Gemini or Groq for unclear speech |
+| Understanding | Local matching of yes/no, numbers, dates, names and interruptions | Gemini, Groq or Claude for unclear speech |
 | Anything else | Tap, type, keypad, date picker | – |
 
 A feature that needs a key answers "key not set" and the app falls back by itself. `GET /api/health` shows which upgrades are on, and never shows a key.
@@ -67,7 +67,7 @@ flowchart LR
   api --> mw
   api --> ad
   ad --> sarvam["Sarvam<br/>speech to text, text to speech"]
-  ad --> llm["Gemini or Groq<br/>label unclear speech"]
+  ad --> llm["Gemini, Groq or Claude<br/>label unclear speech"]
 ```
 
 | Part | Where | Job |
@@ -86,7 +86,7 @@ flowchart LR
 1. **Listen.** One tap opens the microphone. Silence ends the turn (0.8 s, 1.5 s while a name is spoken).
 2. **Hear.** Browser recognition, or Sarvam when its key is set. The language is always sent explicitly, because letting a vendor guess can pick the wrong script.
 3. **Match locally first.** Code recognises yes, no, repeat, slow, back, why, what, "I don't have it", language names and the form request in all three languages. Most turns finish here with no network call.
-4. **Ask the model only when stuck.** If local matching returns nothing and a key is set, the server asks Gemini or Groq to label the sentence. The answer is untrusted: only a known intent is kept, and below a confidence of 0.6 it is ignored and the person is asked again.
+4. **Ask the model only when stuck.** If local matching returns nothing and a key is set, the server asks Gemini, Groq or Claude to label the sentence. The answer is untrusted: only a known intent is kept, and below a confidence of 0.6 it is ignored and the person is asked again.
 5. **Validate in code.** Registration numbers, dates (real, not in the future) and names are parsed and checked by code. The model never fills, corrects or invents a value.
 6. **Read back and confirm.** Every value is spoken and shown, and kept only after a yes. After two failed tries the screen offers large yes/no buttons or the keypad.
 7. **Speak the next question.** Pre-recorded clip if present, else the server voice, else the browser voice.
@@ -121,7 +121,8 @@ Nothing is required. To turn on the optional upgrades, copy `.env.example` to `.
 |---|---|---|
 | `SARVAM_API_KEY` | Better Gujarati and Hindi listening, and a better voice | none: browser speech |
 | `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER` | Choosing the vendor's model and voice | built-in defaults; check the vendor's current docs |
-| `LLM_PROVIDER` | `none`, `gemini` or `groq` | `none` |
+| `LLM_PROVIDER` | `none`, `gemini`, `groq` or `anthropic` | `none` |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude labelling of unclear speech. The model must accept `effort` and a JSON schema (structured outputs) | `claude-haiku-5-5` |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_THINKING` | Gemini labelling of unclear speech. Use a fast model (`npm run doctor -- --models` times them) | `gemini-flash-lite-latest` |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq labelling of unclear speech | `openai/gpt-oss-20b` |
 | `LLM_TIMEOUT_MS` | How long the server waits for the model before falling back to local matching. The browser reads it from `/api/health` and waits 1 s longer | `6000` |
@@ -151,6 +152,20 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 1. Add `skills/<form>.json` (gates, documents with the words people use for them, fields, print layout) and its texts in `i18n/`.
 2. Register it in `lib/skills.ts`.
 3. Add its sentences to `i18n/gu.json`, `hi.json` and `en.json`. `npm test` fails if one is missing.
+4. Give each paper a picture and each field a box to look at, as below.
+
+## Document pictures
+
+"Show where it is" and the paper tiles use one picture per kind of paper, kept in `public/docs/` and listed in `public/docs/index.json`:
+
+```json
+"birth_certificate": { "file": "birth_certificate.svg", "width": 1000, "height": 1000 }
+```
+
+- **Add or replace a picture.** Put the file in `public/docs/` (SVG, PNG, JPEG or WebP, a lower-case name such as `pan_card.jpg`, under 400 KB: about 1200 px on the long side is plenty) and point the entry at it with the file's real width and height in pixels. No code changes. `npm test` checks that the file exists and that its size matches the entry, because the highlight box is placed by it.
+- **Specimens only.** A photo must be a published specimen or have every personal detail covered: never a real person's name, number, address or face. No State Emblem and no government or company logos. The app stamps SAMPLE over every picture, and the drawings carry a faint SAMPLE of their own.
+- **Which picture a paper shows.** A document in a skill shows the picture with its own id, or the one named by its `"picture"` (both Aadhaar papers use `aadhaar_card`). A paper with neither shows `generic`.
+- **Point a field at the right spot.** Give the field `"where": { "doc": "<document id>", "box": [left, top, width, height] }`, in percent of the picture: measure the spot in pixels and divide by the picture's width (left, width) or height (top, height). A field with nothing to look up has no `where`. After replacing a picture, check the boxes that point at it. `npm test` fails if a box leaves its picture or names a paper the skill does not list.
 
 ## Layout
 

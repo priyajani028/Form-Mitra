@@ -14,27 +14,48 @@ const FAQ_MEANING: Record<string, string> = {
   unknown: 'anything else: fees, time taken, office hours, address, status, or anything not listed above',
 };
 
-/** The instruction for the model. Built from the skill files, so a new service needs no prompt change. */
-export function buildSystemPrompt(ctx: InterpretContext): string {
+/** Where the conversation is now. It changes every turn, so a provider that keeps its instruction stable sends this with the sentence. */
+export const currentMoment = (ctx: InterpretContext): string =>
+  `Current moment: step=${ctx.step}, waiting for=${ctx.awaiting}, service=${ctx.skillId ?? 'not chosen'}, current field=${ctx.fieldId ?? 'none'}.`;
+
+/**
+ * The instruction for the model. Built from the skill files, so a new service needs no prompt change.
+ * `withMoment: false` leaves the per-turn moment out; `lists: true` describes "fields" and "docs" as lists of
+ * {id, value} and {id, has}, for a provider whose JSON schema cannot hold free-form maps.
+ */
+export function buildSystemPrompt(ctx: InterpretContext, { withMoment = true, lists = false } = {}): string {
   const skill = getSkill(ctx.skillId);
   const services = READY_SKILLS.map((s) => `${s.id} (${s.triggers.any.join(', ')})`).join('; ');
   const fields = skill ? skill.fields.map((f) => `${f.id} (${f.type})`).join(', ') : 'none yet';
   const docs = skill ? skill.documents.map((d) => `${d.id} (${d.aliases.slice(0, 4).join(', ')})`).join('; ') : 'none yet';
+  const shape = lists
+    ? {
+        keys: '{"intent": string, "value": string, "fields": [{"id": string, "value": string}], "docs": [{"id": string, "has": boolean}], "service": string, "faq": string, "confidence": number}\n"fields" and "docs" are empty lists when there is nothing to put in them.',
+        docs: 'lists {"id": paper id, "has": true (has) or false (does not have)}',
+        aboutPaper: 'put {"id": that paper id, "has": true} in "docs"',
+        field: '{"id": field id, "value": literal text}',
+      }
+    : {
+        keys: '{"intent": string, "value": string, "fields": object, "docs": object, "service": string, "faq": string, "confidence": number}',
+        docs: 'maps a paper id to true (has) or false (does not have)',
+        aboutPaper: 'put that paper id in "docs" as true',
+        field: '{field id: literal text}',
+      };
   return `You label ONE short sentence from a person filling a government form at a city civic centre in India. They speak Gujarati, Hindi or English, often mixed.
 Output JSON only, with exactly these keys:
-{"intent": string, "value": string, "fields": object, "docs": object, "service": string, "faq": string, "confidence": number}
+${shape.keys}
 
 intent is one of: ${LLM_INTENTS.join(', ')}, unknown.
 - yes / no: an answer to a yes-or-no question.
 - value: they are giving the answer to the current question. Put ONLY the answer in "value", without filler words ("the name is Aarav Patel" -> "Aarav Patel"), in the script they spoke.
-- doc: they say which papers they have or do not have. "docs" maps a paper id to true (has) or false (does not have), only for papers they clearly mention. Papers: ${docs}.
+- doc: they say which papers they have or do not have. "docs" ${shape.docs}, only for papers they clearly mention. Papers: ${docs}.
 - partial: they say they have only some papers (for example "two out of three") without naming which.
 - question: they ask something. Set "faq" to the best fit of: ${FAQ_IDS.map((f) => `${f} = ${FAQ_MEANING[f]}`).join('; ')}.
 - service: they name a form they want. Set "service" to one of: ${services}.
-- why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, put that paper id in "docs" as true; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc".
+- why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, ${shape.aboutPaper}; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc".
 - change: they want to correct an earlier answer. repeat, slow, back, dont_have, skip, spell: as the words say.
-Current moment: step=${ctx.step}, waiting for=${ctx.awaiting}, service=${ctx.skillId ?? 'not chosen'}, current field=${ctx.fieldId ?? 'none'}. Fields of this service: ${fields}.
-If they also give values for OTHER fields in the same sentence (a name and a birth date, say), put them in "fields" as {field id: literal text}.
+${withMoment ? `${currentMoment(ctx)} ` : ''}Fields of this service: ${fields}.
+If they also give values for OTHER fields in the same sentence (a name and a birth date, say), put them in "fields" as ${shape.field}.
 Rules: never decide eligibility, never invent or complete data, never answer a question yourself (only pick "faq"). "value" and "fields" hold only what the person literally said. confidence is 0 to 1; use below 0.6 when unsure.`;
 }
 

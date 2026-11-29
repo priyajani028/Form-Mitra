@@ -85,8 +85,20 @@ export const noKeyInterpret: InterpretAdapter = {
 
 export const mockInterpret = (result: InterpretResult | null): InterpretAdapter => ({ interpret: async () => result });
 
+/** Claude's adapter and its SDK load on first use, so routes that never call it (say, stt) do not load them. */
+function lazyAnthropic(env: Env, doFetch?: FetchLike): InterpretAdapter {
+  let adapter: Promise<InterpretAdapter> | undefined;
+  return {
+    async interpret(text, ctx) {
+      adapter ??= import('./anthropic').then((m) => m.anthropicInterpret(env, doFetch));
+      return (await adapter).interpret(text, ctx);
+    },
+  };
+}
+
 export function createInterpret(env: Env, doFetch?: FetchLike): InterpretAdapter {
   if (env.llmProvider === 'gemini' && env.geminiKey) return geminiInterpret(env, doFetch);
   if (env.llmProvider === 'groq' && env.groqKey) return groqInterpret(env, doFetch);
+  if (env.llmProvider === 'anthropic' && env.anthropicKey) return lazyAnthropic(env, doFetch);
   return noKeyInterpret;
 }
