@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1080" viewBox="0 0 1000 1080">
+<!-- SAMPLE drawing for the Form Mitra demo. "Shree Sample Traders" is made up; dummy data; not a real pay slip. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1f2328}
+.g{fill:#5f6670}
+.w{fill:#fff}
+.b{font-weight:700}
+.l{font-size:13px}
+.v{font-size:15px;font-weight:700}
+.n{font-size:15px}
+.r{text-anchor:end}
+.m{text-anchor:middle}
+.k{fill:#127c7a}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="c" d="M-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/>
+</defs>
+<rect width="1000" height="1080" fill="#fff"/>
+<rect x="20" y="20" width="960" height="1040" fill="none" stroke="#c9ced6" stroke-width="2"/>
+<rect x="48" y="46" width="76" height="76" rx="12" fill="#127c7a"/>
+<text x="86" y="97" class="m b w" font-size="34">ST</text>
+<text x="142" y="80" font-size="28" class="b">SHREE SAMPLE TRADERS</text>
+<text x="142" y="105" font-size="14">Plot 12, Industrial Estate, Naroda Road, Ahmedabad - 380000, Gujarat</text>
+<text x="142" y="125" font-size="12" class="g">GSTIN: 24AAAAA0000A1Z0  ·  CIN: U00000GJ0000PTC000000</text>
+<text x="952" y="80" font-size="19" class="r b k">શ્રી સેમ્પલ ટ્રેડર્સ</text>
+<rect x="40" y="148" width="920" height="40" fill="#127c7a"/>
+<text x="500" y="175" class="m b w" font-size="18" letter-spacing="1">PAY SLIP FOR THE MONTH OF MARCH 2026</text>
+<rect x="40" y="188" width="920" height="30" fill="#e3f2f1"/>
+<text x="500" y="209" class="m k" font-size="15">પગાર સ્લિપ · માર્ચ 2026</text>
+<rect x="40" y="234" width="920" height="190" fill="none" stroke="#b8c2cc" stroke-width="1.2"/>
+<path d="M40 272H960M40 310H960M40 348H960M40 386H960M500 234V424" stroke="#d6dce3" stroke-width="1"/>
+<g class="l">
+<text x="56" y="259" class="l g">નામ / Employee Name</text><text x="250" y="259" class="v">MAHENDRABHAI J. PATEL</text>
+<text x="56" y="297" class="l g">હોદ્દો / Designation</text><text x="250" y="297" class="v">MACHINE OPERATOR</text>
+<text x="56" y="335" class="l g">જોડાયા / Date of Joining</text><text x="250" y="335" class="v">01/06/2015</text>
+<text x="56" y="373" class="l g">PAN</text><text x="250" y="373" class="v">ABCDE1234F</text>
+<text x="56" y="411" class="l g">બેંક ખાતું / Bank A/c</text><text x="250" y="411" class="v">XXXXXXXX1234</text>
+<text x="516" y="259" class="l g">કર્મચારી નં. / Employee ID</text><text x="730" y="259" class="v">EMP-0042</text>
+<text x="516" y="297" class="l g">વિભાગ / Department</text><text x="730" y="297" class="v">PRODUCTION</text>
+<text x="516" y="335" class="l g">દિવસ / Days Paid</text><text x="730" y="335" class="v">31</text>
+<text x="516" y="373" class="l g">UAN</text><text x="730" y="373" class="v">100000000000</text>
+<text x="516" y="411" class="l g">ચુકવણી / Pay Mode</text><text x="730" y="411" class="v">BANK TRANSFER</text>
+</g>
+<rect x="40" y="444" width="920" height="36" fill="#127c7a"/>
+<text x="56" y="468" class="b w" font-size="14">EARNINGS / આવક</text><text x="484" y="468" class="r b w" font-size="14">AMOUNT (₹)</text>
+<text x="516" y="468" class="b w" font-size="14">DEDUCTIONS / કપાત</text><text x="944" y="468" class="r b w" font-size="14">AMOUNT (₹)</text>
+<rect x="40" y="650" width="920" height="38" fill="#e3f2f1"/>
+<rect x="40" y="444" width="920" height="244" fill="none" stroke="#b8c2cc" stroke-width="1.2"/>
+<path d="M40 514H960M40 548H960M40 582H960M40 616H960M40 650H960" stroke="#e1e6eb" stroke-width="1"/>
+<path d="M500 444V688" stroke="#b8c2cc" stroke-width="1.2"/>
+<g class="n">
+<text x="56" y="503" class="n">Basic Salary</text><text x="484" y="503" class="n r">12,000.00</text>
+<text x="56" y="537" class="n">House Rent Allowance</text><text x="484" y="537" class="n r">4,800.00</text>
+<text x="56" y="571" class="n">Conveyance Allowance</text><text x="484" y="571" class="n r">1,600.00</text>
+<text x="56" y="605" class="n">Special Allowance</text><text x="484" y="605" class="n r">2,100.00</text>
+<text x="56" y="639" class="n">Overtime</text><text x="484" y="639" class="n r">500.00</text>
+<text x="516" y="503" class="n">Provident Fund (PF)</text><text x="944" y="503" class="n r">1,440.00</text>
+<text x="516" y="537" class="n">Professional Tax</text><text x="944" y="537" class="n r">200.00</text>
+<text x="516" y="571" class="n">ESI</text><text x="944" y="571" class="n r">0.00</text>
+<text x="516" y="605" class="n">Income Tax (TDS)</text><text x="944" y="605" class="n r">0.00</text>
+<text x="516" y="639" class="n">Salary Advance</text><text x="944" y="639" class="n r">0.00</text>
+</g>
+<text x="56" y="675" class="v">Gross Earnings / કુલ આવક</text><text x="484" y="675" class="v r">21,000.00</text>
+<text x="516" y="675" class="v">Total Deductions / કુલ કપાત</text><text x="944" y="675" class="v r">1,640.00</text>
+<rect x="40" y="708" width="920" height="84" rx="8" fill="#fff6e3" stroke="#e3a63c" stroke-width="1.5"/>
+<text x="60" y="743" font-size="19" class="b">NET PAY / ચોખ્ખો પગાર</text>
+<text x="940" y="758" class="r b" font-size="36">₹ 19,360.00</text>
+<text x="60" y="772" font-size="13" class="g">(Rupees Nineteen Thousand Three Hundred Sixty Only)</text>
+<rect x="40" y="808" width="920" height="46" rx="8" fill="none" stroke="#b8c2cc" stroke-width="1.2"/>
+<text x="60" y="837" font-size="15">Yearly gross (12 months) / વાર્ષિક કુલ આવક</text>
+<text x="940" y="838" class="r b" font-size="18">₹ 2,52,000.00</text>
+<text x="56" y="902" font-size="12" class="g">This is a computer generated pay slip and does not need a signature.</text>
+<text x="56" y="920" font-size="12" class="g">SAMPLE drawing for a demo: the company, names and amounts are all made up.</text>
+<text x="56" y="1030" font-size="12" class="g">Generated on 31-03-2026</text>
+<g transform="translate(812 964) rotate(-10)" fill="none" stroke="#127c7a" stroke-opacity=".85">
+<circle r="48" stroke-width="2.5"/><circle r="28" stroke-width="1.2"/>
+<text font-size="10" letter-spacing=".6" style="fill:#127c7a;fill-opacity:.85;stroke:none"><textPath href="#c">SHREE SAMPLE TRADERS ★ AHMEDABAD ★ SAMPLE ★</textPath></text>
+<text y="4" class="m b" font-size="10" style="fill:#127c7a;stroke:none">SAMPLE</text>
+</g>
+<path d="M742 990c6-16 12-30 8-34m2 18c8-18 16-20 14-6s-10 16-12 8m20-8c8-8 12-4 8 4 10-8 16-10 20-4s12-4 26-8" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="812" y="1030" class="m" font-size="13">For Shree Sample Traders</text>
+<text x="812" y="1047" class="m g" font-size="13">Authorised Signatory</text>
+<rect width="1000" height="1080" fill="url(#wm)"/>
+</svg>

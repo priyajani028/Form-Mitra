@@ -53,6 +53,7 @@
     {
       "id": "old_certificate",
       "labelKey": "doc.old_certificate",
+      "picture": "birth_certificate",
       "required": true,
       "aliases": [
         "old",
@@ -72,6 +73,7 @@
     {
       "id": "child_aadhaar",
       "labelKey": "doc.child_aadhaar",
+      "picture": "aadhaar_card",
       "required": true,
       "aliases": [
         "aadhaar",
@@ -85,6 +87,7 @@
     {
       "id": "parent_id",
       "labelKey": "doc.parent_id",
+      "picture": "pan_card",
       "required": true,
       "aliases": [
         "id",
@@ -116,7 +119,10 @@
       "labelKey": "field.reg_no.label",
       "askKey": "field.reg_no.ask",
       "pattern": "^[A-Z]/\\d{4}/\\d{5}$",
-      "visual": "old_cert_regno",
+      "where": {
+        "doc": "old_certificate",
+        "box": [7, 7.7, 39.2, 2.9]
+      },
       "whyKey": "help.why.reg_no",
       "whatKey": "help.what.reg_no",
       "whereKey": "help.where.reg_no"
@@ -127,7 +133,10 @@
       "labelKey": "field.correct_name.label",
       "askKey": "field.correct_name.ask",
       "spell": true,
-      "visual": "child_aadhaar",
+      "where": {
+        "doc": "child_aadhaar",
+        "box": [26.2, 25.2, 43.9, 13.7]
+      },
       "whyKey": "help.why.correct_name",
       "whatKey": "help.what.correct_name",
       "whereKey": "help.where.correct_name"
@@ -137,7 +146,10 @@
       "type": "date",
       "labelKey": "field.dob.label",
       "askKey": "field.dob.ask",
-      "visual": "old_cert_dob",
+      "where": {
+        "doc": "old_certificate",
+        "box": [7.2, 38.6, 41.8, 2.7]
+      },
       "whyKey": "help.why.dob",
       "whatKey": "help.what.dob",
       "whereKey": "help.where.dob"
