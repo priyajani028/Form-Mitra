@@ -1092,7 +1092,9 @@ function applyChange(s: Session, sk: Skill, f: SkillField, i: Interp, used: stri
         hold(r.name);
         const before = new Set(nameWords(was).map((w) => w.latin));
         const spelled = r.changed.map((w) => (before.has(w.latin) ? w.value : spellWord(w.latin) || w.value)).join(', ');
-        return [sayK(lang, 'fix.got', { spelled }), ...readback(s, f, true)];
+        // Heard unsurely, the new name is asked as "Did you say …?" (design §6, check 1), with no "Got it".
+        const heard = readbackHeard(s, f, i);
+        return s.unsure?.field === f.id && s.unsure.pending ? heard : [sayK(lang, 'fix.got', { spelled }), ...readback(s, f, true)];
       }
       if (r.kind === 'point' || (r.kind === 'unclear' && !r.nothing)) {
         // "Change the surname": the confirmed name is read back part by part. "What should Patel be?"
@@ -1105,7 +1107,7 @@ function applyChange(s: Session, sk: Skill, f: SkillField, i: Interp, used: stri
     const p = (fromModel && parseByType('person_name', fromModel)) || (said ? parseByType('person_name', said) : null);
     if (p) {
       hold(nameParsed(p));
-      return readback(s, f);
+      return readbackHeard(s, f, i);
     }
     return ask();
   }
@@ -1113,14 +1115,14 @@ function applyChange(s: Session, sk: Skill, f: SkillField, i: Interp, used: stri
     const p = c ? parseByType(f.type, c) : null;
     if (p) {
       hold(p);
-      return readback(s, f);
+      return readbackHeard(s, f, i);
     }
   }
   // "Change the date to the 16th": only that part of the confirmed date changes.
   const date = f.type === 'date' && old ? correctDate(old.value, i.text) ?? (fromModel ? correctDate(old.value, fromModel) : null) : null;
   if (date) {
     hold({ value: date });
-    return readback(s, f);
+    return readbackHeard(s, f, i);
   }
   return ask();
 }

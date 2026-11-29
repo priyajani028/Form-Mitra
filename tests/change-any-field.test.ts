@@ -399,6 +399,23 @@ describe('a model\'s "change" reply (contract C1: fields [{id, value}])', () => 
     expect(fieldId(model(atDeed('en'), 'kharidne wale ka naam', { field: 'buyer_name' }).session)).toBe('buyer_name');
   });
 
+  it('asks "Did you say …?" for a new value heard unsurely, and a plain no then asks to say it slowly', () => {
+    const review = run(atDob('en'), '15 August 2019', 'yes');
+    const o = step(review, { ...localInterpret('change the date to 16 August 2019', ctxOf(review)), confidence: 0.7 });
+    expect(keys(o)).toEqual(['change.start', 'readback.unsure']);
+    expect(texts(o)).toBe("Let's change this: Date of birth. Did you say 16 August 2019?");
+    expect(o.session.unsure).toMatchObject({ field: 'dob', pending: true });
+    const slow = say(o.session, 'no');
+    expect(slow.slow).toBe(true);
+    expect(slow.session.answers.dob.value).toBe('2019-08-15');
+    // A name part heard unsurely too, in the model's words.
+    const name = step(atDob('en'), { intent: 'change', text: 'change the surname to Shah', fields: { correct_name: 'Shah' }, confidence: 0.6 } as Interp);
+    expect(keys(name)).toEqual(['change.start', 'readback.unsure.person_name']);
+    expect(name.session.pending).toBe('Rudra Mahendrabhai Shah');
+    // Heard surely, it is read back as usual.
+    expect(keys(step(review, { ...localInterpret('change the date to 16 August 2019', ctxOf(review)), confidence: 0.95 }))).toEqual(['change.start', 'readback.date']);
+  });
+
   it('never uses a value that was not said', () => {
     const o = model(atDob('en'), 'the date is wrong', { value: '2019-09-09' });
     expect(fieldId(o.session)).toBe('dob');
