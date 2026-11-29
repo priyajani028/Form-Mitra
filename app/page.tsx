@@ -250,6 +250,9 @@ export default function Home() {
     if (!started) return void start();
     if (phase === 'listening') return stopListening();
     stopSpeaking();
+    // A private number is typed, never spoken: on a keypad-only field the mic opens the keypad.
+    const cur = sRef.current;
+    if (cur.step === 'FIELDS' && cur.awaiting === 'value' && keypadOnly(currentField(cur))) return setPanel(true);
     silent.current = 0;
     void doListen();
   };
