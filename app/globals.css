@@ -170,3 +170,24 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .turnlog table { border-collapse: collapse; }
 .turnlog th, .turnlog td { padding: 1px 6px; text-align: right; white-space: nowrap; }
 .turnlog th { color: #c9cdf3; font-weight: 600; }
+.vsheet-back { position: fixed; inset: 0; z-index: 50; background: rgba(23, 26, 85, .35); display: flex; align-items: flex-end; justify-content: center; }
+.vsheet { width: 100%; max-width: 460px; max-height: 82dvh; overflow-y: auto; background: var(--bg); border-radius: 22px 22px 0 0; box-shadow: var(--shadow); padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+.vsheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vsheet-head h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--ink); }
+.vdone { min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 800; font-size: 16px; }
+.vpace { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 800; color: var(--muted); }
+.vpace > span { margin-right: 4px; }
+.vchip { min-height: 44px; padding: 0 16px; border-radius: 22px; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); font-weight: 800; color: var(--ink); }
+.vchip.on { background: var(--brand); color: #fff; }
+.vnote { font-size: 14px; color: var(--muted); font-weight: 700; }
+.vlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.vrow { display: flex; gap: 8px; align-items: stretch; }
+.vpick { flex: 1; min-width: 0; min-height: 56px; text-align: left; background: #fff; border-radius: 16px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(41,46,127,.06); display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.vpick.on { background: var(--cream); outline: 3px solid var(--amber); }
+.vname { font-weight: 800; font-size: 17px; color: var(--ink); overflow-wrap: anywhere; }
+.vmeta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.vmeta em { font-style: normal; font-weight: 800; color: var(--green); }
+.vhear { flex: none; max-width: 42%; min-height: 56px; padding: 0 12px; border-radius: 16px; background: var(--cream); color: var(--brand); font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; text-align: left; }
+/* The voice button makes the top bar wider: on narrow phones its buttons move to a second row instead of being cut off. */
+.top { flex-wrap: wrap; row-gap: 8px; }
+.topr { margin-left: auto; }

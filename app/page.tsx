@@ -12,6 +12,7 @@ import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopLis
 import Mitra from '@/components/Mitra';
 import Waveform from '@/components/Waveform';
 import TurnTimings from '@/components/TurnTimings';
+import VoiceSheet, { VoiceButton } from '@/components/VoiceSheet';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
 import {
@@ -35,6 +36,7 @@ export default function Home() {
   const [started, setStarted] = useState(false);
   const [notice, setNotice] = useState('');
   const [panel, setPanel] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const silent = useRef(0);
   const runId = useRef(0);
 
@@ -234,6 +236,16 @@ export default function Home() {
     void apply(step(sRef.current, { intent: 'back', text: '' }));
   };
 
+  // Voice settings: quiet the conversation while the person listens to samples.
+  const openVoice = () => {
+    stopSpeaking();
+    stopListening();
+    runId.current++;
+    setPhase('idle');
+    setMood('idle');
+    setVoiceOpen(true);
+  };
+
   const onToggleDoc = (id: string) => {
     stopSpeaking();
     stopListening();
@@ -284,6 +296,7 @@ export default function Home() {
             <button className="iconbtn" onClick={goBack} aria-label="Back"><BackIcon size={20} /></button>
           )}
           {started && <button className="iconbtn" onClick={restart} aria-label={t(lang, 'ui.restart')}><RestartIcon size={20} /></button>}
+          <VoiceButton lang={lang} onClick={openVoice} />
           <LangChips lang={lang} onPick={pickLang} />
         </div>
       </div>
@@ -454,6 +467,7 @@ export default function Home() {
           </>
         )}
       </div>
+      {voiceOpen && <VoiceSheet lang={lang} onClose={() => setVoiceOpen(false)} />}
       <TurnTimings />
     </main>
   );

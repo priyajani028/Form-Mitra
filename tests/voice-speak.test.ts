@@ -1,11 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { combineConfidence, loadHealth, speakAll, stopSpeaking } from '../lib/voice';
+import { combineConfidence, getVoicePrefs, loadHealth, previewVoice, setVoicePrefs, speakAll, stopSpeaking } from '../lib/voice';
 import { turnLog } from '../lib/turnlog';
 import type { Say } from '../lib/types';
 
 /** A shared event log, so order across the fake network, the fake player and callbacks can be checked. */
 let log: string[] = [];
-let sayBodies: { text: string; lang: string; slow?: boolean }[] = [];
+let sayBodies: { text: string; lang: string; slow?: boolean; voice?: string; pace?: string }[] = [];
 const textOf = (src: string) => Buffer.from(src.split(',')[1] ?? '', 'base64').toString();
 
 class FakeAudio extends EventTarget {
@@ -105,6 +105,30 @@ describe('speaking with the server voice', () => {
     const p = speakAll(lines('long a', 'long b'), 'gu');
     setTimeout(stopSpeaking, 5);
     expect(await p).toBe(false);
+  });
+});
+
+describe('the chosen voice and speed', () => {
+  it('asks the server for the chosen voice and speed, and keeps their audio apart', async () => {
+    // No localStorage here: saving fails quietly and the choice still holds for the page.
+    setVoicePrefs({ server: { gu: 'pooja_gu_customer' }, browser: {}, pace: 'slower' });
+    await speakAll(lines('chosen voice'), 'gu');
+    await speakAll(lines('chosen voice'), 'hi');
+    expect(sayBodies[0]).toMatchObject({ text: 'chosen voice', lang: 'gu', voice: 'pooja_gu_customer', pace: 'slower' });
+    expect(sayBodies[1]).toMatchObject({ lang: 'hi', pace: 'slower' });
+    expect(sayBodies[1]).not.toHaveProperty('voice');
+    setVoicePrefs({ server: {}, browser: {}, pace: 'normal' });
+    await speakAll(lines('chosen voice'), 'gu');
+    expect(sayBodies).toHaveLength(3);
+    expect(sayBodies[2]).not.toHaveProperty('voice');
+  });
+  it('drops a voice that is not in the list', () => {
+    expect(setVoicePrefs({ server: { gu: 'made_up' }, browser: {}, pace: 'normal' }).server).toEqual({});
+  });
+  it('plays a sample in a voice without saving it', async () => {
+    await previewVoice('sample line', 'hi', { server: 'priya', pace: 'normal' });
+    expect(sayBodies[0]).toMatchObject({ text: 'sample line', voice: 'priya', pace: 'normal' });
+    expect(getVoicePrefs().server.hi).toBeUndefined();
   });
 });
 
