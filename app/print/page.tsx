@@ -7,7 +7,7 @@ import { t } from '@/lib/i18n';
 import { qrPayload, skillOf } from '@/lib/engine';
 import { clearSpeechCache, loadHealth, speakAll, stopSpeaking } from '@/lib/voice';
 import { PRINT_RETURN_MS } from '@/lib/thresholds';
-import { countdownUp, crossedMark, loadCountdown, markResume, SESSION_KEY, wipeStored } from '@/lib/printpage';
+import { countdownUp, crossedMark, loadCountdown, markResume, restoreCountdown, SESSION_KEY, wipeStored } from '@/lib/printpage';
 import Mitra from '@/components/Mitra';
 import PrintSheet from '@/components/PrintSheet';
 import PrintCountdown from '@/components/PrintCountdown';
@@ -43,7 +43,7 @@ export default function PrintPage() {
       if (!raw) return void router.replace('/');
       // A reload after the time ran out: the previous applicant's sheet must not come back, not even for a moment.
       const saved = loadCountdown();
-      if (saved && countdownUp(saved, Date.now())) {
+      if (saved && countdownUp(restoreCountdown(saved, Date.now(), PRINT_RETURN_MS), Date.now())) {
         wipeStored();
         clearSpeechCache();
         return void router.replace('/');

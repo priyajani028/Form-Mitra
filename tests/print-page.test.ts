@@ -215,6 +215,17 @@ describe('print countdown across a reload', () => {
     expect(countdownUp(nextCountdown(saved, 'beforeprint', 10_000, opts), 999_000)).toBe(false);
   });
 
+  it('the mount check sees a pause stored long ago as up, so the sheet is wiped before it is shown', () => {
+    // As the print page checks on mount: the stored value as it would be restored, not as it was stored.
+    const mountUp = (saved: Countdown, now: number) => countdownUp(restoreCountdown(saved, now, PRINT_RETURN_MS), now);
+    const tenMinAgo = { endsAt: 60_000 + 90_000, pausedAt: 60_000 };
+    const now = 60_000 + 10 * 60_000;
+    expect(countdownUp(tenMinAgo, now)).toBe(false);
+    expect(mountUp(tenMinAgo, now)).toBe(true);
+    // a recent pause still resumes
+    expect(mountUp(tenMinAgo, 60_000 + 30_000)).toBe(false);
+  });
+
   it('never gives more than the full time: values from a clock set back start afresh', () => {
     const future = { endsAt: 10_000_000, pausedAt: null };
     expect(remainingMs(restoreCountdown(future, 0, PRINT_RETURN_MS), 0)).toBe(PRINT_RETURN_MS);
