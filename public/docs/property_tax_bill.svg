@@ -34,7 +34,7 @@ text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmal
 <text x="410" y="124" class="m g" font-size="13">Property Tax Department · મિલકત વેરા વિભાગ</text>
 <rect x="650" y="40" width="306" height="112" rx="8" fill="#fff8e8" stroke="#e8a33a" stroke-width="2.5"/>
 <text x="803" y="70" class="m b" font-size="15">ટેનામેન્ટ નંબર / Tenement No.</text>
-<text x="803" y="112" class="m b" font-size="27" letter-spacing="1" style="fill:#b3261e">0412-23-0567-0001-A</text>
+<text x="803" y="112" class="m b" font-size="27" letter-spacing="1" style="fill:#b3261e">0614 0712 3456</text>
 <text x="803" y="138" class="m g l">Keep this number for every payment</text>
 <rect x="40" y="170" width="920" height="42" fill="#1f3a6e"/>
 <text x="500" y="198" class="m b w" font-size="19" letter-spacing="1">મિલકત વેરા બિલ / PROPERTY TAX BILL · 2025-26</text>
@@ -45,7 +45,7 @@ text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmal
 <text x="516" y="252" class="l g">બિલ તારીખ / Bill Date</text><text x="516" y="280" class="v">01-06-2025</text>
 <text x="746" y="252" class="l g">છેલ્લી તારીખ / Due Date</text><text x="746" y="280" class="v" style="fill:#b3261e">31-07-2025</text>
 <text x="56" y="336" class="l g">માલિકનું નામ / Owner's Name</text>
-<text x="56" y="364" font-size="21" class="b">PATEL MAHENDRABHAI JAYANTILAL</text>
+<text x="56" y="364" font-size="21" class="b">PATEL JAYANTILAL KANJIBHAI</text>
 <text x="56" y="400" class="l g">મિલકતનું સરનામું / Property Address</text>
 <text x="56" y="425" font-size="17">12, Sample Society, Near City Garden, Ring Road,</text>
 <text x="56" y="448" font-size="17">Ahmedabad - 380000, Gujarat</text>
@@ -93,7 +93,7 @@ text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmal
 <path d="M20 1112H980" stroke="#8a93a6" stroke-width="1.5" stroke-dasharray="10 6"/>
 <rect x="420" y="1102" width="160" height="22" fill="#1f3a6e"/>
 <text x="500" y="1118" class="m w b" font-size="12">PAYMENT COUNTERFOIL</text>
-<text x="56" y="1158" class="l g">ટેનામેન્ટ નંબર / Tenement No.</text><text x="56" y="1182" class="v">0412-23-0567-0001-A</text>
+<text x="56" y="1158" class="l g">ટેનામેન્ટ નંબર / Tenement No.</text><text x="56" y="1182" class="v">0614 0712 3456</text>
 <text x="340" y="1158" class="l g">બિલ નંબર / Bill No.</text><text x="340" y="1182" class="v">PT/2025-26/000123</text>
 <text x="620" y="1158" class="l g">રકમ / Amount</text><text x="620" y="1182" class="v">₹ 3,558.00</text>
 <text x="800" y="1158" class="l g">છેલ્લી તારીખ / Due</text><text x="800" y="1182" class="v">31-07-2025</text>

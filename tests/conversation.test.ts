@@ -10,7 +10,7 @@ const say = (s: Session, text: string): Out => step(s, localInterpret(text, ctxO
 const run = (s: Session, ...lines: string[]): Session => lines.reduce((acc, l) => say(acc, l).session, s);
 const texts = (o: Out) => o.say.map((x) => x.text).join(' ');
 
-const birthDocs = (lang: 'en' | 'gu' | 'hi' = 'en') => run(newSession(lang), 'birth certificate name change', 'yes', 'yes', 'yes');
+const birthDocs = (lang: 'en' | 'gu' | 'hi' = 'en') => run(newSession(lang), 'birth certificate name change', 'yes', 'yes', 'yes', 'no');
 const birthFields = (lang: 'en' | 'gu' | 'hi' = 'en') => run(birthDocs(lang), 'yes');
 
 describe('papers: "I have two of the three"', () => {
@@ -129,9 +129,9 @@ describe('ask anything, any time', () => {
   });
 
   it('answers in the chosen language', () => {
-    const o = say(run(newSession('gu'), 'જન્મ પ્રમાણપત્રમાં નામ સુધારો', 'હા', 'હા', 'હા', 'હા'), 'ફી કેટલી છે?');
+    const o = say(run(newSession('gu'), 'જન્મ પ્રમાણપત્રમાં નામ સુધારો', 'હા', 'હા', 'હા', 'ના', 'હા'), 'ફી કેટલી છે?');
     expect(o.say[0].text).toMatch(/કર્મચારી/);
-    const hi = say(run(newSession('hi'), 'birth certificate name change', 'yes', 'yes', 'yes', 'yes'), 'कितना खर्च होगा');
+    const hi = say(run(newSession('hi'), 'birth certificate name change', 'yes', 'yes', 'yes', 'no', 'yes'), 'कितना खर्च होगा');
     expect(hi.say[0].text).toMatch(/कर्मचारी/);
   });
 

@@ -32,14 +32,21 @@
       "type": "yes_no",
       "askKey": "gate.registered",
       "pass": true,
-      "failKey": "gate.fail"
+      "failKey": "gate.registered.fail"
     },
     {
       "id": "child_under_limit",
       "type": "yes_no",
       "askKey": "gate.age",
       "pass": true,
-      "failKey": "gate.fail"
+      "failKey": "gate.age.fail"
+    },
+    {
+      "id": "corrected_before",
+      "type": "yes_no",
+      "askKey": "gate.corrected_before",
+      "pass": false,
+      "failKey": "gate.corrected_before.fail"
     }
   ],
   "documents": [

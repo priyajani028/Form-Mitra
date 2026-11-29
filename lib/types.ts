@@ -1,7 +1,7 @@
 export type Lang = 'gu' | 'hi' | 'en';
 export type Step = 'WELCOME' | 'REQUEST' | 'GATES' | 'DOCS' | 'FIELDS' | 'REVIEW' | 'PRINT';
 export type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'confused';
-export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text';
+export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text' | 'digits';
 
 export interface SkillField {
   id: string;
@@ -10,12 +10,15 @@ export interface SkillField {
   askKey: string;
   pattern?: string;
   spell?: boolean;
+  /** Optional: the pause (ms) that ends the answer to this field, for answers people say slowly. See SILENCE_MS in lib/thresholds.ts. */
+  silenceMs?: number;
   whyKey: string;
   whatKey: string;
   /** "Where do I find this?" Falls back to whatKey when a skill has none. */
   whereKey?: string;
   /** "Show where it is": one of this skill's documents, and a box [left, top, width, height] in percent of its picture. */
   where?: { doc: string; box: [number, number, number, number] };
+  allowLongNumbers?: boolean;
 }
 
 export interface SkillDoc {
@@ -61,6 +64,8 @@ export interface Session {
   lang: Lang;
   step: Step;
   skillId: string | null;
+  /** Forms offered when a request matched several equally ("birth certificate": correction, copy or adding a name). */
+  choices?: string[];
   gateIdx: number;
   blocked: boolean;
   docMode: 'all' | 'which' | 'rest' | 'each';
@@ -75,6 +80,10 @@ export interface Session {
   answers: Record<string, Answer>;
   editing: boolean;
   retries: number;
+  /** The "Helper needed" state: the person asked for the desk helper. Cleared by the helper on screen or a new applicant. */
+  helper?: boolean;
+  /** The low-confidence ladder for one field: whether the value read back was heard unsurely, and how many tries failed after that. */
+  unsure?: { field: string; pending: boolean; misses: number };
   /**
    * Names only, while a read-back is being corrected: "which part is wrong?" was asked, or one word is being asked again.
    * It belongs to one field and one pending value, and means nothing once either changes.
@@ -91,6 +100,7 @@ export interface NameSpot {
 
 export type IntentName =
   | 'yes' | 'no' | 'repeat' | 'slow' | 'back' | 'why' | 'what' | 'where'
+  | 'human_help' | 'unsupported_lang' | 'restart'
   | 'dont_have' | 'skip' | 'change' | 'lang' | 'service' | 'print'
   | 'question' | 'doc' | 'partial' | 'spell' | 'set'
   | 'value' | 'unknown';
@@ -114,6 +124,7 @@ export interface Interp {
   /** For intent 'set': a name typed in the two edit boxes. */
   latin?: string;
   local?: string;
+  confidence?: number;
 }
 
 export interface Say {
@@ -121,6 +132,7 @@ export interface Say {
   text: string;
   fixed: boolean;
   focus?: string;
+  lang?: Lang;
 }
 
 export interface Out {
