@@ -15,10 +15,11 @@ import { missingFields, skillOf } from './engine';
 export function faceFor(mood: Mood, s: Session, sayKey?: string | null): Mood {
   if (mood === 'listening' || mood === 'thinking' || mood === 'confused') return mood;
   if (s.step === 'WELCOME') return 'hello';
+  // Reading the form aloud: point at it, then thumbs up at "everything is right".
+  if (s.step === 'REVIEW' && sayKey) return sayKey === 'review.done' ? 'thumbs' : 'pointing';
   if (mood === 'happy' || mood === 'thumbs') return 'thumbs';
   if (s.step === 'PRINT') return 'thumbs';
   if (s.step === 'REVIEW') {
-    if (sayKey === 'review.done') return 'thumbs';
     if (mood === 'idle') return missingFields(s).length ? 'idle' : 'thumbs';
     return 'pointing';
   }

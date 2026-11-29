@@ -48,6 +48,7 @@ describe("Mitra's face", () => {
     const review = run(fields(), 'B/2019/04821', 'yes', 'Rudra Patel', 'yes', '15 August 2019', 'yes');
     expect(review.step).toBe('REVIEW');
     expect(faceFor('speaking', review, 'review.row')).toBe('pointing');
+    expect(faceFor('happy', review, 'review.intro')).toBe('pointing');
     expect(faceFor('speaking', review, 'review.done')).toBe('thumbs');
     expect(faceFor('idle', review)).toBe('thumbs');
   });
