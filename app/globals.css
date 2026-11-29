@@ -404,8 +404,8 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .vdone { min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 800; font-size: 16px; }
 .vpace { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 800; color: var(--muted); }
 .vpace > span { margin-right: 4px; }
-.vchip { min-height: 44px; padding: 0 16px; border-radius: 22px; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); font-weight: 800; color: var(--ink); }
-.vchip.on { background: var(--brand); color: #fff; }
+.vsheet .vchip { min-height: 44px; padding: 0 16px; border-radius: 22px; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); font-weight: 800; color: var(--ink); }
+.vsheet .vchip.on { background: var(--brand); color: #fff; }
 .vnote { font-size: 14px; color: var(--muted); font-weight: 700; }
 .vlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .vrow { display: flex; gap: 8px; align-items: stretch; }
