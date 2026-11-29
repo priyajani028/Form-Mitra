@@ -4,7 +4,7 @@ import { getSkill, matchSkill, READY_SKILLS } from './skills';
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
-import { stripPolarity } from './intents';
+import { saysWrong, stripPolarity } from './intents';
 import { ASK_BELOW, FLAG_BELOW } from './thresholds';
 
 export function newSession(lang: Lang): Session {
@@ -498,7 +498,7 @@ export function step(s0: Session, i0: Interp): Out {
  * explain the rule again; anything else gets one short line with the options. Language, questions and the helper are handled above.
  */
 function blockedStep(s: Session, i: Interp): Out {
-  if (i.intent === 'back') {
+  if (i.intent === 'back' || saysWrong(i.text)) {
     s.blocked = false;
     return mk(s, [sayK(s.lang, 'gate.again'), ...promptFor(s)]);
   }

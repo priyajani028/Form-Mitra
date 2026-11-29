@@ -60,6 +60,16 @@ describe('a failed rule check explains the rule and hands off, never a dead end'
       expect(say(blockedAtCorrection(lang), line).session.blocked, line).toBe(false);
     }
     expect(localInterpret('wrong', { step: 'GATES', expectYesNo: true, inField: false }).intent).toBe('no');
+    // At an ordinary rule question, "wrong" is an answer: a no, which passes this one.
+    expect(say(atCorrection(), 'wrong').session.step).toBe('DOCS');
+  });
+
+  it('"galat", "ગલત", "peeche jao" and the like go back while stopped', () => {
+    for (const line of ['galat', 'ગલત', 'गलत', 'ખોટું', 'wrong', 'peeche jao', 'piche', 'wapas jao', 'pachhal jao', 'पीछे जाओ']) {
+      const o = say(blockedAtCorrection(), line);
+      expect(o.session.blocked, line).toBe(false);
+      expect(o.session.gateIdx, line).toBe(blockedAtCorrection().gateIdx);
+    }
   });
 
   it('why, what and repeat explain the rule again; slowly slows down; nothing unblocks by itself', () => {

@@ -29,7 +29,7 @@ const has = (low: string, words: string[]) => words.some((w) => low.includes(w))
 
 const REPEAT = ['ફરી', 'ફરીથી', 'दोबारा', 'फिर से', 'फिरसे', 'repeat', 'again', 'once more'];
 const SLOW = ['ધીમે', 'ધીરે', 'धीरे', 'slow', 'slowly'];
-const BACK = ['પાછળ', 'પાછા', 'पीछे', 'वापस', 'go back', 'previous', 'back'];
+const BACK = ['પાછળ', 'પાછા', 'पीछे', 'वापस', 'go back', 'previous', 'back', 'peeche', 'piche', 'pichhe', 'peechhe', 'wapas', 'vapas', 'pachal', 'pachhal', 'paachal'];
 const WHY = ['કેમ', 'શા માટે', 'શું કામ', 'क्यों', 'क्यूँ', 'क्यूं', 'why'];
 const WHAT = ['શું છે', 'આ શું', 'એટલે શું', 'क्या है', 'यह क्या', 'क्या होता', 'what is', 'what does', 'what'];
 const DONT_HAVE = ['નથી', 'નહીં હોય', 'नहीं है', 'नही है', "don't have", 'dont have', 'do not have', 'not have', 'no idea', "don't know", 'khabar nahi'];
@@ -156,6 +156,13 @@ const SAID_WRONG = [
   'said it wrong', 'said wrong', 'wrong answer', 'mistake', 'galat bola', 'galat bol', 'galat kaha', 'galti', 'khotu bolyo', 'khotu kahyu',
   'ખોટું બોલ', 'ખોટુ બોલ', 'ખોટું કહ', 'ખોટુ કહ', 'ભૂલ', 'गलत बोल', 'गलत कहा', 'गलती', 'भूल से',
 ];
+
+/** "Wrong" on its own. While stopped at a failed rule check it means "I said it wrong"; at an ordinary question it stays a "no". */
+const WRONG_WORDS = ['galat', 'galt', 'wrong', 'khotu', 'गलत', 'ગલત', 'ખોટું', 'ખોટુ'];
+export function saysWrong(text: string): boolean {
+  const toks = tokenize(text);
+  return toks.length > 0 && toks.length <= 3 && toks.some((tk) => WRONG_WORDS.includes(tk));
+}
 
 function wordHit(low: string, toks: string[], w: { latin: string[]; indic: string[] }): boolean {
   return w.latin.some((x) => toks.includes(x)) || w.indic.some((x) => low.includes(x));

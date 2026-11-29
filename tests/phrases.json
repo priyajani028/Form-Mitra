@@ -815,6 +815,45 @@
  },
  {
   "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "peeche jao",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "wapas jao",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "pachhal jao",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
   "lang": "other",
   "ctx": {
    "step": "FIELDS",
