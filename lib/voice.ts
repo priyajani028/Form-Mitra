@@ -1,4 +1,8 @@
 import type { Health, Lang, Say } from './types';
+import { Lru } from './lru';
+import { MAX_TURN_MS, NO_SPEECH_MS, SILENCE_MS, VOICE_RMS } from './thresholds';
+import { turnLog, type AudioVia, type HeardTiming } from './turnlog';
+import { browserRate, clipRate, rankBrowserVoices, sanitizePrefs, ttsPace, type Pace, type VoicePrefs } from './voices';
 
 /**
  * Browser-side voice layer. Everything here works with NO keys:
@@ -9,6 +13,10 @@ import type { Health, Lang, Say } from './types';
  */
 
 const BCP: Record<Lang, string> = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' };
+/** Sentences of server audio kept in memory (about 60-100 KB each). */
+const TTS_CACHE_SIZE = 40;
+/** Server voice requests in flight at once: enough to stay ahead of playback without bursting the vendor's rate limit. */
+const TTS_PARALLEL = 3;
 
 let health: Health = { stt: false, tts: false, llm: false };
 export const getHealth = (): Health => health;
@@ -23,6 +31,34 @@ export async function loadHealth(): Promise<Health> {
   return health;
 }
 
+/* ---------------------------- voice choice ---------------------------- */
+
+/** Saved per device (localStorage), not per session: it is a preference, not personal data. */
+const PREFS_KEY = 'formmitra.voice';
+let prefs: VoicePrefs | null = null;
+
+export function getVoicePrefs(): VoicePrefs {
+  if (prefs) return prefs;
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null');
+  } catch {
+    /* storage blocked or unreadable: defaults */
+  }
+  prefs = sanitizePrefs(raw);
+  return prefs;
+}
+
+export function setVoicePrefs(next: VoicePrefs): VoicePrefs {
+  prefs = sanitizePrefs(next);
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    /* storage blocked: the choice lasts until the page closes */
+  }
+  return prefs;
+}
+
 /* ------------------------------ speaking ------------------------------ */
 
 let token = 0;
@@ -30,6 +66,8 @@ let currentAudio: HTMLAudioElement | null = null;
 
 export function stopSpeaking(): void {
   token++;
+  // The interrupted reply's remaining lines are not needed: free their request slots for the next reply.
+  cancelPendingSpeech();
   try {
     currentAudio?.pause();
   } catch {
@@ -39,86 +77,173 @@ export function stopSpeaking(): void {
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }
 
-function playUrl(url: string, rate: number, myToken: number): Promise<boolean> {
+/** Plays one clip. `onStart` runs when sound actually starts. Resolves true when it ended or was stopped, false if it could not play. */
+function playUrl(url: string, rate: number, myToken: number, onStart: () => void): Promise<boolean> {
   return new Promise((resolve) => {
+    let iv: ReturnType<typeof setInterval> | undefined;
+    let settled = false;
+    const done = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      if (iv) clearInterval(iv);
+      resolve(ok);
+    };
     const a = new Audio(url);
     currentAudio = a;
     a.playbackRate = rate;
-    a.onended = () => resolve(true);
-    a.onerror = () => resolve(false);
-    a.play().catch(() => resolve(false));
+    a.addEventListener('playing', onStart, { once: true });
+    a.onended = () => done(true);
+    a.onerror = () => done(false);
+    a.play().catch(() => done(false));
     // if stopSpeaking() ran, the audio is paused and never ends; release the wait
-    const iv = setInterval(() => {
-      if (token !== myToken) {
-        clearInterval(iv);
-        resolve(true);
-      }
+    iv = setInterval(() => {
+      if (token !== myToken) done(true);
     }, 150);
-    a.addEventListener('ended', () => clearInterval(iv));
-    a.addEventListener('error', () => clearInterval(iv));
   });
 }
 
-let manifest: Record<string, string[]> | null | undefined;
-async function loadManifest(): Promise<Record<string, string[]> | null> {
-  if (manifest !== undefined) return manifest;
-  try {
-    const r = await fetch('/audio/manifest.json', { cache: 'no-store' });
-    manifest = r.ok ? ((await r.json()) as Record<string, string[]>) : null;
-  } catch {
-    manifest = null;
-  }
+let manifest: Promise<Record<string, string[]> | null> | undefined;
+function loadManifest(): Promise<Record<string, string[]> | null> {
+  manifest ??= fetch('/audio/manifest.json', { cache: 'no-store' })
+    .then((r) => (r.ok ? (r.json() as Promise<Record<string, string[]>>) : null))
+    .catch(() => null);
   return manifest;
 }
 
-async function prerecorded(say: Say, lang: Lang, rate: number, myToken: number): Promise<boolean> {
-  if (!say.fixed) return false;
+/** The pre-recorded clip for a fixed sentence, if one exists. */
+async function clipFor(say: Say, lang: Lang): Promise<string | null> {
+  if (!say.fixed) return null;
   const m = await loadManifest();
-  if (!m || !m[lang]?.includes(say.key)) return false;
-  return playUrl(`/audio/${lang}/${say.key}.mp3`, rate, myToken);
+  return m && m[lang]?.includes(say.key) ? `/audio/${lang}/${say.key}.mp3` : null;
 }
 
-async function serverSay(text: string, lang: Lang, slow: boolean, rate: number, myToken: number): Promise<boolean> {
-  if (!health.tts) return false;
+/* Server voice audio, kept in memory so a repeated prompt plays at once. Keyed by everything that changes the sound. */
+const ttsCache = new Lru<string, Promise<string | null>>(TTS_CACHE_SIZE);
+
+let ttsActive = 0;
+const ttsWaiting: { run: () => void; cancel: () => void }[] = [];
+const ttsInFlight = new Set<AbortController>();
+/** Cache entries whose request has not finished yet, so a cancel can drop them at once. */
+const ttsPending = new Map<string, Promise<string | null>>();
+
+/**
+ * Runs `fn` when one of TTS_PARALLEL slots is free, first come first served; a finished call hands its slot to the next.
+ * cancelPendingSpeech() resolves queued calls with null before they start and aborts the ones in flight.
+ */
+function ttsSlot(fn: (signal: AbortSignal) => Promise<string | null>): Promise<string | null> {
+  return new Promise((resolve) => {
+    const run = () => {
+      const ctl = new AbortController();
+      ttsInFlight.add(ctl);
+      fn(ctl.signal)
+        .then(resolve, () => resolve(null))
+        .finally(() => {
+          ttsInFlight.delete(ctl);
+          const next = ttsWaiting.shift();
+          if (next) next.run();
+          else ttsActive--;
+        });
+    };
+    if (ttsActive < TTS_PARALLEL) {
+      ttsActive++;
+      run();
+    } else ttsWaiting.push({ run, cancel: () => resolve(null) });
+  });
+}
+
+/**
+ * Forgets all server voice audio held in memory, and any request still outstanding. Read-backs carry names and numbers,
+ * so this runs when a new applicant starts (Start again, or the idle wipe that calls it).
+ */
+export function clearSpeechCache(): void {
+  cancelPendingSpeech();
+  ttsCache.clear();
+}
+
+/**
+ * Drops every server voice request still outstanding: queued ones never start, in-flight ones are aborted.
+ * Their cache entries are removed right away (not when the promise settles), because the next reply usually
+ * asks for the same lines in the same tick and must send fresh requests rather than reuse a cancelled one.
+ */
+function cancelPendingSpeech(): void {
+  for (const [key, url] of ttsPending) if (ttsCache.peek(key) === url) ttsCache.delete(key);
+  ttsPending.clear();
+  for (const job of ttsWaiting.splice(0)) job.cancel();
+  for (const ctl of ttsInFlight) ctl.abort();
+}
+
+async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace, signal: AbortSignal): Promise<string | null> {
   try {
     const r = await fetch('/api/say', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, lang, slow }),
+      body: JSON.stringify({ text, lang, slow, pace, ...(voice ? { voice } : {}) }),
+      signal,
     });
-    if (!r.ok) return false;
+    if (!r.ok) return null;
     const j = (await r.json()) as { audio?: string; mime?: string };
-    if (!j.audio) return false;
-    return await playUrl(`data:${j.mime ?? 'audio/wav'};base64,${j.audio}`, rate, myToken);
+    return j.audio ? `data:${j.mime ?? 'audio/wav'};base64,${j.audio}` : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
+/** Starts (or reuses) the request for one sentence. Failures are not kept, so the next try asks again. */
+function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace): { url: Promise<string | null>; cached: boolean } {
+  const key = [lang, voice ?? '', ttsPace(pace, slow), text].join('|');
+  const hit = ttsCache.get(key);
+  if (hit) return { url: hit, cached: true };
+  const url = ttsSlot((signal) => fetchSay(text, lang, slow, voice, pace, signal));
+  ttsCache.set(key, url);
+  ttsPending.set(key, url);
+  void url.then((u) => {
+    if (ttsPending.get(key) === url) ttsPending.delete(key);
+    if (!u && ttsCache.peek(key) === url) ttsCache.delete(key);
+  });
+  return { url, cached: false };
+}
+
+/** The chosen browser voice for a language if it is still installed, else the best one (natural or online first). */
+function pickVoice(lang: Lang, uri?: string): SpeechSynthesisVoice | null {
   if (typeof speechSynthesis === 'undefined') return null;
   const voices = speechSynthesis.getVoices();
-  const want = BCP[lang].toLowerCase();
-  const prefix = want.split('-')[0];
-  return (
-    voices.find((v) => v.lang.toLowerCase() === want) ??
-    voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ??
-    null
-  );
+  return (uri ? voices.find((v) => v.voiceURI === uri) : undefined) ?? rankBrowserVoices(voices, BCP[lang])[0] ?? null;
 }
 
 export function browserVoiceAvailable(lang: Lang): boolean {
   return pickVoice(lang) !== null;
 }
 
-function browserSay(text: string, lang: Lang, rate: number, myToken: number): Promise<void> {
+export interface BrowserVoiceInfo {
+  uri: string;
+  name: string;
+  lang: string;
+}
+
+/** This device's voices for a language, best first. Empty when the browser has none (or no speech synthesis). */
+export function browserVoices(lang: Lang): BrowserVoiceInfo[] {
+  if (typeof speechSynthesis === 'undefined') return [];
+  return rankBrowserVoices(speechSynthesis.getVoices(), BCP[lang])
+    .slice(0, 15)
+    .map((v) => ({ uri: v.voiceURI, name: v.name, lang: v.lang }));
+}
+
+/** Browsers load their voice list late; runs `fn` when it changes. Returns the unsubscribe. */
+export function onBrowserVoicesChanged(fn: () => void): () => void {
+  if (typeof speechSynthesis === 'undefined') return () => {};
+  speechSynthesis.addEventListener('voiceschanged', fn);
+  return () => speechSynthesis.removeEventListener('voiceschanged', fn);
+}
+
+function browserSay(text: string, lang: Lang, rate: number, uri: string | undefined, myToken: number, onStart: () => void): Promise<void> {
   return new Promise((resolve) => {
     if (typeof speechSynthesis === 'undefined') return resolve();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = BCP[lang];
-    const v = pickVoice(lang);
+    const v = pickVoice(lang, uri);
     if (v) u.voice = v;
     u.rate = rate;
+    u.onstart = onStart;
     u.onend = () => resolve();
     u.onerror = () => resolve();
     speechSynthesis.speak(u);
@@ -129,10 +254,16 @@ function browserSay(text: string, lang: Lang, rate: number, myToken: number): Pr
       }
     }, 150);
     u.addEventListener('end', () => clearInterval(iv));
+    u.addEventListener('error', () => clearInterval(iv));
   });
 }
 
-/** Speaks lines one after another. Returns true if it finished without being interrupted. */
+/**
+ * Speaks lines one after another. Returns true if it finished without being interrupted.
+ * Order per line: pre-recorded clip, then the server voice, then the browser voice, each in the chosen voice and speed.
+ * The server audio for every line is requested at once, so line 2 is usually ready when line 1 ends.
+ * `onItem(i, say)` runs when line i starts to sound (or, if nothing could sound, when it is skipped).
+ */
 export async function speakAll(
   items: Say[],
   lang: Lang,
@@ -140,15 +271,66 @@ export async function speakAll(
 ): Promise<boolean> {
   stopSpeaking();
   const myToken = token;
-  const rate = opts.slow ? 0.75 : 0.95;
-  for (let i = 0; i < items.length; i++) {
+  // The turn this reply answers, for the first-sound timing (none for the greeting or a re-prompt).
+  const turn = turnLog.current();
+  try {
+    return await speakLines(items, lang, !!opts.slow, getVoicePrefs(), myToken, (i, it, via) => {
+      if (via) turnLog.markAudio(turn, via);
+      opts.onItem?.(i, it);
+    });
+  } finally {
+    turnLog.settle(turn);
+  }
+}
+
+/** Says one line with a voice and speed that are not saved yet: the "Hear a sample" button. Clips are skipped. */
+export function previewVoice(text: string, lang: Lang, choice: { server?: string; browser?: string; pace: Pace }): Promise<boolean> {
+  stopSpeaking();
+  const p = getVoicePrefs();
+  const trial: VoicePrefs = {
+    server: { ...p.server, [lang]: choice.server },
+    browser: { ...p.browser, [lang]: choice.browser },
+    pace: choice.pace,
+  };
+  return speakLines([{ key: 'voice.sample_line', text, fixed: false }], lang, false, trial, token, () => {});
+}
+
+async function speakLines(
+  items: Say[],
+  lang: Lang,
+  slow: boolean,
+  p: VoicePrefs,
+  myToken: number,
+  onStart: (i: number, s: Say, via?: AudioVia) => void,
+): Promise<boolean> {
+  // A clip can only be stretched; when the server voice is on, a slower reply is made slower there instead.
+  const clips = !(health.tts && (slow || p.pace !== 'normal'));
+  const plan = items.map((it) => {
+    // A line may carry its own language (for example a name read in English inside a Gujarati session).
+    const l = it.lang ?? lang;
+    const clip = clips ? clipFor(it, l) : Promise.resolve(null);
+    const audio = clip.then((c) => (c || !health.tts || !it.text ? null : serverAudio(it.text, l, slow, p.server[l], p.pace)));
+    return { it, l, clip, audio };
+  });
+  for (let i = 0; i < plan.length; i++) {
     if (token !== myToken) return false;
-    const it = items[i];
-    opts.onItem?.(i, it);
-    const done =
-      (await prerecorded(it, lang, rate, myToken)) ||
-      (token === myToken && (await serverSay(it.text, lang, !!opts.slow, rate, myToken)));
-    if (!done && token === myToken) await browserSay(it.text, lang, rate, myToken);
+    const { it, l, clip, audio } = plan[i];
+    let started = false;
+    const start = (via?: AudioVia) => {
+      if (started || token !== myToken) return;
+      started = true;
+      onStart(i, it, via);
+    };
+    const c = await clip;
+    let done = !!c && token === myToken && (await playUrl(c, clipRate(p.pace, slow), myToken, () => start('clip')));
+    if (!done && token === myToken) {
+      // A listed clip that failed to play falls back to the server voice, then the browser.
+      const a = (await audio) ?? (c && health.tts && it.text ? serverAudio(it.text, l, slow, p.server[l], p.pace) : null);
+      const url = await a?.url;
+      if (url && token === myToken) done = await playUrl(url, 1, myToken, () => start(a?.cached ? 'cache' : 'server'));
+    }
+    if (!done && token === myToken) await browserSay(it.text, l, browserRate(p.pace, slow), p.browser[l], myToken, () => start('browser'));
+    if (!started && token === myToken) start();
   }
   return token === myToken;
 }
@@ -158,6 +340,20 @@ export async function speakAll(
 export interface ListenResult {
   text: string;
   error?: 'denied' | 'unsupported' | 'none';
+  /**
+   * How sure the recogniser is, 0 to 1, when it says. Browser recognition gives one for final results
+   * (0 means "not given" there). Sarvam's REST speech to text returns none (only a language probability,
+   * and only when the language is not sent), so server turns leave it undefined.
+   */
+  confidence?: number;
+  /** Stage marks for the turn log (timings only). Set when there is text. */
+  timing?: HeardTiming;
+}
+
+/** One confidence for the turn: the lowest known value, ignoring 0, missing or out-of-range ones. */
+export function combineConfidence(values: readonly (number | undefined)[]): number | undefined {
+  const known = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 1);
+  return known.length ? Math.min(...known) : undefined;
 }
 
 let stopListenFn: (() => void) | null = null;
@@ -167,7 +363,7 @@ export function stopListening(): void {
 
 interface SRResult {
   isFinal: boolean;
-  0: { transcript: string };
+  0: { transcript: string; confidence?: number };
 }
 interface SREvent {
   resultIndex: number;
@@ -179,6 +375,7 @@ interface SRInstance {
   maxAlternatives: number;
   continuous: boolean;
   onresult: ((e: SREvent) => void) | null;
+  onspeechend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
   start(): void;
@@ -198,12 +395,22 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
     let final = '';
     let last = '';
     let denied = false;
+    const confidences: (number | undefined)[] = [];
+    // The recogniser's own end of speech, after its own silence wait (which cannot be measured here).
+    let speechEndAt: number | undefined;
+    let lastResultAt: number | undefined;
+    rec.onspeechend = () => {
+      speechEndAt ??= performance.now();
+    };
     rec.onresult = (e) => {
+      lastResultAt = performance.now();
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
-        if (r.isFinal) final += r[0].transcript;
-        else interim += r[0].transcript;
+        if (r.isFinal) {
+          final += r[0].transcript;
+          confidences.push(r[0].confidence);
+        } else interim += r[0].transcript;
       }
       last = final || interim;
       onPartial?.(last);
@@ -212,25 +419,43 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') denied = true;
     };
     rec.onend = () => {
+      clearTimeout(maxTurn);
+      clearTimeout(noSpeech);
       stopListenFn = null;
-      resolve(denied ? { text: '', error: 'denied' } : { text: (final || last).trim() });
+      if (denied) return resolve({ text: '', error: 'denied' });
+      const text = (final || last).trim();
+      const now = performance.now();
+      resolve({
+        text,
+        // Only final results carry a confidence; text from an interim result has none.
+        confidence: final ? combineConfidence(confidences) : undefined,
+        timing: text ? { eos: speechEndAt ?? lastResultAt ?? now, stt: now, via: 'browser' } : undefined,
+      });
     };
-    stopListenFn = () => {
+    const stop = () => {
       try {
         rec.stop();
       } catch {
         /* ignore */
       }
     };
+    stopListenFn = stop;
+    // Chrome ends the turn at its own end of speech (see SILENCE_MS); these only bound it, as on the server path.
+    const maxTurn = setTimeout(stop, MAX_TURN_MS);
+    const noSpeech = setTimeout(() => {
+      if (!last) stop();
+    }, NO_SPEECH_MS);
     try {
       rec.start();
     } catch {
+      clearTimeout(maxTurn);
+      clearTimeout(noSpeech);
       resolve({ text: '', error: 'none' });
     }
   });
 }
 
-async function listenServer(lang: Lang, longPause: boolean, field?: { skillId: string; fieldId: string }): Promise<ListenResult | null> {
+async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: string; fieldId: string }): Promise<ListenResult | null> {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return null;
   let stream: MediaStream;
   try {
@@ -256,9 +481,11 @@ async function listenServer(lang: Lang, longPause: boolean, field?: { skillId: s
     const t0 = performance.now();
     let lastVoice = t0;
     let ended = false;
+    let eosAt = 0;
     const finish = () => {
       if (ended) return;
       ended = true;
+      eosAt = performance.now();
       stopListenFn = null;
       try {
         if (rec.state !== 'inactive') rec.stop();
@@ -267,7 +494,6 @@ async function listenServer(lang: Lang, longPause: boolean, field?: { skillId: s
       }
     };
     stopListenFn = finish;
-    const silenceMs = longPause ? 1500 : 800;
     const tick = () => {
       if (ended) return;
       an.getFloatTimeDomainData(buf);
@@ -275,11 +501,11 @@ async function listenServer(lang: Lang, longPause: boolean, field?: { skillId: s
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
       const rms = Math.sqrt(sum / buf.length);
       const now = performance.now();
-      if (rms > 0.02) {
+      if (rms > VOICE_RMS) {
         started = true;
         lastVoice = now;
       }
-      if ((started && now - lastVoice > silenceMs) || now - t0 > 12000 || (!started && now - t0 > 6000)) finish();
+      if ((started && now - lastVoice > silenceMs) || now - t0 > MAX_TURN_MS || (!started && now - t0 > NO_SPEECH_MS)) finish();
       else requestAnimationFrame(tick);
     };
     rec.onstop = async () => {
@@ -300,7 +526,9 @@ async function listenServer(lang: Lang, longPause: boolean, field?: { skillId: s
         if (r.status === 422 && ((await r.json().catch(() => ({}))) as { error?: string }).error === 'no_speech') return resolve({ text: '' });
         if (!r.ok) return resolve(null as unknown as ListenResult);
         const j = (await r.json()) as { text?: string };
-        resolve({ text: (j.text ?? '').trim() });
+        // Sarvam's REST response has no confidence field, so none is passed on.
+        const text = (j.text ?? '').trim();
+        resolve({ text, timing: text ? { speechEnd: lastVoice, eos: eosAt, stt: performance.now(), via: 'server' } : undefined });
       } catch {
         resolve(null as unknown as ListenResult);
       }
@@ -310,12 +538,13 @@ async function listenServer(lang: Lang, longPause: boolean, field?: { skillId: s
   });
 }
 
+/** Listens for one turn. `silenceMs` (see silenceMsFor in lib/thresholds.ts) applies where the app detects silence itself. */
 export async function listen(
   lang: Lang,
-  opts: { longPause?: boolean; onPartial?: (t: string) => void; field?: { skillId: string; fieldId: string } } = {},
+  opts: { silenceMs?: number; onPartial?: (t: string) => void; field?: { skillId: string; fieldId: string } } = {},
 ): Promise<ListenResult> {
   if (health.stt) {
-    const r = await listenServer(lang, !!opts.longPause, opts.field);
+    const r = await listenServer(lang, opts.silenceMs ?? SILENCE_MS.default, opts.field);
     if (r) return r;
   }
   return listenBrowser(lang, opts.onPartial);

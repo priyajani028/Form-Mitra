@@ -6,6 +6,7 @@ import type { Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { checklist, qrPayload, rowDisplay, skillOf } from '@/lib/engine';
 import { useIdleWipe } from '@/components/useIdleWipe';
+import { clearSpeechCache } from '@/lib/voice';
 
 const KEY = 'formmitra.session';
 
@@ -30,6 +31,8 @@ export default function PrintPage() {
       } catch {
         /* ignore */
       }
+      // Spoken read-backs (names, numbers) held in memory go with the session.
+      clearSpeechCache();
     };
     window.addEventListener('afterprint', clear);
     return () => window.removeEventListener('afterprint', clear);
@@ -41,6 +44,7 @@ export default function PrintPage() {
     } catch {
       /* ignore */
     }
+    clearSpeechCache();
     router.replace('/');
   });
 
@@ -55,6 +59,7 @@ export default function PrintPage() {
     } catch {
       /* ignore */
     }
+    clearSpeechCache();
     router.replace('/');
   };
 

@@ -29,3 +29,27 @@ export function errorResponse(e: unknown): Response {
   }
   return Response.json({ error: 'failed' }, { status: 502 });
 }
+
+/**
+ * Wraps a route handler so each call logs one line: route, status and duration. Nothing else is logged:
+ * no body, no headers, no address. Silent under tests.
+ */
+export function timed(
+  route: string,
+  handler: (req: Request) => Promise<Response>,
+  log: (line: string) => void = (line) => {
+    if (process.env.NODE_ENV !== 'test') console.info(line);
+  },
+): (req: Request) => Promise<Response> {
+  return async (req) => {
+    const t0 = performance.now();
+    let status = 500;
+    try {
+      const res = await handler(req);
+      status = res.status;
+      return res;
+    } finally {
+      log(`[api] ${route} ${status} ${Math.round(performance.now() - t0)}ms`);
+    }
+  };
+}

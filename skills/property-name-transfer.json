@@ -1,0 +1,201 @@
+{
+  "id": "property-name-transfer",
+  "status": "ready",
+  "note": "ILLUSTRATIVE dummy rules for the demo, not official rules: gates, documents, fields and the highlight boxes are samples. Check the municipal corporation's published rules before real use. The tenement number is any 4 to 16 digits here; the real format is not checked.",
+  "titleKey": "service.property_transfer",
+  "confirmKey": "request.confirm.property_transfer",
+  "triggers": {
+    "any": [
+      "મિલકત",
+      "પ્રોપર્ટી",
+      "મકાન",
+      "વેરો",
+      "વેરા",
+      "ઘરવેરો",
+      "ટેનામેન્ટ",
+      "संपत्ति",
+      "प्रॉपर्टी",
+      "प्रोपर्टी",
+      "मकान",
+      "टैक्स",
+      "गृहकर",
+      "property",
+      "house",
+      "flat",
+      "tenement",
+      "tax",
+      "ટ્રાન્સફર",
+      "હસ્તાંતર",
+      "ट्रांसफर",
+      "नामांतरण",
+      "हस्तांतरण",
+      "दाखिल खारिज",
+      "transfer",
+      "mutation"
+    ],
+    "also": [
+      "નામ",
+      "ટ્રાન્સફર",
+      "ફેર",
+      "બદલ",
+      "માલિક",
+      "हस्तांतरण",
+      "नामांतरण",
+      "नाम",
+      "ट्रांसफर",
+      "बदल",
+      "मालिक",
+      "name",
+      "transfer",
+      "mutation",
+      "owner",
+      "bought",
+      "change"
+    ]
+  },
+  "gates": [
+    {
+      "id": "property_here",
+      "type": "yes_no",
+      "askKey": "gate.transfer.in_city",
+      "pass": true,
+      "failKey": "gate.transfer.in_city.fail"
+    },
+    {
+      "id": "deed_registered",
+      "type": "yes_no",
+      "askKey": "gate.transfer.deed",
+      "pass": true,
+      "failKey": "gate.transfer.deed.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "property_tax_bill",
+      "labelKey": "doc.property_tax_bill",
+      "required": true,
+      "picture": "property_tax_bill",
+      "aliases": [
+        "tax bill",
+        "property tax",
+        "bill",
+        "receipt",
+        "tax",
+        "વેરા",
+        "વેરો",
+        "વેરાબિલ",
+        "ટેક્સ",
+        "બિલ",
+        "પાવતી",
+        "टैक्स",
+        "बिल",
+        "रसीद",
+        "कर रसीद"
+      ]
+    },
+    {
+      "id": "sale_deed",
+      "labelKey": "doc.sale_deed",
+      "required": true,
+      "picture": "sale_deed",
+      "aliases": [
+        "sale deed",
+        "deed",
+        "index",
+        "registry",
+        "dastavej",
+        "દસ્તાવેજ",
+        "વેચાણ",
+        "ઇન્ડેક્સ",
+        "રજિસ્ટ્રી",
+        "बैनामा",
+        "रजिस्ट्री",
+        "विक्रय",
+        "इंडेक्स",
+        "सेल डीड"
+      ]
+    },
+    {
+      "id": "aadhaar",
+      "labelKey": "doc.aadhaar",
+      "required": true,
+      "picture": "aadhaar_card",
+      "aliases": [
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "આધાર",
+        "आधार"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "tenement_no",
+      "type": "digits",
+      "allowLongNumbers": true,
+      "labelKey": "field.tenement_no.label",
+      "askKey": "field.tenement_no.ask",
+      "whyKey": "help.why.tenement_no",
+      "whatKey": "help.what.tenement_no",
+      "whereKey": "help.where.tenement_no",
+      "where": {
+        "doc": "property_tax_bill",
+        "box": [65, 3.1, 30.6, 8.6]
+      }
+    },
+    {
+      "id": "seller_name",
+      "type": "person_name",
+      "labelKey": "field.seller_name.label",
+      "askKey": "field.seller_name.ask",
+      "whyKey": "help.why.seller_name",
+      "whatKey": "help.what.seller_name",
+      "whereKey": "help.where.seller_name",
+      "spell": true,
+      "where": {
+        "doc": "property_tax_bill",
+        "box": [4.8, 24.6, 47.2, 4.2]
+      }
+    },
+    {
+      "id": "buyer_name",
+      "type": "person_name",
+      "labelKey": "field.buyer_name.label",
+      "askKey": "field.buyer_name.ask",
+      "whyKey": "help.why.buyer_name",
+      "whatKey": "help.what.buyer_name",
+      "whereKey": "help.where.buyer_name",
+      "spell": true,
+      "where": {
+        "doc": "sale_deed",
+        "box": [12.2, 61.2, 41.8, 2.1]
+      }
+    },
+    {
+      "id": "deed_date",
+      "type": "date",
+      "labelKey": "field.deed_date.label",
+      "askKey": "field.deed_date.ask",
+      "whyKey": "help.why.deed_date",
+      "whatKey": "help.what.deed_date",
+      "whereKey": "help.where.deed_date",
+      "where": {
+        "doc": "sale_deed",
+        "box": [12.2, 41.3, 27, 2]
+      }
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "tenement_no",
+      "seller_name",
+      "buyer_name",
+      "deed_date"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

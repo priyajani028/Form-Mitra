@@ -77,3 +77,13 @@ describe('a field that takes long numbers (looked up on the server, never truste
     expect(await stt('tenement 1234 5678 9012', { skillId: longPack.id, fieldId: 'correct_name', allowLongNumbers: 'true' })).toEqual({ text: 'tenement ••••' });
   });
 });
+
+describe('the real tenement number field, through both routes', () => {
+  const asked = { lang: 'en', skillId: 'property-name-transfer', fieldId: 'tenement_no', awaiting: 'value' };
+  it('keeps the tenement number and still hides a mobile number', async () => {
+    expect(await interpret('tenement 1234 5678 9012', asked)).toBe('tenement 1234 5678 9012');
+    expect(await interpret('tenement 1234 5678 9012 mobile 98765 43210', asked)).toBe('tenement 1234 5678 9012 mobile ••••');
+    expect(await stt('1234 5678 9012', { skillId: 'property-name-transfer', fieldId: 'tenement_no' })).toEqual({ text: '1234 5678 9012' });
+    expect(await stt('98765 43210', { skillId: 'property-name-transfer', fieldId: 'tenement_no' })).toEqual({ text: '••••' });
+  });
+});

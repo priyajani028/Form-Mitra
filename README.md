@@ -83,13 +83,15 @@ flowchart LR
 
 ### What happens in one turn
 
-1. **Listen.** One tap opens the microphone. Silence ends the turn (0.8 s, 1.5 s while a name is spoken).
+1. **Listen.** One tap opens the microphone. Silence ends the turn: 0.6 s for a yes/no question, 0.8 s by default, 1.5 s while a name is spoken, or a field's own `silenceMs` (all in `lib/thresholds.ts`). Browser recognition decides its own end of speech.
 2. **Hear.** Browser recognition, or Sarvam when its key is set. The language is always sent explicitly, because letting a vendor guess can pick the wrong script.
 3. **Match locally first.** Code recognises yes, no, repeat, slow, back, why, what, "I don't have it", language names and the form request in all three languages. Most turns finish here with no network call.
 4. **Ask the model only when stuck.** If local matching returns nothing and a key is set, the server asks Gemini, Groq or Claude to label the sentence. The answer is untrusted: only a known intent is kept, and below a confidence of 0.6 it is ignored and the person is asked again.
 5. **Validate in code.** Registration numbers, dates (real, not in the future) and names are parsed and checked by code. The model never fills, corrects or invents a value.
 6. **Read back and confirm.** Every value is spoken and shown, and kept only after a yes. After two failed tries the screen offers large yes/no buttons or the keypad.
-7. **Speak the next question.** Pre-recorded clip if present, else the server voice, else the browser voice.
+7. **Speak the next question.** Pre-recorded clip if present, else the server voice, else the browser voice, in the voice and speed picked in the top bar's voice sheet (saved on the device). The server audio for every line is requested at once and kept in memory, so the next line and repeated prompts start without waiting.
+
+Each turn's timings (end of speech, speech to text, interpretation, first sound) print as one `[turn]` line in the browser console in development; open the app with `?debug=1` to see the last 20 on screen. The server logs only route, status and duration.
 
 ## Why it is built this way
 
@@ -120,7 +122,8 @@ Nothing is required. To turn on the optional upgrades, copy `.env.example` to `.
 | Variable | Needed for | Default |
 |---|---|---|
 | `SARVAM_API_KEY` | Better Gujarati and Hindi listening, and a better voice | none: browser speech |
-| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER` | Choosing the vendor's model and voice | built-in defaults; check the vendor's current docs |
+| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER` | Choosing the vendor's model and the default voice (people can pick another listed voice in the app) | built-in defaults; check the vendor's current docs |
+| `SARVAM_TTS_TEMPERATURE` | How expressive the Sarvam voice is, 0.01 to 1 | the vendor's default (0.6) |
 | `LLM_PROVIDER` | `none`, `gemini`, `groq` or `anthropic` | `none` |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude labelling of unclear speech. The model must accept `effort` and a JSON schema (structured outputs) | `claude-haiku-5-5` |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_THINKING` | Gemini labelling of unclear speech. Use a fast model (`npm run doctor -- --models` times them) | `gemini-flash-lite-latest` |
@@ -134,6 +137,7 @@ Keys stay on the server. Nothing here starts with `NEXT_PUBLIC_`.
 
 ```bash
 npm run doctor     # tests the keys in .env against the real services
+npm run doctor -- --voices   # asks Sarvam to speak with every voice listed in lib/voices.json
 npm run typecheck
 npm run lint
 npm test
@@ -151,8 +155,9 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 
 1. Add `skills/<form>.json` (gates, documents with the words people use for them, fields, print layout) and its texts in `i18n/`.
 2. Register it in `lib/skills.ts`.
-3. Add its sentences to `i18n/gu.json`, `hi.json` and `en.json`. `npm test` fails if one is missing.
-4. Give each paper a picture and each field a box to look at, as below.
+3. List it in `skills/index.json`, the catalogue on the welcome screen: category, office, `status` and the words people use for it. A service that is only listed (`"planned"`, no pack) gets an honest "I can't fill this yet; the counter can help", never rules or papers.
+4. Add its sentences to `i18n/gu.json`, `hi.json` and `en.json`. `npm test` fails if one is missing.
+5. Give each paper a picture and each field a box to look at, as below.
 
 ## Document pictures
 

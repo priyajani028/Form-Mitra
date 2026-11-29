@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../lib/skills';
-import { expectsYesNo, newSession, qrPayload, rowDisplay, skillOf, step } from '../lib/engine';
+import { currentField, expectsYesNo, newSession, qrPayload, rowDisplay, skillOf, step } from '../lib/engine';
 import { localInterpret } from '../lib/intents';
 import { parseAmount, parseDate, parseRegNo } from '../lib/parsers';
 import { MASK, createIdleWatch, hasPersonalData, keypadOnly, longNumbersAllowed, looksPrivate, maskPrivateNumbers, verhoeffValid } from '../lib/privacy';
@@ -298,5 +298,42 @@ describe('a private number typed on the keypad is never spoken', () => {
     } finally {
       SKILLS.splice(SKILLS.indexOf(sk), 1);
     }
+  });
+});
+
+describe('a real field that takes long numbers: the property form\'s tenement number', () => {
+  /** What the screen does: hide private numbers (keeping long ones where the field takes them), label offline, then step. */
+  const hearAt = (s: Session, said: string): Out => {
+    const allowLong = s.step === 'FIELDS' && s.awaiting === 'value' && !!currentField(s)?.allowLongNumbers;
+    const { text, masked } = maskPrivateNumbers(said, { allowLong });
+    const i = localInterpret(text, { step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
+    return step(s, masked ? { ...i, masked: true } : i);
+  };
+  const atTenement = (): Session => {
+    const s = run(newSession('en'), 'property tax name transfer', ...toFields('property-name-transfer'));
+    expect(currentField(s)?.id).toBe('tenement_no');
+    expect(currentField(s)?.allowLongNumbers).toBe(true);
+    return s;
+  };
+
+  it('keeps a 12-digit tenement number, typed or spoken, and reads it back', () => {
+    for (const said of ['1234 5678 9012', 'tenement number 123456789012', 'one two three four five six seven eight nine zero one two']) {
+      const o = hearAt(atTenement(), said);
+      expect(o.say.map((x) => x.key), said).not.toContain('privacy.masked');
+      expect(o.session.pending, said).toBe('123456789012');
+    }
+  });
+
+  it('still hides a mobile or Aadhaar number said in that field, and uses nothing from it', () => {
+    for (const said of ['my mobile is 98765 43210', '2345 6789 0124']) {
+      const o = hearAt(atTenement(), said);
+      expect(o.say[0].key, said).toBe('privacy.masked');
+      expect(o.session.pending, said).toBeNull();
+    }
+  });
+
+  it('is looked up from the pack', () => {
+    expect(longNumbersAllowed('property-name-transfer', 'tenement_no')).toBe(true);
+    expect(longNumbersAllowed('property-name-transfer', 'seller_name')).toBe(false);
   });
 });
