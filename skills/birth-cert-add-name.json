@@ -47,6 +47,7 @@
     {
       "id": "old_certificate",
       "labelKey": "doc.old_certificate",
+      "kb": {"why": "kb.old_certificate.why_add_name"},
       "required": true,
       "picture": "birth_certificate",
       "aliases": [
@@ -65,7 +66,16 @@
         "प्रमाणपत्र",
         "सर्टिफिकेट",
         "कॉपी",
-        "certi"
+        "certi",
+        "દાખલ",
+        "જૂન",
+        "प्रमाण पत्र",
+        "old copy",
+        "purana",
+        "purane",
+        "juno",
+        "junu",
+        "dakhlo"
       ]
     },
     {
@@ -92,7 +102,23 @@
         "પિતા",
         "માતા",
         "पिता",
-        "माता"
+        "माता",
+        "ચૂંટણી",
+        "મતદાર",
+        "ડ્રાઇવિંગ",
+        "ડ્રાઈવિંગ",
+        "ड्राइविंग",
+        "मतदाता",
+        "driving",
+        "passport",
+        "પાસપોર્ટ",
+        "पासपोर्ट",
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "આધાર",
+        "आधार"
       ]
     }
   ],

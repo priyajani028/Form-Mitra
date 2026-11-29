@@ -15,13 +15,13 @@ interface Case {
   kind: 'intent' | 'field' | 'correction';
   lang: string;
   ctx?: IntentCtx;
-  /** For intents: the form being filled in, so "change the buyer's name" can be matched to its field. */
+  /** For intents: the form being filled in (a skill id), so "change the buyer's name" can be matched to its field and its papers named. */
   skill?: string;
   type?: FieldType;
   /** For corrections: the value read back before the person corrected it. */
   pending?: string;
   say: string;
-  expect: { intent?: string; value?: string; lang?: string; field?: string; latin?: string; part?: number; unclear?: boolean };
+  expect: { intent?: string; value?: string; lang?: string; field?: string; doc?: string; docs?: Record<string, boolean>; latin?: string; part?: number; unclear?: boolean };
 }
 
 /** A spoken correction at a read-back: the new English spelling or date, the word pointed at, or unclear. */
@@ -40,8 +40,8 @@ function run(c: Case): { ok: boolean; got: string } {
   if (c.kind === 'correction') return runCorrection(c);
   if (c.kind === 'intent') {
     const r = localInterpret(c.say, c.skill ? { ...c.ctx!, skill: getSkill(c.skill) } : c.ctx!);
-    const got = JSON.stringify({ intent: r.intent, ...(c.expect.value !== undefined ? { value: r.value ?? '' } : {}), ...(c.expect.lang ? { lang: r.lang } : {}), ...(c.expect.field ? { field: r.field } : {}) });
-    const want = JSON.stringify({ intent: c.expect.intent, ...(c.expect.value !== undefined ? { value: c.expect.value } : {}), ...(c.expect.lang ? { lang: c.expect.lang } : {}), ...(c.expect.field ? { field: c.expect.field } : {}) });
+    const got = JSON.stringify({ intent: r.intent, ...(c.expect.value !== undefined ? { value: r.value ?? '' } : {}), ...(c.expect.lang ? { lang: r.lang } : {}), ...(c.expect.field ? { field: r.field } : {}), ...(c.expect.doc ? { doc: r.doc } : {}), ...(c.expect.docs ? { docs: r.docs } : {}) });
+    const want = JSON.stringify({ intent: c.expect.intent, ...(c.expect.value !== undefined ? { value: c.expect.value } : {}), ...(c.expect.lang ? { lang: c.expect.lang } : {}), ...(c.expect.field ? { field: c.expect.field } : {}), ...(c.expect.doc ? { doc: c.expect.doc } : {}), ...(c.expect.docs ? { docs: c.expect.docs } : {}) });
     return { ok: got === want, got: `${got} want ${want}` };
   }
   const r = parseByType(c.type!, c.say);

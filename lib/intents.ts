@@ -1,6 +1,7 @@
 import type { FieldType, Interp, Lang, Skill, Step } from './types';
 import { routeRequest } from './skills';
 import { looksLikeQuestion, matchFaq } from './faq';
+import { KB_EXTRA, kbMatch, papersHeard } from './kb';
 import { t } from './i18n';
 import { mentionsNamePart } from './corrections';
 
@@ -317,15 +318,10 @@ export function askKind(low: string, toks: string[]): 'where' | 'why' | 'what' |
 
 const CLAUSE_SPLIT = /[,;.]|\b(?:but|and|also|while|except)\b|(?:પણ|અને|સિવાય|બાકી|લેકિન|लेकिन|और|सिवाय|बाकी|मगर)/giu;
 
-function mentions(tokens: string[], low: string, alias: string): boolean {
-  const a = alias.toLowerCase();
-  if (a.includes(' ') || !/^[a-z]+$/.test(a)) return low.includes(a);
-  return tokens.some((tk) => tk === a || (a.length > 3 && tk.startsWith(a)));
-}
-
 /**
  * Which papers the sentence says the person has (true) or lacks (false). Each clause is judged on its own:
  * "I have Aadhaar and ID but not the old certificate" -> old certificate missing, the others present.
+ * "મારું આધાર છે" is the parent's own Aadhaar (their photo ID), not the child's: see papersHeard in lib/kb.ts.
  * A model can do this better; this keeps the app useful with no key.
  */
 export function docsFromText(skill: Skill, text: string): Record<string, boolean> {
@@ -335,7 +331,7 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
   for (const clause of clauses) {
     const tokens = tokenize(clause);
     const neg = tokens.some((tk) => NEG.has(tk));
-    const hits = skill.documents.filter((d) => d.aliases.some((a) => mentions(tokens, clause, a)));
+    const hits = papersHeard(skill, clause).map((p) => p.doc);
     // "I don't have Aadhaar and ID": the negation carries into a bare follow-on clause.
     const verbless = tokens.length <= 3;
     for (const d of hits) out[d.id] = !(neg || (carry && verbless));
@@ -343,6 +339,35 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
     else carry = neg && hits.length > 0;
   }
   return out;
+}
+
+/** Question tags that end a spoken question with no "?": "ચાલશે કે નહીં", "चलेगा या नहीं", "or not". */
+const QUESTION_TAGS = ['કે નહીં', 'કે નહિ', 'કે ના', 'या नहीं', 'कि नहीं', 'or not', 'ke nahi', 'ki nahi', 'ya nahi'];
+
+/** A question, by its words or its tag. */
+function asksQuestion(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC');
+  return looksLikeQuestion(text) || QUESTION_TAGS.some((q) => low.includes(q));
+}
+
+const COUNT_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, ek: 1, do: 2, teen: 3, be: 2, 'એક': 1, 'બે': 2, 'ત્રણ': 3, 'एक': 1, 'दो': 2, 'तीन': 3 };
+const ONLY_WORDS = new Set(['only', 'just', 'hi', 'j', 'bas', 'sirf', 'fakt', 'જ', 'ફક્ત', 'માત્ર', 'ही', 'बस', 'सिर्फ', 'सिर्फ़', 'केवल']);
+
+/**
+ * "બે જ છે", "दो ही हैं", "only two": a short count of papers with "only", fewer than the form lists. It means some are
+ * missing, never "I have them all".
+ */
+export function onlySome(text: string, papers = Infinity): boolean {
+  const toks = tokenize(text);
+  if (toks.length > 7 || !toks.some((tk) => ONLY_WORDS.has(tk))) return false;
+  const n = toks.map((tk) => (/^[1-9]$/.test(tk) ? Number(tk) : COUNT_WORDS[tk])).find((x) => x !== undefined);
+  return n !== undefined && n < papers;
+}
+
+/** True when the sentence holds a "not" of any kind: नहीं, નથી, "don't", "missing", "lost", "without". */
+export function saysNot(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC');
+  return tokenize(text).some((tk) => NEG.has(tk) || TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
 }
 
 /* ---- handoffs: the desk helper, "I said it wrong", languages we do not speak ---- */
@@ -484,23 +509,31 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
   if (ctx.skill && ctx.step !== 'PRINT') {
-    const kind = askKind(low, toks);
     const docHits = Object.keys(docsFromText(ctx.skill, raw));
+    // "Is a photocopy of the Aadhaar fine?", "the name on it is different", "what if the bill is lost?": a question about one
+    // paper that the knowledge base answers (lib/kb.ts). Photocopy and name words ask by themselves, unless a value or a
+    // correction is being given ("no, the spelling is as on the Aadhaar"); the others need a question.
+    const kb = kbMatch(ctx.skill, raw);
+    const extra = kb && KB_EXTRA.includes(kb.topic) && ((kb.sure && !answering) || asksQuestion(raw)) ? kb : null;
+    const kind = askKind(low, toks) ?? (extra ? 'what' : null);
     const aboutPlace = /\b(?:office|offices|address|counter|centre|center|branch|timing|timings)\b|ઓફિસ|સરનામ|કાઉન્ટર|ऑफिस|दफ्तर|पता |काउंटर|ऑफ़िस/u.test(low);
-    if (kind && !(aboutPlace && !docHits.length)) {
+    if (kind && !(aboutPlace && !docHits.length && !extra)) {
       // The paper's own name must not count as a field word: "income proof" is a paper, not the income field.
       let rest = low;
       for (const d of ctx.skill.documents.filter((x) => docHits.includes(x.id))) for (const a of [...d.aliases].sort((x, y) => y.length - x.length)) rest = rest.split(a.toLowerCase()).join(' ');
-      const field = fieldByWords(ctx.skill, rest);
-      return { ...base, intent: kind, ...(field ? { field } : {}), ...(docHits.length ? { doc: docHits[0] } : {}) };
+      const field = extra ? undefined : fieldByWords(ctx.skill, rest);
+      const doc = extra?.doc.id ?? docHits[0];
+      return { ...base, intent: kind, ...(field ? { field } : {}), ...(doc ? { doc } : {}) };
     }
   }
 
   if (ctx.step === 'DOCS' && ctx.skill) {
     const docs = docsFromText(ctx.skill, raw);
     const negated = toks.some((tk) => NEG.has(tk));
-    if (Object.keys(docs).length) return { ...base, intent: 'doc', docs };
-    if (COUNT.test(low) && PARTIAL.test(low)) return { ...base, intent: 'partial' };
+    // A question that names a paper ("which documents do I need?", "how much does the Aadhaar cost?") says nothing about having it.
+    const question = toks.length > 1 && !negated && asksQuestion(raw);
+    if (Object.keys(docs).length && !question) return { ...base, intent: 'doc', docs };
+    if ((COUNT.test(low) && PARTIAL.test(low)) || onlySome(raw, ctx.skill.documents.length)) return { ...base, intent: 'partial' };
     if (!negated && toks.some((tk) => DOC_YES.has(tk))) return { ...base, intent: 'yes' };
   }
 

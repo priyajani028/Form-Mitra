@@ -112,12 +112,17 @@
         "रजिस्ट्री",
         "विक्रय",
         "इंडेक्स",
-        "सेल डीड"
+        "सेल डीड",
+        "दस्तावेज",
+        "डीड",
+        "ડીડ",
+        "સેલ ડીડ"
       ]
     },
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
+      "kb": {"why": "kb.aadhaar.why_property", "match": "kb.aadhaar.match_property"},
       "required": true,
       "picture": "aadhaar_card",
       "aliases": [

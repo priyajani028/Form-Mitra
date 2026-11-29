@@ -1,15 +1,16 @@
-import type { Answer, EditReturn, FaqId, Interp, Lang, Mood, Out, Say, Session, Skill, SkillField } from './types';
+import type { Answer, EditReturn, FaqId, Interp, Lang, Mood, Out, Say, Session, Skill, SkillDoc, SkillField } from './types';
 import { t } from './i18n';
 import { catalogueEntry, getSkill, matchSkill, officeKey, pickFromChoices, READY_SKILLS, routeRequest } from './skills';
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
-import { changeCue, keepsAsIs, matchField, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity } from './intents';
+import { changeCue, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity } from './intents';
 import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
 import { isAckId } from './llm';
 import { correctDate, correctName, meansWholeName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
 import { groundedIn } from './grounding';
 import type { NameSpot } from './types';
+import { KB_EXTRA, kbKey, kbMatch } from './kb';
 
 export function newSession(lang: Lang): Session {
   return {
@@ -106,9 +107,13 @@ export function rowDisplay(s: Session, field: SkillField): string {
   return describeValue(s, field, a).display.replace(/\n/g, ' · ');
 }
 
+/** A paper the form asks for only if the person has it (`"required": false`): never "missing". */
+const optionalDoc = (d: SkillDoc): boolean => d.required === false;
+
+/** The papers the form needs that the person said they do not have. An optional paper is never missing. */
 export function missingDocs(s: Session): string[] {
   const sk = skillOf(s);
-  return sk ? sk.documents.filter((d) => s.docs[d.id] === false).map((d) => d.id) : [];
+  return sk ? sk.documents.filter((d) => s.docs[d.id] === false && !optionalDoc(d)).map((d) => d.id) : [];
 }
 
 export function missingFields(s: Session): string[] {
@@ -215,8 +220,8 @@ export function promptFor(s: Session): Say[] {
       if (s.docMode === 'which') return [sayK(lang, 'docs.which')];
       if (s.docMode === 'rest') return [sayK(lang, 'docs.rest')];
       if (s.docMode === 'each') {
-        const id = sk?.documents[s.docIdx]?.id;
-        return id ? [sayK(lang, 'doc.one.ask', { doc: docName(s, id) })] : [];
+        const d = sk?.documents[s.docIdx];
+        return d ? [sayK(lang, optionalDoc(d) ? 'doc.one.ask_optional' : 'doc.one.ask', { doc: docName(s, d.id) })] : [];
       }
       return [sayK(lang, 'docs.ask')];
     }
@@ -333,6 +338,24 @@ function modelAnswer(i: Interp): Say[] | null {
 }
 
 /**
+ * A question about one of the form's papers beyond what, why and where (lost, accepted instead, original or photocopy,
+ * names that differ, how recent), answered from the knowledge base (lib/kb.ts) by the paper and topic heard in the words.
+ * The paper is the one named, else the one the model named, else the paper the current question is read from; that last
+ * one only for the paper itself (lost, a photocopy, something instead), since "what's the old name?" is about the value.
+ */
+function paperAnswer(s: Session, i: Interp): Say[] | null {
+  const sk = skillOf(s);
+  if (!sk) return null;
+  const asked = i.doc ?? Object.keys(i.docs ?? {})[0];
+  let m = kbMatch(sk, i.text, asked);
+  if (!m && !asked && s.step === 'FIELDS') {
+    const onScreen = kbMatch(sk, i.text, currentField(s)?.where?.doc);
+    if (onScreen && ['lost', 'copy', 'alt'].includes(onScreen.topic)) m = onScreen;
+  }
+  return m && KB_EXTRA.includes(m.topic) ? [sayK(s.lang, kbKey(m.doc, m.topic))] : null;
+}
+
+/**
  * Prepared help for the thing the person is asking about: a field or a paper they name, otherwise whatever is on screen.
  * The texts live in i18n/ and are chosen by id, so nothing here is made up and the form's state never changes.
  */
@@ -346,8 +369,11 @@ function helpFor(s: Session, kind: HelpKind, i: Interp): Say[] {
   const docId = i.doc ?? Object.keys(i.docs ?? {})[0];
   const paper = sk?.documents.find((d) => d.id === docId);
   const forField = (f: SkillField): Say => sayK(lang, kind === 'why' ? f.whyKey : kind === 'what' ? f.whatKey : f.whereKey ?? f.whatKey);
+  // "What if the Aadhaar is lost?", "is a photocopy fine?": the paper's own answer, before the field's or the paper's usual help.
+  const kb = paperAnswer(s, i);
+  if (kb) return kb;
   if (named) return [forField(named)];
-  if (paper) return [sayK(lang, `doc.${kind}.${paper.id}`)];
+  if (paper) return [sayK(lang, kbKey(paper, kind))];
   if (s.step === 'FIELDS') {
     const f = currentField(s);
     if (f) return [forField(f)];
@@ -446,7 +472,7 @@ function turn(s0: Session, i0: Interp): Out {
   if (s.step === 'PRINT') return mk(s, [], 'idle');
   // A question is answered wherever the person is, and the current question is then asked again. Nothing else changes.
   if (i.intent === 'question') {
-    const say = modelAnswer(i) ?? faqFor(s, i);
+    const say = modelAnswer(i) ?? paperAnswer(s, i) ?? faqFor(s, i);
     return mk(s, s.step === 'WELCOME' ? say : [...say, ...promptFor(s)]);
   }
   if (s.blocked) return blockedStep(s, i);
@@ -1176,10 +1202,14 @@ export function changeChoices(s: Session): { id: string; label: string; value: s
 
 function docsStep(s: Session, sk: Skill, i: Interp): Out {
   const lang = s.lang;
+  /** The papers said to be missing, by name: the needed ones, or the optional ones ("that's fine, it is not required"). */
+  const lacking = (optional: boolean, only?: string[]): string =>
+    sk.documents.filter((d) => s.docs[d.id] === false && optionalDoc(d) === optional && (!only || only.includes(d.id))).map((d) => docName(s, d.id)).join(', ');
   const finish = (): Out => {
-    const missing = sk.documents.filter((d) => s.docs[d.id] === false).map((d) => docName(s, d.id));
-    const first = missing.length ? sayK(lang, 'docs.missing', { missing: missing.join(', ') }) : sayK(lang, 'docs.all');
-    return mk(s, [first, ...startFields(s)], missing.length ? 'speaking' : 'happy');
+    const missing = lacking(false);
+    const spare = lacking(true);
+    const first = missing ? sayK(lang, 'docs.missing', { missing }) : spare ? sayK(lang, 'docs.optional_ok', { docs: spare }) : sayK(lang, 'docs.all');
+    return mk(s, [first, ...startFields(s)], missing ? 'speaking' : 'happy');
   };
   const askEach = (): Out => {
     const u = undecidedDocs(s);
@@ -1193,14 +1223,20 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   };
 
   if (i.intent === 'doc' && i.docs) {
-    for (const [id, v] of Object.entries(i.docs)) if (sk.documents.some((d) => d.id === id)) s.docs[id] = v;
+    let said = i.docs;
+    // Asked "which papers don't you have?", a paper named with no "not" ("આધાર", "the Aadhaar") is one they lack.
+    if (s.docMode === 'which' && !Object.values(said).includes(false) && !saysNot(i.text)) said = Object.fromEntries(Object.keys(said).map((id) => [id, false]));
+    for (const [id, v] of Object.entries(said)) if (sk.documents.some((d) => d.id === id)) s.docs[id] = v;
     const left = undecidedDocs(s);
     if (!left.length) return finish();
-    const miss = sk.documents.filter((d) => s.docs[d.id] === false).map((d) => docName(s, d.id));
+    const miss = lacking(false);
+    // An optional paper said to be missing just now: "that's fine, it is not required".
+    const spare = lacking(true, Object.keys(said));
     s.docMode = 'rest';
-    return mk(s, [...(miss.length ? [sayK(lang, 'docs.noted', { missing: miss.join(', ') })] : []), ...promptFor(s)]);
+    return mk(s, [...(miss ? [sayK(lang, 'docs.noted', { missing: miss })] : []), ...(spare ? [sayK(lang, 'docs.optional', { docs: spare })] : []), ...promptFor(s)]);
   }
-  if (i.intent === 'partial') {
+  // "Only two" is never "I have them all", whatever label the sentence got: ask which ones are missing.
+  if (i.intent === 'partial' || onlySome(i.text, sk.documents.length)) {
     s.docMode = 'which';
     return mk(s, promptFor(s));
   }
@@ -1242,10 +1278,11 @@ export function helperDone(s0: Session): Session {
   return s;
 }
 
-export function checklist(s: Session): { id: string; labelKey: string; have: boolean }[] {
+/** The papers to bring, for the print page and the review card. `optional` marks a paper needed only if the person has it. */
+export function checklist(s: Session): { id: string; labelKey: string; have: boolean; optional?: boolean }[] {
   const sk = skillOf(s);
   if (!sk) return [];
-  return sk.documents.map((d) => ({ id: d.id, labelKey: d.labelKey, have: s.docs[d.id] === true }));
+  return sk.documents.map((d) => ({ id: d.id, labelKey: d.labelKey, have: s.docs[d.id] === true, ...(optionalDoc(d) ? { optional: true } : {}) }));
 }
 
 export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {

@@ -3318,5 +3318,301 @@
    "intent": "value"
   },
   "skill": "income-certificate"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "लाइट बिल नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "address_proof": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "ભાડા કરાર નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "address_proof": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "મારું આધાર છે",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "parent_id": true
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "मेरा आधार है लेकिन बच्चे का आधार नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "parent_id": true,
+    "child_aadhaar": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-add-name",
+  "say": "ચૂંટણી કાર્ડ નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "parent_id": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "property-name-transfer",
+  "say": "સેલ ડીડ નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "sale_deed": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "no rent agreement",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "address_proof": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "आधार की फोटोकॉपी चलेगी?",
+  "expect": {
+   "intent": "what",
+   "doc": "aadhaar"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "આધાર ખોવાઈ ગયું છે તો શું કરવું?",
+  "expect": {
+   "intent": "what",
+   "doc": "aadhaar"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "લાઇટ બિલ ચાલશે કે નહીં",
+  "expect": {
+   "intent": "what",
+   "doc": "address_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "what if I lost my aadhaar",
+  "expect": {
+   "intent": "what",
+   "doc": "aadhaar"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "light bill purana chalega kya",
+  "expect": {
+   "intent": "what",
+   "doc": "address_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "property-name-transfer",
+  "say": "sale deed ki xerox chalegi?",
+  "expect": {
+   "intent": "what",
+   "doc": "sale_deed"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "skill": "property-name-transfer",
+  "say": "बैनामा खो गया है तो क्या करें",
+  "expect": {
+   "intent": "what",
+   "doc": "sale_deed"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "the name on the aadhaar is different, what do I do?",
+  "expect": {
+   "intent": "what",
+   "doc": "child_aadhaar"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "property-name-transfer",
+  "say": "कौन से दस्तावेज लाने हैं?",
+  "expect": {
+   "intent": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "બે જ છે",
+  "expect": {
+   "intent": "partial"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "दो ही हैं",
+  "expect": {
+   "intent": "partial"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "only two",
+  "expect": {
+   "intent": "partial"
+  }
  }
 ]
