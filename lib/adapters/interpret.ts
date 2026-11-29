@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { anthropicInterpret } from './anthropic';
 import { buildSystemPrompt, sanitize } from './prompt';
 import { KeyNotSet, UpstreamError, failFrom, isTimeout, type FetchLike, type InterpretAdapter, type InterpretContext, type InterpretResult } from './types';
 
@@ -86,5 +87,6 @@ export const mockInterpret = (result: InterpretResult | null): InterpretAdapter 
 export function createInterpret(env: Env, doFetch?: FetchLike): InterpretAdapter {
   if (env.llmProvider === 'gemini' && env.geminiKey) return geminiInterpret(env, doFetch);
   if (env.llmProvider === 'groq' && env.groqKey) return groqInterpret(env, doFetch);
+  if (env.llmProvider === 'anthropic' && env.anthropicKey) return anthropicInterpret(env, doFetch);
   return noKeyInterpret;
 }

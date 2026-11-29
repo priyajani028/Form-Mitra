@@ -14,8 +14,12 @@ const FAQ_MEANING: Record<string, string> = {
   unknown: 'anything else: fees, time taken, office hours, address, status, or anything not listed above',
 };
 
+/** Where the conversation is now. It changes every turn, so a provider that keeps its instruction stable sends this with the sentence. */
+export const currentMoment = (ctx: InterpretContext): string =>
+  `Current moment: step=${ctx.step}, waiting for=${ctx.awaiting}, service=${ctx.skillId ?? 'not chosen'}, current field=${ctx.fieldId ?? 'none'}.`;
+
 /** The instruction for the model. Built from the skill files, so a new service needs no prompt change. */
-export function buildSystemPrompt(ctx: InterpretContext): string {
+export function buildSystemPrompt(ctx: InterpretContext, { withMoment = true } = {}): string {
   const skill = getSkill(ctx.skillId);
   const services = READY_SKILLS.map((s) => `${s.id} (${s.triggers.any.join(', ')})`).join('; ');
   const fields = skill ? skill.fields.map((f) => `${f.id} (${f.type})`).join(', ') : 'none yet';
@@ -33,7 +37,7 @@ intent is one of: ${LLM_INTENTS.join(', ')}, unknown.
 - service: they name a form they want. Set "service" to one of: ${services}.
 - why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, put that paper id in "docs" as true; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc".
 - change: they want to correct an earlier answer. repeat, slow, back, dont_have, skip, spell: as the words say.
-Current moment: step=${ctx.step}, waiting for=${ctx.awaiting}, service=${ctx.skillId ?? 'not chosen'}, current field=${ctx.fieldId ?? 'none'}. Fields of this service: ${fields}.
+${withMoment ? `${currentMoment(ctx)} ` : ''}Fields of this service: ${fields}.
 If they also give values for OTHER fields in the same sentence (a name and a birth date, say), put them in "fields" as {field id: literal text}.
 Rules: never decide eligibility, never invent or complete data, never answer a question yourself (only pick "faq"). "value" and "fields" hold only what the person literally said. confidence is 0 to 1; use below 0.6 when unsure.`;
 }
