@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Interp, Lang, Mood, Out, Say, Session } from '@/lib/types';
-import { t } from '@/lib/i18n';
+import { LANGS, t } from '@/lib/i18n';
 import { ASK_BELOW, isLlmIntent } from '@/lib/thresholds';
 import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
@@ -37,6 +37,7 @@ export default function Home() {
   const [started, setStarted] = useState(false);
   const [notice, setNotice] = useState('');
   const [panel, setPanel] = useState(false);
+  const [helloIdx, setHelloIdx] = useState(0);
   const silent = useRef(0);
   const runId = useRef(0);
 
@@ -67,6 +68,13 @@ export default function Home() {
       stopListening();
     };
   }, []);
+
+  // Welcome: Mitra says hello in Gujarati, Hindi and English in turn.
+  useEffect(() => {
+    if (started) return;
+    const id = window.setInterval(() => setHelloIdx((x) => x + 1), 2200);
+    return () => window.clearInterval(id);
+  }, [started]);
 
   const doListen = useCallback(async () => {
     const my = ++runId.current;
@@ -271,6 +279,7 @@ export default function Home() {
   const inFields = s.step === 'FIELDS' && !!f;
   const boxes = f?.type === 'regno' ? 11 : f?.type === 'date' ? 8 : f?.type === 'amount' ? 7 : 10;
   const rowIcon = (type: string) => (type === 'regno' || type === 'amount' ? <HashIcon size={20} /> : type === 'date' ? <CalendarIcon size={20} /> : type === 'text' ? <DocIcon size={20} /> : <PersonIcon size={20} />);
+  const helloLang = LANGS[(LANGS.findIndex((l) => l.code === lang) + helloIdx) % LANGS.length].code;
   const micIcon = phase === 'listening' ? <Waveform mode="listening" /> : phase === 'speaking' ? <Waveform mode="speaking" /> : <MicIcon size={34} />;
 
   return (
@@ -292,7 +301,7 @@ export default function Home() {
         <div className="main">
           <div className="welcome">
             <div className="halo">
-              <span className="hello">{t(lang, 'hello')}</span>
+              <div className="hello"><Scene kind="text" k={helloLang}><span lang={helloLang}>{t(helloLang, 'hello')}</span></Scene></div>
               <span className="heart" style={{ top: 30, right: 18 }}>♥</span>
               <span className="heart" style={{ top: 70, left: 8, fontSize: 14 }}>♥</span>
               <Mitra mood="hello" />
