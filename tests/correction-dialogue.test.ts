@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { nameForms } from '../lib/parsers';
 import { localInterpret, stripPolarity } from '../lib/intents';
-import { expectsYesNo, newSession, skillOf, step } from '../lib/engine';
-import type { FieldType, Lang, Out, Session } from '../lib/types';
+import { expectsYesNo, nameFix, newSession, pickNamePart, skillOf, step } from '../lib/engine';
+import type { FieldType, Interp, Lang, Out, Session } from '../lib/types';
 
 /** Correcting a value at its read-back, replayed turn by turn through the engine, the way the screen drives it. */
 
+const RMP = 'Rudra Mahendrabhai Patel';
 const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
 const say = (s: Session, text: string): Out => step(s, localInterpret(text, ctxOf(s)));
 const run = (s: Session, ...lines: string[]): Session => lines.reduce((acc, l) => say(acc, l).session, s);
@@ -25,6 +27,134 @@ function atField(lang: Lang, type: FieldType, request = BIRTH): Session {
   expect(idx).toBeGreaterThanOrEqual(0);
   return { ...s, fieldIdx: idx, awaiting: 'value', pending: null, pendingLatin: null, pendingLocal: null };
 }
+const atName = (lang: Lang) => atField(lang, 'person_name');
+
+describe('conversation: correcting a name at the read-back', () => {
+  it('replays the demo in English: spelled read-back, "two As", read again, and only a yes keeps it', () => {
+    let o = say(atName('en'), 'Rudra Mahendrabhai Patel');
+    expect(texts(o)).toBe('I heard R-U-D-R-A, Rudra Mahendrabhai Patel. Correct?');
+    o = say(o.session, 'No, Rudra with two As.');
+    expect(texts(o)).toBe('Got it, R-U-D-R-A-A. Let me read it once more. Rudraa Mahendrabhai Patel. Correct?');
+    expect(o.session).toMatchObject({ awaiting: 'confirm', pending: 'Rudraa Mahendrabhai Patel', pendingLatin: 'RUDRAA MAHENDRABHAI PATEL' });
+    expect(o.session.pendingLocal?.split(' ')[0]).toBe('રુદ્રા');
+    expect(o.session.answers.correct_name).toBeUndefined();
+    const nameIdx = o.session.fieldIdx;
+    o = say(o.session, 'yes');
+    expect(o.session.answers.correct_name).toMatchObject({ confirmed: true, value: 'Rudraa Mahendrabhai Patel', latin: 'RUDRAA MAHENDRABHAI PATEL' });
+    expect(o.session.fieldIdx).toBe(nameIdx + 1);
+  });
+
+  it('replays the demo in Gujarati', () => {
+    let o = say(atName('gu'), 'રુદ્ર મહેન્દ્રભાઈ પટેલ');
+    expect(texts(o)).toBe('મેં સાંભળ્યું R-U-D-R-A, રુદ્ર મહેન્દ્રભાઈ પટેલ. બરાબર?');
+    o = say(o.session, 'ના, રુદ્રમાં બે A');
+    expect(texts(o)).toBe('સમજાઈ ગયું, R-U-D-R-A-A. ફરી એક વાર વાંચું છું. રુદ્રા મહેન્દ્રભાઈ પટેલ. બરાબર?');
+    expect(o.session.answers.correct_name).toBeUndefined();
+    o = say(o.session, 'હા');
+    expect(o.session.answers.correct_name).toMatchObject({ confirmed: true, latin: 'RUDRAA MAHENDRABHAI PATEL', local: 'રુદ્રા મહેન્દ્રભાઈ પટેલ' });
+  });
+
+  it('replays the demo in Hindi', () => {
+    let o = say(atName('hi'), 'रुद्र महेंद्रभाई पटेल');
+    expect(texts(o)).toBe('मैंने सुना R-U-D-R-A, रुद्र महेंद्रभाई पटेल। सही है?');
+    o = say(o.session, 'नहीं, रुद्र में दो ए');
+    expect(texts(o)).toBe('समझ गया, R-U-D-R-A-A। एक बार फिर पढ़ता हूँ। रुद्रा महेंद्रभाई पटेल। सही है?');
+    expect(o.session.answers.correct_name).toBeUndefined();
+    o = say(o.session, 'हाँ');
+    expect(o.session.answers.correct_name).toMatchObject({ confirmed: true, value: 'रुद्रा महेंद्रभाई पटेल', latin: 'RUDRAA MAHENDRABHAI PATEL' });
+  });
+
+  it('asks which part is wrong when it cannot tell, then asks for that part only', () => {
+    const at = say(atName('en'), RMP).session;
+    let o = say(at, 'No, Shah');
+    expect(texts(o)).toBe('Which part is wrong? Say it or tap it.');
+    expect(o.session.pending).toBe(RMP);
+    expect(nameFix(o.session)).toEqual({ words: [{ local: 'રુદ્ર', latin: 'RUDRA' }, { local: nameForms('Mahendrabhai').local, latin: 'MAHENDRABHAI' }, { local: 'પટેલ', latin: 'PATEL' }], chosen: null });
+    o = say(o.session, 'the surname');
+    expect(texts(o)).toBe('What should Patel be?');
+    expect(nameFix(o.session)?.chosen).toBe(2);
+    o = say(o.session, 'Shah');
+    expect(texts(o)).toBe('Got it, S-H-A-H. Let me read it once more. Rudra Mahendrabhai Shah. Correct?');
+    expect(nameFix(o.session)).toBeNull();
+    expect(o.session.answers.correct_name).toBeUndefined();
+    o = say(o.session, 'yes');
+    expect(o.session.answers.correct_name).toMatchObject({ confirmed: true, latin: 'RUDRA MAHENDRABHAI SHAH', local: `રુદ્ર ${nameForms('Mahendrabhai').local} શાહ` });
+  });
+
+  it('takes a tap on a word, and a spelled answer for it', () => {
+    const which = say(say(atName('en'), RMP).session, 'no');
+    expect(texts(which)).toBe('Which part is wrong? Say it or tap it.');
+    const tapped = pickNamePart(which.session, 2);
+    expect(texts(tapped)).toBe('What should Patel be?');
+    expect(nameFix(tapped.session)?.chosen).toBe(2);
+    const o = say(tapped.session, 'S H A H');
+    expect(o.session.pendingLatin).toBe('RUDRA MAHENDRABHAI SHAH');
+    // A tap outside a name read-back changes nothing.
+    expect(pickNamePart(atName('en'), 0).session.fixing).toBeFalsy();
+  });
+
+  it('says "which part" in the chosen language, and repeats it on request', () => {
+    const which = say(say(atName('gu'), 'રુદ્ર મહેન્દ્રભાઈ પટેલ').session, 'ના');
+    expect(texts(which)).toBe('કયો ભાગ ખોટો છે? બોલો અથવા દબાવો.');
+    expect(texts(say(which.session, 'ફરીથી'))).toBe('કયો ભાગ ખોટો છે? બોલો અથવા દબાવો.');
+    expect(texts(say(which.session, 'हिंदी'))).toMatch(/कौन सा हिस्सा गलत है/);
+    const part = say(which.session, 'અટક');
+    expect(texts(part)).toBe('પટેલ ની જગ્યાએ શું લખું?');
+    expect(say(part.session, 'શાહ').session.pending).toBe('રુદ્ર મહેન્દ્રભાઈ શાહ');
+  });
+
+  it('never confirms by itself: a yes to "which part?" reads the name back again', () => {
+    const which = say(say(atName('en'), RMP).session, 'no');
+    const o = say(which.session, 'yes');
+    expect(texts(o)).toBe(`I heard R-U-D-R-A, ${RMP}. Correct?`);
+    expect(o.session.answers.correct_name).toBeUndefined();
+    expect(nameFix(o.session)).toBeNull();
+    expect(say(o.session, 'yes').session.answers.correct_name?.confirmed).toBe(true);
+  });
+
+  it('offers the buttons after two unclear answers', () => {
+    const at = say(atName('en'), RMP).session;
+    const o = say(say(at, 'No, Shah').session, 'Kumar');
+    expect(texts(o)).toBe("Which part is wrong? Say it or tap it. Let's use the buttons or typing instead.");
+  });
+
+  it('forgets a half-done correction once the value is asked again', () => {
+    const which = say(say(atName('en'), RMP).session, 'no');
+    const back = say(which.session, 'go back');
+    expect(back.session.awaiting).toBe('value');
+    const again = say(back.session, RMP);
+    expect(texts(again)).toBe(`I heard R-U-D-R-A, ${RMP}. Correct?`);
+    expect(nameFix(again.session)).toBeNull();
+  });
+
+  it('applies the same correction whichever label a model gave the sentence', () => {
+    const at = say(atName('en'), RMP).session;
+    for (const intent of ['no', 'value', 'unknown'] as const) {
+      const o = step(at, { intent, text: 'No, Rudra with two As', value: intent === 'value' ? 'Rudra with two' : undefined } as Interp);
+      expect(o.session.pendingLatin, intent).toBe('RUDRAA MAHENDRABHAI PATEL');
+    }
+    // A model's value is only a fallback, and goes through the same checks.
+    expect(step(at, { intent: 'value', text: 'umm the end bit is wrong yaar', value: 'Patil' } as Interp).session.pendingLatin).toBe('RUDRA MAHENDRABHAI PATIL');
+    // "Yes, but ..." still corrects; a plain yes keeps it.
+    expect(step(at, { intent: 'yes', text: 'yes, but the surname is Shah' }).session.pendingLatin).toBe('RUDRA MAHENDRABHAI SHAH');
+    expect(step(at, { intent: 'yes', text: 'yes' }).session.answers.correct_name?.confirmed).toBe(true);
+  });
+
+  it('keeps the edit boxes working during a correction', () => {
+    const which = say(say(atName('en'), RMP).session, 'no');
+    const o = step(which.session, { intent: 'set', text: '', local: 'રુદ્રા પટેલ', latin: 'RUDRAA PATEL' });
+    expect(o.session).toMatchObject({ pendingLatin: 'RUDRAA PATEL', pendingLocal: 'રુદ્રા પટેલ', awaiting: 'confirm' });
+    expect(nameFix(o.session)).toBeNull();
+    expect(texts(o)).toBe('I heard R-U-D-R-A-A, રુદ્રા પટેલ. Correct?');
+  });
+
+  it('works for any name field, such as the applicant on the income certificate', () => {
+    let o = say(atField('en', 'person_name', INCOME), 'Meera Sha');
+    expect(texts(o)).toBe('I heard M-E-E-R-A, Meera Sha. Correct?');
+    o = say(o.session, 'no, the surname is Shah');
+    expect(o.session.pendingLatin).toBe('MEERA SHAH');
+  });
+});
 
 describe('conversation: a correction keeps its digits', () => {
   it('hears "no, B 2019 04812" at a registration-number read-back', () => {

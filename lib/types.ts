@@ -72,6 +72,11 @@ export interface Session {
   answers: Record<string, Answer>;
   editing: boolean;
   retries: number;
+  /**
+   * Names only, while a read-back is being corrected: "which part is wrong?" was asked, or one word is being asked again.
+   * It belongs to one field and one pending value, and means nothing once either changes.
+   */
+  fixing?: { field: string; pending: string; part: 'which' | NameSpot } | null;
 }
 
 /** One word of a name: an existing word ("at"), or a new word to put in at that position (a missing surname, say). */
