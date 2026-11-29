@@ -11,6 +11,9 @@ const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inF
 const say = (s: Session, text: string): Out => step(s, localInterpret(text, ctxOf(s)));
 const run = (s: Session, ...lines: string[]): Session => lines.reduce((acc, l) => say(acc, l).session, s);
 const texts = (o: Out) => o.say.map((x) => x.text).join(' ');
+const keys = (o: Out) => o.say.map((x) => x.key);
+/** A spoken sentence with a recognition confidence, as the voice layer passes it. */
+const heard = (s: Session, text: string, confidence?: number): Out => step(s, { ...localInterpret(text, ctxOf(s)), confidence });
 const BIRTH = 'birth certificate name change';
 const INCOME = 'I need an income certificate';
 
@@ -291,6 +294,68 @@ describe('conversation: "change ..." while a value is read back', () => {
     expect(say(date, 'change the date to 16 September 2019').session).toMatchObject({ pending: '2019-09-16', awaiting: 'confirm', editing: false });
     const regno = say(atField('en', 'regno'), 'B 2019 04821').session;
     expect(say(regno, 'change it to B 2019 04812').session.pending).toBe('B/2019/04812');
+  });
+});
+
+describe('conversation: corrections and the low-confidence ladder', () => {
+  it('asks "Did you say …?" for a name heard unsurely, still spelling the first name', () => {
+    expect(texts(heard(atName('en'), RMP, 0.5))).toBe(`Did you say R-U-D-R-A, ${RMP}?`);
+    expect(texts(heard(atName('gu'), 'રુદ્ર મહેન્દ્રભાઈ પટેલ', 0.5))).toBe('તમે R-U-D-R-A, રુદ્ર મહેન્દ્રભાઈ પટેલ કહ્યું?');
+    expect(texts(heard(atName('hi'), 'रुद्र महेंद्रभाई पटेल', 0.5))).toBe('क्या आपने R-U-D-R-A, रुद्र महेंद्रभाई पटेल कहा?');
+  });
+
+  it('a plain no to an unsure read-back asks to say it slowly; to a sure one of a longer name, which part is wrong', () => {
+    const unsure = heard(atName('en'), RMP, 0.5).session;
+    for (const no of ['no', 'no, that is wrong']) {
+      const o = say(unsure, no);
+      expect(o.slow, no).toBe(true);
+      expect(keys(o)[0], no).toBe('unsure.slow');
+      expect(o.session.awaiting, no).toBe('value');
+    }
+    const sure = heard(atName('en'), RMP, 0.95).session;
+    for (const no of ['no', 'no, that is wrong']) {
+      const o = say(sure, no);
+      expect(o.slow, no).toBeUndefined();
+      expect(texts(o), no).toBe('Which part is wrong? Say it or tap it.');
+      expect(o.session.pending, no).toBe(RMP);
+    }
+  });
+
+  it('reads a correction heard unsurely back as "Did you say …?", and a plain no then asks to say it slowly', () => {
+    const sure = heard(atName('en'), 'Arav Patel', 0.95).session;
+    const o = heard(sure, 'no, Aarav Patel', 0.3);
+    expect(texts(o)).toBe('Did you say A-A-R-A-V, Aarav Patel?');
+    expect(o.session).toMatchObject({ pending: 'Aarav Patel', awaiting: 'confirm', unsure: { field: 'correct_name', pending: true } });
+    expect(say(o.session, 'no').slow).toBe(true);
+    expect(texts(heard(heard(atName('en'), RMP, 0.95).session, 'No, Rudra with two As', 0.4))).toBe('Did you say R-U-D-R-A-A, Rudraa Mahendrabhai Patel?');
+    // Heard surely, the correction keeps its "Got it".
+    expect(texts(heard(sure, 'no, Aarav Patel', 0.95))).toBe('Got it, A-A-R-A-V. Let me read it once more. Aarav Patel. Correct?');
+    // Other fields too.
+    const date = heard(atField('en', 'date'), '15 August 2019', 0.95).session;
+    expect(texts(heard(date, 'No, the 16th', 0.4))).toBe('Did you say 16 August 2019?');
+  });
+
+  it('keeps the which-part flow working while a name is in doubt', () => {
+    const unsure = heard(atName('en'), RMP, 0.5).session;
+    let o = heard(unsure, 'no, the surname', 0.5);
+    expect(texts(o)).toBe('What should Patel be?');
+    expect(nameFix(o.session)?.chosen).toBe(2);
+    // A yes or no too unsure to act on asks for the part again, not the whole name.
+    expect(texts(heard(o.session, 'yes', 0.3))).toBe("I'm not sure I heard that. Please say yes or no, or tap a button below. What should Patel be?");
+    // A yes to the part question keeps nothing and asks again, still as a question.
+    const yes = heard(o.session, 'yes', 0.9);
+    expect(texts(yes)).toBe(`Did you say R-U-D-R-A, ${RMP}?`);
+    expect(yes.session.answers.correct_name).toBeUndefined();
+    expect(yes.session.unsure?.pending).toBe(true);
+    // The new part, heard unsurely, is asked as a question; heard surely, it is "Got it".
+    o = heard(o.session, 'Shah', 0.4);
+    expect(texts(o)).toBe('Did you say R-U-D-R-A, Rudra Mahendrabhai Shah?');
+    expect(nameFix(o.session)).toBeNull();
+    expect(texts(heard(heard(unsure, 'no, the surname', 0.9).session, 'Shah', 0.95))).toBe('Got it, S-H-A-H. Let me read it once more. Rudra Mahendrabhai Shah. Correct?');
+    // A sure read-back, a no, then "which part" works as before; the yes that follows keeps the name.
+    const which = say(heard(atName('en'), RMP, 0.95).session, 'no').session;
+    expect(texts(heard(which, 'second', 0.9))).toBe('What should Mahendrabhai be?');
+    expect(say(say(which, 'yes').session, 'yes').session.answers.correct_name?.confirmed).toBe(true);
   });
 });
 

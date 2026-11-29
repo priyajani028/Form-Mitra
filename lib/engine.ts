@@ -565,10 +565,32 @@ function readbackHeard(s: Session, f: SkillField, i: Interp): Say[] {
 /** The second failure: offer the input this field has (the keypad for a registration number, else typing) and the desk helper. */
 const retryLine = (s: Session, f: SkillField): Say => sayK(s.lang, f.type === 'regno' ? 'retry.keypad' : 'retry.type');
 
-/** "Did you say …?" for the value waiting for a yes. */
+/** "Did you say …?" for the value waiting for a yes. A name still spells its first word; a name correction asks its own question. */
 function doubtReadback(s: Session, f: SkillField): Say[] {
+  const fix = activeFix(s, f);
+  if (fix) return fixPrompt(s, fix);
   const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
-  return [sayK(s.lang, 'readback.unsure', { value: d.spoken })];
+  const spelled = f.type === 'person_name' ? spellWord(d.names?.latin ?? '') : '';
+  return [spelled ? sayK(s.lang, 'readback.unsure.person_name', { spelled, value: d.spoken }) : sayK(s.lang, 'readback.unsure', { value: d.spoken })];
+}
+
+/** The same turn with its read-back asked as "Did you say …?", for a value heard unsurely. "Got it" is dropped: it was not sure. */
+function asDoubt(out: Out, f: SkillField): Out {
+  const isReadback = (x: Say) => x.key.startsWith('readback.') && !x.key.startsWith('readback.unsure');
+  if (!out.say.some(isReadback)) return out;
+  return { ...out, say: [...out.say.filter((x) => !isReadback(x) && x.key !== 'fix.got'), ...doubtReadback(out.session, f)] };
+}
+
+/** "No" with nothing new in it ("no", "no, that's wrong"). For a name, anything that says nothing about the name. */
+function plainNoTo(s: Session, f: SkillField, i: Interp): boolean {
+  if (i.intent !== 'no') return false;
+  if (f.type === 'person_name') {
+    const r = correctName(pendingName(s), i.text || i.value || '');
+    return r.kind === 'unclear' && !!r.nothing;
+  }
+  const rest = stripPolarity(i.text);
+  if (f.type === 'date' && s.pending && correctDate(s.pending, rest)) return false; // "no, the 16th"
+  return !parseValue(f, { ...i, intent: 'value', text: rest, value: undefined });
 }
 
 /**
@@ -578,7 +600,7 @@ function doubtReadback(s: Session, f: SkillField): Say[] {
 function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
   const doubt = s.unsure?.field === f.id ? s.unsure : undefined;
   // "No" with no new value in it ("no", "no, that's wrong") is a miss; "no, it is Aarav" is a correction.
-  const plainNo = i.intent === 'no' && !parseValue(f, { ...i, intent: 'value', text: stripPolarity(i.text), value: undefined });
+  const plainNo = plainNoTo(s, f, i);
   // A yes or no heard too unsurely to act on (below ASK_BELOW) is asked again; the value keeps waiting.
   if ((i.intent === 'yes' || plainNo) && i.confidence !== undefined && i.confidence < ASK_BELOW) {
     return mk(s, [sayK(s.lang, 'confirm.unsure'), ...(doubt?.pending ? doubtReadback(s, f) : readback(s, f))], 'confused');
@@ -592,19 +614,24 @@ function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
     if (s.unsure.misses < 2) return mk(s, [sayK(s.lang, 'unsure.slow'), sayK(s.lang, f.askKey)], 'speaking', { slow: true });
     return mk(s, [retryLine(s, f)], 'confused');
   }
-  if (i.intent === 'yes') {
-    delete s.unsure;
-    return confirmStep(s, f, i);
-  }
+  // A plain "no" to a sure read-back goes on to confirmStep: for a name of two or more words it asks which part is wrong.
+  const beforeIdx = s.fieldIdx;
   const before = s.pending;
   const out = confirmStep(s, f, i);
   const n = out.session;
-  if (n.awaiting === 'confirm' && n.pending !== before) {
+  // The value was kept, and its doubt with it. A yes to "which part is wrong?" keeps nothing, so the doubt stays.
+  if (n.step !== 'FIELDS' || n.fieldIdx !== beforeIdx) {
+    delete n.unsure;
+    return out;
+  }
+  if (n.awaiting !== 'confirm') return out;
+  if (n.pending !== before) {
     // A spoken correction is judged like any other value: heard unsurely, the ladder carries on from here.
     if (heardUnsurely(i)) n.unsure = { field: f.id, pending: true, misses: doubt?.misses ?? 0 };
     else if (doubt) doubt.pending = false;
   }
-  return out;
+  // Whatever is read back while the value is in doubt is asked as "Did you say …?".
+  return n.unsure?.field === f.id && n.unsure.pending ? asDoubt(out, f) : out;
 }
 
 /**

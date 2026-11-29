@@ -280,6 +280,7 @@
   "prefill.heard": "I already heard this earlier.",
   "name.spell": "The letters are: {spelled}.",
   "readback.person_name.plain": "{value}. Correct?",
+  "readback.unsure.person_name": "Did you say {spelled}, {value}?",
   "fix.which": "Which part is wrong? Say it or tap it.",
   "fix.part": "What should {word} be?",
   "fix.add": "Please say the {part}.",
