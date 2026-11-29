@@ -79,7 +79,63 @@ export function stopSpeaking(): void {
     /* ignore */
   }
   currentAudio = null;
+  sounding = null;
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+}
+
+/* ---- how loud Mitra is right now, for her lips (components/Mitra.tsx) ----
+   A clip's loudness is measured from a decoded copy of it, never by routing the playing audio through Web Audio,
+   so the meter can never silence or delay speech. The browser's own voice cannot be listened to at all; for it
+   the lips follow a syllable-like rhythm that restarts at each word it reports. */
+const FRAME_S = 0.02;
+let sounding: { audio: HTMLAudioElement | null; env: Float32Array | null } | null = null;
+let wordAt = 0;
+const envelopes = new Lru<string, Promise<Float32Array | null>>(24);
+let decoder: OfflineAudioContext | null = null;
+
+/** Loudness every 20 ms, 0..1 against the clip's own peak, so quiet and loud voices move the lips alike. */
+function envelopeOf(url: string): Promise<Float32Array | null> {
+  let p = envelopes.get(url);
+  if (!p) {
+    p = (async () => {
+      try {
+        decoder ??= new OfflineAudioContext(1, 1, 22050);
+        const buf = await decoder.decodeAudioData(await (await fetch(url)).arrayBuffer());
+        const ch = buf.getChannelData(0);
+        const step = Math.max(1, Math.round(buf.sampleRate * FRAME_S));
+        const env = new Float32Array(Math.ceil(ch.length / step));
+        let peak = 1e-4;
+        for (let i = 0; i < env.length; i++) {
+          let s = 0;
+          const end = Math.min(ch.length, (i + 1) * step);
+          for (let j = i * step; j < end; j++) s += ch[j] * ch[j];
+          env[i] = Math.sqrt(s / Math.max(1, end - i * step));
+          peak = Math.max(peak, env[i]);
+        }
+        for (let i = 0; i < env.length; i++) env[i] = Math.min(1, env[i] / (peak * 0.7));
+        return env;
+      } catch {
+        return null;
+      }
+    })();
+    envelopes.set(url, p);
+  }
+  return p;
+}
+
+/** True while a line is actually sounding (not in the pauses between lines). */
+export function isSpeaking(): boolean {
+  return sounding !== null;
+}
+
+/** 0..1: how open Mitra's mouth should be right now. */
+export function speechLevel(now = performance.now()): number {
+  if (!sounding) return 0;
+  const { audio, env } = sounding;
+  if (audio && env) return env[Math.min(env.length - 1, Math.floor(audio.currentTime / FRAME_S))] ?? 0;
+  // about six syllables a second, uneven like speech, each word starting from a half-open mouth
+  const t = (now - wordAt) / 1000;
+  return Math.max(0, 0.38 + 0.42 * Math.sin(t * 19.5) + 0.22 * Math.sin(t * 7.3 + 1));
 }
 
 /** Plays one clip. `onStart` runs when sound actually starts. Resolves true when it ended or was stopped, false if it could not play. */
@@ -87,15 +143,27 @@ function playUrl(url: string, rate: number, myToken: number, onStart: () => void
   return new Promise((resolve) => {
     let iv: ReturnType<typeof setInterval> | undefined;
     let settled = false;
+    const a = new Audio(url);
+    const me: { audio: HTMLAudioElement; env: Float32Array | null } = { audio: a, env: null };
+    void envelopeOf(url).then((env) => {
+      me.env = env;
+    });
     const done = (ok: boolean) => {
       if (settled) return;
       settled = true;
       if (iv) clearInterval(iv);
+      if (sounding === me) sounding = null;
       resolve(ok);
     };
-    const a = new Audio(url);
     currentAudio = a;
     a.playbackRate = rate;
+    a.addEventListener('playing', () => {
+      sounding = me;
+      wordAt = performance.now();
+    });
+    a.addEventListener('pause', () => {
+      if (sounding === me) sounding = null;
+    });
     a.addEventListener('playing', onStart, { once: true });
     a.onended = () => done(true);
     a.onerror = () => done(false);
@@ -369,13 +437,31 @@ function browserSay(text: string, lang: Lang, rate: number, uri: string | undefi
     const v = pickVoice(lang, uri);
     if (v) u.voice = v;
     u.rate = rate;
-    u.onstart = onStart;
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
+    const me = { audio: null, env: null };
+    const quiet = () => {
+      if (sounding === me) sounding = null;
+    };
+    u.onstart = () => {
+      sounding = me;
+      wordAt = performance.now();
+      onStart();
+    };
+    u.onboundary = (e) => {
+      if (e.name === 'word') wordAt = performance.now();
+    };
+    u.onend = () => {
+      quiet();
+      resolve();
+    };
+    u.onerror = () => {
+      quiet();
+      resolve();
+    };
     speechSynthesis.speak(u);
     const iv = setInterval(() => {
       if (token !== myToken) {
         clearInterval(iv);
+        quiet();
         resolve();
       }
     }, 150);
