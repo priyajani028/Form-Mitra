@@ -1237,6 +1237,97 @@
   }
  },
  {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "theek hai",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "bilkul sahi hai",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "theek nahi hai",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "હો",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "બરોબર છે",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "બરોબર નથી",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "yup",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
   "kind": "field",
   "lang": "en",
   "type": "person_name",

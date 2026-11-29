@@ -156,6 +156,25 @@ describe('conversation: correcting a name at the read-back', () => {
   });
 });
 
+describe('conversation: everyday ways of saying yes at a read-back', () => {
+  it('keeps the name on "theek hai", "હો", "બરોબર છે", "yup" and "bilkul sahi hai"', () => {
+    for (const [lang, name, yes] of [['hi', 'रुद्र महेंद्रभाई पटेल', 'theek hai'], ['gu', 'રુદ્ર મહેન્દ્રભાઈ પટેલ', 'હો'], ['gu', 'રુદ્ર મહેન્દ્રભાઈ પટેલ', 'બરોબર છે'], ['en', RMP, 'yup'], ['hi', RMP, 'bilkul sahi hai']] as const) {
+      const o = say(say(atName(lang), name).session, yes);
+      expect(o.session.answers.correct_name?.confirmed, yes).toBe(true);
+    }
+  });
+
+  it('still hears a no in "theek nahi hai", and does not let a soft yes pass a gate it negates', () => {
+    const o = say(say(atName('hi'), RMP).session, 'theek nahi hai');
+    expect(o.session.answers.correct_name).toBeUndefined();
+    expect(texts(o)).toBe('कौन सा हिस्सा गलत है? बोलिए या दबाइए।');
+    const gate = { step: 'GATES' as const, expectYesNo: true, inField: false };
+    expect(localInterpret('theek hai', gate).intent).toBe('yes');
+    expect(localInterpret('theek nahi hai', gate).intent).toBe('no');
+    expect(localInterpret('ho sakta hai', gate).intent).not.toBe('yes');
+  });
+});
+
 describe('conversation: "change ..." while a value is read back', () => {
   it('corrects the value being read back instead of asking for it again', () => {
     const at = say(atName('en'), RMP).session;
