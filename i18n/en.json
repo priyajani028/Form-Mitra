@@ -179,6 +179,8 @@
   "svc.marriage.desc": "Register a marriage and get its certificate.",
   "svc.welfare.title": "Welfare scheme forms",
   "svc.welfare.desc": "Forms for schemes such as old-age pension, widow assistance or PM SVANidhi.",
+  "svc.tax_payment.title": "Property tax payment",
+  "svc.tax_payment.desc": "Pay a property tax bill.",
   "service.birth_copy": "Copy of a birth certificate",
   "request.confirm.birth_copy": "You want a copy of a birth certificate. Correct?",
   "gate.copy.registered": "Was this birth registered in Ahmedabad?",

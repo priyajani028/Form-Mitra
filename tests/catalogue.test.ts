@@ -39,6 +39,7 @@ describe('catalogue (skills/index.json)', () => {
       expect(cats, e.id).toContain(e.category);
       expect(OFFICES, e.id).toContain(e.office);
       for (const l of LANGS) expect(e.triggers[l].length, `${e.id}:${l}`).toBeGreaterThan(0);
+      for (const extra of [e.exclude, e.needs]) if (extra) for (const l of LANGS) expect(extra[l].length, `${e.id}:${l}`).toBeGreaterThan(0);
     }
     for (const c of cats) expect(CATALOGUE.some((e) => e.category === c), c).toBe(true);
   });
@@ -90,6 +91,24 @@ describe('routing a request', () => {
       expect(routeRequest(p).pick, p).toBe('property-name-transfer');
     }
     expect(routeRequest('water connection name transfer')).toEqual({ pick: null, choices: ['property-name-transfer', 'water-drainage-connection'] });
+  });
+
+  it('never takes a school transfer or leaving certificate (TC) to the property form', () => {
+    for (const p of ['transfer certificate', 'school transfer certificate', 'I need my TC', 'leaving certificate', 'ट्रांसफर सर्टिफिकेट चाहिए', 'स्कूल का टीसी चाहिए', 'ટ્રાન્સફર સર્ટિફિકેટ જોઈએ', 'શાળા છોડ્યાનો દાખલો જોઈએ છે']) {
+      const r = routeRequest(p);
+      expect(r.pick, p).not.toBe('property-name-transfer');
+      expect(r.choices, p).not.toContain('property-name-transfer');
+    }
+  });
+
+  it('takes paying the property tax to its own planned entry, not to the transfer form', () => {
+    for (const p of ['pay property tax', 'I want to pay my house tax', 'property tax payment', 'ઘરવેરો ભરવો છે', 'प्रॉपर्टी टैक्स भरना है', 'मकान का टैक्स जमा करना है']) {
+      expect(routeRequest(p).pick, p).toBe('property-tax-payment');
+    }
+    // "pay" counts only next to a tax word, and filling the transfer form ("ભરવું", "भरना") is not paying.
+    expect(routeRequest('pay water bill').pick).not.toBe('property-tax-payment');
+    expect(routeRequest('મિલકત ટ્રાન્સફરનું ફોર્મ ભરવું છે').pick).toBe('property-name-transfer');
+    expect(routeRequest('प्रॉपर्टी ट्रांसफर का फॉर्म भरना है').pick).toBe('property-name-transfer');
   });
 
   it('does not guess from one shared word, or from words that are not a form', () => {

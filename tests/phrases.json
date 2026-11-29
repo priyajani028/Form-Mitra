@@ -1932,5 +1932,145 @@
    "intent": "service",
    "value": "property-name-transfer"
   }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "transfer certificate",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "school transfer certificate",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I need my TC",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "ट्रांसफर सर्टिफिकेट चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "स्कूल का टीसी चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "ટ્રાન્સફર સર્ટિફિકેટ જોઈએ",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "શાળા છોડ્યાનો દાખલો જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "pay property tax",
+  "expect": {
+   "intent": "service",
+   "value": "property-tax-payment"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "ઘરવેરો ભરવો છે",
+  "expect": {
+   "intent": "service",
+   "value": "property-tax-payment"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "प्रॉपर्टी टैक्स भरना है",
+  "expect": {
+   "intent": "service",
+   "value": "property-tax-payment"
+  }
  }
 ]

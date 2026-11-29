@@ -179,6 +179,8 @@
   "svc.marriage.desc": "विवाह का पंजीकरण और उसका प्रमाणपत्र।",
   "svc.welfare.title": "कल्याण योजना फॉर्म",
   "svc.welfare.desc": "वृद्धावस्था पेंशन, विधवा सहायता या पीएम स्वनिधि जैसी योजनाओं के फॉर्म।",
+  "svc.tax_payment.title": "संपत्ति कर का भुगतान",
+  "svc.tax_payment.desc": "संपत्ति कर का बिल भरें।",
   "service.birth_copy": "जन्म प्रमाणपत्र की कॉपी",
   "request.confirm.birth_copy": "आपको जन्म प्रमाणपत्र की कॉपी चाहिए। सही है?",
   "gate.copy.registered": "क्या यह जन्म अहमदाबाद में दर्ज हुआ था?",
