@@ -124,7 +124,7 @@ Nothing is required. To turn on the optional upgrades, copy `.env.example` to `.
 | `LLM_PROVIDER` | `none`, `gemini` or `groq` | `none` |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_THINKING` | Gemini labelling of unclear speech. Use a fast model (`npm run doctor -- --models` times them) | `gemini-flash-lite-latest` |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq labelling of unclear speech | `openai/gpt-oss-20b` |
-| `LLM_TIMEOUT_MS` | How long to wait before falling back to local matching | `6000` |
+| `LLM_TIMEOUT_MS` | How long the server waits for the model before falling back to local matching. The browser reads it from `/api/health` and waits 1 s longer | `6000` |
 | `RATE_LIMIT_PER_MIN` | Calls per minute per address on the speech and model routes | `30` |
 
 Keys stay on the server. Nothing here starts with `NEXT_PUBLIC_`.

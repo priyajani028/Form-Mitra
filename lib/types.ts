@@ -131,4 +131,6 @@ export interface Health {
   stt: boolean;
   tts: boolean;
   llm: boolean;
+  /** How long the server waits for the model. The browser waits a little longer (lib/thresholds.ts clientAbortMs). */
+  llmTimeoutMs?: number;
 }

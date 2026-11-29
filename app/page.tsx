@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Interp, Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { ASK_BELOW, isLlmIntent } from '@/lib/thresholds';
+import { ASK_BELOW, clientAbortMs, isLlmIntent } from '@/lib/thresholds';
 import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
@@ -153,7 +153,7 @@ export default function Home() {
       if (unsure && !masked && !privateEntry && getHealth().llm) {
         try {
           const ctl = new AbortController();
-          const timer = setTimeout(() => ctl.abort(), 7000);
+          const timer = setTimeout(() => ctl.abort(), clientAbortMs(getHealth().llmTimeoutMs));
           const r = await fetch('/api/interpret', {
             method: 'POST',
             signal: ctl.signal,

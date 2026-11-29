@@ -4,6 +4,8 @@ import { readEnv } from '../lib/env';
 import { createInterpret } from '../lib/adapters/interpret';
 import { buildSystemPrompt } from '../lib/adapters/prompt';
 import { SKILLS } from '../lib/skills';
+import { CLIENT_MARGIN_MS, LLM_TIMEOUT_DEFAULT_MS, clientAbortMs } from '../lib/thresholds';
+import { GET as health } from '../app/api/health/route';
 import type { FetchLike, InterpretContext } from '../lib/adapters/types';
 
 const ctx: InterpretContext = { lang: 'en', step: 'FIELDS', awaiting: 'value', skillId: 'birth-cert-name-correction', fieldId: 'reg_no' };
@@ -61,5 +63,36 @@ describe('the model instruction names no city', () => {
       expect(intro).toContain('city civic centre');
       expect(intro).not.toMatch(/Ahmedabad|\bAMC\b/i);
     }
+  });
+});
+
+describe('one LLM timeout, set on the server', () => {
+  const withEnv = async <T>(vars: Record<string, string>, fn: () => Promise<T>): Promise<T> => {
+    const old = { ...process.env };
+    Object.assign(process.env, vars);
+    try {
+      return await fn();
+    } finally {
+      for (const k of Object.keys(vars)) if (old[k] === undefined) delete process.env[k];
+      Object.assign(process.env, old);
+    }
+  };
+
+  it('has one default, and the browser waits a little longer than the server', () => {
+    expect(readEnv({}).llmTimeoutMs).toBe(LLM_TIMEOUT_DEFAULT_MS);
+    expect(clientAbortMs(6000)).toBe(6000 + CLIENT_MARGIN_MS);
+    expect(clientAbortMs(2500)).toBe(2500 + CLIENT_MARGIN_MS);
+    expect(clientAbortMs(undefined)).toBe(LLM_TIMEOUT_DEFAULT_MS + CLIENT_MARGIN_MS);
+    expect(clientAbortMs(Number.NaN)).toBe(LLM_TIMEOUT_DEFAULT_MS + CLIENT_MARGIN_MS);
+    expect(clientAbortMs(-1)).toBe(LLM_TIMEOUT_DEFAULT_MS + CLIENT_MARGIN_MS);
+  });
+
+  it('is reported by /api/health, which never shows a key', async () => {
+    const vars = { LLM_PROVIDER: 'groq', GROQ_API_KEY: 'health-test-key-123', SARVAM_API_KEY: 'health-test-key-456', GEMINI_API_KEY: 'health-test-key-789', LLM_TIMEOUT_MS: '2500' };
+    const body = await withEnv(vars, async () => (await health()).text());
+    expect(JSON.parse(body)).toMatchObject({ ok: true, llm: true, stt: true, llmTimeoutMs: 2500 });
+    expect(body).not.toContain('health-test-key');
+    const none = await withEnv({}, async () => JSON.parse(await (await health()).text()));
+    expect(none.llmTimeoutMs).toBe(readEnv().llmTimeoutMs);
   });
 });
