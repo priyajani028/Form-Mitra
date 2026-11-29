@@ -74,6 +74,8 @@ export interface Session {
   retries: number;
   /** The "Helper needed" state: the person asked for the desk helper. Cleared by the helper on screen or a new applicant. */
   helper?: boolean;
+  /** The low-confidence ladder for one field: whether the value read back was heard unsurely, and how many tries failed after that. */
+  unsure?: { field: string; pending: boolean; misses: number };
 }
 
 export type IntentName =

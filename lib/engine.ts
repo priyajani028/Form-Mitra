@@ -5,6 +5,7 @@ import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
 import { stripPolarity } from './intents';
+import { FLAG_BELOW } from './thresholds';
 
 export function newSession(lang: Lang): Session {
   return {
@@ -128,6 +129,13 @@ export function expectsYesNo(s: Session): boolean {
 /** Mitra keeps listening after a failed rule check too, so "go back", "why" or "help" can be said. */
 export function expectsInput(s: Session): boolean {
   return s.step !== 'PRINT';
+}
+
+/** After a second failed try at a field (unclear, or an unsure value turned down twice), the screen offers typing and the desk helper. */
+export function offersTyping(s: Session): boolean {
+  const f = currentField(s);
+  if (s.step !== 'FIELDS' || !f || s.awaiting !== 'value') return false;
+  return s.retries >= 2 || (s.unsure?.field === f.id && s.unsure.misses >= 2);
 }
 
 /** The rule question the person did not pass, while they are stopped at it. */
@@ -443,7 +451,7 @@ export function step(s0: Session, i0: Interp): Out {
       return mk(s, [sayK(lang, 'help.dont_have'), ...say]);
     }
 
-    if (s.awaiting === 'confirm') return confirmStep(s, f, i);
+    if (s.awaiting === 'confirm') return confirmUnsure(s, f, i);
 
     // awaiting a value
     if (i.intent === 'value' || i.intent === 'unknown' || i.intent === 'yes' || i.intent === 'no' || i.intent === 'set') {
@@ -454,11 +462,13 @@ export function step(s0: Session, i0: Interp): Out {
         s.pendingLatin = parsed.latin ?? null;
         s.pendingLocal = parsed.local ?? null;
         s.retries = 0;
-        return mk(s, readback(s, f));
+        return mk(s, readbackHeard(s, f, i));
       }
       s.retries += 1;
+      // After "please say it slowly", an unclear value is the second failure too.
+      if (s.unsure?.field === f.id && s.unsure.misses >= 1) s.unsure.misses += 1;
       const say: Say[] = [sayK(lang, `invalid.${f.type}`)];
-      if (s.retries >= 2) say.push(sayK(lang, 'noheard2'));
+      if (offersTyping(s)) say.push(sayK(lang, 'retry.type'));
       return mk(s, say, 'confused');
     }
     return mk(s, promptFor(s));
@@ -488,6 +498,53 @@ function blockedStep(s: Session, i: Interp): Out {
   if (i.intent === 'slow') return mk(s, blockedSays(s), 'speaking', { slow: true });
   if (i.intent === 'repeat' || i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, blockedSays(s));
   return mk(s, blockedSays(s), 'confused');
+}
+
+/** Speech recognition below FLAG_BELOW. A value typed or tapped carries no confidence and counts as sure. */
+const heardUnsurely = (i: Interp): boolean => i.intent !== 'set' && i.confidence !== undefined && i.confidence < FLAG_BELOW;
+
+/** Low-confidence ladder, step 1: a value heard unsurely is read back as "Did you say …?". Either way it still needs a yes. */
+function readbackHeard(s: Session, f: SkillField, i: Interp): Say[] {
+  const misses = s.unsure?.field === f.id ? s.unsure.misses : 0;
+  if (!heardUnsurely(i)) {
+    if (s.unsure?.field === f.id) s.unsure.pending = false;
+    return readback(s, f);
+  }
+  s.unsure = { field: f.id, pending: true, misses };
+  const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
+  return [sayK(s.lang, 'readback.unsure', { value: d.spoken })];
+}
+
+/**
+ * Low-confidence ladder, steps 2 and 3: a plain "no" to a value heard unsurely asks the person to say it slowly;
+ * the second time, Mitra offers typing and the desk helper. Everything else is the normal read-back answer.
+ */
+function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
+  const doubt = s.unsure?.field === f.id ? s.unsure : undefined;
+  // "No" with no new value in it ("no", "no, that's wrong") is a miss; "no, it is Aarav" is a correction.
+  const plainNo = i.intent === 'no' && !parseValue(f, { ...i, intent: 'value', text: stripPolarity(i.text), value: undefined });
+  if (doubt?.pending && plainNo) {
+    s.awaiting = 'value';
+    s.pending = null;
+    s.pendingLatin = null;
+    s.pendingLocal = null;
+    s.unsure = { field: f.id, pending: false, misses: doubt.misses + 1 };
+    if (s.unsure.misses < 2) return mk(s, [sayK(s.lang, 'unsure.slow'), sayK(s.lang, f.askKey)], 'speaking', { slow: true });
+    return mk(s, [sayK(s.lang, 'retry.type')], 'confused');
+  }
+  if (i.intent === 'yes') {
+    delete s.unsure;
+    return confirmStep(s, f, i);
+  }
+  const before = s.pending;
+  const out = confirmStep(s, f, i);
+  const n = out.session;
+  if (n.awaiting === 'confirm' && n.pending !== before) {
+    // A spoken correction is judged like any other value: heard unsurely, the ladder carries on from here.
+    if (heardUnsurely(i)) n.unsure = { field: f.id, pending: true, misses: doubt?.misses ?? 0 };
+    else if (doubt) doubt.pending = false;
+  }
+  return out;
 }
 
 /** A value for this field from what came in: a field the model tagged, then its value, then the whole sentence. */

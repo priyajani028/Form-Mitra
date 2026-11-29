@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { localInterpret } from '../lib/intents';
-import { expectsInput, expectsYesNo, failedGate, helperDone, newSession, skillOf, step } from '../lib/engine';
+import { expectsInput, expectsYesNo, failedGate, helperDone, newSession, offersTyping, skillOf, step } from '../lib/engine';
 import { t } from '../lib/i18n';
 import { getSkill, SKILLS } from '../lib/skills';
-import type { Lang, Out, Session } from '../lib/types';
+import type { Interp, Lang, Out, Session } from '../lib/types';
 
 const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
 const say = (s: Session, text: string): Out => step(s, localInterpret(text, ctxOf(s)));
@@ -19,6 +19,9 @@ const birthFields = () => run(newSession('en'), 'birth certificate name change',
 /** Asked "Was the name on this certificate corrected before?", and stopped at it after answering yes. */
 const atCorrection = (lang: Lang = 'en') => run(newSession(lang), 'birth certificate name change', 'yes', ...birth.gates.slice(0, birth.gates.findIndex((g) => g.id === 'corrected_before')).map(passing));
 const blockedAtCorrection = (lang: Lang = 'en') => say(atCorrection(lang), 'yes').session;
+
+/** A spoken value with a recognition confidence, as the voice layer passes it. */
+const heard = (s: Session, text: string, confidence?: number): Out => step(s, { ...localInterpret(text, ctxOf(s)), confidence });
 
 describe('a failed rule check explains the rule and hands off, never a dead end', () => {
   it('asks the reference gate, and a "yes" explains the one-correction rule with the counter and the desk helper', () => {
@@ -155,5 +158,77 @@ describe('the desk helper, from anywhere', () => {
     expect(o.session.helper).toBe(true);
     expect(o.session.step).toBe('WELCOME');
     expect(texts(o)).toMatch(/डेस्क सहायक/);
+  });
+});
+
+describe('low recognition confidence: "Did you say …?", then "slowly", then typing or the helper', () => {
+  it('reads an unsure value back as a question, and still needs a yes', () => {
+    const o = heard(birthFields(), 'B 2019 04821', 0.5);
+    expect(o.say[0].key).toBe('readback.unsure');
+    expect(texts(o)).toMatch(/^Did you say B, 2019, 0 4 8 2 1\?$/);
+    expect(o.session.awaiting).toBe('confirm');
+    expect(o.session.answers.reg_no).toBeUndefined();
+    const yes = say(o.session, 'yes').session;
+    expect(yes.answers.reg_no?.confirmed).toBe(true);
+    expect(yes.unsure).toBeUndefined();
+  });
+
+  it('never skips the yes, even when recognition is sure', () => {
+    for (const c of [0.99, undefined]) {
+      const o = heard(birthFields(), 'B 2019 04821', c);
+      expect(o.say[0].key).toBe('readback.regno');
+      expect(o.session.awaiting).toBe('confirm');
+      expect(o.session.answers.reg_no).toBeUndefined();
+    }
+  });
+
+  it('after a "no", asks to say it slowly; after the second, offers typing and the desk helper', () => {
+    let o = heard(birthFields(), 'B 2019 04821', 0.4);
+    o = say(o.session, 'no');
+    expect(o.slow).toBe(true);
+    expect(keys(o)).toEqual(['unsure.slow', 'field.reg_no.ask']);
+    expect(o.session.awaiting).toBe('value');
+    expect(offersTyping(o.session)).toBe(false);
+    o = heard(o.session, 'B 2019 04812', 0.6);
+    expect(o.say[0].key).toBe('readback.unsure');
+    o = say(o.session, 'no, that is wrong');
+    expect(keys(o)).toEqual(['retry.type']);
+    expect(texts(o)).toMatch(/keypad.*desk helper/);
+    expect(offersTyping(o.session)).toBe(true);
+    // Typing the number then works as usual, with the usual read-back.
+    const typed = heard(o.session, 'B/2019/04821');
+    expect(typed.say[0].key).toBe('readback.regno');
+    expect(say(typed.session, 'yes').session.answers.reg_no?.value).toBe('B/2019/04821');
+  });
+
+  it('an unclear try after "say it slowly" is the second failure too', () => {
+    const slow = say(heard(birthFields(), 'B 2019 04821', 0.4).session, 'no').session;
+    const o = heard(slow, 'umm', 0.3);
+    expect(keys(o)).toEqual(['invalid.regno', 'retry.type']);
+    expect(offersTyping(o.session)).toBe(true);
+  });
+
+  it('a correction in the same breath is read back, not counted as a miss', () => {
+    const at = heard(run(birthFields(), 'B 2019 04821', 'yes'), 'Arav Patel', 0.5).session;
+    const o = heard(at, 'no, Aarav Patel', 0.95);
+    expect(o.session.pending).toBe('Aarav Patel');
+    expect(o.session.awaiting).toBe('confirm');
+    expect(o.session.unsure).toEqual({ field: 'correct_name', pending: false, misses: 0 });
+    // Heard unsurely again: still a question, and a plain "no" now asks to say it slowly.
+    const again = heard(at, 'no, Aarav Patel', 0.5);
+    expect(again.session.unsure?.pending).toBe(true);
+    expect(say(again.session, 'no').slow).toBe(true);
+  });
+
+  it('a "no" to a sure value just asks again, as before', () => {
+    const o = say(heard(birthFields(), 'B 2019 04821', 0.95).session, 'no');
+    expect(o.slow).toBeUndefined();
+    expect(keys(o)).toEqual(['field.reg_no.ask']);
+  });
+
+  it('typed edits carry no confidence and are never questioned', () => {
+    const at = run(birthFields(), 'B 2019 04821', 'yes', 'Arav Patel');
+    const o = step(at, { intent: 'set', text: '', local: 'આરવ પટેલ', latin: 'AARAV PATEL', confidence: 0.1 } as Interp);
+    expect(o.say.some((x) => x.key === 'readback.unsure')).toBe(false);
   });
 });
