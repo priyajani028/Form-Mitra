@@ -937,7 +937,8 @@ function changeTarget(s: Session, sk: Skill, i: Interp): Target {
   const m = matchField(sk, i.text);
   const base = { candidates: m.candidates, used: m.used };
   if (m.id && !m.byType) return { ...base, id: m.id, sure: true };
-  if (i.field && ids.includes(i.field)) return { ...base, id: i.field, sure: true };
+  // Only a change carries its own target: on any other label, `field` may be the offline rules' guess left by the merge.
+  if (i.intent === 'change' && i.field && ids.includes(i.field)) return { ...base, id: i.field, sure: true };
   const tagged = i.intent === 'change' ? Object.keys(i.fields ?? {}).filter((id) => ids.includes(id)) : [];
   const cur = s.step === 'FIELDS' ? currentField(s) : null;
   if (tagged.length) return { ...base, id: tagged.find((id) => id !== cur?.id) ?? tagged[0], sure: true };
@@ -973,11 +974,15 @@ function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Inte
     if (i.intent === 'back' || i.intent === 'skip' || keepsAsIs(i.text) || (atQuestion && keep)) return { out: mk(s, endEdit(s, 'kept')) };
   }
   const target = changeTarget(s, sk, i);
-  const asked = i.intent === 'change';
-  // A detail named without "change": at the review ("the name", "નામ"), in answer to "Which detail?", or with words that say
-  // it is wrong while another value is asked or read back ("no, the date is wrong").
+  // A free-text answer ("for my name change at school", "the income on my old certificate was wrong, I need it for a loan")
+  // may name another detail: at a text field's question it is the answer, not a change.
+  const textAnswer = !choosing && s.awaiting === 'value' && cur?.type === 'text';
+  const asked = i.intent === 'change' && !(textAnswer && target.id !== cur?.id && longAnswer(i.text, target.used));
+  // A detail named without "change": at the review ("the name", "નામ"), in answer to "Which detail?", or, while another
+  // value is asked or read back, with words that ask for a change or say it is wrong ("no, the date is wrong").
   const loose = i.intent === 'no' || i.intent === 'unknown' || i.intent === 'value';
-  const named = !!target.id && loose && (s.step === 'REVIEW' || choosing || (target.sure && target.id !== cur?.id && changeCue(i.text, true)));
+  const named = !!target.id && loose && (s.step === 'REVIEW' || choosing || (!textAnswer && target.sure && target.id !== cur?.id && changeCue(i.text)));
+  if (i.intent === 'change' && !asked) return { as: { ...i, intent: 'value', field: undefined, value: undefined, fields: undefined } };
   if (!asked && !named) {
     // At the question of a confirmed name (being changed, or asked again after "go back"), "the surname is Mehta" or
     // "Rudra with two As" still corrects that name rather than becoming a whole new one.
@@ -1022,6 +1027,11 @@ function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Inte
     return { as: { ...i, intent: 'value', text: said, field: undefined } };
   }
   return { out: mk(s, startEdit(s, sk, idx, i, target.used)) };
+}
+
+/** Four or more words left once the change words and the detail's words are gone: a sentence of its own, not a change. */
+function longAnswer(text: string, used: string[]): boolean {
+  return stripChangeWords(text, used).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length >= 4;
 }
 
 /** Goes to another field to change it, remembering where the person was. Says which detail it is, then reads back or asks. */

@@ -458,8 +458,11 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
 
   // "Change the surname to Shah", "the registration number is wrong", "पिता का नाम बदलना है", "उपनाम शाह करो": a change.
   // Saying a value is wrong, or "make it ...", counts only with words that name a detail. "The correct name is X" is a value.
+  // While a value is asked for, "make it ..." / "... करो" needs the detail named by its own words or a part of a name, not
+  // only by its kind: "स्कूल में दाखिले के लिए, आय प्रमाण जल्दी करो" at the purpose question is an answer.
   const named = matchField(ctx.skill, raw);
-  if (asksChange(low, toks) || (named.candidates.length > 0 && changeCue(raw, true))) {
+  const setCounts = !ctx.inField || (!!named.id && !named.byType) || mentionsNamePart(raw);
+  if (asksChange(low, toks) || (named.candidates.length > 0 && changeCue(raw, setCounts))) {
     return named.id ? { ...base, intent: 'change', field: named.id } : { ...base, intent: 'change' };
   }
 

@@ -3,6 +3,7 @@ import { localInterpret, matchField, saysOnlyNo, keepsAsIs } from '../lib/intent
 import { changeChoices, currentField, expectsYesNo, nameFix, newSession, offersTyping, skillOf, step } from '../lib/engine';
 import { getSkill } from '../lib/skills';
 import { correctDate, meansWholeName, mentionsNamePart } from '../lib/corrections';
+import { parseText } from '../lib/parsers';
 import type { Interp, Lang, Out, Session } from '../lib/types';
 
 /**
@@ -295,6 +296,40 @@ describe('which field: labels, the pack\'s words, and the kind of field', () => 
       expect(fieldId(name.session), lang).toBe('correct_name');
       expect(name.session.edit?.back.step).toBe('REVIEW');
     }
+  });
+});
+
+describe('a free-text answer that names another detail is the answer, not a change', () => {
+  const PURPOSES = [
+    'the income on my old certificate was wrong, I need it for a bank loan',
+    'स्कूल में दाखिले के लिए, आय प्रमाण जल्दी करो',
+    'for my name change at school, write it quickly',
+  ];
+  const atPurpose = () => fill(toFields('en', INCOME), 'Meera Shah', '1 lakh');
+
+  for (const line of PURPOSES) {
+    it(`"${line}" at the purpose question, labelled a value by a model or by the offline rules`, () => {
+      const at = atPurpose();
+      expect(fieldId(at)).toBe('purpose');
+      // The model said "value"; the offline rules' field guess may ride along in "field".
+      const guess = localInterpret(line, ctxOf(at)).field;
+      for (const i of [{ intent: 'value', text: line }, { intent: 'value', text: line, field: guess ?? 'annual_income' }, localInterpret(line, ctxOf(at))] as Interp[]) {
+        const o = step(at, i);
+        expect(fieldId(o.session), `${i.intent}:${i.field}`).toBe('purpose');
+        expect(o.session.awaiting).toBe('confirm');
+        expect(o.session.pending).toBe(parseText(line));
+        expect(o.session.edit).toBeFalsy();
+        expect(o.session.answers.annual_income.value).toBe('100000');
+        expect(o.session.answers.applicant_name.value).toBe('Meera Shah');
+      }
+    });
+  }
+
+  it('still changes another detail from the purpose question when asked plainly', () => {
+    const at = atPurpose();
+    expect(fieldId(say(at, 'change the income to 2 lakh').session)).toBe('annual_income');
+    expect(fieldId(say(at, 'the income is wrong').session)).toBe('annual_income');
+    expect(say(at, 'change the applicant name to Meera Ben Shah').session).toMatchObject({ pending: 'Meera Ben Shah', awaiting: 'confirm' });
   });
 });
 
