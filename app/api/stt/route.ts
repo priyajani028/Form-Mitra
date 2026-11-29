@@ -8,7 +8,7 @@ const MAX_BYTES = 2_000_000;
 const ALLOWED = new Set(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/mpeg', 'audio/wav', 'audio/x-wav']);
 
 async function post(req: Request) {
-  if (rateLimited(clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
+  if (rateLimited('stt', clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
   try {
     const form = await req.formData();
     const file = form.get('file');

@@ -1,14 +1,19 @@
 /** Server-only helpers for the API routes. Audio, transcripts and keys are never logged. */
 import { KeyNotSet, UpstreamError } from './adapters/types';
-import { readEnv } from './env';
+import { readEnv, type RateRoute } from './env';
 
 const hits = new Map<string, number[]>();
 
-export function rateLimited(ip: string, limit = readEnv().rateLimitPerMin): boolean {
+/**
+ * True when this address has made more than `limit` calls to this route in the last minute. Each route has its own bucket
+ * (lib/env.ts RATE_LIMIT_DEFAULTS), so the server voice for every line never uses up the model's or the listener's calls.
+ */
+export function rateLimited(route: RateRoute, ip: string, limit = readEnv().rateLimits[route]): boolean {
+  const key = `${route}|${ip}`;
   const now = Date.now();
-  const arr = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
+  const arr = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
   arr.push(now);
-  hits.set(ip, arr);
+  hits.set(key, arr);
   return arr.length > limit;
 }
 

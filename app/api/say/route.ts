@@ -5,7 +5,7 @@ import { findVoice, isPace } from '@/lib/voices';
 export const dynamic = 'force-dynamic';
 
 async function post(req: Request) {
-  if (rateLimited(clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
+  if (rateLimited('say', clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
   try {
     const { text, lang, slow, voice, pace } = (await req.json()) as { text?: string; lang?: string; slow?: boolean; voice?: unknown; pace?: unknown };
     if (typeof text !== 'string' || (lang !== 'gu' && lang !== 'hi' && lang !== 'en')) return Response.json({ error: 'bad_request' }, { status: 400 });

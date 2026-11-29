@@ -7,6 +7,15 @@ import { LLM_TIMEOUT_DEFAULT_MS } from './thresholds';
 
 export type LlmProvider = 'none' | 'gemini' | 'groq' | 'anthropic';
 
+/** The routes that call a vendor. Each has its own per-address bucket, so a busy voice cannot starve the model, or the reverse. */
+export type RateRoute = 'stt' | 'say' | 'interpret';
+
+/**
+ * Calls per minute per address, per route. High enough for one fast session on a tablet behind a shared address (NAT):
+ * Mitra asks the server voice for every line it says (several per turn), the model for most turns, and listening once per turn.
+ */
+export const RATE_LIMIT_DEFAULTS: Record<RateRoute, number> = { stt: 60, say: 240, interpret: 120 };
+
 export interface Env {
   sarvamKey: string;
   sttModel: string;
@@ -25,7 +34,8 @@ export interface Env {
   groqKey: string;
   groqModel: string;
   llmTimeoutMs: number;
-  rateLimitPerMin: number;
+  /** Calls per minute per address on each vendor route (RATE_LIMIT_STT_PER_MIN, RATE_LIMIT_SAY_PER_MIN, RATE_LIMIT_INTERPRET_PER_MIN). */
+  rateLimits: Record<RateRoute, number>;
   problems: string[];
 }
 
@@ -72,7 +82,12 @@ export function readEnv(src: Source = process.env): Env {
     // llama-3.1-8b-instant was retired on Groq's free and developer tiers on 16 Aug 2026; Groq names this as its replacement.
     groqModel: src.GROQ_MODEL || 'openai/gpt-oss-20b',
     llmTimeoutMs: num(src.LLM_TIMEOUT_MS, LLM_TIMEOUT_DEFAULT_MS, 'LLM_TIMEOUT_MS', problems),
-    rateLimitPerMin: num(src.RATE_LIMIT_PER_MIN, 30, 'RATE_LIMIT_PER_MIN', problems),
+    // The old shared RATE_LIMIT_PER_MIN is no longer read: a .env copied from the old example would hold 30, which one session outruns.
+    rateLimits: {
+      stt: num(src.RATE_LIMIT_STT_PER_MIN, RATE_LIMIT_DEFAULTS.stt, 'RATE_LIMIT_STT_PER_MIN', problems),
+      say: num(src.RATE_LIMIT_SAY_PER_MIN, RATE_LIMIT_DEFAULTS.say, 'RATE_LIMIT_SAY_PER_MIN', problems),
+      interpret: num(src.RATE_LIMIT_INTERPRET_PER_MIN, RATE_LIMIT_DEFAULTS.interpret, 'RATE_LIMIT_INTERPRET_PER_MIN', problems),
+    },
     problems,
   };
 }
