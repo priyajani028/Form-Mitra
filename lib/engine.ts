@@ -5,7 +5,7 @@ import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
 import { stripPolarity } from './intents';
-import { correctName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
+import { correctDate, correctName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
 import type { NameSpot } from './types';
 
 export function newSession(lang: Lang): Session {
@@ -536,6 +536,12 @@ function confirmStep(s: Session, f: SkillField, i: Interp): Out {
       s.pendingLatin = parsed.latin ?? null;
       s.pendingLocal = parsed.local ?? null;
       s.fixing = null;
+      return mk(s, readback(s, f));
+    }
+    // "No, the 16th" or "No, September": only that part of the date changes.
+    const date = f.type === 'date' && s.pending ? correctDate(s.pending, candidate.text) : null;
+    if (date) {
+      s.pending = date;
       return mk(s, readback(s, f));
     }
   }

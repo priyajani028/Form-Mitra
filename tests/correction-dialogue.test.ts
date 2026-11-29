@@ -156,6 +156,20 @@ describe('conversation: correcting a name at the read-back', () => {
   });
 });
 
+describe('conversation: correcting a date at the read-back', () => {
+  it('changes only the day or the month, and still needs a yes', () => {
+    const at = say(atField('en', 'date'), '15 August 2019').session;
+    expect(at.pending).toBe('2019-08-15');
+    let o = say(at, 'No, the 16th');
+    expect(o.session.pending).toBe('2019-08-16');
+    expect(texts(o)).toBe('16 August 2019. Correct?');
+    o = say(o.session, 'No, September');
+    expect(o.session.pending).toBe('2019-09-16');
+    expect(o.session.answers.dob).toBeUndefined();
+    expect(say(o.session, 'yes').session.answers.dob).toMatchObject({ value: '2019-09-16', confirmed: true });
+  });
+});
+
 describe('conversation: a correction keeps its digits', () => {
   it('hears "no, B 2019 04812" at a registration-number read-back', () => {
     const at = say(atField('en', 'regno'), 'B 2019 04821').session;
