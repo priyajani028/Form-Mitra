@@ -177,6 +177,14 @@ describe('contract C1: what to change, and the new value as said', () => {
     const reply = mockAnthropicFetch({ ...blank, intent: 'change', fields: [{ id: '', value: 'Shah' }, { id: 'dob', value: '' }], confidence: 0.9 });
     expect(await anthropicInterpret(env, reply).interpret('change the date, and the surname is Shah', birth)).toMatchObject({ intent: 'change', value: 'dob', fields: { '': 'Shah', dob: '' } });
   });
+  it('passes "change the surname" (a target named, no new value yet) to the browser with its empty value', async () => {
+    const reply = mockAnthropicFetch({ ...blank, intent: 'change', fields: [{ id: 'correct_name', value: '' }], confidence: 0.9 });
+    const r = await anthropicInterpret(env, reply).interpret('change the surname', { ...birth, step: 'REVIEW', fieldId: null });
+    const { usage: _usage, ...wire } = r!;
+    expect(JSON.parse(JSON.stringify(wire))).toMatchObject({ intent: 'change', value: 'correct_name', fields: { correct_name: '' } });
+    // Only a field of the current form: another form's field is dropped, even for a change.
+    expect(sanitize({ ...blank, intent: 'change', fields: { applicant_name: '' } }, birth)!.fields).toEqual({});
+  });
   it('keeps the old rule for other intents: a value for another field needs a known id and a value', () => {
     expect(sanitize({ ...blank, intent: 'value', fields: { '': 'x', dob: '' } }, birth)!.fields).toEqual({});
   });
