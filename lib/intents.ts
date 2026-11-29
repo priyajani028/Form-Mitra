@@ -128,7 +128,7 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
   return out;
 }
 
-/* ---- handoffs: the desk helper ---- */
+/* ---- handoffs: the desk helper and "I said it wrong" ---- */
 
 /** Words for a person (helper, employee): asking for one is always a request for the desk helper. */
 const HELPER_WORDS = {
@@ -141,6 +141,12 @@ const HELP_WORDS = {
   indic: ['મદદ', 'સહાય', 'मदद', 'सहायता'],
 };
 const HELP_PHRASES = ['talk to someone', 'call someone', 'real person', 'koi aao', 'koi bulao'];
+
+/** "I said it wrong" at a rule question: go back to that question. A bare "wrong" stays a "no". */
+const SAID_WRONG = [
+  'said it wrong', 'said wrong', 'wrong answer', 'mistake', 'galat bola', 'galat bol', 'galat kaha', 'galti', 'khotu bolyo', 'khotu kahyu',
+  'ખોટું બોલ', 'ખોટુ બોલ', 'ખોટું કહ', 'ખોટુ કહ', 'ભૂલ', 'गलत बोल', 'गलत कहा', 'गलती', 'भूल से',
+];
 
 function wordHit(low: string, toks: string[], w: { latin: string[]; indic: string[] }): boolean {
   return w.latin.some((x) => toks.includes(x)) || w.indic.some((x) => low.includes(x));
@@ -187,8 +193,9 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
     return { ...base, intent: 'service', value: id ?? '' };
   }
 
-  // The desk helper, at any moment.
+  // The desk helper, at any moment. "I said it wrong" at a rule question goes back to it.
   if (wantsHelper(low, toks, !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
+  if (ctx.step === 'GATES' && has(low, SAID_WRONG)) return { ...base, intent: 'back' };
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
   if (ctx.skill && ctx.step !== 'PRINT') {

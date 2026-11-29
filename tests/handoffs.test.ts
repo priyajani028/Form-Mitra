@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { localInterpret } from '../lib/intents';
-import { expectsYesNo, helperDone, newSession, skillOf, step } from '../lib/engine';
-import { getSkill } from '../lib/skills';
-import type { Out, Session } from '../lib/types';
+import { expectsInput, expectsYesNo, failedGate, helperDone, newSession, skillOf, step } from '../lib/engine';
+import { t } from '../lib/i18n';
+import { getSkill, SKILLS } from '../lib/skills';
+import type { Lang, Out, Session } from '../lib/types';
 
 const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
 const say = (s: Session, text: string): Out => step(s, localInterpret(text, ctxOf(s)));
@@ -14,6 +15,108 @@ const birth = getSkill('birth-cert-name-correction')!;
 const passing = (g: { pass: boolean }) => (g.pass ? 'yes' : 'no');
 /** The right answer to every rule question comes from the pack, so these tests do not depend on how many there are. */
 const birthFields = () => run(newSession('en'), 'birth certificate name change', 'yes', ...birth.gates.map(passing), 'yes');
+
+/** Asked "Was the name on this certificate corrected before?", and stopped at it after answering yes. */
+const atCorrection = (lang: Lang = 'en') => run(newSession(lang), 'birth certificate name change', 'yes', ...birth.gates.slice(0, birth.gates.findIndex((g) => g.id === 'corrected_before')).map(passing));
+const blockedAtCorrection = (lang: Lang = 'en') => say(atCorrection(lang), 'yes').session;
+
+describe('a failed rule check explains the rule and hands off, never a dead end', () => {
+  it('asks the reference gate, and a "yes" explains the one-correction rule with the counter and the desk helper', () => {
+    const before = atCorrection();
+    expect(texts(say(before, 'repeat'))).toMatch(/corrected before/);
+    const o = say(before, 'yes');
+    expect(o.session.blocked).toBe(true);
+    expect(failedGate(o.session)?.id).toBe('corrected_before');
+    expect(texts(o)).toMatch(/Only one name correction/);
+    expect(texts(o)).toMatch(/counter decides/i);
+    expect(texts(o)).toMatch(/desk helper/);
+    expect(texts(o)).toMatch(/go back/);
+  });
+
+  it('every gate in every pack has its own text that ends with "the counter decides"', () => {
+    for (const sk of SKILLS) {
+      for (const g of sk.gates) {
+        expect(g.failKey, `${sk.id}:${g.id}`).not.toBe('gate.fail');
+        expect(t('en', g.failKey), `${sk.id}:${g.id}`).toMatch(/The counter decides\.$/);
+      }
+    }
+  });
+
+  it('"go back" returns to that question and unblocks; the right answer then passes', () => {
+    const s = blockedAtCorrection();
+    const o = say(s, 'go back');
+    expect(o.session.blocked).toBe(false);
+    expect(o.session.step).toBe('GATES');
+    expect(o.session.gateIdx).toBe(s.gateIdx);
+    expect(texts(o)).toMatch(/corrected before/);
+    expect(say(o.session, 'no').session.step).toBe('DOCS');
+  });
+
+  it('"I said it wrong" goes back too, in every language, and a bare "wrong" is still a no', () => {
+    for (const [lang, line] of [['en', 'I said it wrong'], ['hi', 'मैंने गलत बोला'], ['gu', 'મેં ખોટું કહ્યું'], ['en', 'galat bola']] as [Lang, string][]) {
+      expect(say(blockedAtCorrection(lang), line).session.blocked, line).toBe(false);
+    }
+    expect(localInterpret('wrong', { step: 'GATES', expectYesNo: true, inField: false }).intent).toBe('no');
+  });
+
+  it('why, what and repeat explain the rule again; slowly slows down; nothing unblocks by itself', () => {
+    const s = blockedAtCorrection();
+    for (const q of ['why?', 'what is this', 'repeat']) {
+      const o = say(s, q);
+      expect(texts(o), q).toMatch(/Only one name correction/);
+      expect(o.session.blocked, q).toBe(true);
+    }
+    expect(say(s, 'slowly').slow).toBe(true);
+  });
+
+  it('any other input explains the rule again with the options', () => {
+    const o = say(blockedAtCorrection(), 'banana');
+    expect(o.session.blocked).toBe(true);
+    expect(keys(o)).toEqual(['gate.corrected_before.fail', 'gate.handoff']);
+  });
+
+  it('switches language while stopped, and explains the rule in the new language', () => {
+    const o = say(blockedAtCorrection(), 'ગુજરાતી');
+    expect(o.session.lang).toBe('gu');
+    expect(o.session.blocked).toBe(true);
+    expect(texts(o)).toMatch(/કાઉન્ટર નક્કી કરશે/);
+  });
+
+  it('answers a question while stopped, then the rule again', () => {
+    const o = say(blockedAtCorrection(), 'how much is the fee?');
+    expect(texts(o)).toMatch(/ask the employee/i);
+    expect(texts(o)).toMatch(/Only one name correction/);
+  });
+
+  it('keeps listening while stopped, so the person can speak', () => {
+    expect(expectsInput(blockedAtCorrection())).toBe(true);
+  });
+
+  it('"help" while stopped calls the desk helper; "go back" still works afterwards', () => {
+    const o = say(blockedAtCorrection(), 'help');
+    expect(o.session.helper).toBe(true);
+    expect(o.session.blocked).toBe(true);
+    expect(keys(o)).toEqual(['helper.calling']);
+    expect(say(o.session, 'go back').session.blocked).toBe(false);
+  });
+
+  it('a "yes" to the helper offer calls the helper; a "no" explains the options again', () => {
+    for (const [lang, yes] of [['en', 'yes'], ['hi', 'हाँ'], ['gu', 'હા']] as [Lang, string][]) {
+      const o = say(blockedAtCorrection(lang), yes);
+      expect(o.session.helper, yes).toBe(true);
+      expect(o.session.blocked, yes).toBe(true);
+    }
+    const no = say(blockedAtCorrection(), 'no');
+    expect(no.session.helper).toBeUndefined();
+    expect(keys(no)).toEqual(['gate.corrected_before.fail', 'gate.handoff']);
+  });
+
+  it('works for the second pack', () => {
+    const o = say(run(newSession('hi'), 'income certificate', 'yes'), 'नहीं');
+    expect(o.session.blocked).toBe(true);
+    expect(texts(o)).toMatch(/काउंटर तय करेगा/);
+  });
+});
 
 describe('the desk helper, from anywhere', () => {
   it('understands a request for the helper in each language and in Hinglish', () => {

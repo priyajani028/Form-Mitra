@@ -118,14 +118,29 @@ export function progress(s: Session): { n: number; total: number } {
 }
 
 export function expectsYesNo(s: Session): boolean {
-  if (s.blocked) return false;
+  // Stopped at a failed rule check, Mitra has just offered the desk helper: a "yes" takes the offer.
+  if (s.blocked) return true;
   if (s.step === 'REQUEST' || s.step === 'GATES' || s.step === 'DOCS' || s.step === 'REVIEW') return true;
   if (s.step === 'FIELDS' && s.awaiting === 'confirm') return true;
   return false;
 }
 
+/** Mitra keeps listening after a failed rule check too, so "go back", "why" or "help" can be said. */
 export function expectsInput(s: Session): boolean {
-  return s.step !== 'PRINT' && !s.blocked;
+  return s.step !== 'PRINT';
+}
+
+/** The rule question the person did not pass, while they are stopped at it. */
+export function failedGate(s: Session): Skill['gates'][number] | null {
+  return s.blocked && s.step === 'GATES' ? skillOf(s)?.gates[s.gateIdx] ?? null : null;
+}
+
+/**
+ * A failed rule check is never a dead end: the pack's own text explains the rule and ends with "the counter decides",
+ * then Mitra offers the desk helper and a way back. It never gives a verdict.
+ */
+function blockedSays(s: Session): Say[] {
+  return [sayK(s.lang, failedGate(s)?.failKey ?? 'gate.fail'), sayK(s.lang, 'gate.handoff')];
 }
 
 const servicesList = (lang: Lang) => READY_SKILLS.map((x) => t(lang, x.titleKey)).join(', ');
@@ -152,7 +167,7 @@ const undecidedDocs = (s: Session): string[] => skillOf(s)?.documents.filter((d)
 export function promptFor(s: Session): Say[] {
   const lang = s.lang;
   const sk = skillOf(s);
-  if (s.blocked) return [sayK(lang, 'gate.fail')];
+  if (s.blocked) return blockedSays(s);
   switch (s.step) {
     case 'WELCOME':
       return [sayK(lang, 'greet')];
@@ -300,7 +315,8 @@ export function step(s0: Session, i0: Interp): Out {
     return mk(s, [sayK(s.lang, 'lang.switched'), ...promptFor(s)], 'happy');
   }
   // The desk helper is called (the screen shows "Helper needed"; nothing is sent anywhere). The conversation carries on.
-  if (i.intent === 'human_help') {
+  // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made.
+  if (i.intent === 'human_help' || (s.blocked && i.intent === 'yes')) {
     s.helper = true;
     const again = s.blocked || s.step === 'WELCOME' || s.step === 'REVIEW' || s.step === 'PRINT' ? [] : promptFor(s);
     return mk(s, [sayK(lang, 'helper.calling'), ...again], 'happy');
@@ -311,7 +327,7 @@ export function step(s0: Session, i0: Interp): Out {
     const say = faqFor(s, i);
     return mk(s, s.step === 'WELCOME' ? say : [...say, ...promptFor(s)]);
   }
-  if (s.blocked) return mk(s, [sayK(lang, 'gate.fail')], 'confused');
+  if (s.blocked) return blockedStep(s, i);
   if (i.intent === 'repeat') return mk(s, promptFor(s));
   if (i.intent === 'slow') return mk(s, promptFor(s), 'speaking', { slow: true });
 
@@ -400,7 +416,7 @@ export function step(s0: Session, i0: Interp): Out {
       const ans = i.intent === 'yes';
       if (ans !== gate.pass) {
         s.blocked = true;
-        return mk(s, [sayK(lang, gate.failKey)], 'confused');
+        return mk(s, blockedSays(s), 'confused');
       }
       if (s.gateIdx + 1 < sk.gates.length) {
         s.gateIdx += 1;
@@ -458,6 +474,20 @@ export function step(s0: Session, i0: Interp): Out {
   }
 
   return mk(s, promptFor(s));
+}
+
+/**
+ * While stopped at a failed rule check: "go back" or "I said it wrong" returns to that question; why, what, repeat and slow
+ * explain the rule again; anything else explains it again with the options. Language, questions and the helper are handled above.
+ */
+function blockedStep(s: Session, i: Interp): Out {
+  if (i.intent === 'back') {
+    s.blocked = false;
+    return mk(s, [sayK(s.lang, 'gate.again'), ...promptFor(s)]);
+  }
+  if (i.intent === 'slow') return mk(s, blockedSays(s), 'speaking', { slow: true });
+  if (i.intent === 'repeat' || i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, blockedSays(s));
+  return mk(s, blockedSays(s), 'confused');
 }
 
 /** A value for this field from what came in: a field the model tagged, then its value, then the whole sentence. */

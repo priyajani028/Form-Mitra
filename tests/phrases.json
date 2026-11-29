@@ -775,6 +775,45 @@
  },
  {
   "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I said it wrong",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "गलत बोल दिया",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "ભૂલથી કહ્યું",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
   "lang": "gu",
   "ctx": {
    "step": "DOCS",

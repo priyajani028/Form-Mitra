@@ -57,7 +57,7 @@ const say = (s: Session, text: string) =>
 function toFields(): Session {
   let s = newSession('en');
   s = say(s, 'I want to fix the name on a birth certificate').session;
-  for (const t of ['yes', 'yes', 'yes', 'yes']) s = say(s, t).session;
+  for (const t of ['yes', 'yes', 'yes', 'no', 'yes']) s = say(s, t).session;
   return s;
 }
 
@@ -107,6 +107,7 @@ describe('engine', () => {
     s = say(s, 'yes').session;
     s = say(s, 'yes').session;
     s = say(s, 'yes').session;
+    s = say(s, 'no').session;
     s = say(s, "I don't have the old certificate").session;
     s = say(s, 'yes').session;
     expect(s.step).toBe('FIELDS');
