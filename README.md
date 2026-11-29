@@ -120,7 +120,8 @@ Nothing is required. To turn on the optional upgrades, copy `.env.example` to `.
 | Variable | Needed for | Default |
 |---|---|---|
 | `SARVAM_API_KEY` | Better Gujarati and Hindi listening, and a better voice | none: browser speech |
-| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER` | Choosing the vendor's model and voice | built-in defaults; check the vendor's current docs |
+| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER` | Choosing the vendor's model and the default voice (people can pick another listed voice in the app) | built-in defaults; check the vendor's current docs |
+| `SARVAM_TTS_TEMPERATURE` | How expressive the Sarvam voice is, 0.01 to 1 | the vendor's default (0.6) |
 | `LLM_PROVIDER` | `none`, `gemini` or `groq` | `none` |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_THINKING` | Gemini labelling of unclear speech. Use a fast model (`npm run doctor -- --models` times them) | `gemini-flash-lite-latest` |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq labelling of unclear speech | none |

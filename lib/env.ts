@@ -10,6 +10,8 @@ export interface Env {
   sttModel: string;
   ttsModel: string;
   ttsSpeaker: string;
+  /** Optional, 0.01 to 1. Sarvam's expressiveness: higher sounds livelier but can add glitches. Unset uses the vendor default (0.6). */
+  ttsTemperature?: number;
   llmProvider: LlmProvider;
   geminiKey: string;
   geminiModel: string;
@@ -34,6 +36,15 @@ const num = (v: string | undefined, fallback: number, name: string, problems: st
   return n;
 };
 
+/** An optional number inside [min, max]; unset or out of range gives undefined (out of range is also reported). */
+const range = (v: string | undefined, min: number, max: number, name: string, problems: string[]): number | undefined => {
+  if (v === undefined || v === '') return undefined;
+  const n = Number(v);
+  if (Number.isFinite(n) && n >= min && n <= max) return n;
+  problems.push(`${name} must be between ${min} and ${max}`);
+  return undefined;
+};
+
 export function readEnv(src: Source = process.env): Env {
   const problems: string[] = [];
   const rawProvider = (src.LLM_PROVIDER || 'none').toLowerCase();
@@ -45,6 +56,7 @@ export function readEnv(src: Source = process.env): Env {
     sttModel: src.SARVAM_STT_MODEL || 'saaras:v4',
     ttsModel: src.SARVAM_TTS_MODEL || 'bulbul:v4-flash',
     ttsSpeaker: src.SARVAM_TTS_SPEAKER || 'shubh_enhi_companion',
+    ttsTemperature: range(src.SARVAM_TTS_TEMPERATURE, 0.01, 1, 'SARVAM_TTS_TEMPERATURE', problems),
     llmProvider,
     geminiKey: src.GEMINI_API_KEY || '',
     geminiModel: src.GEMINI_MODEL || 'gemini-flash-lite-latest',
