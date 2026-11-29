@@ -1328,6 +1328,36 @@
   }
  },
  {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "one second",
+  "expect": {
+   "unclear": true
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "go ahead",
+  "expect": {
+   "unclear": true
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "रुद्र महेंद्रभाई पटेल",
+  "say": "दूसरा वाला",
+  "expect": {
+   "part": 1
+  }
+ },
+ {
   "kind": "field",
   "lang": "en",
   "type": "person_name",

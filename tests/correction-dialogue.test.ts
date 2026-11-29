@@ -190,6 +190,17 @@ describe('conversation: a reply that says nothing about the name', () => {
     expect(step(at, { intent: 'value', text: 'go ahead', value: 'go ahead' }).session.pending).toBe(RMP);
   });
 
+  it('hears "one second" as time, not as the second word', () => {
+    const at = say(atName('en'), RMP).session;
+    const o = say(at, 'one second');
+    expect(texts(o)).toBe(`I didn't catch a yes or no. I heard R-U-D-R-A, ${RMP}. Correct?`);
+    expect(nameFix(o.session)).toBeNull();
+    // Asked "which part is wrong?", a bare "second" picks the second word, but "one second" still does not.
+    const which = say(at, 'no').session;
+    expect(texts(say(which, 'second'))).toBe('What should Mahendrabhai be?');
+    expect(texts(say(which, 'one second'))).toBe('Which part is wrong? Say it or tap it.');
+  });
+
   it('never turns such a reply into a one-word name', () => {
     const one = say(atName('en'), 'Rudra').session;
     const o = say(one, 'go ahead');

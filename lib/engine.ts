@@ -575,7 +575,7 @@ function nameStep(s: Session, f: SkillField, i: Interp): Out | null {
   let r: NameCorrection;
   if (i.intent === 'yes') {
     // "Yes, but the surname is Shah" still corrects; a plain yes keeps the value.
-    r = rest ? correctName(cur, text, { focus, strict: true }) : { kind: 'unclear' };
+    r = rest ? correctName(cur, text, { focus, strict: true, choosing: fix === 'which' }) : { kind: 'unclear' };
     if (r.kind === 'unclear') {
       if (!fix) return null;
       // A yes to "which part is wrong?" is not a yes to the name: read it back again.
@@ -589,8 +589,9 @@ function nameStep(s: Session, f: SkillField, i: Interp): Out | null {
       s.retries = 0;
       return mk(s, ask('which'));
     }
-    r = correctName(cur, text, { focus });
-    if (r.kind === 'unclear' && i.value && i.value !== text) r = correctName(cur, i.value, { focus });
+    const opts = { focus, choosing: fix === 'which' };
+    r = correctName(cur, text, opts);
+    if (r.kind === 'unclear' && i.value && i.value !== text) r = correctName(cur, i.value, opts);
   } else return null;
 
   if (r.kind === 'changed') {

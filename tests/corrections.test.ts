@@ -111,6 +111,21 @@ describe('corrections: one word, a named part, a whole name', () => {
     expect(got(RMP, 'no, Rudra Mahendrabhai Patel')).toBe('unclear');
   });
 
+  it('counts an ordinal as a part only when it clearly is one', () => {
+    for (const say of ['the second one', 'second word', 'the second', 'दूसरा वाला', 'બીજો શબ્દ']) expect(got(RMP, say), say).toBe('point 1');
+    expect(got(RMP, 'the last one')).toBe('point 2');
+    // "One second" is time, and a bare ordinal is not a part, unless it answers "which part is wrong?".
+    expect(fix(RMP, 'one second')).toEqual({ kind: 'unclear', nothing: true });
+    expect(fix(RMP, 'just a second')).toEqual({ kind: 'unclear', nothing: true });
+    expect(got(RMP, 'second')).toBe('unclear');
+    expect(got(RMP, 'second', { choosing: true })).toBe('point 1');
+    expect(got(RMP, 'last', { choosing: true })).toBe('point 2');
+    expect(got(RMP, 'બીજું', { choosing: true })).toBe('point 1');
+    expect(got(RMP, 'one second', { choosing: true })).toBe('unclear');
+    // "Vala" is a surname, not "the one".
+    expect(got(RMP, 'surname is Vala')).toBe('RUDRA MAHENDRABHAI VALA');
+  });
+
   it('says when a reply has nothing to do with the name, and never makes a name of it', () => {
     for (const say of ['go ahead', 'next', 'wait', 'ok next please', 'thank you', 'chalo aage', 'ચાલો આગળ', 'चलो आगे']) {
       expect(fix(RMP, say), say).toEqual({ kind: 'unclear', nothing: true });

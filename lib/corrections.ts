@@ -34,6 +34,8 @@ export interface CorrectOpts {
   focus?: NameSpot;
   /** Only explicit fixes ("with two As", "surname is Shah"): used when the same sentence also said yes. */
   strict?: boolean;
+  /** "Which part is wrong?" was just asked, so a bare "second" or "last" answers it. */
+  choosing?: boolean;
 }
 
 /** "R-U-D-R-A": the letters of a Latin word, for speaking and showing. */
@@ -187,7 +189,7 @@ const FILLERS = new Set([
   'दोबारा', 'अच्छा', 'बढ़िया', 'हाँजी', 'जी', 'अब', 'बाद', 'चलेगा',
 ]);
 
-const isFiller = (tok: string): boolean => FILLERS.has(tok.toLowerCase()) || parseName(tok) === null;
+const isFiller = (tok: string): boolean => FILLERS.has(tok.toLowerCase()) || PART_NOUNS.has(tok.toLowerCase()) || parseName(tok) === null;
 
 /** Gujarati endings glued to a word ("રુદ્રમાં" = in Rudra), dropped when looking for the word meant. */
 const GU_ENDINGS = ['માંથી', 'માં', 'નું', 'ના', 'ની', 'નો', 'ને', 'થી'];
@@ -422,10 +424,25 @@ function matchWord(raw: string, words: NameWord[], after = -1): Match | null {
   return { ...best, d: Math.max(0, best.d) };
 }
 
-function findPhrase(toks: Tok[]): { kind: Phrase['kind']; from: number; to: number } | null {
+/** Words that make an ordinal point at a part: "second word", "the last one", "दूसरा वाला", "બીજો શબ્દ". */
+const PART_NOUNS = new Set(['one', 'word', 'part', 'name', 'naam', 'wala', 'wali', 'valu', 'vaalu', 'વાળું', 'વાળો', 'વાળી', 'वाला', 'वाली', 'वाले', 'શબ્દ', 'शब्द', 'ભાગ', 'भाग', 'hissa', 'हिस्सा', 'નામ', 'नाम']);
+/** "One second", "just a second": time, not the second word. */
+const TIME_BEFORE = new Set(['one', 'a', 'ek', 'just', 'wait', '1']);
+
+/**
+ * The part a sentence names. A part word ("surname", "first name") always counts; a bare ordinal ("second", "last") only with
+ * "the" before it or a part noun after it, or as the answer to "which part is wrong?".
+ */
+function findPhrase(toks: Tok[], choosing = false): { kind: Phrase['kind']; from: number; to: number } | null {
   for (const p of PHRASES) {
     for (let i = 0; i + p.seq.length <= toks.length; i++) {
-      if (p.seq.every((w, k) => toks[i + k].role === 'word' && toks[i + k].low === w)) return { kind: p.kind, from: i, to: i + p.seq.length - 1 };
+      if (!p.seq.every((w, k) => toks[i + k].role === 'word' && toks[i + k].low === w)) continue;
+      const ordinal = p.seq.length === 1 && p.kind !== 'last';
+      const prev = toks[i - 1]?.low ?? '';
+      const next = toks[i + 1]?.low ?? '';
+      if (ordinal && p.seq[0] === 'second' && TIME_BEFORE.has(prev)) continue;
+      if (ordinal && !choosing && prev !== 'the' && !PART_NOUNS.has(next)) continue;
+      return { kind: p.kind, from: i, to: i + p.seq.length - 1 };
     }
   }
   return null;
@@ -480,7 +497,7 @@ function applyCorrection(cur: NameValue, text: string, opts: CorrectOpts): NameC
     spot.insert ? [...words.slice(0, spot.at), ...add, ...words.slice(spot.at)] : [...words.slice(0, spot.at), ...add, ...words.slice(spot.at + 1)];
 
   // 1. Which part the sentence names: "surname", "first name", "the second one".
-  const phrase = findPhrase(toks);
+  const phrase = findPhrase(toks, opts.choosing);
   if (phrase) for (let k = phrase.from; k <= phrase.to; k++) toks[k].role = 'used';
   const spoken = phrase ? spotFor(phrase.kind, n) : null;
 
