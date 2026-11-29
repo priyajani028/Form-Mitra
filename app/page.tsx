@@ -6,7 +6,7 @@ import { LANGS, t } from '@/lib/i18n';
 import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
 import { asksModel, HOLD_AFTER_MS, interpretTurn, prepareTurn, stepCode, type TurnSource } from '@/lib/turn';
-import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
+import { changeChoices, checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, prefetchSpeech, speakAll, speakHold, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
@@ -16,6 +16,7 @@ import { useIdleWipe } from '@/components/useIdleWipe';
 import ConfirmWipe from '@/components/ConfirmWipe';
 import Catalogue from '@/components/Catalogue';
 import NameParts from '@/components/NameParts';
+import ChangePicker from '@/components/ChangePicker';
 import Waveform from '@/components/Waveform';
 import ProgressDots from '@/components/ProgressDots';
 import FormStrip from '@/components/FormStrip';
@@ -334,6 +335,13 @@ export default function Home() {
     void apply(pickNamePart(sRef.current, idx));
   };
 
+  // "Which detail do you want to change?": a tap on a chip is the same as naming that detail.
+  const onPickChange = (id: string) => {
+    stopSpeaking();
+    stopListening();
+    void apply(step(sRef.current, { intent: 'change', text: '', field: id }));
+  };
+
   const chooseService = (id: string) => {
     stopSpeaking();
     stopListening();
@@ -365,6 +373,7 @@ export default function Home() {
     : t(lang, 'mic.press');
   const fieldView = f && s.pending ? describeValue(s, f, { value: s.pending, latin: s.pendingLatin, local: s.pendingLocal }) : null;
   const partsView = nameFix(s);
+  const changeView = changeChoices(s);
   const isReview = s.step === 'REVIEW';
   const inFields = s.step === 'FIELDS' && !!f;
   const boxes = f?.type === 'regno' ? 11 : f?.type === 'date' ? 8 : f?.type === 'amount' ? 7 : 10;
@@ -419,6 +428,8 @@ export default function Home() {
 
         <Scene className="main" k={sceneKey(s)} after={sk && s.step === 'FIELDS' ? <FormStrip s={s} /> : null}>
           <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={askRestart} onType={() => setPanel(true)} onPickLang={pickLang} onSession={commit} />
+
+          {changeView.length > 0 && <ChangePicker lang={lang} options={changeView} onPick={onPickChange} />}
 
           {s.step === 'WELCOME' && <Catalogue lang={lang} choices={s.choices} onChoose={chooseService} />}
 

@@ -406,27 +406,35 @@ describe('answers to questions reword prepared texts, and the question is asked 
   });
 });
 
-describe('a short acknowledgement before the next question', () => {
-  it('is said before the read-back of a value the model understood', async () => {
-    const r = await turn(atName(), "my son's name is Aarav Patel", server({ intent: 'value', value: 'Aarav Patel', ack: 'Got it.', confidence: 0.95 }));
-    expect(r.out.say[0]).toEqual({ key: 'ack', text: 'Got it.', fixed: false });
-    expect(keys(r.out)).toEqual(['ack', 'readback.person_name']);
+describe('a short acknowledgement before the next question (contract C3: an id, said from the language file)', () => {
+  const acks = (o: Out) => keys(o).filter((k) => k.startsWith('ack'));
+  it('is said before the read-back of a value the model understood, as a fixed line', async () => {
+    const r = await turn(atName(), "my son's name is Aarav Patel", server({ intent: 'value', value: 'Aarav Patel', ack: 'got_it', confidence: 0.95 }));
+    expect(r.out.say[0]).toEqual({ key: 'ack.got_it', text: t('en', 'ack.got_it'), fixed: true });
+    expect(keys(r.out)).toEqual(['ack.got_it', 'readback.person_name']);
   });
-  it('is said after papers are noted, and before a chosen form\'s question', async () => {
-    const docs = await turn(atDocs('gu'), 'આધાર છે પણ જૂનો દાખલો નથી', server({ intent: 'doc', docs: { child_aadhaar: true, old_certificate: false }, ack: 'સારું.', confidence: 0.9 }));
-    expect(keys(docs.out)[0]).toBe('ack');
-    const form = await turn(newSession('en'), 'income certificate please', server({ intent: 'service', service: 'income-certificate', ack: 'Sure.', confidence: 0.9 }));
-    expect(keys(form.out)[0]).toBe('ack');
+  it('is said after papers are noted, and before a chosen form\'s question, in the session language', async () => {
+    const docs = await turn(atDocs('gu'), 'આધાર છે પણ જૂનો દાખલો નથી', server({ intent: 'doc', docs: { child_aadhaar: true, old_certificate: false }, ack: 'noted', confidence: 0.9 }));
+    expect(docs.out.say[0]).toMatchObject({ key: 'ack.noted', text: t('gu', 'ack.noted') });
+    const form = await turn(newSession('en'), 'income certificate please', server({ intent: 'service', service: 'income-certificate', ack: 'good', confidence: 0.9 }));
+    expect(keys(form.out)[0]).toBe('ack.good');
+  });
+  it('is never the model\'s own words: anything but a known id is dropped', async () => {
+    for (const ack of ['Got it.', 'Great, you qualify!', 'one_moment', 'ack.ok', '__proto__']) {
+      const r = await turn(atName(), "my son's name is Aarav Patel", server({ intent: 'value', value: 'Aarav Patel', ack, confidence: 0.95 }));
+      expect(acks(r.out), ack).toEqual([]);
+      expect(keys(r.out)).toEqual(['readback.person_name']);
+    }
   });
   it('is dropped when nothing moved forward, the value was unsure or invalid, or the reply is an answer', async () => {
-    const bad = await turn(atRegNo(), 'it is in the cupboard', server({ intent: 'value', value: 'cupboard', ack: 'Got it.', confidence: 0.95 }));
-    expect(keys(bad.out)).not.toContain('ack');
-    const unsure = await turn(atName(), 'Arav Patil', server({ intent: 'value', value: 'Arav Patil', ack: 'Got it.', confidence: 0.7 }));
+    const bad = await turn(atRegNo(), 'it is in the cupboard', server({ intent: 'value', value: 'cupboard', ack: 'got_it', confidence: 0.95 }));
+    expect(acks(bad.out)).toEqual([]);
+    const unsure = await turn(atName(), 'Arav Patil', server({ intent: 'value', value: 'Arav Patil', ack: 'got_it', confidence: 0.7 }));
     expect(keys(unsure.out)).toEqual(['readback.unsure.person_name']);
-    const planned = await turn(newSession('en'), 'marriage paper', server({ intent: 'service', service: 'marriage-registration', ack: 'Okay.', confidence: 0.9 }));
-    expect(keys(planned.out)).not.toContain('ack');
-    const i: Interp = { intent: 'question', text: 'x', faq: 'privacy', ack: 'Got it.' };
-    expect(keys(step(atDocs(), i))).not.toContain('ack');
+    const planned = await turn(newSession('en'), 'marriage paper', server({ intent: 'service', service: 'marriage-registration', ack: 'ok', confidence: 0.9 }));
+    expect(acks(planned.out)).toEqual([]);
+    const i: Interp = { intent: 'question', text: 'x', faq: 'privacy', ack: 'got_it' };
+    expect(acks(step(atDocs(), i))).toEqual([]);
   });
 });
 

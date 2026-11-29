@@ -314,6 +314,8 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 @media (min-width: 600px) and (max-width: 899.98px) {
   .app { max-width: 600px; }
 }
+/* a portrait tablet uses its whole width, on the welcome screen and in the conversation alike (no jump on Start) */
+@media (min-width: 600px) and (max-width: 899.98px) and (min-height: 700px) { .app { max-width: none; } }
 @media (min-width: 900px) {
   .app { max-width: 1200px; padding: 22px 40px calc(24px + env(safe-area-inset-bottom)); }
   .app.live { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto; column-gap: 48px; row-gap: 0; }
@@ -341,9 +343,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
   .app.live .fs-tx small { font-size: 13px; }
   .app.live .fs-tx b { font-size: 15px; }
   .app.live .fieldcard .where-frame { --pic-h: clamp(200px, 38dvh, 360px); }
-  .app.intro .welcome { width: 100%; max-width: 560px; margin: 0 auto; }
-  .app.intro .halo { width: 300px; height: 300px; --d: 300px; }
-  .app.intro > .dock { width: 100%; max-width: 560px; margin: 0 auto; }
+  /* the welcome screen (.app.intro) has its own layout: "landing wide" at the end */
 }
 
 /* ---- services, tappable papers, two-spelling names ---- */
@@ -437,18 +437,18 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .cat-search { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 0 12px; color: var(--muted); box-shadow: var(--shadow); }
 .cat-search:focus-within { border-color: var(--brand); }
 .cat-search input { flex: 1; min-width: 0; min-height: 48px; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; color: var(--ink); }
+.cat-title { display: none; }
+.cat-list { display: flex; flex-direction: column; gap: 10px; }
 .cat-group { display: flex; flex-direction: column; gap: 6px; }
 .cat-group h3 { margin: 6px 4px 0; font-size: 14px; font-weight: 800; color: var(--muted); }
-.cat-item { width: 100%; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); }
-.cat-item.ready { border-color: var(--brand); }
-.cat-item.planned { background: #f7f8fd; box-shadow: none; }
+/* every card looks the same, ready or not: whether a form can be filled yet is said after the tap, not shown on the card */
+.cat-item { width: 100%; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); transition: border-color .2s, transform .15s var(--ease-out); }
+.cat-item:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+/* the card's status is still read out by a screen reader, though every card looks the same */
+.cat-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (hover: hover) { .cat-item:hover { border-color: var(--brand); } }
 .cat-name { font-size: 17px; font-weight: 800; color: var(--ink); }
-.cat-item.planned .cat-name { color: var(--muted); }
 .cat-desc { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.3; }
-.cat-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.cat-tag { font-size: 11px; font-weight: 800; border-radius: 99px; padding: 2px 8px; background: #e6e9f5; color: var(--muted); }
-.cat-tag.ready { background: #dff3e8; color: #1d6b42; }
-.cat-tag.office { background: var(--cream); color: #8a5a00; }
 .cat-none { margin: 4px; font-size: 14px; color: var(--muted); text-align: center; }
 .cat-pick { background: var(--cream); border: 2px solid var(--amber); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .cat-pick-label { font-size: 13px; font-weight: 800; color: #8a5a00; }
@@ -470,6 +470,89 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .namepart small { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
 .namepart.on { border-color: var(--amber); background: var(--cream); }
 .namepart:active { transform: scale(.97); }
+
+/* ---- landing wide ---- */
+/* The welcome screen on a tablet or laptop. From 900 px: Mitra, the greeting and the mic on the left, every form as large
+   cards on the right, and only the cards scroll. Portrait tablet (600–899 px wide, 700 px or taller): the greeting on top,
+   the cards below. The cards go into columns wherever the list is wide enough, also beside the conversation on the
+   WELCOME step. Phones, held either way, keep the single column above. Type grows with the screen (clamp); Mitra and the
+   mic shrink on short screens so the mic and its label always stay in view. */
+@media (min-width: 600px) and (min-height: 700px), (min-width: 900px) {
+  .catalogue { container-type: inline-size; gap: 14px; }
+  .cat-title { display: block; margin: 0 4px; font-size: clamp(22px, 1.1vw + 12px, 30px); line-height: 1.2; font-weight: 800; color: var(--ink); }
+  .cat-search { gap: 12px; padding: 0 18px; border-radius: 20px; }
+  .cat-search svg { flex: none; width: 26px; height: 26px; }
+  .cat-search input { min-height: 60px; font-size: clamp(18px, .5vw + 13px, 22px); }
+  .cat-search input::placeholder { color: var(--muted); opacity: 1; }
+  .cat-group h3 { margin: 4px 4px 0; font-size: clamp(15px, .3vw + 12px, 18px); }
+  .cat-item { min-height: 88px; justify-content: center; gap: 4px; padding: 14px 18px; border-radius: 20px; }
+  .cat-name { font-size: clamp(19px, .4vw + 15px, 23px); line-height: 1.25; }
+  .cat-desc { font-size: clamp(15px, .2vw + 13px, 17px); line-height: 1.35; }
+  .cat-none { font-size: 18px; }
+  .cat-pick-label { font-size: 17px; }
+  .cat-chip { min-height: 56px; padding: 8px 20px; font-size: 18px; }
+  /* columns, not a grid: the groups are uneven (one has five forms, most have one), so whole groups flow on like a
+     newspaper, and every column starts with a group's heading */
+  @container (min-width: 480px) {
+    .cat-list { display: block; columns: 2; column-gap: 16px; }
+    .cat-group { display: block; break-inside: avoid; }
+    .cat-group:only-child { break-inside: auto; } /* one group left after a search: its cards share the columns */
+    .cat-group + .cat-group { margin-top: 6px; } /* a margin, so it is dropped where a group starts a column */
+    .cat-group h3 { margin: 0 4px 10px; break-after: avoid; }
+    .cat-item { margin-bottom: 14px; break-inside: avoid; }
+  }
+  .app.intro .sub { color: var(--ink); }
+  .app.intro .askhint { font-size: clamp(15px, .3vw + 12px, 18px); }
+  .app.intro .hello { padding: .24em .7em .2em; border-radius: 24px 24px 24px 6px; box-shadow: 0 8px 18px rgba(41, 46, 127, .18); }
+  .app.intro .micring { width: var(--ring); height: var(--ring); }
+  .app.intro .mic { width: calc(var(--ring) * .76); height: calc(var(--ring) * .76); }
+  .app.intro .mic svg { width: clamp(26px, calc(var(--ring) * .3), 46px); height: clamp(26px, calc(var(--ring) * .3), 46px); }
+  .app.intro .mic-label { font-size: clamp(19px, .6vw + 14px, 26px); }
+}
+@media (min-width: 600px) and (max-width: 899.98px) and (min-height: 700px) {
+  .app.intro { --ring: 136px; }
+  .app.intro .main { margin: 0 -16px; padding: 2px 16px 8px; }
+  .app.intro .welcome { justify-content: flex-start; gap: 14px; padding-top: 6px; }
+  .app.intro .halo { --d: 300px; width: var(--d); height: var(--d); }
+  .app.intro .hello { font-size: 30px; }
+  .app.intro .sub { font-size: 22px; }
+}
+@media (min-width: 900px) {
+  /* rows: top bar, helper bar, notice, then the two columns; the left one is centred between two flexible rows.
+     Sizes follow the height first; on a screen too short even for the smallest sizes the page scrolls, never clips. */
+  .app.intro {
+    --halo: clamp(110px, min(28vw, 32dvh), 360px); --ring: clamp(76px, 15dvh, 156px);
+    display: grid; grid-template-columns: minmax(330px, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto minmax(0, 1fr); column-gap: clamp(32px, 4vw, 72px); row-gap: 0;
+    overflow-y: auto;
+  }
+  .app.intro > * { grid-column: 1 / -1; }
+  .app.intro > .top { grid-area: 1 / 1 / 2 / -1; }
+  .app.intro > .hbar { grid-area: 2 / 1 / 3 / -1; margin-top: 8px; }
+  .app.intro > .notice { grid-area: 3 / 1 / 4 / -1; margin-top: 12px; }
+  .app.intro > .main, .app.intro .welcome { display: contents; }
+  /* Mitra is sized by the halo (she is 112% of its width, head above it: the Mitra block above) */
+  .app.intro .halo { --d: var(--halo); grid-area: 5 / 1; justify-self: center; width: var(--d); height: var(--d); }
+  .app.intro .hello { font-size: clamp(26px, 2vw + 8px, 42px); }
+  .app.intro .sub { grid-area: 6 / 1; justify-self: center; max-width: 24em; margin-top: 18px; font-size: clamp(19px, 1.2vw + 8px, 28px); line-height: 1.3; }
+  .app.intro > .dock { grid-area: 7 / 1; margin-top: clamp(10px, 3dvh, 32px); }
+  .app.intro .askhint { grid-area: 8 / 1; margin-top: 8px; }
+  .app.intro .catalogue { grid-area: 4 / 2 / 10 / 3; min-height: 0; margin-top: 18px; }
+  /* room inside the scroll box for the cards' shadows */
+  .app.intro .cat-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: -6px -20px 0; padding: 6px 20px 24px; }
+}
+/* short laptop or landscape tablet screens (a 1366 x 768 laptop zoomed in, a 1024 x 600 tablet with the browser bar) */
+@media (min-width: 900px) and (max-height: 700px) {
+  .app.intro { --halo: clamp(110px, min(28vw, 27dvh), 360px); --ring: clamp(76px, 14dvh, 156px); }
+  .app.intro .hello { font-size: clamp(22px, 4dvh, 30px); }
+  .app.intro .sub { margin-top: 10px; font-size: clamp(17px, .8vw + 9px, 22px); }
+  .app.intro .mic-label { font-size: 18px; }
+  .app.intro .askhint { display: none; }
+  .app.intro .catalogue { margin-top: 12px; }
+}
+.changepick .namepart { flex-basis: 100%; }
+.changepick .namepart b { font-size: 18px; text-align: center; }
+.changepick .namepart small { letter-spacing: 0; text-align: center; }
 
 /* ---- haiku coverage ---- */
 .turnlog-sum { margin: 0 6px 4px; color: #c9cdf3; font-weight: 600; }

@@ -3,6 +3,7 @@ import phrases from './phrases.json';
 import { localInterpret, type IntentCtx } from '../lib/intents';
 import { nameForms, parseByType } from '../lib/parsers';
 import { correctDate, correctName } from '../lib/corrections';
+import { getSkill } from '../lib/skills';
 import type { FieldType } from '../lib/types';
 
 /**
@@ -14,6 +15,8 @@ interface Case {
   kind: 'intent' | 'field' | 'correction';
   lang: string;
   ctx?: IntentCtx;
+  /** For intents: the form being filled in, so "change the buyer's name" can be matched to its field. */
+  skill?: string;
   type?: FieldType;
   /** For corrections: the value read back before the person corrected it. */
   pending?: string;
@@ -36,7 +39,7 @@ function runCorrection(c: Case): { ok: boolean; got: string } {
 function run(c: Case): { ok: boolean; got: string } {
   if (c.kind === 'correction') return runCorrection(c);
   if (c.kind === 'intent') {
-    const r = localInterpret(c.say, c.ctx!);
+    const r = localInterpret(c.say, c.skill ? { ...c.ctx!, skill: getSkill(c.skill) } : c.ctx!);
     const got = JSON.stringify({ intent: r.intent, ...(c.expect.value !== undefined ? { value: r.value ?? '' } : {}), ...(c.expect.lang ? { lang: r.lang } : {}), ...(c.expect.field ? { field: r.field } : {}) });
     const want = JSON.stringify({ intent: c.expect.intent, ...(c.expect.value !== undefined ? { value: c.expect.value } : {}), ...(c.expect.lang ? { lang: c.expect.lang } : {}), ...(c.expect.field ? { field: c.expect.field } : {}) });
     return { ok: got === want, got: `${got} want ${want}` };
