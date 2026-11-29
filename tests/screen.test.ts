@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { localInterpret } from '../lib/intents';
 import { expectsYesNo, newSession, skillOf, step } from '../lib/engine';
-import { faceFor } from '../lib/screen';
+import { faceFor, stageIndex, stagesOf } from '../lib/screen';
+import { getSkill } from '../lib/skills';
 import type { Session } from '../lib/types';
 
 const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
@@ -49,5 +50,32 @@ describe("Mitra's face", () => {
     expect(faceFor('speaking', review, 'review.row')).toBe('pointing');
     expect(faceFor('speaking', review, 'review.done')).toBe('thumbs');
     expect(faceFor('idle', review)).toBe('thumbs');
+  });
+});
+
+describe('progress dots', () => {
+  it('has one dot per stage: request, rules, papers, each field, review, print', () => {
+    expect(stagesOf(null).map((x) => x.kind)).toEqual(['request']);
+    const birth = stagesOf(getSkill('birth-cert-name-correction'));
+    expect(birth.map((x) => x.kind)).toEqual(['request', 'rules', 'papers', 'field', 'field', 'field', 'review', 'print']);
+    expect(new Set(birth.map((x) => x.id)).size).toBe(birth.length);
+  });
+
+  it('leaves out the rules dot for a form without rules', () => {
+    const sk = getSkill('income-certificate')!;
+    expect(stagesOf({ ...sk, gates: [] }).some((x) => x.kind === 'rules')).toBe(false);
+  });
+
+  it('moves along with the conversation', () => {
+    expect(stageIndex(newSession('en'))).toBe(0);
+    const gates = run(newSession('en'), 'birth certificate name change', 'yes');
+    expect(gates.step).toBe('GATES');
+    expect(stageIndex(gates)).toBe(1);
+    expect(stageIndex(docs())).toBe(2);
+    expect(stageIndex(fields())).toBe(3);
+    expect(stageIndex(run(fields(), 'B/2019/04821', 'yes'))).toBe(4);
+    const review = run(fields(), 'B/2019/04821', 'yes', 'Rudra Patel', 'yes', '15 August 2019', 'yes');
+    expect(stageIndex(review)).toBe(6);
+    expect(stageIndex(run(review, 'yes'))).toBe(7);
   });
 });

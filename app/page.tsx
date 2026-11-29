@@ -6,11 +6,12 @@ import { t } from '@/lib/i18n';
 import { ASK_BELOW, isLlmIntent } from '@/lib/thresholds';
 import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
-import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
+import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
 import { faceFor } from '@/lib/screen';
 import Mitra from '@/components/Mitra';
 import Waveform from '@/components/Waveform';
+import ProgressDots from '@/components/ProgressDots';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
 import {
@@ -252,7 +253,6 @@ export default function Home() {
 
   const sk = skillOf(s);
   const f = currentField(s);
-  const p = progress(s);
   const yn = expectsYesNo(s) && !s.blocked;
   const lang = s.lang;
   const bubble = say.length ? say.map((x) => x.text).join(' ') : t(lang, 'greet');
@@ -282,7 +282,7 @@ export default function Home() {
           <LangChips lang={lang} onPick={pickLang} />
         </div>
       </div>
-      {started && <div className="progress" aria-label={t(lang, 'ui.progress', { n: p.n, total: p.total })}><i style={{ width: `${(p.n / p.total) * 100}%` }} /></div>}
+      {started && <ProgressDots s={s} />}
       {notice && <div className="notice">{notice}</div>}
 
       {!started ? (

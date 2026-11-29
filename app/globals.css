@@ -19,8 +19,12 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .chip { width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); font-weight: 800; font-size: 15px; color: var(--ink); }
 .chip.on { background: var(--brand); color: #fff; }
 .iconbtn { width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); display: grid; place-items: center; color: var(--brand); }
-.progress { height: 6px; background: #d8def2; border-radius: 99px; overflow: hidden; flex: none; }
-.progress > i { display: block; height: 100%; background: var(--amber); border-radius: 99px; transition: width .4s; }
+/* progress dots: one per stage; the current one grows into a pill with a soft ping */
+@keyframes dot-ping { 0% { box-shadow: 0 0 0 0 rgba(245, 167, 33, .55); } 100% { box-shadow: 0 0 0 7px rgba(245, 167, 33, 0); } }
+.dots { display: flex; justify-content: center; align-items: center; gap: 6px; flex: none; min-height: 12px; }
+.dot { display: block; width: 10px; height: 10px; border-radius: 99px; background: #d3d9ee; transition: width .35s var(--ease-out), background-color .35s var(--ease-out); animation: pop .3s var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.dot.done { background: var(--amber); }
+.dot.cur { width: 28px; background: var(--brand); box-shadow: 0 0 0 0 rgba(245, 167, 33, .55); animation: pop .3s var(--ease-spring) both, dot-ping 1.8s ease-out .4s infinite; }
 .notice { background: var(--cream); border-radius: 14px; padding: 8px 12px; font-size: 13px; color: var(--muted); flex: none; }
 
 /* welcome */

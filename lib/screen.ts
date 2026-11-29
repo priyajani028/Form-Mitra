@@ -1,5 +1,5 @@
-import type { Mood, Session } from './types';
-import { missingFields } from './engine';
+import type { Mood, Session, Skill } from './types';
+import { missingFields, skillOf } from './engine';
 
 /**
  * Pure helpers that turn the session into what the screen shows. Nothing here changes state:
@@ -25,4 +25,46 @@ export function faceFor(mood: Mood, s: Session, sayKey?: string | null): Mood {
   if (s.step === 'FIELDS' && s.awaiting === 'value' && !s.blocked) return 'pointing';
   if (mood === 'speaking' || mood === 'asking') return 'asking';
   return mood;
+}
+
+export type StageKind = 'request' | 'rules' | 'papers' | 'field' | 'review' | 'print';
+export interface Stage {
+  id: string;
+  kind: StageKind;
+}
+
+/** One progress dot per stage: the request, the rules (if the form has any), the papers, each field, review, print. */
+export function stagesOf(skill: Skill | null): Stage[] {
+  if (!skill) return [{ id: 'request', kind: 'request' }];
+  return [
+    { id: 'request', kind: 'request' },
+    ...(skill.gates.length ? [{ id: 'rules', kind: 'rules' as const }] : []),
+    { id: 'papers', kind: 'papers' },
+    ...skill.fields.map((f) => ({ id: `field:${f.id}`, kind: 'field' as const })),
+    { id: 'review', kind: 'review' },
+    { id: 'print', kind: 'print' },
+  ];
+}
+
+/** Which of stagesOf(skill) the session is on. */
+export function stageIndex(s: Session): number {
+  const stages = stagesOf(skillOf(s));
+  const at = (id: string) => Math.max(0, stages.findIndex((x) => x.id === id));
+  switch (s.step) {
+    case 'WELCOME':
+    case 'REQUEST':
+      return 0;
+    case 'GATES':
+      return at('rules');
+    case 'DOCS':
+      return at('papers');
+    case 'FIELDS': {
+      const f = skillOf(s)?.fields[s.fieldIdx];
+      return f ? at(`field:${f.id}`) : at('papers');
+    }
+    case 'REVIEW':
+      return at('review');
+    case 'PRINT':
+      return at('print');
+  }
 }
