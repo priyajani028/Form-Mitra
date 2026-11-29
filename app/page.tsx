@@ -56,6 +56,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    // This page never resumes a session, so audio kept from an earlier applicant (who may have left via the print page) goes.
+    clearSpeechCache();
     void loadHealth().then((h) => {
       if (!h.stt && !browserVoiceAvailable(sRef.current.lang) && typeof window !== 'undefined') {
         const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
