@@ -5,10 +5,11 @@ import type { Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
 import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
-import { interpretTurn, prepareTurn, type TurnSource } from '@/lib/turn';
+import { afterHold, asksModel, HOLD_AFTER_MS, interpretTurn, prepareTurn, stepCode, type TurnSource } from '@/lib/turn';
 import { changeChoices, checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
-import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
+import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, prefetchSpeech, speakAll, speakHold, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
+import { ACK_IDS, warmModel } from '@/lib/llm';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
 import { resumeFromPrint, wipeStored } from '@/lib/printpage';
 import Mitra from '@/components/Mitra';
@@ -33,6 +34,11 @@ import {
 
 type Phase = 'idle' | 'listening' | 'processing' | 'speaking';
 const KEY = 'formmitra.session';
+const greetLine = (l: Lang): Say => ({ key: 'greet', text: t(l, 'greet'), fixed: true });
+/** Said once while the model is still working on a turn (lib/turn.ts HOLD_AFTER_MS). */
+const holdLine = (l: Lang): Say => ({ key: 'hold.ok', text: t(l, 'hold.ok'), fixed: true });
+/** The acknowledgements a model may pick (lib/llm.ts ACK_IDS): fixed lines, so they are made ready like the greeting. */
+const ackLines = (l: Lang): Say[] => ACK_IDS.map((id) => ({ key: `ack.${id}`, text: t(l, `ack.${id}`), fixed: true }));
 
 export default function Home() {
   const router = useRouter();
@@ -88,6 +94,11 @@ export default function Home() {
       clearSpeechCache();
     }
     void loadHealth().then((h) => {
+      // The greeting, the holding line and the acknowledgements are ready before the first tap, and the model's instruction
+      // for the welcome screen is loaded into its cache.
+      const l = sRef.current.lang;
+      prefetchSpeech([{ say: [greetLine(l), holdLine(l), ...ackLines(l)], lang: l }]);
+      if (h.llm) void warmModel(resumed.current?.session.skillId ?? null, l);
       // Unless the person has already moved on (a tap on a row, say): then that turn has spoken.
       if (live && resumed.current && sRef.current === resumed.current.session) void apply(resumed.current);
       if (!h.stt && !browserVoiceAvailable(sRef.current.lang) && typeof window !== 'undefined') {
@@ -133,7 +144,18 @@ export default function Home() {
     // While a field that takes long numbers waits for its value, only Aadhaar- and mobile-shaped numbers are hidden.
     const asked = cur.step === 'FIELDS' && cur.awaiting === 'value' && cur.skillId ? { skillId: cur.skillId, fieldId: currentField(cur)?.id ?? '' } : undefined;
     const allowLong = !!currentField(cur)?.allowLongNumbers && !!asked;
-    const r = await listen(cur.lang, { silenceMs: silenceMsFor(cur, currentField(cur)), onPartial: (p) => setHeard(maskPrivateNumbers(p, { allowLong }).text), field: asked });
+    // While the person answers, the likely replies are made ready: both answers to a yes/no question first, then the holding
+    // line and the acknowledgements (already in memory after the first time).
+    const likely = expectsYesNo(cur) ? (['yes', 'no'] as const).map((intent) => step(cur, { intent, text: '' })) : [];
+    prefetchSpeech([...likely.map((o) => ({ say: o.say.slice(0, 2), lang: o.session.lang, slow: o.slow })), { say: [holdLine(cur.lang), ...ackLines(cur.lang)], lang: cur.lang }]);
+    const r = await listen(cur.lang, {
+      silenceMs: silenceMsFor(cur, currentField(cur)),
+      onPartial: (p) => setHeard(maskPrivateNumbers(p, { allowLong }).text),
+      field: asked,
+      // Mitra shows it is working as soon as the person stops, not only once the words are back.
+      onEnd: () => my === runId.current && (setPhase('processing'), setMood('thinking')),
+      onListen: () => my === runId.current && (setPhase('listening'), setMood('listening')),
+    });
     if (my !== runId.current) return;
     if (r.error === 'unsupported' || r.error === 'denied') {
       setPhase('idle');
@@ -162,7 +184,11 @@ export default function Home() {
 
   const apply = useCallback(
     async (out: Out) => {
+      const before = sRef.current;
       commit(out.session);
+      // A form just chosen, or a new language: the model's instruction for it is loaded into its cache before the next sentence.
+      const n = out.session;
+      if (getHealth().llm && ((n.step === 'REQUEST' && n.skillId !== before.skillId) || n.lang !== before.lang)) void warmModel(n.skillId, n.lang);
       setSay(out.say);
       setMood(out.mood);
       setPhase('speaking');
@@ -193,7 +219,7 @@ export default function Home() {
       const my = ++runId.current;
       setPanel(false);
       const cur = sRef.current;
-      const turn = turnLog.begin(opts.heard?.timing);
+      const turn = turnLog.begin(opts.heard?.timing, stepCode(cur));
       // Private numbers are hidden first; then the offline rules label the sentence and decide whether the model is needed (lib/turn.ts).
       const p = prepareTurn(cur, raw, { source: opts.source ?? (opts.heard ? 'voice' : 'typed'), confidence: opts.heard?.confidence });
       setPhase('processing');
@@ -201,11 +227,28 @@ export default function Home() {
       setHeard(p.privateEntry ? MASK : p.text);
       // Every sentence but the fast path goes to the model when one is set; it only labels, and the engine decides.
       const h = getHealth();
-      const { interp, via } = await interpretTurn(cur, p, { enabled: h.llm, timeoutMs: clientAbortMs(h.llmTimeoutMs), fetch: (u, init) => fetch(u, init) });
-      turnLog.markInterpret(turn, via);
+      let hold: Promise<boolean> | undefined;
+      let holdTimer: number | undefined;
+      const replyReady = new AbortController();
+      if (asksModel(p, h.llm)) {
+        // While the model works: the reply the offline rules expect is made ready (it is usually the same), and after a
+        // moment a short holding line is said once, so the wait is not silent.
+        const guess = step(cur, p.local);
+        prefetchSpeech([{ say: guess.say.slice(0, 2), lang: guess.session.lang, slow: guess.slow }]);
+        holdTimer = window.setTimeout(() => {
+          if (my === runId.current) hold = speakHold(holdLine(cur.lang), cur.lang, replyReady.signal);
+        }, HOLD_AFTER_MS);
+      }
+      const { interp, via, reason } = await interpretTurn(cur, p, { enabled: h.llm, timeoutMs: clientAbortMs(h.llmTimeoutMs), fetch: (u, init) => fetch(u, init) });
+      window.clearTimeout(holdTimer);
+      replyReady.abort();
+      turnLog.markInterpret(turn, via, reason);
+      // A holding line already sounding is short: the reply starts when it ends, never over it.
+      const held = hold ? await hold : false;
       // Anything since (a wipe, a tap, a new turn) wins: a late model answer must not bring back an old session.
       if (my !== runId.current) return;
-      await apply(step(cur, interp));
+      // "Okay…" was just said: the reply does not open with another acknowledgement ("Okay… Got it.").
+      await apply(afterHold(step(cur, interp), held));
     },
     [apply],
   );
@@ -213,12 +256,14 @@ export default function Home() {
   const start = useCallback(async () => {
     setStarted(true);
     const cur = sRef.current;
-    await apply({ session: cur, say: [{ key: 'greet', text: t(cur.lang, 'greet'), fixed: true }], mood: 'speaking' });
+    await apply({ session: cur, say: [greetLine(cur.lang)], mood: 'speaking' });
   }, [apply]);
 
   const pickLang = (l: Lang) => {
     if (!started) {
       commit({ ...sRef.current, lang: l });
+      prefetchSpeech([{ say: [greetLine(l), holdLine(l), ...ackLines(l)], lang: l }]);
+      if (getHealth().llm) void warmModel(sRef.current.skillId, l);
       return;
     }
     stopSpeaking();

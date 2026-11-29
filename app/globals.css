@@ -614,3 +614,10 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   .sheet .qr img { width: 150px; height: 150px; }
   .sheet table, .sheet li, .sheet .signbox { break-inside: avoid; }
 }
+
+/* ---- haiku coverage ---- */
+.turnlog-sum { margin: 0 6px 4px; color: #c9cdf3; font-weight: 600; }
+.turnlog td.tl-code { text-align: left; }
+.turnlog td.tl-fast { color: #9ff0c4; }
+.turnlog td.tl-llm { color: #ffd88a; }
+.turnlog td.tl-local { color: #ffb0b0; }

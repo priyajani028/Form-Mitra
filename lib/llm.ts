@@ -11,8 +11,6 @@ import type { AckId, Interp, Lang } from './types';
  */
 export const ACK_IDS: readonly AckId[] = ['ok', 'thanks', 'got_it', 'noted', 'good'];
 export const isAckId = (v: unknown): v is AckId => typeof v === 'string' && (ACK_IDS as readonly string[]).includes(v);
-/** A fixed holding line ("One moment.") for a turn that waits on the model. Not a model choice: the client says it. */
-export const HOLD_KEY = 'ack.one_moment';
 
 /** The question kinds a mixed turn may carry next to its answer (contract C6). */
 export const EXTRA_INTENTS = ['question', 'why', 'what', 'where'] as const;
