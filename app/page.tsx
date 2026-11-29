@@ -302,7 +302,7 @@ export default function Home() {
   }, [readingField]);
 
   return (
-    <main className="app">
+    <main className={`app ${started ? 'live' : 'intro'}`}>
       <div className="top">
         <div className="brand">{t(lang, 'app.name')}</div>
         <div className="topr">

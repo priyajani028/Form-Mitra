@@ -299,6 +299,40 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .fs-tx b { font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: fade-in .3s var(--ease-out) .1s both; }
 .fs-item.cur .fs-tx small { color: var(--ink); font-weight: 800; }
 
+/* ---- tablet and laptop: two columns (Mitra, question, mic | picture, form, strip); one column below 900 px ---- */
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .app { max-width: 600px; }
+}
+@media (min-width: 900px) {
+  .app { max-width: 1200px; padding: 22px 40px calc(24px + env(safe-area-inset-bottom)); }
+  .app.live { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; column-gap: 48px; row-gap: 0; }
+  .app.live > .top { grid-area: 1 / 1 / 2 / -1; }
+  .app.live > .dots { grid-area: 2 / 1 / 3 / -1; margin-top: 14px; }
+  .app.live > .notice { grid-area: 3 / 1 / 4 / -1; margin-top: 12px; }
+  .app.live > .talk { grid-area: 4 / 1 / 5 / 2; max-height: none; min-height: 0; margin: 12px -4px 0; padding: 4px 4px 12px; }
+  .app.live > .talk > :first-child { margin-top: auto; }
+  .app.live > .talk > :last-child { margin-bottom: auto; }
+  .app.live > .main { grid-area: 4 / 2 / 7 / 3; margin-top: 12px; padding: 6px 8px 16px; }
+  .app.live > .main > .scene-live { margin-top: auto; }
+  .app.live > .main > :last-child { margin-bottom: auto; }
+  .app.live > .sheetpanel { grid-area: 5 / 1 / 6 / 2; margin-top: 12px; }
+  .app.live > .dock { grid-area: 6 / 1 / 7 / 2; margin-top: 14px; }
+  .app.live .stage { flex-direction: column; gap: 18px; }
+  .app.live .stage .mitra { --mi-point: -96deg; width: 200px; height: 200px; padding: 14px 20px 10px; margin: 0; border-radius: 50%; background: #fff; box-shadow: var(--shadow); }
+  .app.live .bubble { width: 100%; position: relative; padding: 14px 16px; font-size: 23px; }
+  .app.live .bubble::before { content: ''; position: absolute; top: -7px; left: 50%; margin-left: -8px; width: 16px; height: 16px; border-radius: 3px; background: #fff; transform: rotate(45deg); }
+  .app.live .spk { width: 44px; height: 44px; }
+  .app.live .heardchip { font-size: 19px; }
+  .app.live .fs-mark { width: 28px; height: 28px; }
+  .app.live .fs-item + .fs-item::before { top: 12.5px; }
+  .app.live .fs-tx small { font-size: 13px; }
+  .app.live .fs-tx b { font-size: 15px; }
+  .app.intro .welcome { width: 100%; max-width: 560px; margin: 0 auto; }
+  .app.intro .halo { width: 300px; height: 300px; }
+  .app.intro .halo .mitra { width: 220px; height: 238px; }
+  .app.intro > .dock { width: 100%; max-width: 560px; margin: 0 auto; }
+}
+
 /* ---- services, tappable papers, two-spelling names ---- */
 .svcs { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 14px; }
 .svc { min-height: 56px; border-radius: 18px; border: 2px solid var(--line); background: #fff; color: var(--navy); font: inherit; font-size: 18px; font-weight: 800; padding: 0 16px; box-shadow: var(--shadow); cursor: pointer; }
