@@ -65,14 +65,22 @@ export class Scene extends Component<SceneProps> {
     copy.className = 'scene-ghost';
     copy.setAttribute('aria-hidden', 'true');
     copy.setAttribute('inert', '');
-    copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    // No duplicate ids or form-control names while the copy is on the page.
+    copy.querySelectorAll('[id], [name]').forEach((n) => {
+      n.removeAttribute('id');
+      n.removeAttribute('name');
+    });
     // Same place on screen as the old content, even if the scene itself moved (the question above grew, say).
     const at = layer.getBoundingClientRect();
     copy.style.top = `${ghost.top - at.top}px`;
     copy.style.left = `${ghost.left - at.left}px`;
     copy.style.width = `${ghost.width}px`;
     layer.appendChild(copy);
-    this.timers.push(window.setTimeout(() => copy.remove(), 420));
+    const timer = window.setTimeout(() => {
+      copy.remove();
+      this.timers = this.timers.filter((t) => t !== timer);
+    }, 420);
+    this.timers.push(timer);
   }
 
   componentWillUnmount(): void {
