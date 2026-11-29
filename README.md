@@ -22,7 +22,7 @@ The app starts and works with **no `.env` file**:
 |---|---|---|
 | Listening | Browser speech recognition | Sarvam speech to text |
 | Speaking | Pre-recorded clips if present, else browser speech synthesis | Sarvam text to speech |
-| Understanding | Local matching of yes/no, numbers, dates, names and interruptions | Gemini or Groq for unclear speech |
+| Understanding | Local matching of yes/no, numbers, dates, names and interruptions | Gemini, Groq or Claude for unclear speech |
 | Anything else | Tap, type, keypad, date picker | – |
 
 A feature that needs a key answers "key not set" and the app falls back by itself. `GET /api/health` shows which upgrades are on, and never shows a key.
@@ -67,7 +67,7 @@ flowchart LR
   api --> mw
   api --> ad
   ad --> sarvam["Sarvam<br/>speech to text, text to speech"]
-  ad --> llm["Gemini or Groq<br/>label unclear speech"]
+  ad --> llm["Gemini, Groq or Claude<br/>label unclear speech"]
 ```
 
 | Part | Where | Job |
@@ -86,7 +86,7 @@ flowchart LR
 1. **Listen.** One tap opens the microphone. Silence ends the turn (0.8 s, 1.5 s while a name is spoken).
 2. **Hear.** Browser recognition, or Sarvam when its key is set. The language is always sent explicitly, because letting a vendor guess can pick the wrong script.
 3. **Match locally first.** Code recognises yes, no, repeat, slow, back, why, what, "I don't have it", language names and the form request in all three languages. Most turns finish here with no network call.
-4. **Ask the model only when stuck.** If local matching returns nothing and a key is set, the server asks Gemini or Groq to label the sentence. The answer is untrusted: only a known intent is kept, and below a confidence of 0.6 it is ignored and the person is asked again.
+4. **Ask the model only when stuck.** If local matching returns nothing and a key is set, the server asks Gemini, Groq or Claude to label the sentence. The answer is untrusted: only a known intent is kept, and below a confidence of 0.6 it is ignored and the person is asked again.
 5. **Validate in code.** Registration numbers, dates (real, not in the future) and names are parsed and checked by code. The model never fills, corrects or invents a value.
 6. **Read back and confirm.** Every value is spoken and shown, and kept only after a yes. After two failed tries the screen offers large yes/no buttons or the keypad.
 7. **Speak the next question.** Pre-recorded clip if present, else the server voice, else the browser voice.
@@ -121,7 +121,8 @@ Nothing is required. To turn on the optional upgrades, copy `.env.example` to `.
 |---|---|---|
 | `SARVAM_API_KEY` | Better Gujarati and Hindi listening, and a better voice | none: browser speech |
 | `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER` | Choosing the vendor's model and voice | built-in defaults; check the vendor's current docs |
-| `LLM_PROVIDER` | `none`, `gemini` or `groq` | `none` |
+| `LLM_PROVIDER` | `none`, `gemini`, `groq` or `anthropic` | `none` |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude labelling of unclear speech. The model must accept `effort` and a JSON schema (structured outputs) | `claude-haiku-5-5` |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_THINKING` | Gemini labelling of unclear speech. Use a fast model (`npm run doctor -- --models` times them) | `gemini-flash-lite-latest` |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq labelling of unclear speech | none |
 | `LLM_TIMEOUT_MS` | How long to wait before falling back to local matching | `6000` |
