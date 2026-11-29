@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
  * Checks the keys in .env against the real services, without starting the app.
- * Run: npm run doctor            (or -- --models to time Gemini models, -- --voices to try every listed voice)
+ * Run: npm run doctor            (or -- --models to time Gemini models, -- --voices to try every listed voice,
+ *      -- --turns to send dummy sentences through the app's own model adapter; add --show-text to see its answers)
  * Prints the status and the vendor's own error message. It never prints a key.
  */
 import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 function loadEnv() {
   const env = { ...process.env };
@@ -233,6 +235,21 @@ if (process.argv.includes('--voices')) {
   }
   process.exit((await checkVoices()) ? 1 : 0);
 }
+if (process.argv.includes('--turns')) {
+  // Runs scripts/doctor-turns.ts with the app's real adapter, loaded through Vite (installed with the test tools).
+  const key = { anthropic: cfg.anthropicKey, gemini: cfg.geminiKey, groq: cfg.groqKey }[cfg.provider];
+  if (!key) {
+    bad(cfg.provider === 'none' ? 'LLM_PROVIDER is none: set it to anthropic, gemini or groq, with its key, in .env.' : `LLM_PROVIDER=${cfg.provider} but its API key is empty.`);
+    process.exit(1);
+  }
+  const vite = await import('vite').catch(() => null);
+  if (!vite?.runnerImport) {
+    bad('This check needs the dev dependencies. Run: npm install');
+    process.exit(1);
+  }
+  const { module } = await vite.runnerImport(fileURLToPath(new URL('./doctor-turns.ts', import.meta.url)));
+  process.exit((await module.runTurns(env, { showText: process.argv.includes('--show-text') })) ? 1 : 0);
+}
 if (process.argv.includes('--models')) {
   if (!cfg.geminiKey) bad('GEMINI_API_KEY is empty.');
   else await compareModels();
@@ -252,4 +269,8 @@ if (cfg.provider === 'gemini') {
 } else {
   console.log('Language model: LLM_PROVIDER is none, so the app understands speech with its offline rules only.');
   note('Set LLM_PROVIDER=anthropic and ANTHROPIC_API_KEY (or gemini, groq) to let people ask free-form questions in any wording.');
+}
+if (cfg.provider !== 'none') {
+  console.log('');
+  note('To try the app\'s own prompt on dummy sentences (timings and cache reads): npm run doctor -- --turns');
 }
