@@ -1,6 +1,6 @@
 import type { FieldType } from './types';
 import { monthFromToken, normalizeDigits, parseByType, WORD_DIGITS } from './parsers';
-import { toLatin } from './speller';
+import { detectScript, toLatin } from './speller';
 
 /**
  * Is a value the model copied out really in what the person said? A model can invent a value ("I don't remember the
@@ -31,7 +31,30 @@ function looseKey(word: string): string {
   return toLatin(word).toLowerCase().replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1');
 }
 
-/** Every word of the value is in the sentence, in any script; a word may also be two said words run together ("Mahendra bhai"). */
+/**
+ * Looser still, only for a word compared across scripts (a Latin copy of a Gujarati or Hindi name, or the other way round),
+ * where the speller's spelling and the usual one differ: vowels are ignored, and sh/s, ph/f, th/t, dh/d, bh/b, kh/k, gh/g,
+ * jh/j/z, ch/chh, v/w and y/i count as the same ("ઋષિ" RUSHI = "Rishi", "प्रियंका" PRIYNKA = "Priyanka").
+ */
+function crossKey(word: string): string {
+  return toLatin(word)
+    .toLowerCase()
+    .replace(/[^a-z]/g, '')
+    .replace(/chh/g, 'ch')
+    .replace(/ph/g, 'f')
+    .replace(/([sptdbkgjc])h/g, '$1')
+    .replace(/z/g, 'j')
+    .replace(/w/g, 'v')
+    .replace(/y/g, 'i')
+    .replace(/[aeiou]/g, '')
+    .replace(/(.)\1+/g, '$1');
+}
+
+/**
+ * Every word of the value is in the sentence; a word may also be two said words run together ("Mahendra bhai").
+ * In the same script the person's own spelling counts (a model's "Rudra" for a said "Rudhra" does not); across scripts
+ * the comparison is loose (crossKey).
+ */
 function wordsGrounded(value: string, said: string): boolean {
   const saidWords = said.normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
   const keys = saidWords.map(looseKey);
@@ -40,7 +63,13 @@ function wordsGrounded(value: string, said: string): boolean {
   return words.length > 0 && words.every((w) => {
     if (saidWords.includes(w)) return true;
     const k = looseKey(w);
-    return k.length > 0 && (keys.includes(k) || (k.length >= 3 && joined.includes(k)));
+    if (k.length > 0 && (keys.includes(k) || (k.length >= 3 && joined.includes(k)))) return true;
+    const script = detectScript(w);
+    const other = saidWords.filter((x) => detectScript(x) !== script);
+    const c = crossKey(w);
+    if (!c || !other.length) return false;
+    const otherKeys = other.map(crossKey);
+    return otherKeys.includes(c) || (c.length >= 4 && otherKeys.join('').includes(c));
   });
 }
 

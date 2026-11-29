@@ -33,4 +33,19 @@ describe('values grounded in the sentence', () => {
     expect(groundedIn('text', 'school admission', 'for the scholarship form')).toBe(false);
     expect(groundedIn('person_name', '', 'Aarav')).toBe(false);
   });
+  it('compares loosely across scripts, where the usual Latin spelling differs from the speller\'s', () => {
+    expect(groundedIn('person_name', 'Rishi', 'મારા દીકરાનું નામ ઋષિ છે')).toBe(true);
+    expect(groundedIn('person_name', 'Harshvardhan Solanki', 'હર્ષવર્ધન સોલંકી')).toBe(true);
+    expect(groundedIn('person_name', 'Priyanka Chaudhary', 'बेटी का नाम प्रियंका चौधरी है')).toBe(true);
+    expect(groundedIn('person_name', 'Zaveri Falguni', 'ઝવેરી ફાલ્ગુની')).toBe(true);
+    // A different name is still a different name.
+    expect(groundedIn('person_name', 'Rahul', 'ઋષિ')).toBe(false);
+    expect(groundedIn('person_name', 'Priya', 'प्रियंका')).toBe(false);
+    expect(groundedIn('person_name', 'Harshvardhan Shah', 'હર્ષવર્ધન સોલંકી')).toBe(false);
+  });
+  it('keeps the person\'s own spelling in the same script: a model\'s "correction" is not grounded', () => {
+    expect(groundedIn('person_name', 'Rudra', 'my son is Rudhra')).toBe(false);
+    expect(groundedIn('person_name', 'Rudhra', 'my son is Rudhra')).toBe(true);
+    expect(groundedIn('person_name', 'Priyanka', 'Prianka')).toBe(false);
+  });
 });
