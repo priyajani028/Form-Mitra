@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { IDLE_WIPE_MS, PRINT_RETURN_MS } from '@/lib/thresholds';
+import { PRINT_RETURN_MS } from '@/lib/thresholds';
 import { nextCountdown, remainingMs, secondsLeft, startCountdown, type Countdown, type CountdownEvent } from '@/lib/printpage';
 
 /**
@@ -18,7 +18,8 @@ export function usePrintCountdown(active: boolean, onDone: () => void, totalMs: 
 
   useEffect(() => {
     if (!active) return;
-    const opts = { totalMs, maxPauseMs: IDLE_WIPE_MS };
+    // A pause the browser never ends lasts at most the countdown's own length: the sheet is gone within twice that.
+    const opts = { totalMs, maxPauseMs: totalMs };
     let c: Countdown = startCountdown(totalMs, Date.now());
     let fired = false;
     const sync = () => {

@@ -21,8 +21,8 @@ export interface Countdown {
 }
 
 /**
- * - `tick`: time passing. A pause that has lasted `maxPauseMs` starts the countdown again, in case a browser never says the
- *   print dialog closed: the sheet is never left on screen for good.
+ * - `tick`: time passing. A pause that has lasted `maxPauseMs` (the print page uses the countdown's own length) starts the
+ *   countdown again, in case a browser never says the print dialog closed: the sheet is never left on screen for good.
  * - `beforeprint`: the print dialog opens, so the countdown pauses.
  * - `afterprint`: the dialog closed (printed or cancelled; browsers do not say which). The countdown starts again from the
  *   full time, so the person has time to collect the paper, check it, print again or go back and change something.

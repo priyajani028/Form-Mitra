@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Session } from '../lib/types';
 import { reopenReview, step } from '../lib/engine';
 import { t } from '../lib/i18n';
-import { IDLE_WIPE_MS, PRINT_RETURN_MS } from '../lib/thresholds';
+import { PRINT_RETURN_MS } from '../lib/thresholds';
 import {
   clockText, crossedMark, markResume, nextCountdown, paperNoteKey, remainingMs, RESUME_KEY, resumeFromPrint, secondsLeft,
   SESSION_KEY, startCountdown, takeResume, wipeStored, type Countdown,
 } from '../lib/printpage';
 
-const opts = { totalMs: PRINT_RETURN_MS, maxPauseMs: IDLE_WIPE_MS };
+const opts = { totalMs: PRINT_RETURN_MS, maxPauseMs: PRINT_RETURN_MS };
 
 /** A finished correction form, as the print page finds it in sessionStorage. Dummy values. */
 const printed = (lang: Session['lang'] = 'en'): Session => ({
@@ -71,8 +71,8 @@ describe('print page countdown', () => {
     expect(remainingMs(c, 200_000)).toBe(90_000);
     // A second beforeprint (Ctrl+P while open, say) does not move the pause.
     expect(nextCountdown(c, 'beforeprint', 100_000, opts)).toBe(c);
-    // Ticks while paused change nothing until the pause has lasted the idle-wipe time.
-    expect(nextCountdown(c, 'tick', 30_000 + IDLE_WIPE_MS - 1, opts)).toBe(c);
+    // Ticks while paused change nothing until the pause has lasted the countdown's own length.
+    expect(nextCountdown(c, 'tick', 30_000 + PRINT_RETURN_MS - 1, opts)).toBe(c);
   });
 
   it('starts again from the full two minutes when the dialog closes, printed or cancelled', () => {
@@ -96,11 +96,13 @@ describe('print page countdown', () => {
     expect(remainingMs(after, 40_000)).toBe(120_000);
   });
 
-  it('never leaves the sheet up for good: a pause that outlasts the idle-wipe time starts the countdown again', () => {
-    const paused = nextCountdown(startCountdown(PRINT_RETURN_MS, 0), 'beforeprint', 10_000, opts);
-    const c = nextCountdown(paused, 'tick', 10_000 + IDLE_WIPE_MS, opts);
+  it('never leaves the sheet up for good: a pause the browser never ends is capped at two minutes', () => {
+    const paused = nextCountdown(startCountdown(PRINT_RETURN_MS, 0), 'beforeprint', 0, opts);
+    const c = nextCountdown(paused, 'tick', PRINT_RETURN_MS, opts);
     expect(c.pausedAt).toBeNull();
-    expect(remainingMs(c, 10_000 + IDLE_WIPE_MS + PRINT_RETURN_MS)).toBe(0);
+    // Worst case from the moment the dialog opens: two minutes paused, then two minutes counting down.
+    expect(remainingMs(c, 2 * PRINT_RETURN_MS - 1)).toBeGreaterThan(0);
+    expect(remainingMs(c, 2 * PRINT_RETURN_MS)).toBe(0);
   });
 
   it('shows whole seconds rounded up, as mm:ss', () => {
