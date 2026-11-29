@@ -15,6 +15,8 @@ import { browserRate, clipRate, rankBrowserVoices, sanitizePrefs, ttsPace, type 
 const BCP: Record<Lang, string> = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' };
 /** Sentences of server audio kept in memory (about 60-100 KB each). */
 const TTS_CACHE_SIZE = 40;
+/** Server voice requests in flight at once: enough to stay ahead of playback without bursting the vendor's rate limit. */
+const TTS_PARALLEL = 3;
 
 let health: Health = { stt: false, tts: false, llm: false };
 export const getHealth = (): Health => health;
@@ -116,6 +118,21 @@ async function clipFor(say: Say, lang: Lang): Promise<string | null> {
 /* Server voice audio, kept in memory so a repeated prompt plays at once. Keyed by everything that changes the sound. */
 const ttsCache = new Lru<string, Promise<string | null>>(TTS_CACHE_SIZE);
 
+let ttsActive = 0;
+const ttsWaiting: (() => void)[] = [];
+/** Runs `fn` when one of TTS_PARALLEL slots is free, first come first served. A finished call hands its slot to the next. */
+async function ttsSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (ttsActive < TTS_PARALLEL) ttsActive++;
+  else await new Promise<void>((r) => ttsWaiting.push(r));
+  try {
+    return await fn();
+  } finally {
+    const next = ttsWaiting.shift();
+    if (next) next();
+    else ttsActive--;
+  }
+}
+
 async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace): Promise<string | null> {
   try {
     const r = await fetch('/api/say', {
@@ -136,7 +153,7 @@ function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | un
   const key = [lang, voice ?? '', ttsPace(pace, slow), text].join('|');
   const hit = ttsCache.get(key);
   if (hit) return { url: hit, cached: true };
-  const url = fetchSay(text, lang, slow, voice, pace);
+  const url = ttsSlot(() => fetchSay(text, lang, slow, voice, pace));
   ttsCache.set(key, url);
   void url.then((u) => {
     if (!u && ttsCache.peek(key) === url) ttsCache.delete(key);

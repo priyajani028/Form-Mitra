@@ -6,6 +6,8 @@ import type { Say } from '../lib/types';
 /** A shared event log, so order across the fake network, the fake player and callbacks can be checked. */
 let log: string[] = [];
 let sayBodies: { text: string; lang: string; slow?: boolean; voice?: string; pace?: string }[] = [];
+let inFlight = 0;
+let maxInFlight = 0;
 const textOf = (src: string) => Buffer.from(src.split(',')[1] ?? '', 'base64').toString();
 
 class FakeAudio extends EventTarget {
@@ -37,7 +39,9 @@ beforeAll(async () => {
       const b = JSON.parse(String(init?.body));
       sayBodies.push(b);
       log.push(`say:${b.text}`);
+      maxInFlight = Math.max(maxInFlight, ++inFlight);
       await new Promise((r) => setTimeout(r, 10));
+      inFlight--;
       if (b.text.startsWith('broken')) return json({ error: 'vendor' }, 502);
       return json({ audio: Buffer.from(b.text).toString('base64'), mime: 'audio/mpeg' });
     }
@@ -49,6 +53,7 @@ beforeAll(async () => {
 beforeEach(() => {
   log = [];
   sayBodies = [];
+  maxInFlight = 0;
 });
 
 const lines = (...texts: string[]): Say[] => texts.map((text, i) => ({ key: `k${i}`, text, fixed: false }));
@@ -60,6 +65,13 @@ describe('speaking with the server voice', () => {
     const firstPlay = log.findIndex((l) => l.startsWith('play:'));
     expect(log.slice(0, firstPlay).filter((l) => l.startsWith('say:'))).toHaveLength(3);
     expect(log.filter((l) => !l.startsWith('say:'))).toEqual(['play:one@1', 'item:0', 'play:two@1', 'item:1', 'play:three@1', 'item:2']);
+  });
+
+  it('keeps at most three requests in flight, and still plays every line in order', async () => {
+    await speakAll(lines('r1', 'r2', 'r3', 'r4', 'r5', 'r6'), 'en');
+    expect(sayBodies).toHaveLength(6);
+    expect(maxInFlight).toBe(3);
+    expect(log.filter((l) => l.startsWith('play:'))).toEqual(['play:r1@1', 'play:r2@1', 'play:r3@1', 'play:r4@1', 'play:r5@1', 'play:r6@1']);
   });
 
   it('plays a repeated prompt from memory without asking the server again', async () => {
