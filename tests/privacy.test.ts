@@ -161,8 +161,16 @@ describe('the engine with a hidden number', () => {
     expect({ ...o.session, privacyWarned: undefined }).toEqual({ ...s, privacyWarned: undefined });
     expect(o.session.privacyWarned).toBe(true);
     const again = hear(o.session, '1234 5678 9012');
-    expect(again.say.map((x) => x.key)).toEqual(['field.reg_no.ask']);
+    expect(again.say.map((x) => x.key)).toEqual(['privacy.masked_field']);
+    expect(again.say[0].text).toBe('I hid a long number. Please say only the Registration no., or type it.');
     expect(again.session).toEqual(o.session);
+  });
+
+  it('says a short line on every later hidden number, away from the fields too', () => {
+    let s = run(newSession('en'), 'birth certificate name change', ...toFields('birth-cert-name-correction').slice(0, -1));
+    expect(s.step).toBe('DOCS');
+    s = hear(s, 'my aadhaar is 2345 6789 0123').session;
+    for (let n = 0; n < 2; n++) expect(hear(s, 'mobile 98765 43210').say.map((x) => x.key)).toEqual(['privacy.masked_short', 'docs.ask']);
   });
 
   it('never fills any field of any pack from a spoken private number', () => {

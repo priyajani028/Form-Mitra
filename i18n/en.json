@@ -136,6 +136,8 @@
   "faq.next": "We fill the form together by voice. Then you print it with a QR code and take it to the employee, who checks it. Nothing is submitted from here.",
   "faq.privacy": "Your answers stay only in this browser tab and are cleared after printing. I never ask for Aadhaar or mobile numbers by voice.",
   "privacy.masked": "Please don't say Aadhaar or mobile numbers aloud. If the form needs one, I will ask you to type it on the keypad.",
+  "privacy.masked_field": "I hid a long number. Please say only the {field}, or type it.",
+  "privacy.masked_short": "I hid a long number. Please answer again without it.",
   "privacy.restart_ask": "Start again for a new person? All the answers given so far will be cleared.",
   "privacy.restart_yes": "Yes, clear everything",
   "privacy.restart_no": "No, continue",
