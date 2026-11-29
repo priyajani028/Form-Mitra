@@ -1,6 +1,7 @@
 import type { Interp, Lang, Skill, Step } from './types';
 import { routeRequest } from './skills';
 import { looksLikeQuestion, matchFaq } from './faq';
+import { papersHeard } from './kb';
 
 export interface IntentCtx {
   step: Step;
@@ -113,15 +114,10 @@ export function askKind(low: string, toks: string[]): 'where' | 'why' | 'what' |
 
 const CLAUSE_SPLIT = /[,;.]|\b(?:but|and|also|while|except)\b|(?:પણ|અને|સિવાય|બાકી|લેકિન|लेकिन|और|सिवाय|बाकी|मगर)/giu;
 
-function mentions(tokens: string[], low: string, alias: string): boolean {
-  const a = alias.toLowerCase();
-  if (a.includes(' ') || !/^[a-z]+$/.test(a)) return low.includes(a);
-  return tokens.some((tk) => tk === a || (a.length > 3 && tk.startsWith(a)));
-}
-
 /**
  * Which papers the sentence says the person has (true) or lacks (false). Each clause is judged on its own:
  * "I have Aadhaar and ID but not the old certificate" -> old certificate missing, the others present.
+ * "મારું આધાર છે" is the parent's own Aadhaar (their photo ID), not the child's: see papersHeard in lib/kb.ts.
  * A model can do this better; this keeps the app useful with no key.
  */
 export function docsFromText(skill: Skill, text: string): Record<string, boolean> {
@@ -131,7 +127,7 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
   for (const clause of clauses) {
     const tokens = tokenize(clause);
     const neg = tokens.some((tk) => NEG.has(tk));
-    const hits = skill.documents.filter((d) => d.aliases.some((a) => mentions(tokens, clause, a)));
+    const hits = papersHeard(skill, clause).map((p) => p.doc);
     // "I don't have Aadhaar and ID": the negation carries into a bare follow-on clause.
     const verbless = tokens.length <= 3;
     for (const d of hits) out[d.id] = !(neg || (carry && verbless));
