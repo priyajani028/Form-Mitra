@@ -13,10 +13,20 @@ import { browserRate, clipRate, rankBrowserVoices, sanitizePrefs, ttsPace, type 
  */
 
 const BCP: Record<Lang, string> = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' };
-/** Sentences of server audio kept in memory (about 60-100 KB each). */
+/** Sentences of server audio kept in memory (about 60-100 KB each): lines with the applicant's words in them, and fixed lines. */
 const TTS_CACHE_SIZE = 40;
+const TTS_FIXED_CACHE_SIZE = 60;
 /** Server voice requests in flight at once: enough to stay ahead of playback without bursting the vendor's rate limit. */
 const TTS_PARALLEL = 3;
+/**
+ * How long the browser waits for one line of server voice before it says that line in the browser voice: longer for a longer
+ * line (a 45-word answer or a review row takes the vendor longer to make), never more than SAY_TIMEOUT_MAX_MS. A prefetch,
+ * which nobody is waiting for yet, gets the most.
+ */
+export const SAY_TIMEOUT_MAX_MS = 8_000;
+export const sayTimeoutMs = (text: string, prefetch = false): number => (prefetch ? SAY_TIMEOUT_MAX_MS : Math.min(SAY_TIMEOUT_MAX_MS, 2_500 + 15 * text.length));
+/** How long the browser waits for the server's transcript before it listens with the browser's recogniser instead. */
+export const STT_TIMEOUT_MS = 6_000;
 
 let health: Health = { stt: false, tts: false, llm: false };
 export const getHealth = (): Health => health;
@@ -185,90 +195,218 @@ async function clipFor(say: Say, lang: Lang): Promise<string | null> {
   return m && m[lang]?.includes(say.key) ? `/audio/${lang}/${say.key}.mp3` : null;
 }
 
-/* Server voice audio, kept in memory so a repeated prompt plays at once. Keyed by everything that changes the sound. */
+/*
+ * Server voice audio, kept in memory so a repeated prompt plays at once. Keyed by everything that changes the sound.
+ * Fixed lines (Say.fixed: no value of the applicant's in them) are kept across applicants; every other line (read-backs,
+ * names, numbers, the model's words) is forgotten when a new applicant starts.
+ */
 const ttsCache = new Lru<string, Promise<string | null>>(TTS_CACHE_SIZE);
+const ttsFixedCache = new Lru<string, Promise<string | null>>(TTS_FIXED_CACHE_SIZE);
 
+/** One request for one line of server voice, from when it is asked for until it settles. */
+interface TtsJob {
+  url: Promise<string | null>;
+  /** A prefetch: it waits behind the lines of the reply being spoken, and a newer prefetch drops it while it is still queued. */
+  low: boolean;
+  /** Belongs to the reply being spoken: stopSpeaking() drops it, queued or in flight. */
+  reply: boolean;
+  run: () => void;
+  /** Resolves the line with null at once: removed from the queue, or aborted in flight. */
+  cancel: () => void;
+}
+/** Requests not settled yet, by cache key. */
+const ttsJobs = new Map<string, TtsJob>();
+const ttsQueue: TtsJob[] = [];
 let ttsActive = 0;
-const ttsWaiting: { run: () => void; cancel: () => void }[] = [];
-const ttsInFlight = new Set<AbortController>();
-/** Cache entries whose request has not finished yet, so a cancel can drop them at once. */
-const ttsPending = new Map<string, Promise<string | null>>();
 
 /**
- * Runs `fn` when one of TTS_PARALLEL slots is free, first come first served; a finished call hands its slot to the next.
- * cancelPendingSpeech() resolves queued calls with null before they start and aborts the ones in flight.
+ * Starts queued requests while a slot is free, first come first served, reply lines before prefetches. A prefetch never
+ * takes the last slot, so the next reply's first line can always start at once.
  */
-function ttsSlot(fn: (signal: AbortSignal) => Promise<string | null>): Promise<string | null> {
-  return new Promise((resolve) => {
-    const run = () => {
-      const ctl = new AbortController();
-      ttsInFlight.add(ctl);
-      fn(ctl.signal)
-        .then(resolve, () => resolve(null))
+function pump(): void {
+  for (;;) {
+    const job = ttsQueue.find((j) => !j.low) ?? ttsQueue[0];
+    if (!job || ttsActive >= (job.low ? TTS_PARALLEL - 1 : TTS_PARALLEL)) return;
+    ttsQueue.splice(ttsQueue.indexOf(job), 1);
+    ttsActive++;
+    job.run();
+  }
+}
+
+function ttsJob(key: string, cache: Lru<string, Promise<string | null>>, fetcher: (signal: AbortSignal, prefetch: boolean) => Promise<string | null>, prefetch: boolean): TtsJob {
+  let resolveUrl: (u: string | null) => void = () => {};
+  const url = new Promise<string | null>((r) => (resolveUrl = r));
+  const ctl = new AbortController();
+  let started = false;
+  let settled = false;
+  const settle = (u: string | null) => {
+    if (settled) return;
+    settled = true;
+    if (ttsJobs.get(key) === job) ttsJobs.delete(key);
+    // Failures are not kept, so the next try asks again. This runs at once on a cancel, because the next reply usually asks
+    // for the same lines in the same tick and must send fresh requests rather than reuse a cancelled one.
+    if (!u && cache.peek(key) === url) cache.delete(key);
+    resolveUrl(u);
+  };
+  const job: TtsJob = {
+    url,
+    low: prefetch,
+    reply: !prefetch,
+    run: () => {
+      started = true;
+      // Still a prefetch when it starts (not taken over by a reply): it may take the longest wait.
+      fetcher(ctl.signal, job.low)
+        .then(settle, () => settle(null))
         .finally(() => {
-          ttsInFlight.delete(ctl);
-          const next = ttsWaiting.shift();
-          if (next) next.run();
-          else ttsActive--;
+          ttsActive--;
+          pump();
         });
-    };
-    if (ttsActive < TTS_PARALLEL) {
-      ttsActive++;
-      run();
-    } else ttsWaiting.push({ run, cancel: () => resolve(null) });
-  });
+    },
+    cancel: () => {
+      if (started) ctl.abort();
+      else if (ttsQueue.includes(job)) ttsQueue.splice(ttsQueue.indexOf(job), 1);
+      settle(null);
+    },
+  };
+  return job;
 }
 
 /**
- * Forgets all server voice audio held in memory, and any request still outstanding. Read-backs carry names and numbers,
- * so this runs when a new applicant starts (Start again, or the idle wipe that calls it).
+ * Forgets the server voice audio of lines that may hold the applicant's words (read-backs carry names and numbers), and
+ * drops every request still outstanding. Fixed lines stay: they hold nothing personal and are the same for the next person.
+ * Runs when a new applicant starts (Start again, the idle wipe, or a fresh load of the page).
  */
 export function clearSpeechCache(): void {
-  cancelPendingSpeech();
+  for (const job of Array.from(ttsJobs.values())) job.cancel();
   ttsCache.clear();
 }
 
-/**
- * Drops every server voice request still outstanding: queued ones never start, in-flight ones are aborted.
- * Their cache entries are removed right away (not when the promise settles), because the next reply usually
- * asks for the same lines in the same tick and must send fresh requests rather than reuse a cancelled one.
- */
+/** Drops the interrupted reply's requests, queued or in flight, so the next reply is not stuck behind them. Prefetches carry on. */
 function cancelPendingSpeech(): void {
-  for (const [key, url] of ttsPending) if (ttsCache.peek(key) === url) ttsCache.delete(key);
-  ttsPending.clear();
-  for (const job of ttsWaiting.splice(0)) job.cancel();
-  for (const ctl of ttsInFlight) ctl.abort();
+  for (const job of Array.from(ttsJobs.values())) if (job.reply) job.cancel();
 }
 
-async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace, signal: AbortSignal): Promise<string | null> {
+async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace, signal: AbortSignal, prefetch = false): Promise<string | null> {
+  // A line that takes too long is said in the browser voice instead: a stalled request must not hold up the reply.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), sayTimeoutMs(text, prefetch));
+  const stop = () => ctl.abort();
+  signal.addEventListener('abort', stop);
   try {
     const r = await fetch('/api/say', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, lang, slow, pace, ...(voice ? { voice } : {}) }),
-      signal,
+      signal: ctl.signal,
     });
     if (!r.ok) return null;
     const j = (await r.json()) as { audio?: string; mime?: string };
     return j.audio ? `data:${j.mime ?? 'audio/wav'};base64,${j.audio}` : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
   }
 }
 
-/** Starts (or reuses) the request for one sentence. Failures are not kept, so the next try asks again. */
-function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace): { url: Promise<string | null>; cached: boolean } {
-  const key = [lang, voice ?? '', ttsPace(pace, slow), text].join('|');
-  const hit = ttsCache.get(key);
-  if (hit) return { url: hit, cached: true };
-  const url = ttsSlot((signal) => fetchSay(text, lang, slow, voice, pace, signal));
-  ttsCache.set(key, url);
-  ttsPending.set(key, url);
-  void url.then((u) => {
-    if (ttsPending.get(key) === url) ttsPending.delete(key);
-    if (!u && ttsCache.peek(key) === url) ttsCache.delete(key);
-  });
-  return { url, cached: false };
+const audioKey = (text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace) => [lang, voice ?? '', ttsPace(pace, slow), text].join('|');
+
+/**
+ * Starts (or reuses) the request for one sentence. A reply line that is still waiting as a prefetch is taken over by the
+ * reply: it goes ahead of the other prefetches, and stops with the reply.
+ */
+function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace, opts: { fixed?: boolean; prefetch?: boolean } = {}): { url: Promise<string | null>; cached: boolean } {
+  const key = audioKey(text, lang, slow, voice, pace);
+  const hit = ttsFixedCache.get(key) ?? ttsCache.get(key);
+  if (hit) {
+    const job = ttsJobs.get(key);
+    if (job && !opts.prefetch && job.low && ttsQueue.includes(job)) {
+      job.low = false;
+      job.reply = true;
+      pump();
+    }
+    return { url: hit, cached: true };
+  }
+  const cache = opts.fixed ? ttsFixedCache : ttsCache;
+  const job = ttsJob(key, cache, (signal, low) => fetchSay(text, lang, slow, voice, pace, signal, low), !!opts.prefetch);
+  cache.set(key, job.url);
+  ttsJobs.set(key, job);
+  ttsQueue.push(job);
+  pump();
+  return { url: job.url, cached: false };
+}
+
+/** Whether a line plays from a pre-recorded clip: a clip can only be stretched, so a slower reply skips it when the server voice is on. */
+const clipsAllowed = (slow: boolean, p: VoicePrefs) => !(health.tts && (slow || p.pace !== 'normal'));
+
+export interface PrefetchBatch {
+  say: Say[];
+  lang: Lang;
+  slow?: boolean;
+}
+
+/**
+ * Asks the server voice for lines Mitra will probably say next (both answers to a yes/no question, the reply the offline
+ * rules expect while the model works, the greeting), so they play at once when they come. Never plays anything. Each call
+ * replaces the prefetches still waiting from the one before, which are for a moment that has passed; requests already sent
+ * finish and are kept. Lines with a pre-recorded clip, and everything when the server voice is off, need nothing.
+ */
+export function prefetchSpeech(batches: PrefetchBatch[]): void {
+  for (const job of [...ttsQueue]) if (job.low) job.cancel();
+  if (!health.tts) return;
+  const p = getVoicePrefs();
+  for (const b of batches) {
+    const slow = !!b.slow;
+    for (const it of b.say) {
+      const l = it.lang ?? b.lang;
+      if (!it.text) continue;
+      const clip = clipsAllowed(slow, p) ? clipFor(it, l) : Promise.resolve(null);
+      void clip.then((c) => {
+        if (!c && health.tts) serverAudio(it.text, l, slow, p.server[l], p.pace, { fixed: it.fixed, prefetch: true });
+      });
+    }
+  }
+}
+
+/** The audio for a line if it is ready right now (within a few ms), without asking the server for it. */
+async function readyAudio(text: string, lang: Lang, voice: string | undefined, pace: Pace): Promise<string | null> {
+  const key = audioKey(text, lang, false, voice, pace);
+  const hit = ttsFixedCache.peek(key) ?? ttsCache.peek(key);
+  if (!hit) return null;
+  return Promise.race([hit, new Promise<null>((r) => setTimeout(() => r(null), 30))]);
+}
+
+/**
+ * Says a short holding line ("Okay…") while the model is still working, once per turn (the screen decides when). It plays
+ * only if its sound is ready at once: a clip, server audio already in memory (prefetched), or the browser voice when there is
+ * no server voice. Otherwise it is skipped, so it never adds a wait of its own, and never switches voices mid-conversation.
+ * `skip` aborted before it starts to sound (the reply is ready) skips it too; once sounding, it is short and ends by itself.
+ * It is interrupted like any line, and does not count as the reply's first sound. Resolves when it has ended or was skipped:
+ * true if it sounded.
+ */
+export async function speakHold(item: Say, lang: Lang, skip?: AbortSignal): Promise<boolean> {
+  const myToken = token;
+  const turn = turnLog.current();
+  const p = getVoicePrefs();
+  const l = item.lang ?? lang;
+  let sounded = false;
+  const mark = (via: AudioVia) => () => {
+    sounded = true;
+    turnLog.markHold(turn, via);
+  };
+  const live = () => token === myToken && !skip?.aborted;
+  const clip = clipsAllowed(false, p) ? await clipFor(item, l) : null;
+  if (!live()) return false;
+  if (clip && (await playUrl(clip, clipRate(p.pace, false), myToken, mark('clip')))) return sounded;
+  if (!live()) return false;
+  if (health.tts) {
+    const url = await readyAudio(item.text, l, p.server[l], p.pace);
+    if (url && live()) await playUrl(url, 1, myToken, mark('cache'));
+    return sounded;
+  }
+  await browserSay(item.text, l, browserRate(p.pace, false), p.browser[l], myToken, mark('browser'));
+  return sounded;
 }
 
 /** The chosen browser voice for a language if it is still installed, else the best one (natural or online first). */
@@ -390,12 +528,12 @@ async function speakLines(
   onStart: (i: number, s: Say, via?: AudioVia) => void,
 ): Promise<boolean> {
   // A clip can only be stretched; when the server voice is on, a slower reply is made slower there instead.
-  const clips = !(health.tts && (slow || p.pace !== 'normal'));
+  const clips = clipsAllowed(slow, p);
   const plan = items.map((it) => {
     // A line may carry its own language (for example a name read in English inside a Gujarati session).
     const l = it.lang ?? lang;
     const clip = clips ? clipFor(it, l) : Promise.resolve(null);
-    const audio = clip.then((c) => (c || !health.tts || !it.text ? null : serverAudio(it.text, l, slow, p.server[l], p.pace)));
+    const audio = clip.then((c) => (c || !health.tts || !it.text ? null : serverAudio(it.text, l, slow, p.server[l], p.pace, { fixed: it.fixed })));
     return { it, l, clip, audio };
   });
   for (let i = 0; i < plan.length; i++) {
@@ -411,7 +549,7 @@ async function speakLines(
     let done = !!c && token === myToken && (await playUrl(c, clipRate(p.pace, slow), myToken, () => start('clip')));
     if (!done && token === myToken) {
       // A listed clip that failed to play falls back to the server voice, then the browser.
-      const a = (await audio) ?? (c && health.tts && it.text ? serverAudio(it.text, l, slow, p.server[l], p.pace) : null);
+      const a = (await audio) ?? (c && health.tts && it.text ? serverAudio(it.text, l, slow, p.server[l], p.pace, { fixed: it.fixed }) : null);
       const url = await a?.url;
       if (url && token === myToken) done = await playUrl(url, 1, myToken, () => start(a?.cached ? 'cache' : 'server'));
     }
@@ -468,7 +606,7 @@ interface SRInstance {
   stop(): void;
 }
 
-function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<ListenResult> {
+function listenBrowser(lang: Lang, onPartial?: (t: string) => void, onEnd?: () => void): Promise<ListenResult> {
   const w = window as unknown as { SpeechRecognition?: new () => SRInstance; webkitSpeechRecognition?: new () => SRInstance };
   const SR = w.SpeechRecognition ?? w.webkitSpeechRecognition;
   if (!SR) return Promise.resolve({ text: '', error: 'unsupported' });
@@ -487,6 +625,7 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
     let lastResultAt: number | undefined;
     rec.onspeechend = () => {
       speechEndAt ??= performance.now();
+      onEnd?.();
     };
     rec.onresult = (e) => {
       lastResultAt = performance.now();
@@ -541,7 +680,7 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
   });
 }
 
-async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: string; fieldId: string }): Promise<ListenResult | null> {
+async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: string; fieldId: string }, onEnd?: () => void): Promise<ListenResult | null> {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return null;
   let stream: MediaStream;
   try {
@@ -573,6 +712,8 @@ async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: st
       ended = true;
       eosAt = performance.now();
       stopListenFn = null;
+      // The person has finished: the screen shows that Mitra is working while the clip is sent and transcribed.
+      if (started) onEnd?.();
       try {
         if (rec.state !== 'inactive') rec.stop();
       } catch {
@@ -598,6 +739,9 @@ async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: st
       stream.getTracks().forEach((tr) => tr.stop());
       void ctx.close();
       if (!started || !chunks.length) return resolve({ text: '' });
+      // A transcript that has not come back in time is given up: the browser's recogniser listens instead.
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), STT_TIMEOUT_MS);
       try {
         const fd = new FormData();
         fd.append('file', new Blob(chunks, { type: mime }), mime.includes('webm') ? 'turn.webm' : 'turn.m4a');
@@ -607,7 +751,7 @@ async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: st
           fd.append('skillId', field.skillId);
           fd.append('fieldId', field.fieldId);
         }
-        const r = await fetch('/api/stt', { method: 'POST', body: fd });
+        const r = await fetch('/api/stt', { method: 'POST', body: fd, signal: ctl.signal });
         // The clip was fine but held no words: that is an empty turn, not a broken service.
         if (r.status === 422 && ((await r.json().catch(() => ({}))) as { error?: string }).error === 'no_speech') return resolve({ text: '' });
         if (!r.ok) return resolve(null as unknown as ListenResult);
@@ -617,6 +761,8 @@ async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: st
         resolve({ text, timing: text ? { speechEnd: lastVoice, eos: eosAt, stt: performance.now(), via: 'server' } : undefined });
       } catch {
         resolve(null as unknown as ListenResult);
+      } finally {
+        clearTimeout(timer);
       }
     };
     rec.start();
@@ -624,14 +770,19 @@ async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: st
   });
 }
 
-/** Listens for one turn. `silenceMs` (see silenceMsFor in lib/thresholds.ts) applies where the app detects silence itself. */
+/**
+ * Listens for one turn. `silenceMs` (see silenceMsFor in lib/thresholds.ts) applies where the app detects silence itself.
+ * `onEnd` runs once when the person has finished speaking (before the words are transcribed); `onListen` runs when the
+ * server could not transcribe the clip and the browser's recogniser listens again instead.
+ */
 export async function listen(
   lang: Lang,
-  opts: { silenceMs?: number; onPartial?: (t: string) => void; field?: { skillId: string; fieldId: string } } = {},
+  opts: { silenceMs?: number; onPartial?: (t: string) => void; field?: { skillId: string; fieldId: string }; onEnd?: () => void; onListen?: () => void } = {},
 ): Promise<ListenResult> {
   if (health.stt) {
-    const r = await listenServer(lang, opts.silenceMs ?? SILENCE_MS.default, opts.field);
+    const r = await listenServer(lang, opts.silenceMs ?? SILENCE_MS.default, opts.field, opts.onEnd);
     if (r) return r;
+    opts.onListen?.();
   }
-  return listenBrowser(lang, opts.onPartial);
+  return listenBrowser(lang, opts.onPartial, opts.onEnd);
 }

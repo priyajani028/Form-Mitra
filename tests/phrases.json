@@ -1192,7 +1192,8 @@
   "expect": {
    "intent": "change",
    "field": "correct_name"
-  }
+  },
+  "skill": "birth-cert-name-correction"
  },
  {
   "kind": "intent",
@@ -1206,7 +1207,8 @@
   "expect": {
    "intent": "change",
    "field": "dob"
-  }
+  },
+  "skill": "birth-cert-name-correction"
  },
  {
   "kind": "intent",
@@ -1220,7 +1222,8 @@
   "expect": {
    "intent": "change",
    "field": "correct_name"
-  }
+  },
+  "skill": "birth-cert-name-correction"
  },
  {
   "kind": "field",
@@ -2784,6 +2787,1542 @@
   "say": "इक्कीस मार्च उन्नीस सौ पचानवे",
   "expect": {
    "value": "1995-03-21"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "change the buyer's name",
+  "expect": {
+   "intent": "change",
+   "field": "buyer_name"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "the seller's surname is wrong",
+  "expect": {
+   "intent": "change",
+   "field": "seller_name"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "change the tenement number",
+  "expect": {
+   "intent": "change",
+   "field": "tenement_no"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "change the surname to Shah",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "surname galat hai, Shah hai",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "the registration number is wrong",
+  "expect": {
+   "intent": "change",
+   "field": "reg_no"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "change the date to 16th",
+  "expect": {
+   "intent": "change",
+   "field": "dob"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "change the purpose to scholarship",
+  "expect": {
+   "intent": "change",
+   "field": "purpose"
+  },
+  "skill": "income-certificate"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "change the place of birth",
+  "expect": {
+   "intent": "change",
+   "field": "copy_place"
+  },
+  "skill": "birth-certificate-copy"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "the correct name is Aarav Patel",
+  "expect": {
+   "intent": "value"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "અટક બદલો, શાહ કરો",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "ખરીદનારનું નામ બદલો",
+  "expect": {
+   "intent": "change",
+   "field": "buyer_name"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "વેચનારની અટક ખોટી છે",
+  "expect": {
+   "intent": "change",
+   "field": "seller_name"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "ટેનામેન્ટ નંબર બદલો",
+  "expect": {
+   "intent": "change",
+   "field": "tenement_no"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "દસ્તાવેજની તારીખ બદલો",
+  "expect": {
+   "intent": "change",
+   "field": "deed_date"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "પિતાનું નામ ખોટું છે",
+  "expect": {
+   "intent": "change",
+   "field": "copy_parent"
+  },
+  "skill": "birth-certificate-copy"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "આવક બદલવી છે",
+  "expect": {
+   "intent": "change",
+   "field": "annual_income"
+  },
+  "skill": "income-certificate"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "सरनेम शाह करो",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "उपनाम शाह करो",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "पिता का नाम बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "पिता का नाम बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "copy_parent"
+  },
+  "skill": "birth-certificate-copy"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "खरीदार का नाम बदलो",
+  "expect": {
+   "intent": "change",
+   "field": "buyer_name"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "टेनामेंट नंबर बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "tenement_no"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "बैनामे की तारीख गलत है",
+  "expect": {
+   "intent": "change",
+   "field": "deed_date"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "आवेदक का नाम गलत है",
+  "expect": {
+   "intent": "change",
+   "field": "applicant_name"
+  },
+  "skill": "income-certificate"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "No, that's wrong",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ના, ખોટું છે",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "सही नहीं है",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "date",
+  "pending": "2019-08-15",
+  "say": "no, sixteenth",
+  "expect": {
+   "value": "2019-08-16"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "date",
+  "pending": "2019-08-15",
+  "say": "ના, સોળ તારીખ",
+  "expect": {
+   "value": "2019-08-16"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "date",
+  "pending": "2019-08-15",
+  "say": "नहीं, सोलह",
+  "expect": {
+   "value": "2019-08-16"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "रुद्र महेंद्रभाई पटेल",
+  "say": "पिता का नाम बदलना है",
+  "expect": {
+   "part": 1
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "person_name",
+  "pending": "રુદ્ર મહેન્દ્રભાઈ પટેલ",
+  "say": "અટક બદલો, શાહ કરો",
+  "expect": {
+   "latin": "RUDRA MAHENDRABHAI SHAH"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "Badal Patel",
+  "expect": {
+   "intent": "value"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "बादल पटेल",
+  "expect": {
+   "intent": "value"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "person_name",
+  "say": "Badal Patel",
+  "expect": {
+   "value": "Badal Patel",
+   "latin": "BADAL PATEL"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "naam badal do",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "स्कूल में दाखिले के लिए, आय प्रमाण जल्दी करो",
+  "expect": {
+   "intent": "value"
+  },
+  "skill": "income-certificate"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "लाइट बिल नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "address_proof": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "ભાડા કરાર નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "address_proof": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "મારું આધાર છે",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "parent_id": true
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "मेरा आधार है लेकिन बच्चे का आधार नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "parent_id": true,
+    "child_aadhaar": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-add-name",
+  "say": "ચૂંટણી કાર્ડ નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "parent_id": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "property-name-transfer",
+  "say": "સેલ ડીડ નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "sale_deed": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "no rent agreement",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "address_proof": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "आधार की फोटोकॉपी चलेगी?",
+  "expect": {
+   "intent": "what",
+   "doc": "aadhaar"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "આધાર ખોવાઈ ગયું છે તો શું કરવું?",
+  "expect": {
+   "intent": "what",
+   "doc": "aadhaar"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "લાઇટ બિલ ચાલશે કે નહીં",
+  "expect": {
+   "intent": "what",
+   "doc": "address_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "what if I lost my aadhaar",
+  "expect": {
+   "intent": "what",
+   "doc": "aadhaar"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "income-certificate",
+  "say": "light bill purana chalega kya",
+  "expect": {
+   "intent": "what",
+   "doc": "address_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "property-name-transfer",
+  "say": "sale deed ki xerox chalegi?",
+  "expect": {
+   "intent": "what",
+   "doc": "sale_deed"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "skill": "property-name-transfer",
+  "say": "बैनामा खो गया है तो क्या करें",
+  "expect": {
+   "intent": "what",
+   "doc": "sale_deed"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "the name on the aadhaar is different, what do I do?",
+  "expect": {
+   "intent": "what",
+   "doc": "child_aadhaar"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "property-name-transfer",
+  "say": "कौन से दस्तावेज लाने हैं?",
+  "expect": {
+   "intent": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "બે જ છે",
+  "expect": {
+   "intent": "partial"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "दो ही हैं",
+  "expect": {
+   "intent": "partial"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "only two",
+  "expect": {
+   "intent": "partial"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "how much is the fee?",
+  "expect": {
+   "intent": "question",
+   "faq": "fees"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "can I do this online?",
+  "expect": {
+   "intent": "question",
+   "faq": "online"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "who are you?",
+  "expect": {
+   "intent": "question",
+   "faq": "capability"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "what is the status of my application?",
+  "expect": {
+   "intent": "question",
+   "faq": "status"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "is it free?",
+  "expect": {
+   "intent": "question",
+   "faq": "fees"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "yes, but what papers do I need?",
+  "expect": {
+   "intent": "yes",
+   "extra": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "yes, but why do you need it?",
+  "expect": {
+   "intent": "yes",
+   "extra": "why"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "Can I apply if the name is wrong?",
+  "expect": {
+   "intent": "question",
+   "faq": "eligibility"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "what if I make a mistake?",
+  "expect": {
+   "intent": "question",
+   "faq": "mistake"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "is my data safe",
+  "expect": {
+   "intent": "question",
+   "faq": "privacy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "is the office open on sunday?",
+  "expect": {
+   "intent": "question",
+   "faq": "hours"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "do I need the Aadhaar?",
+  "expect": {
+   "intent": "question",
+   "faq": "docs"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "I have aadhaar, but where do I get the old certificate?",
+  "expect": {
+   "intent": "doc",
+   "extra": "where"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "B 2019 04821 — where is this on the paper?",
+  "expect": {
+   "intent": "value",
+   "extra": "where"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "Rudra Patel, is my data safe?",
+  "expect": {
+   "intent": "value",
+   "extra": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "how long will it take?",
+  "expect": {
+   "intent": "question",
+   "faq": "time"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "can someone else come for me?",
+  "expect": {
+   "intent": "question",
+   "faq": "proxy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "how do I fill this?",
+  "expect": {
+   "intent": "question",
+   "faq": "how"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "what if it is wrong?",
+  "expect": {
+   "intent": "question",
+   "faq": "mistake"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "yes, what happens next?",
+  "expect": {
+   "intent": "yes",
+   "extra": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "where do I take this form?",
+  "expect": {
+   "intent": "question",
+   "faq": "place"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "હા, પણ આ કેમ જોઈએ?",
+  "expect": {
+   "intent": "yes",
+   "extra": "why"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "ફી કેટલી છે?",
+  "expect": {
+   "intent": "question",
+   "faq": "fees"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "કોઈ બીજું આવી શકે?",
+  "expect": {
+   "intent": "question",
+   "faq": "proxy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "ઓનલાઇન થાય?",
+  "expect": {
+   "intent": "question",
+   "faq": "online"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "આ શું છે?",
+  "expect": {
+   "intent": "what"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "મારો ડેટા સુરક્ષિત છે?",
+  "expect": {
+   "intent": "question",
+   "faq": "privacy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "આ કેવી રીતે ભરવું?",
+  "expect": {
+   "intent": "question",
+   "faq": "how"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "આધાર પણ જોઈએ?",
+  "expect": {
+   "intent": "question",
+   "faq": "docs"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "ફી કેટલી છે?",
+  "expect": {
+   "intent": "question",
+   "faq": "fees"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "તમે કોણ છો?",
+  "expect": {
+   "intent": "question",
+   "faq": "capability"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "હા, કેટલા દિવસ લાગશે?",
+  "expect": {
+   "intent": "yes",
+   "extra": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "ઓફિસ ક્યારે ખુલે છે?",
+  "expect": {
+   "intent": "question",
+   "faq": "hours"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "ભૂલ થાય તો શું?",
+  "expect": {
+   "intent": "question",
+   "faq": "mistake"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "हाँ, लेकिन यह क्यों चाहिए?",
+  "expect": {
+   "intent": "yes",
+   "extra": "why"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "कितने दिन लगेंगे?",
+  "expect": {
+   "intent": "question",
+   "faq": "time"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "मेरी जगह कोई और आ सकता है?",
+  "expect": {
+   "intent": "question",
+   "faq": "proxy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "यह क्या है?",
+  "expect": {
+   "intent": "what"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "naam kyon chahiye",
+  "expect": {
+   "intent": "why"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "kyon chahiye?",
+  "expect": {
+   "intent": "why"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "गलती हो गई तो क्या होगा?",
+  "expect": {
+   "intent": "question",
+   "faq": "mistake"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "आधार नहीं है, कहाँ से मिलेगा?",
+  "expect": {
+   "intent": "doc",
+   "extra": "where"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "फीस कितनी है?",
+  "expect": {
+   "intent": "question",
+   "faq": "fees"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "haan kitne din lagenge",
+  "expect": {
+   "intent": "yes",
+   "extra": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "क्या यह असली फॉर्म है?",
+  "expect": {
+   "intent": "question",
+   "faq": "official"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "कहाँ जमा करना है?",
+  "expect": {
+   "intent": "question",
+   "faq": "place"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "मेरा डेटा सुरक्षित है?",
+  "expect": {
+   "intent": "question",
+   "faq": "privacy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "1,20,000, kyon chahiye?",
+  "expect": {
+   "intent": "value",
+   "extra": "why"
   }
  }
 ]

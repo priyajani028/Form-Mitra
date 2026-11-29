@@ -76,7 +76,7 @@ describe('the three new packs', () => {
   });
 
   it('reuse the shared papers and give the same physical paper the same picture', () => {
-    const want: Record<string, string> = { aadhaar: 'aadhaar_card', child_aadhaar: 'aadhaar_card', old_certificate: 'birth_certificate', parent_id: 'pan_card' };
+    const want: Record<string, string> = { aadhaar: 'aadhaar_card', child_aadhaar: 'aadhaar_card', old_certificate: 'birth_certificate', old_copy: 'birth_certificate', parent_id: 'pan_card' };
     const ids = new Set<string>();
     for (const id of NEW) {
       for (const d of pictureOf(getSkill(id)!)) {
@@ -85,7 +85,7 @@ describe('the three new packs', () => {
         if (want[d.id]) expect(d.picture, `${id}:${d.id}`).toBe(want[d.id]);
       }
     }
-    expect([...ids].sort()).toEqual(['aadhaar', 'old_certificate', 'parent_id', 'property_tax_bill', 'sale_deed']);
+    expect([...ids].sort()).toEqual(['aadhaar', 'old_certificate', 'old_copy', 'parent_id', 'property_tax_bill', 'sale_deed']);
   });
 });
 
@@ -104,7 +104,7 @@ describe('copy of a birth certificate, end to end', () => {
     expect(s.step).toBe('DOCS');
     s = run(s, "I don't have an old copy", 'yes');
     expect(s.step).toBe('FIELDS');
-    expect(checklist(s).map((c) => [c.id, c.have])).toEqual([['aadhaar', true], ['old_certificate', false]]);
+    expect(checklist(s).map((c) => [c.id, c.have, c.optional ?? false])).toEqual([['aadhaar', true, false], ['old_copy', false, true]]);
     s = run(s, 'Meera Shah', 'yes', '15 August 2019', 'yes', 'Asha Shah', 'yes', 'Civil Hospital', 'yes');
     expect(s.step).toBe('REVIEW');
     expect(s.answers.copy_name).toMatchObject({ latin: 'MEERA SHAH', confirmed: true });
