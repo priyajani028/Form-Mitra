@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SAY_TIMEOUT_MS, clearSpeechCache, combineConfidence, getVoicePrefs, isSpeaking, loadHealth, prefetchSpeech, previewVoice, setVoicePrefs, speakAll, speakHold, speechLevel, stopSpeaking } from '../lib/voice';
+import { SAY_TIMEOUT_MAX_MS, clearSpeechCache, combineConfidence, getVoicePrefs, isSpeaking, loadHealth, prefetchSpeech, previewVoice, setVoicePrefs, speakAll, speakHold, sayTimeoutMs, speechLevel, stopSpeaking } from '../lib/voice';
 import { turnLog } from '../lib/turnlog';
 import type { Say } from '../lib/types';
 
@@ -244,6 +244,12 @@ describe('making the next lines ready (audit Tier 1 #12)', () => {
     await speakAll(lines('slow Riya read back'), 'en');
     expect(asked().filter((t) => t === 'slow Riya read back')).toHaveLength(2);
   });
+  it('waits longer for a longer line, up to a cap, and the longest for a prefetch', () => {
+    expect(sayTimeoutMs('Okay…')).toBeLessThan(3_000);
+    expect(sayTimeoutMs('x'.repeat(300))).toBeGreaterThan(3_000);
+    expect(sayTimeoutMs('x'.repeat(2_000))).toBe(SAY_TIMEOUT_MAX_MS);
+    expect(sayTimeoutMs('Okay…', true)).toBe(SAY_TIMEOUT_MAX_MS);
+  });
   it('says the next line in the browser voice when the server voice does not answer in time', async () => {
     const g = globalThis as Record<string, unknown>;
     const spoken: string[] = [];
@@ -268,11 +274,21 @@ describe('making the next lines ready (audit Tier 1 #12)', () => {
     try {
       const items: number[] = [];
       const done = speakAll(lines('hang forever'), 'en', { onItem: (i) => items.push(i) });
-      await vi.advanceTimersByTimeAsync(SAY_TIMEOUT_MS + 50);
+      await vi.advanceTimersByTimeAsync(sayTimeoutMs('hang forever') + 50);
       expect(await done).toBe(true);
       expect(log).toContain('abort:hang forever');
       expect(spoken).toEqual(['hang forever']);
       expect(items).toEqual([0]);
+      // A 300-character line (a long answer, a review row) is given more than 3 s before the browser voice takes over.
+      const long = `hang ${'a long answer '.repeat(22)}`.slice(0, 300);
+      const later = speakAll(lines(long), 'en');
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(log).not.toContain(`abort:${long}`);
+      expect(spoken).toEqual(['hang forever']);
+      await vi.advanceTimersByTimeAsync(sayTimeoutMs(long) - 3_100 + 50);
+      expect(await later).toBe(true);
+      expect(log).toContain(`abort:${long}`);
+      expect(spoken).toEqual(['hang forever', long]);
     } finally {
       stopSpeaking();
       vi.useRealTimers();

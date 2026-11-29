@@ -18,8 +18,13 @@ const TTS_CACHE_SIZE = 40;
 const TTS_FIXED_CACHE_SIZE = 60;
 /** Server voice requests in flight at once: enough to stay ahead of playback without bursting the vendor's rate limit. */
 const TTS_PARALLEL = 3;
-/** How long the browser waits for one line of server voice before it says that line in the browser voice. */
-export const SAY_TIMEOUT_MS = 3_000;
+/**
+ * How long the browser waits for one line of server voice before it says that line in the browser voice: longer for a longer
+ * line (a 45-word answer or a review row takes the vendor longer to make), never more than SAY_TIMEOUT_MAX_MS. A prefetch,
+ * which nobody is waiting for yet, gets the most.
+ */
+export const SAY_TIMEOUT_MAX_MS = 8_000;
+export const sayTimeoutMs = (text: string, prefetch = false): number => (prefetch ? SAY_TIMEOUT_MAX_MS : Math.min(SAY_TIMEOUT_MAX_MS, 2_500 + 15 * text.length));
 /** How long the browser waits for the server's transcript before it listens with the browser's recogniser instead. */
 export const STT_TIMEOUT_MS = 6_000;
 
@@ -228,7 +233,7 @@ function pump(): void {
   }
 }
 
-function ttsJob(key: string, cache: Lru<string, Promise<string | null>>, fetcher: (signal: AbortSignal) => Promise<string | null>, prefetch: boolean): TtsJob {
+function ttsJob(key: string, cache: Lru<string, Promise<string | null>>, fetcher: (signal: AbortSignal, prefetch: boolean) => Promise<string | null>, prefetch: boolean): TtsJob {
   let resolveUrl: (u: string | null) => void = () => {};
   const url = new Promise<string | null>((r) => (resolveUrl = r));
   const ctl = new AbortController();
@@ -249,7 +254,8 @@ function ttsJob(key: string, cache: Lru<string, Promise<string | null>>, fetcher
     reply: !prefetch,
     run: () => {
       started = true;
-      fetcher(ctl.signal)
+      // Still a prefetch when it starts (not taken over by a reply): it may take the longest wait.
+      fetcher(ctl.signal, job.low)
         .then(settle, () => settle(null))
         .finally(() => {
           ttsActive--;
@@ -280,10 +286,10 @@ function cancelPendingSpeech(): void {
   for (const job of Array.from(ttsJobs.values())) if (job.reply) job.cancel();
 }
 
-async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace, signal: AbortSignal): Promise<string | null> {
+async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace, signal: AbortSignal, prefetch = false): Promise<string | null> {
   // A line that takes too long is said in the browser voice instead: a stalled request must not hold up the reply.
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), SAY_TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), sayTimeoutMs(text, prefetch));
   const stop = () => ctl.abort();
   signal.addEventListener('abort', stop);
   try {
@@ -323,7 +329,7 @@ function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | un
     return { url: hit, cached: true };
   }
   const cache = opts.fixed ? ttsFixedCache : ttsCache;
-  const job = ttsJob(key, cache, (signal) => fetchSay(text, lang, slow, voice, pace, signal), !!opts.prefetch);
+  const job = ttsJob(key, cache, (signal, low) => fetchSay(text, lang, slow, voice, pace, signal, low), !!opts.prefetch);
   cache.set(key, job.url);
   ttsJobs.set(key, job);
   ttsQueue.push(job);
