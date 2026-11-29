@@ -74,6 +74,13 @@ export interface Session {
   retries: number;
 }
 
+/** One word of a name: an existing word ("at"), or a new word to put in at that position (a missing surname, say). */
+export interface NameSpot {
+  at: number;
+  insert?: boolean;
+  part?: 'first' | 'middle' | 'last';
+}
+
 export type IntentName =
   | 'yes' | 'no' | 'repeat' | 'slow' | 'back' | 'why' | 'what' | 'where'
   | 'dont_have' | 'skip' | 'change' | 'lang' | 'service' | 'print'

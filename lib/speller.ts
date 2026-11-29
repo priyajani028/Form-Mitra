@@ -123,6 +123,16 @@ export function devanagariToGujarati(text: string): string {
     .join('');
 }
 
+/** The reverse of devanagariToGujarati, so a corrected word can go back into a name said in Hindi. */
+export function gujaratiToDevanagari(text: string): string {
+  return Array.from(text.normalize('NFC'))
+    .map((ch) => {
+      const c = ch.codePointAt(0) ?? 0;
+      return c >= 0x0a80 && c <= 0x0aff ? String.fromCodePoint(c - 0x180) : ch;
+    })
+    .join('');
+}
+
 const KNOWN: Record<string, string> = {
   patel: 'પટેલ', shah: 'શાહ', mehta: 'મહેતા', desai: 'દેસાઈ', joshi: 'જોશી', sharma: 'શર્મા', parmar: 'પરમાર',
   solanki: 'સોલંકી', thakkar: 'ઠક્કર', thakor: 'ઠાકોર', modi: 'મોદી', gandhi: 'ગાંધી', trivedi: 'ત્રિવેદી', pandya: 'પંડ્યા',
