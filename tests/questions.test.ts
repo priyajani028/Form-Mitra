@@ -208,10 +208,10 @@ describe('an answer and a question in one sentence: both are handled (offline)',
 describe('an answer and a question in one sentence: the model\'s extra (contract C6)', () => {
   it('handles the answer and says the question\'s answer first, after the acknowledgement', () => {
     const s = atName();
-    const i: Interp = { intent: 'value', text: 'Rudra Patel, is my data safe?', value: 'Rudra Patel', ack: 'Got it.', extra: { intent: 'question', faq: 'privacy' } };
+    const i: Interp = { intent: 'value', text: 'Rudra Patel, is my data safe?', value: 'Rudra Patel', ack: 'got_it', extra: { intent: 'question', faq: 'privacy' } };
     const o = step(s, i);
     expect(o.session.pending).toBe('Rudra Patel');
-    expect(keys(o)).toEqual(['ack', 'faq.privacy', 'readback.person_name']);
+    expect(keys(o)).toEqual(['ack.got_it', 'faq.privacy', 'readback.person_name']);
   });
 
   it('uses the model\'s checked answer, except for a question only the counter can answer', () => {
@@ -230,8 +230,8 @@ describe('an answer and a question in one sentence: the model\'s extra (contract
     expect(keys(step(s, { intent: 'question', text: 'is it safe?', faq: 'privacy', extra: { intent: 'question', faq: 'privacy' } }))).toEqual(['faq.privacy', 'field.correct_name.ask']);
   });
 
-  it('keeps the offline question part when a model labels only the answer', async () => {
-    const o = await viaModel(atGate(0), 'yes, but why do you need it?', { intent: 'yes' });
+  it('takes the model\'s question part when its label is used', async () => {
+    const o = await viaModel(atGate(0), 'yes, but why do you need it?', { intent: 'yes', extra: { intent: 'why' } } as Partial<ModelReply>);
     expect(keys(o)).toEqual(['help.why.gate', birth.gates[1].askKey]);
   });
 });

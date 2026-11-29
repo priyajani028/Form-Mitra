@@ -4,7 +4,7 @@ import { currentField, expectsYesNo, newSession, skillOf, step } from '../lib/en
 import { getSkill } from '../lib/skills';
 import { t } from '../lib/i18n';
 import { spellWord } from '../lib/corrections';
-import { interpretTurn, mergeReply, modelContext, prepareTurn, readReply, type ModelDeps, type ModelReply, type TurnSource } from '../lib/turn';
+import { afterHold, interpretTurn, mergeReply, modelContext, prepareTurn, readReply, type ModelDeps, type ModelReply, type TurnSource } from '../lib/turn';
 import type { Interp, Lang, Out, Session } from '../lib/types';
 
 /**
@@ -81,10 +81,104 @@ describe('the fast path: answered by code, with no model call', () => {
     it(what, async () => {
       const r = await turn(at(), text, server(), source ?? 'voice');
       expect(r.p.fast).toBe(true);
-      expect(r.via).toBe('local');
+      expect(r.via).toBe('fast');
+      expect(r.reason).toBe(r.p.reason);
       expect(r.calls).toHaveLength(0);
     });
   }
+  it('says which rule answered', async () => {
+    const reasons = await Promise.all([
+      turn(atGate(), 'yes'),
+      turn(atName(), 'repeat'),
+      turn(atRegNo(), 'Hindi'),
+      turn(atDob(), '15 August 2019'),
+      turn(atRegNo(), 'B201904821', server(), 'keypad'),
+      turn(atGate(), 'Yes', server(), 'tap'),
+      turn(atName(), 'call the helper'),
+    ]);
+    expect(reasons.map((r) => r.reason)).toEqual(['yes_no', 'repeat', 'lang', 'value', 'keypad', 'tap', 'helper']);
+  });
+});
+
+describe('commands are whole words, and a name is never taken for one (audit Tier 1 #4)', () => {
+  const names: [Lang, string][] = [['gu', 'ધીરેન પટેલ'], ['hi', 'धीरेंद्र कुमार'], ['gu', 'ફરીદા શેખ'], ['en', 'Tom Backer'], ['gu', 'ધીરે પટેલ'], ['en', 'Again Patel']];
+  for (const [lang, name] of names) {
+    it(`"${name}" at the name question is a name for the model, not a command`, async () => {
+      const r = await turn(atName(lang), name, server({ intent: 'value', value: name, confidence: 0.95 }));
+      expect(r.p.local.intent).toBe('value');
+      expect(r.p.fast).toBe(false);
+      expect(r.p.reason).toBe('name');
+      expect(r.calls).toHaveLength(1);
+      expect(r.out.session.awaiting).toBe('confirm');
+    });
+  }
+  it('reads the name back with no model too, instead of asking the question again forever', () => {
+    for (const [lang, name] of names) {
+      const p = prepareTurn(atName(lang), name, { source: 'voice' });
+      const out = step(atName(lang), p.local);
+      expect(out.session.awaiting, name).toBe('confirm');
+      expect(keys(out).at(-1), name).toMatch(/^readback\./);
+    }
+  });
+  it('a new name said at the read-back is a correction, not "repeat"', async () => {
+    const r = await turn(run(atName('gu'), 'આરવ પટેલ'), 'ફરીદા', server({ intent: 'value', value: 'ફરીદા', confidence: 0.9 }));
+    expect(r.p.local.intent).not.toBe('repeat');
+    expect(r.p.fast).toBe(false);
+  });
+  it('still hears a command on its own, or with the words that go with one, anywhere', () => {
+    const cmds: [() => Session, string, string][] = [
+      [() => atName('gu'), 'ધીમે બોલો', 'slow'],
+      [() => atName('gu'), 'ફરીથી બોલો', 'repeat'],
+      [() => atName('hi'), 'थोड़ा धीरे बोलिए', 'slow'],
+      [() => atName('hi'), 'पीछे जाओ', 'back'],
+      [atName, 'please say it again', 'repeat'],
+      [atName, 'back', 'back'],
+      [atGate, 'repeat the question', 'repeat'],
+      [() => newSession('hi'), 'फिर से बोलिए', 'repeat'],
+      [() => atRequest('gu'), 'ધીમે બોલો', 'slow'],
+    ];
+    for (const [at, text, intent] of cmds) {
+      const p = prepareTurn(at(), text, { source: 'voice' });
+      expect(p.local.intent, text).toBe(intent);
+      expect(p.fast, text).toBe(true);
+    }
+  });
+  it('sends a command with other words in it to the model', () => {
+    for (const text of ['ok repeat', 'go back to the name']) expect(prepareTurn(atGate(), text, { source: 'voice' }).fast, text).toBe(false);
+  });
+});
+
+describe('the routing sends what a person would call unclear to the model', () => {
+  it('a value with only filler words around it is fast; with anything else it goes to the model', () => {
+    expect(prepareTurn(atRegNo(), 'my number is B 2019 04821', { source: 'voice' }).fast).toBe(true);
+    expect(prepareTurn(atDob(), 'she was born on 15 August 2019', { source: 'voice' }).fast).toBe(true);
+    expect(prepareTurn(atDob(), '15 August 2019 Aarav', { source: 'voice' }).fast).toBe(false);
+    expect(prepareTurn(atDob(), 'not 15 August 2019', { source: 'voice' }).fast).toBe(false);
+  });
+  it('an amount is fast only in digits: words, halves and two numbers go to the model', () => {
+    const income = getSkill('income-certificate')!;
+    let s = say(newSession('en'), 'income certificate').session;
+    s = run(s, 'yes', ...income.gates.map(passing), 'yes', 'Aarav Patel', 'yes');
+    expect(currentField(s)?.type).toBe('amount');
+    for (const text of ['1,20,000', '₹ 1.2 lakh', '1 lakh 20 thousand', 'my yearly income is 120000 rupees']) expect(prepareTurn(s, text, { source: 'voice' }).fast, text).toBe(true);
+    for (const text of ['एक लाख बीस हजार', 'સાડા ત્રણ લાખ', 'two lakh, I have 3 kids', '1 20 000', 'lakh']) expect(prepareTurn(s, text, { source: 'voice' }).fast, text).toBe(false);
+  });
+  it('a language word inside an answer is not a switch', () => {
+    const p = prepareTurn(atName(), 'Hindi teacher', { source: 'voice' });
+    expect(p.local.intent).toBe('lang');
+    expect(p.fast).toBe(false);
+    expect(p.reason).toBe('lang_plus');
+    expect(prepareTurn(atName('gu'), 'ગુજરાતીમાં બોલો', { source: 'voice' }).fast).toBe(true);
+  });
+  it('print is fast only when said plainly', () => {
+    const review = run(atDob(), '15 August 2019', 'yes');
+    expect(review.step).toBe('REVIEW');
+    expect(prepareTurn(review, 'everything is fine, print it', { source: 'voice' }).fast).toBe(true);
+    const no = prepareTurn(review, "don't print yet, change the date", { source: 'voice' });
+    expect(no.local.intent).toBe('print');
+    expect(no.fast).toBe(false);
+    expect(no.reason).toBe('print_plus');
+  });
 });
 
 describe('everything else goes to the model', () => {
@@ -110,11 +204,18 @@ describe('everything else goes to the model', () => {
       expect(r.calls).toHaveLength(1);
     });
   }
+  it('says why the model was asked', async () => {
+    const r = await turn(atName(), 'Aarav Patel', server({ intent: 'value', value: 'Aarav Patel', confidence: 0.95 }));
+    expect(r).toMatchObject({ via: 'llm', reason: 'name' });
+    const q = await turn(atDocs(), 'is my data safe?', server({ intent: 'question', faq: 'privacy', confidence: 0.9 }));
+    expect(q).toMatchObject({ via: 'llm', reason: 'question' });
+  });
   it('sends no request at all without a model, and the offline rules answer as before', async () => {
     const srv = server({}, false);
     const r = await turn(atName(), "my son's name is Aarav Patel", srv);
     expect(srv.calls).toHaveLength(0);
     expect(r.via).toBe('local');
+    expect(r.reason).toBe('no_model');
     expect(r.interp).toEqual(r.p.local);
   });
   it('sends ids, the value read back and the sentence: never a prompt, and never a keypad-only number', async () => {
@@ -136,6 +237,7 @@ describe('a hidden number never reaches the model (D9)', () => {
       const r = await turn(atName(), text, server({ intent: 'value', value: 'Aarav', confidence: 0.99 }));
       expect(r.calls, text).toHaveLength(0);
       expect(r.p.masked).toBe(true);
+      expect(r).toMatchObject({ via: 'local', reason: 'masked' });
       expect(r.out.session.pending).toBeNull();
       expect(keys(r.out)[0]).toMatch(/^privacy\./);
     }
@@ -181,15 +283,78 @@ describe('the model labels; the engine still validates, reads back and waits for
     const gu = await turn(atName('gu'), 'મારા દીકરાનું નામ આરવ પટેલ છે', server({ intent: 'value', value: 'Aarav Patel', confidence: 0.95 }));
     expect(gu.out.session.pending).toBe('Aarav Patel');
   });
-  it('falls back to the offline rules on a failure, a timeout, a refusal or an unsure label', async () => {
-    for (const reply of ['error', 'hang', 502, { intent: 'value', value: 'Shah', confidence: 0.4 }, { intent: 'unknown', confidence: 0.99 }] as const) {
+  it('falls back to the offline rules on a failure, a timeout, a refusal or an unsure label, and says why', async () => {
+    const cases = [
+      ['error', 'error'],
+      ['hang', 'timeout'],
+      [502, 'http'],
+      [{ intent: 'value', value: 'Shah', confidence: 0.4 }, 'unsure'],
+      [{ intent: 'unknown', confidence: 0.99 }, 'unknown'],
+      [{ intent: 'made_up', confidence: 0.99 }, 'bad_reply'],
+    ] as const;
+    for (const [reply, why] of cases) {
       const r = await turn(atName(), 'Aarav Patel', server(reply as never), 'typed');
       expect(r.calls).toHaveLength(1);
-      // The turn log says the offline rules answered.
+      // The turn log says the offline rules answered, and why.
       expect(r.via).toBe('local');
+      expect(r.reason, JSON.stringify(reply)).toBe(why);
       expect(r.interp.intent, JSON.stringify(reply)).toBe(r.p.local.intent);
       expect(r.out.session.pending).toBe('Aarav Patel');
     }
+  });
+});
+
+describe('after the holding line', () => {
+  it('the reply does not open with another acknowledgement, and nothing else is dropped', async () => {
+    const r = await turn(atName(), "my son's name is Aarav Patel", server({ intent: 'value', value: 'Aarav Patel', ack: 'got_it', confidence: 0.95 }));
+    expect(keys(r.out)).toEqual(['ack.got_it', 'readback.person_name']);
+    expect(keys(afterHold(r.out, true))).toEqual(['readback.person_name']);
+    expect(afterHold(r.out, false)).toBe(r.out);
+    const plain = step(atName(), { intent: 'value', text: 'Aarav Patel' });
+    expect(afterHold(plain, true)).toBe(plain);
+  });
+});
+
+describe('a question asked along with an answer (contract C6)', () => {
+  it('reaches the engine with the model\'s label, re-checked for shape', async () => {
+    const extra = { intent: 'why', sources: ['help.why.correct_name'], answer: 'This name goes on the new certificate.' };
+    const r = await turn(atName(), 'Aarav Patel, why do you need it?', server({ intent: 'value', value: 'Aarav Patel', extra: extra as never, confidence: 0.95 }));
+    expect(r.via).toBe('llm');
+    expect(r.interp.extra).toEqual(extra);
+    expect(readReply({ ...NONE, extra: { intent: 'value' } })!.extra).toBeUndefined();
+    expect(readReply({ ...NONE, extra: { intent: 'question', faq: 'privacy', answer: 'Safe.' } })!.extra).toEqual({ intent: 'question', faq: 'privacy' });
+  });
+  it('is not used when the model\'s label is not', async () => {
+    const r = await turn(atName(), 'Aarav Patel, why?', server({ intent: 'value', value: 'Aarav Patel', extra: { intent: 'where' } as never, confidence: 0.3 }), 'typed');
+    expect(r.via).toBe('local');
+    // The offline rules' own reading of the question part stands, not the model's.
+    expect(r.interp.extra).toEqual({ intent: 'why' });
+  });
+});
+
+describe('a change names its target field, even with no new value (contract C1)', () => {
+  const review = () => run(atDob(), '15 August 2019', 'yes');
+  it('keeps a field named with an empty value as the target, and in `field`', async () => {
+    const r = await turn(review(), 'I want to change the date', server({ intent: 'change', value: '', fields: { dob: '' }, confidence: 0.9 }));
+    expect(r.via).toBe('llm');
+    expect(r.interp).toMatchObject({ intent: 'change', fields: { dob: '' }, field: 'dob' });
+    expect(r.out.session).toMatchObject({ step: 'FIELDS', fieldIdx: 2, awaiting: 'value' });
+  });
+  it('still grounds a value that is there, and keeps a grounded one with the target', async () => {
+    const made = await turn(review(), 'change the name', server({ intent: 'change', fields: { correct_name: 'Rohan Shah' }, confidence: 0.9 }));
+    expect(made.interp.fields).toBeUndefined();
+    const said = await turn(review(), 'change the date to 16 August 2019', server({ intent: 'change', fields: { dob: '16 August 2019' }, confidence: 0.9 }));
+    expect(said.interp.fields).toEqual({ dob: '16 August 2019' });
+  });
+  it('drops an empty value for any other label, and an id the form does not have', async () => {
+    const value = await turn(atName(), 'Aarav Patel', server({ intent: 'value', value: 'Aarav Patel', fields: { dob: '' }, confidence: 0.95 }));
+    expect(value.interp.fields).toBeUndefined();
+    const odd = await turn(review(), 'change the address', server({ intent: 'change', fields: { address: '' }, confidence: 0.9 }));
+    expect(odd.interp.fields).toBeUndefined();
+  });
+  it('lets a target named in "value" win over one in "fields"', async () => {
+    const r = await turn(review(), 'change the name, not the date', server({ intent: 'change', value: 'correct_name', fields: { dob: '' }, confidence: 0.9 }));
+    expect(r.interp.field).toBe('correct_name');
   });
 });
 
@@ -199,7 +364,7 @@ describe('rule questions take a model\'s yes or no only with a yes or no word in
     expect(at.gateIdx).toBe(0);
     const r = await turn(at, 'my son was born in Surat', server({ intent: 'yes', confidence: 0.9 }));
     expect(r.calls).toHaveLength(1);
-    expect(r.via).toBe('local');
+    expect(r).toMatchObject({ via: 'local', reason: 'unfit' });
     expect(r.interp.intent).not.toBe('yes');
     expect(r.out.session).toMatchObject({ step: 'GATES', gateIdx: 0, blocked: false });
     expect(keys(r.out)).toEqual(['yesno.unclear', birth.gates[0].askKey]);
@@ -269,27 +434,35 @@ describe('answers to questions reword prepared texts, and the question is asked 
   });
 });
 
-describe('a short acknowledgement before the next question', () => {
-  it('is said before the read-back of a value the model understood', async () => {
-    const r = await turn(atName(), "my son's name is Aarav Patel", server({ intent: 'value', value: 'Aarav Patel', ack: 'Got it.', confidence: 0.95 }));
-    expect(r.out.say[0]).toEqual({ key: 'ack', text: 'Got it.', fixed: false });
-    expect(keys(r.out)).toEqual(['ack', 'readback.person_name']);
+describe('a short acknowledgement before the next question (contract C3: an id, said from the language file)', () => {
+  const acks = (o: Out) => keys(o).filter((k) => k.startsWith('ack'));
+  it('is said before the read-back of a value the model understood, as a fixed line', async () => {
+    const r = await turn(atName(), "my son's name is Aarav Patel", server({ intent: 'value', value: 'Aarav Patel', ack: 'got_it', confidence: 0.95 }));
+    expect(r.out.say[0]).toEqual({ key: 'ack.got_it', text: t('en', 'ack.got_it'), fixed: true });
+    expect(keys(r.out)).toEqual(['ack.got_it', 'readback.person_name']);
   });
-  it('is said after papers are noted, and before a chosen form\'s question', async () => {
-    const docs = await turn(atDocs('gu'), 'આધાર છે પણ જૂનો દાખલો નથી', server({ intent: 'doc', docs: { child_aadhaar: true, old_certificate: false }, ack: 'સારું.', confidence: 0.9 }));
-    expect(keys(docs.out)[0]).toBe('ack');
-    const form = await turn(newSession('en'), 'income certificate please', server({ intent: 'service', service: 'income-certificate', ack: 'Sure.', confidence: 0.9 }));
-    expect(keys(form.out)[0]).toBe('ack');
+  it('is said after papers are noted, and before a chosen form\'s question, in the session language', async () => {
+    const docs = await turn(atDocs('gu'), 'આધાર છે પણ જૂનો દાખલો નથી', server({ intent: 'doc', docs: { child_aadhaar: true, old_certificate: false }, ack: 'noted', confidence: 0.9 }));
+    expect(docs.out.say[0]).toMatchObject({ key: 'ack.noted', text: t('gu', 'ack.noted') });
+    const form = await turn(newSession('en'), 'income certificate please', server({ intent: 'service', service: 'income-certificate', ack: 'good', confidence: 0.9 }));
+    expect(keys(form.out)[0]).toBe('ack.good');
+  });
+  it('is never the model\'s own words: anything but a known id is dropped', async () => {
+    for (const ack of ['Got it.', 'Great, you qualify!', 'one_moment', 'ack.ok', '__proto__']) {
+      const r = await turn(atName(), "my son's name is Aarav Patel", server({ intent: 'value', value: 'Aarav Patel', ack, confidence: 0.95 }));
+      expect(acks(r.out), ack).toEqual([]);
+      expect(keys(r.out)).toEqual(['readback.person_name']);
+    }
   });
   it('is dropped when nothing moved forward, the value was unsure or invalid, or the reply is an answer', async () => {
-    const bad = await turn(atRegNo(), 'it is in the cupboard', server({ intent: 'value', value: 'cupboard', ack: 'Got it.', confidence: 0.95 }));
-    expect(keys(bad.out)).not.toContain('ack');
-    const unsure = await turn(atName(), 'Arav Patil', server({ intent: 'value', value: 'Arav Patil', ack: 'Got it.', confidence: 0.7 }));
+    const bad = await turn(atRegNo(), 'it is in the cupboard', server({ intent: 'value', value: 'cupboard', ack: 'got_it', confidence: 0.95 }));
+    expect(acks(bad.out)).toEqual([]);
+    const unsure = await turn(atName(), 'Arav Patil', server({ intent: 'value', value: 'Arav Patil', ack: 'got_it', confidence: 0.7 }));
     expect(keys(unsure.out)).toEqual(['readback.unsure.person_name']);
-    const planned = await turn(newSession('en'), 'marriage paper', server({ intent: 'service', service: 'marriage-registration', ack: 'Okay.', confidence: 0.9 }));
-    expect(keys(planned.out)).not.toContain('ack');
-    const i: Interp = { intent: 'question', text: 'x', faq: 'privacy', ack: 'Got it.' };
-    expect(keys(step(atDocs(), i))).not.toContain('ack');
+    const planned = await turn(newSession('en'), 'marriage paper', server({ intent: 'service', service: 'marriage-registration', ack: 'ok', confidence: 0.9 }));
+    expect(acks(planned.out)).toEqual([]);
+    const i: Interp = { intent: 'question', text: 'x', faq: 'privacy', ack: 'got_it' };
+    expect(acks(step(atDocs(), i))).toEqual([]);
   });
 });
 

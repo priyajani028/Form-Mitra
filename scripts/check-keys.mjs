@@ -2,7 +2,11 @@
 /**
  * Checks the keys in .env against the real services, without starting the app.
  * Run: npm run doctor            (or -- --models to time Gemini models, -- --voices to try every listed voice,
- *      -- --turns to send dummy sentences through the app's own model adapter; add --show-text to see its answers)
+ *      -- --turns to send dummy sentences through the app's own model adapter; add --show-text to see its answers,
+ *      --model <id> --thinking off|adaptive --effort low|medium --smart <id> to try Claude settings, and --compare
+ *      [--set easy|hard|all] [--show-answers] [--configs ...] [--repeat n] [--no-warm] to score Claude configurations side
+ *      by side: see scripts/doctor-turns.ts; -- --routing to show, offline and with no key, which sentences the app answers
+ *      in code and which go to the model)
  * Prints the status and the vendor's own error message. It never prints a key.
  */
 import { readFileSync, existsSync } from 'node:fs';
@@ -25,7 +29,8 @@ const env = loadEnv();
 const cfg = {
   sarvamKey: env.SARVAM_API_KEY || '',
   ttsModel: env.SARVAM_TTS_MODEL || 'bulbul:v4-flash',
-  ttsSpeaker: env.SARVAM_TTS_SPEAKER || 'shubh_enhi_companion',
+  // The Gujarati voice the app uses when none was picked: SARVAM_TTS_SPEAKER_GU, else SARVAM_TTS_SPEAKER, else the default in lib/voices.json.
+  ttsSpeaker: env.SARVAM_TTS_SPEAKER_GU || env.SARVAM_TTS_SPEAKER || 'pooja_gu_conversational',
   provider: (env.LLM_PROVIDER || 'none').toLowerCase(),
   geminiKey: env.GEMINI_API_KEY || '',
   geminiModel: env.GEMINI_MODEL || 'gemini-flash-lite-latest',
@@ -52,13 +57,16 @@ async function vendorMessage(res) {
 }
 
 async function checkSarvam() {
-  console.log(`Sarvam text to speech (model ${cfg.ttsModel}, voice ${cfg.ttsSpeaker})`);
+  // A listed voice is sent with its own model, as the app does (app/api/say/route.ts); any other with SARVAM_TTS_MODEL.
+  const { voices } = JSON.parse(readFileSync(new URL('../lib/voices.json', import.meta.url), 'utf8'));
+  const model = voices.find((v) => v.id === cfg.ttsSpeaker)?.model ?? cfg.ttsModel;
+  console.log(`Sarvam text to speech (model ${model}, Gujarati voice ${cfg.ttsSpeaker})`);
   if (!cfg.sarvamKey) return note('SARVAM_API_KEY is empty: skipped (the app will use the browser voice).');
   try {
     const res = await fetch('https://api.sarvam.ai/text-to-speech', {
       method: 'POST',
       headers: { 'api-subscription-key': cfg.sarvamKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: 'નમસ્તે', language_code: 'gu-IN', model: cfg.ttsModel, speaker: cfg.ttsSpeaker, ...TTS_OUTPUT }),
+      body: JSON.stringify({ text: 'નમસ્તે', language_code: 'gu-IN', model, speaker: cfg.ttsSpeaker, ...TTS_OUTPUT }),
       signal: AbortSignal.timeout(15000),
     });
     if (res.ok) return ok(`answered ${res.status}. Gujarati text was accepted with this voice.`);
@@ -226,6 +234,21 @@ async function checkAnthropic() {
   }
 }
 
+async function loadTs(file) {
+  // Runs a TypeScript file of the app through Vite (installed with the test tools).
+  const vite = await import('vite').catch(() => null);
+  if (!vite?.runnerImport) {
+    bad('This check needs the dev dependencies. Run: npm install');
+    process.exit(1);
+  }
+  return (await vite.runnerImport(fileURLToPath(new URL(file, import.meta.url)))).module;
+}
+
+if (process.argv.includes('--routing')) {
+  // Offline: no key and no network. Exits 1 when an utterance took a path other than the expected one.
+  const module = await loadTs('./doctor-routing.ts');
+  process.exit(module.runRouting() ? 1 : 0);
+}
 console.log('Form Mitra key check (keys are never printed)\n');
 if (process.argv.includes('--voices')) {
   // Exits 1 when the voices could not be checked or any of them failed, so a script can rely on it.
@@ -235,20 +258,37 @@ if (process.argv.includes('--voices')) {
   }
   process.exit((await checkVoices()) ? 1 : 0);
 }
+/** The value after a flag (`--model claude-haiku-5-5`), or undefined. */
+const argValue = (name) => {
+  const i = process.argv.indexOf(name);
+  return i >= 0 && i + 1 < process.argv.length && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : undefined;
+};
+
 if (process.argv.includes('--turns')) {
   // Runs scripts/doctor-turns.ts with the app's real adapter, loaded through Vite (installed with the test tools).
-  const key = { anthropic: cfg.anthropicKey, gemini: cfg.geminiKey, groq: cfg.groqKey }[cfg.provider];
+  const turns = {
+    showText: process.argv.includes('--show-text'),
+    model: argValue('--model'),
+    thinking: argValue('--thinking'),
+    effort: argValue('--effort'),
+    smart: argValue('--smart'),
+    compare: process.argv.includes('--compare'),
+    set: argValue('--set'),
+    showAnswers: process.argv.includes('--show-answers'),
+    configs: argValue('--configs'),
+    repeat: argValue('--repeat') ? Number(argValue('--repeat')) : undefined,
+    warm: !process.argv.includes('--no-warm'),
+  };
+  // Claude settings and --compare always use Claude, whatever LLM_PROVIDER says.
+  const claude = turns.compare || !!(turns.model || turns.thinking || turns.effort || turns.smart);
+  const provider = claude ? 'anthropic' : cfg.provider;
+  const key = { anthropic: cfg.anthropicKey, gemini: cfg.geminiKey, groq: cfg.groqKey }[provider];
   if (!key) {
-    bad(cfg.provider === 'none' ? 'LLM_PROVIDER is none: set it to anthropic, gemini or groq, with its key, in .env.' : `LLM_PROVIDER=${cfg.provider} but its API key is empty.`);
+    bad(claude ? 'ANTHROPIC_API_KEY is empty: Claude settings and --compare need it in .env.' : cfg.provider === 'none' ? 'LLM_PROVIDER is none: set it to anthropic, gemini or groq, with its key, in .env.' : `LLM_PROVIDER=${cfg.provider} but its API key is empty.`);
     process.exit(1);
   }
-  const vite = await import('vite').catch(() => null);
-  if (!vite?.runnerImport) {
-    bad('This check needs the dev dependencies. Run: npm install');
-    process.exit(1);
-  }
-  const { module } = await vite.runnerImport(fileURLToPath(new URL('./doctor-turns.ts', import.meta.url)));
-  process.exit((await module.runTurns(env, { showText: process.argv.includes('--show-text') })) ? 1 : 0);
+  const module = await loadTs('./doctor-turns.ts');
+  process.exit((await module.runTurns(env, turns)) ? 1 : 0);
 }
 if (process.argv.includes('--models')) {
   if (!cfg.geminiKey) bad('GEMINI_API_KEY is empty.');
@@ -273,6 +313,7 @@ if (cfg.provider === 'gemini') {
 if (cfg.provider !== 'none') {
   console.log('');
   note('To try the app\'s own prompt on dummy sentences (timings and cache reads): npm run doctor -- --turns');
+  if (cfg.anthropicKey) note('To score Claude settings side by side (accuracy, time, tokens): npm run doctor -- --turns --compare');
 }
 if (env.RATE_LIMIT_PER_MIN) {
   console.log('');

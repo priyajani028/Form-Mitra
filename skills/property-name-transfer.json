@@ -112,12 +112,17 @@
         "रजिस्ट्री",
         "विक्रय",
         "इंडेक्स",
-        "सेल डीड"
+        "सेल डीड",
+        "दस्तावेज",
+        "डीड",
+        "ડીડ",
+        "સેલ ડીડ"
       ]
     },
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
+      "kb": {"why": "kb.aadhaar.why_property", "match": "kb.aadhaar.match_property"},
       "required": true,
       "picture": "aadhaar_card",
       "aliases": [
@@ -136,6 +141,7 @@
       "type": "digits",
       "allowLongNumbers": true,
       "labelKey": "field.tenement_no.label",
+      "aliases": ["tenement", "tenament", "property number", "house number", "ટેનામેન્ટ", "ટેનેમેન્ટ", "મિલકત નંબર", "ઘર નંબર", "टेनामेंट", "टेनेमेंट", "संपत्ति नंबर", "मकान नंबर"],
       "askKey": "field.tenement_no.ask",
       "whyKey": "help.why.tenement_no",
       "whatKey": "help.what.tenement_no",
@@ -149,6 +155,7 @@
       "id": "seller_name",
       "type": "person_name",
       "labelKey": "field.seller_name.label",
+      "aliases": ["seller", "old owner", "current owner", "present owner", "previous owner", "tax bill", "vechnar", "bechne wale", "purane malik", "juna malik", "વેચનાર", "જૂના માલિક", "જુના માલિક", "હાલના માલિક", "વેરા બિલ", "विक्रेता", "बेचने वाले", "पुराने मालिक", "मौजूदा मालिक", "टैक्स बिल", "कर बिल"],
       "askKey": "field.seller_name.ask",
       "whyKey": "help.why.seller_name",
       "whatKey": "help.what.seller_name",
@@ -163,6 +170,7 @@
       "id": "buyer_name",
       "type": "person_name",
       "labelKey": "field.buyer_name.label",
+      "aliases": ["buyer", "purchaser", "new owner", "kharidar", "kharidnar", "naya malik", "naye malik", "nava malik", "ખરીદનાર", "નવા માલિક", "खरीदार", "खरीदने वाले", "नए मालिक", "नया मालिक"],
       "askKey": "field.buyer_name.ask",
       "whyKey": "help.why.buyer_name",
       "whatKey": "help.what.buyer_name",
@@ -177,6 +185,7 @@
       "id": "deed_date",
       "type": "date",
       "labelKey": "field.deed_date.label",
+      "aliases": ["deed", "sale deed", "registry", "dastavej", "દસ્તાવેજ", "રજિસ્ટ્રી", "बैनामा", "रजिस्ट्री", "सेल डीड", "दस्तावेज"],
       "askKey": "field.deed_date.ask",
       "whyKey": "help.why.deed_date",
       "whatKey": "help.what.deed_date",

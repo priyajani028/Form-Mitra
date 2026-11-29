@@ -1,4 +1,5 @@
 import { getAdapters } from '@/lib/adapters';
+import { readEnv } from '@/lib/env';
 import { clientIp, errorResponse, rateLimited, timed } from '@/lib/server';
 import { findVoice, isPace } from '@/lib/voices';
 
@@ -13,7 +14,11 @@ async function post(req: Request) {
     const v = voice === undefined || voice === null || voice === '' ? undefined : findVoice(voice);
     if (v === null) return Response.json({ error: 'bad_voice' }, { status: 400 });
     if (pace !== undefined && !isPace(pace)) return Response.json({ error: 'bad_pace' }, { status: 400 });
-    return Response.json(await getAdapters().tts.speak(text, lang, !!slow, { voice: v?.id, pace }));
+    // No voice picked in the voice sheet: the language's own voice (lib/env.ts ttsSpeakers). A SARVAM_TTS_SPEAKER that is not
+    // in the list goes to the vendor as configured, with SARVAM_TTS_MODEL.
+    const env = readEnv();
+    const id = v?.id ?? findVoice(env.ttsSpeakers[lang])?.id;
+    return Response.json(await getAdapters(env).tts.speak(text, lang, !!slow, { voice: id, pace }));
   } catch (e) {
     return errorResponse(e);
   }

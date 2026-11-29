@@ -1,13 +1,16 @@
-import type { Answer, FaqId, Interp, Lang, Mood, Out, Say, Session, Skill, SkillField } from './types';
+import type { Answer, EditReturn, FaqId, Interp, Lang, Mood, Out, Say, Session, Skill, SkillDoc, SkillField } from './types';
 import { t } from './i18n';
 import { catalogueEntry, getSkill, matchSkill, officeKey, pickFromChoices, READY_SKILLS, routeRequest } from './skills';
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { asksInWords, faqSays, faqTopic, matchFaq, saidAsWritten } from './faq';
-import { askKindOf, saysWrong, stripPolarity } from './intents';
+import { askKindOf, changeCue, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity } from './intents';
 import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
-import { correctDate, correctName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
+import { isAckId } from './llm';
+import { correctDate, correctName, meansWholeName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
+import { groundedIn } from './grounding';
 import type { NameSpot } from './types';
+import { KB_EXTRA, kbKey, kbMatch } from './kb';
 
 export function newSession(lang: Lang): Session {
   return {
@@ -104,9 +107,13 @@ export function rowDisplay(s: Session, field: SkillField): string {
   return describeValue(s, field, a).display.replace(/\n/g, ' · ');
 }
 
+/** A paper the form asks for only if the person has it (`"required": false`): never "missing". */
+const optionalDoc = (d: SkillDoc): boolean => d.required === false;
+
+/** The papers the form needs that the person said they do not have. An optional paper is never missing. */
 export function missingDocs(s: Session): string[] {
   const sk = skillOf(s);
-  return sk ? sk.documents.filter((d) => s.docs[d.id] === false).map((d) => d.id) : [];
+  return sk ? sk.documents.filter((d) => s.docs[d.id] === false && !optionalDoc(d)).map((d) => d.id) : [];
 }
 
 export function missingFields(s: Session): string[] {
@@ -213,14 +220,15 @@ export function promptFor(s: Session): Say[] {
       if (s.docMode === 'which') return [sayK(lang, 'docs.which')];
       if (s.docMode === 'rest') return [sayK(lang, 'docs.rest')];
       if (s.docMode === 'each') {
-        const id = sk?.documents[s.docIdx]?.id;
-        return id ? [sayK(lang, 'doc.one.ask', { doc: docName(s, id) })] : [];
+        const d = sk?.documents[s.docIdx];
+        return d ? [sayK(lang, optionalDoc(d) ? 'doc.one.ask_optional' : 'doc.one.ask', { doc: docName(s, d.id) })] : [];
       }
       return [sayK(lang, 'docs.ask')];
     }
     case 'FIELDS': {
       const f = currentField(s);
       if (!f) return [];
+      if (s.edit && s.edit.field === null) return [sayK(lang, 'change.which')];
       if (s.awaiting === 'confirm' && s.pending) return readback(s, f);
       return [sayK(lang, f.askKey)];
     }
@@ -292,19 +300,28 @@ function startFields(s: Session): Say[] {
   return enterField(s);
 }
 
+/** After a value is kept (or left blank): back to where the person was if it was a change, else on to the next question. */
 function afterField(s: Session): Say[] {
-  const sk = skillOf(s)!;
   s.pending = null;
   s.pendingLatin = null;
   s.pendingLocal = null;
   s.fixing = null;
   s.retries = 0;
-  if (s.editing || s.fieldIdx + 1 >= sk.fields.length) {
+  if (s.edit) return endEdit(s, 'saved');
+  return nextField(s);
+}
+
+/** The next question that has no confirmed answer yet (one changed earlier is not asked again), or the review after the last. */
+function nextField(s: Session): Say[] {
+  const sk = skillOf(s)!;
+  let next = s.fieldIdx + 1;
+  while (next < sk.fields.length && s.answers[sk.fields[next].id]?.confirmed) next += 1;
+  if (next >= sk.fields.length) {
     s.editing = false;
     s.step = 'REVIEW';
     return reviewSays(s);
   }
-  s.fieldIdx += 1;
+  s.fieldIdx = next;
   return enterField(s);
 }
 
@@ -322,6 +339,24 @@ function modelAnswer(i: Interp): Say[] | null {
 }
 
 /**
+ * A question about one of the form's papers beyond what, why and where (lost, accepted instead, original or photocopy,
+ * names that differ, how recent), answered from the knowledge base (lib/kb.ts) by the paper and topic heard in the words.
+ * The paper is the one named, else the one the model named, else the paper the current question is read from; that last
+ * one only for the paper itself (lost, a photocopy, something instead), since "what's the old name?" is about the value.
+ */
+function paperAnswer(s: Session, i: Interp): Say[] | null {
+  const sk = skillOf(s);
+  if (!sk) return null;
+  const asked = i.doc ?? Object.keys(i.docs ?? {})[0];
+  let m = kbMatch(sk, i.text, asked);
+  if (!m && !asked && s.step === 'FIELDS') {
+    const onScreen = kbMatch(sk, i.text, currentField(s)?.where?.doc);
+    if (onScreen && ['lost', 'copy', 'alt'].includes(onScreen.topic)) m = onScreen;
+  }
+  return m && KB_EXTRA.includes(m.topic) ? [sayK(s.lang, kbKey(m.doc, m.topic))] : null;
+}
+
+/**
  * Prepared help for the thing the person is asking about: a field or a paper they name, otherwise whatever is on screen.
  * The texts live in i18n/ and are chosen by id, so nothing here is made up and the form's state never changes.
  */
@@ -335,8 +370,11 @@ function helpFor(s: Session, kind: HelpKind, i: Interp): Say[] {
   const docId = i.doc ?? Object.keys(i.docs ?? {})[0];
   const paper = sk?.documents.find((d) => d.id === docId);
   const forField = (f: SkillField): Say => sayK(lang, kind === 'why' ? f.whyKey : kind === 'what' ? f.whatKey : f.whereKey ?? f.whatKey);
+  // "What if the Aadhaar is lost?", "is a photocopy fine?": the paper's own answer, before the field's or the paper's usual help.
+  const kb = paperAnswer(s, i);
+  if (kb) return kb;
   if (named) return [forField(named)];
-  if (paper) return [sayK(lang, `doc.${kind}.${paper.id}`)];
+  if (paper) return [sayK(lang, kbKey(paper, kind))];
   if (s.step === 'FIELDS') {
     const f = currentField(s);
     if (f) return [forField(f)];
@@ -382,7 +420,7 @@ function preparedSays(lang: Lang, keys: string[] | undefined): Say[] | null {
  * every question is answered from the prepared answers. Nothing here changes the session.
  */
 function answerQuestion(s: Session, q: Interp): Say[] {
-  const written = modelAnswer(q) ?? (q.answer ? null : preparedSays(s.lang, q.sources));
+  const written = modelAnswer(q) ?? (q.answer ? null : preparedSays(s.lang, q.sources)) ?? paperAnswer(s, q);
   if (written) return written;
   // "What is this?" at the form question: what that form is, from the catalogue.
   const about = q.intent === 'what' && s.step === 'REQUEST' ? catalogueEntry(s.skillId)?.descriptionKey : undefined;
@@ -457,17 +495,18 @@ function withQuestion(s0: Session, i: Interp, out: Out): Out {
   const at: Session = { ...clone(s0), lang: out.session.lang, skillId: s0.skillId ?? out.session.skillId };
   const q: Interp = { intent: x.intent, text: '', faq: x.faq, answer: x.answer, sources: x.sources };
   const said = answerQuestion(at, q).filter((a) => !out.say.some((b) => b.key === a.key));
-  const lead = out.say[0]?.key === 'ack' ? 1 : 0;
+  const lead = out.say[0]?.key.startsWith('ack.') ? 1 : 0;
   return said.length ? { ...out, say: [...out.say.slice(0, lead), ...said, ...out.say.slice(lead)] } : out;
 }
 
 /**
- * The model's acknowledgement ("Got it.") goes before the reply, but only when the turn moved forward: a value heard and
- * read back plainly, a value confirmed, a rule answered, papers noted, a form chosen. Never with a doubt, an error, an
- * unclear answer, a question or a hidden number, and never when LLM_ACK is off.
+ * The model's acknowledgement goes before the reply, but only when the turn moved forward: a value heard and read back
+ * plainly, a value confirmed, a rule answered, papers noted, a form chosen. Never with a doubt, an error, an unclear
+ * answer, a question or a hidden number, and never when LLM_ACK is off. The model picks an id (contract C3); the words are
+ * the language file's `ack.<id>`, a fixed line like any other, so its audio can be cached.
  */
 function withAck(s0: Session, i: Interp, out: Out): Out {
-  if (!LLM_ACK || !i.ack || i.masked || out.mood === 'confused') return out;
+  if (!LLM_ACK || !isAckId(i.ack) || i.masked || out.mood === 'confused') return out;
   const doubtful = (x: Say) => x.key.startsWith('readback.unsure') || x.key.startsWith('invalid.') || x.key === 'yesno.unclear' || x.key === 'confirm.unsure' || x.key === 'fix.got' || x.key === 'answer';
   if (!out.say.length || out.say.some(doubtful)) return out;
   const n = out.session;
@@ -475,7 +514,7 @@ function withAck(s0: Session, i: Interp, out: Out): Out {
     n.step !== s0.step || n.skillId !== s0.skillId || n.gateIdx !== s0.gateIdx || n.fieldIdx !== s0.fieldIdx ||
     n.awaiting !== s0.awaiting || n.pending !== s0.pending || JSON.stringify(n.docs) !== JSON.stringify(s0.docs);
   if (!moved || n.blocked) return out;
-  return { ...out, say: [{ key: 'ack', text: i.ack, fixed: false }, ...out.say] };
+  return { ...out, say: [sayK(n.lang, `ack.${i.ack}`), ...out.say] };
 }
 
 function turn(s0: Session, i0: Interp): Out {
@@ -548,20 +587,11 @@ function turn(s0: Session, i0: Interp): Out {
 
   // ---- help and navigation that work everywhere ----
   if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, answered(s, i));
-  if (i.intent === 'change' && (s.step === 'REVIEW' || s.step === 'FIELDS') && !correctsReadback(s, i)) {
-    const idx = i.field ? sk.fields.findIndex((f) => f.id === i.field) : -1;
-    if (idx >= 0) {
-      s.step = 'FIELDS';
-      s.fieldIdx = idx;
-      s.awaiting = 'value';
-      s.pending = null;
-      s.pendingLatin = null;
-      s.pendingLocal = null;
-      s.editing = true;
-      s.retries = 0;
-      return mk(s, promptFor(s));
-    }
-    return mk(s, [sayK(lang, 'review.change')]);
+  // ---- changing a detail: at any time during the fields or at the review ----
+  if (s.step === 'FIELDS' || s.step === 'REVIEW') {
+    const ch = changeStep(s, sk, i);
+    if (ch && 'out' in ch) return ch.out;
+    if (ch) i = ch.as;
   }
   if (i.intent === 'back') {
     if (s.step === 'FIELDS') {
@@ -620,6 +650,8 @@ function turn(s0: Session, i0: Interp): Out {
     // At a read-back, "नहीं है" or "નથી" turns the value down; it never skips the field.
     if (s.awaiting === 'confirm' && i.intent === 'dont_have') i = { ...i, intent: 'no' };
     if (i.intent === 'dont_have' || i.intent === 'skip') {
+      // A value already confirmed (asked again after "go back") is never wiped by "I don't know": it is kept, and the form goes on.
+      if (s.answers[f.id]?.confirmed && s.answers[f.id].value) return mk(s, [sayK(lang, 'change.kept'), ...afterField(s)]);
       s.answers[f.id] = { value: '', confirmed: false, skipped: true };
       const say = afterField(s);
       return mk(s, [sayK(lang, 'help.dont_have'), ...say]);
@@ -719,6 +751,7 @@ function plainNoTo(s: Session, f: SkillField, i: Interp): boolean {
     const r = correctName(pendingName(s), i.text || i.value || '');
     return r.kind === 'unclear' && !!r.nothing;
   }
+  if (saysOnlyNo(i.text)) return true; // "no, that's wrong" is never a new purpose or place
   const rest = stripPolarity(i.text);
   if (f.type === 'date' && s.pending && correctDate(s.pending, rest)) return false; // "no, the 16th"
   return !parseValue(f, { ...i, intent: 'value', text: rest, value: undefined });
@@ -752,7 +785,7 @@ function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
   const n = out.session;
   // The value was kept, and its doubt with it. A yes to "which part is wrong?" keeps nothing, so the doubt stays.
   if (n.step !== 'FIELDS' || n.fieldIdx !== beforeIdx) {
-    delete n.unsure;
+    if (n.unsure?.field === f.id) delete n.unsure;
     return out;
   }
   if (n.awaiting !== 'confirm') return out;
@@ -826,11 +859,6 @@ function parseValue(f: SkillField, i: Interp): Parsed | null {
   return null;
 }
 
-/** "Change the surname to Shah" while that value is read back corrects it; a change naming another field still jumps there. */
-function correctsReadback(s: Session, i: Interp): boolean {
-  return s.step === 'FIELDS' && s.awaiting === 'confirm' && (!i.field || i.field === currentField(s)?.id);
-}
-
 function confirmStep(s: Session, f: SkillField, i0: Interp): Out {
   const lang = s.lang;
   // A change aimed at this value is a correction of it, handled like "no, ...".
@@ -852,15 +880,9 @@ function confirmStep(s: Session, f: SkillField, i0: Interp): Out {
   let candidate: Interp = i;
   if (i.intent === 'no') {
     const rest = stripPolarity(i.text);
-    candidate = { ...i, intent: 'value', text: rest, value: undefined };
-    if (!rest) {
-      s.awaiting = 'value';
-      s.pending = null;
-      s.pendingLatin = null;
-      s.pendingLocal = null;
-      s.fixing = null;
-      return mk(s, [sayK(lang, f.askKey)]);
-    }
+    // "Change the purpose to school fees" at its read-back: only "school fees" can be the new text.
+    candidate = { ...i, intent: 'value', text: f.type === 'text' && i0.intent === 'change' ? stripChangeWords(rest) : rest, value: undefined };
+    if (!rest || saysOnlyNo(i.text)) return plainNo(s, f);
   }
   const valueLike = candidate.intent === 'value' || candidate.intent === 'unknown' || candidate.intent === 'set';
   if (valueLike && (f.type !== 'person_name' || candidate.intent === 'set')) {
@@ -872,14 +894,32 @@ function confirmStep(s: Session, f: SkillField, i0: Interp): Out {
       s.fixing = null;
       return mk(s, readback(s, f));
     }
-    // "No, the 16th" or "No, September": only that part of the date changes.
+    // "No, the 16th", "No, September" or "no, sixteenth": only that part of the date changes.
     const date = f.type === 'date' && s.pending ? correctDate(s.pending, candidate.text) : null;
     if (date) {
       s.pending = date;
       return mk(s, readback(s, f));
     }
   }
+  // A no with nothing usable after it ("no, wrong number", "change the date") is a plain no: ask for the value again.
+  if (i.intent === 'no') return plainNo(s, f);
   return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+}
+
+/**
+ * A plain no to a read-back ("no", "No, that's wrong", "ના, ખોટું છે", "गलत है"): the value is asked for again. The second
+ * time for the same field, Mitra offers the keypad or typing and the desk helper instead (the failure ladder, design §6).
+ */
+function plainNo(s: Session, f: SkillField): Out {
+  s.awaiting = 'value';
+  s.pending = null;
+  s.pendingLatin = null;
+  s.pendingLocal = null;
+  s.fixing = null;
+  const misses = (s.unsure?.field === f.id ? s.unsure.misses : 0) + 1;
+  s.unsure = { field: f.id, pending: false, misses };
+  if (misses >= 2) return mk(s, [retryLine(s, f)], 'confused');
+  return mk(s, [sayK(s.lang, f.askKey)]);
 }
 
 /**
@@ -910,7 +950,13 @@ function nameStep(s: Session, f: SkillField, i: Interp): Out | null {
       return mk(s, readback(s, f));
     }
   } else if (i.intent === 'no' || i.intent === 'value' || i.intent === 'unknown') {
-    if (!rest) {
+    // "The whole name", "both", "આખું", "पूरा": every word is wrong, so the whole name is asked for again.
+    if (rest && meansWholeName(rest)) {
+      s.retries = 0;
+      return plainNo(s, f);
+    }
+    // "No, that's wrong" and "गलत है" say nothing more than a bare no.
+    if (!rest || (i.intent === 'no' && saysOnlyNo(text))) {
       // A bare no: ask which part is wrong, so the rest of the name is not lost. A second bare no asks for the whole name.
       if (fix || words.length < 2) return null;
       s.retries = 0;
@@ -960,12 +1006,289 @@ export function pickNamePart(s0: Session, idx: number): Out {
   return mk(s, fixPrompt(s, { at: idx }));
 }
 
+/* ------------------------------ changing a detail ------------------------------ */
+
+const isFilled = (s: Session, id: string): boolean => !!s.answers[id]?.confirmed && !!s.answers[id].value;
+
+/** Where the person is now, to come back to once a change is kept or called off. */
+function snapshot(s: Session): EditReturn {
+  return {
+    step: s.step === 'REVIEW' ? 'REVIEW' : 'FIELDS',
+    fieldIdx: s.fieldIdx,
+    awaiting: s.awaiting,
+    pending: s.pending,
+    pendingLatin: s.pendingLatin,
+    pendingLocal: s.pendingLocal,
+    fixing: s.fixing ?? null,
+    ...(s.unsure ? { unsure: { ...s.unsure } } : {}),
+  };
+}
+
+interface Target {
+  id?: string;
+  /** Fields that fit equally well, to offer as chips. */
+  candidates: string[];
+  /** The words that named the field, dropped before reading the new value. */
+  used: string[];
+  /** Named by the sentence itself (its words, a tap, or the model), not guessed from where the person is. */
+  sure: boolean;
+}
+
+/**
+ * Which field a change is about. A field's own words (its label or the pack's words for it: "buyer", "tenement") come first;
+ * then a tap or the model's target (`field`, or the field id it put in `fields`, contract C1); then the kind of field ("the
+ * name", "the surname"), which picks the value being read back or changed now, or the only filled field of that kind.
+ */
+function changeTarget(s: Session, sk: Skill, i: Interp): Target {
+  const ids = sk.fields.map((f) => f.id);
+  const m = matchField(sk, i.text);
+  const base = { candidates: m.candidates, used: m.used };
+  if (m.id && !m.byType) return { ...base, id: m.id, sure: true };
+  // Only a change carries its own target: on any other label, `field` may be the offline rules' guess left by the merge.
+  if (i.intent === 'change' && i.field && ids.includes(i.field)) return { ...base, id: i.field, sure: true };
+  const tagged = i.intent === 'change' ? Object.keys(i.fields ?? {}).filter((id) => ids.includes(id)) : [];
+  const cur = s.step === 'FIELDS' ? currentField(s) : null;
+  if (tagged.length) return { ...base, id: tagged.find((id) => id !== cur?.id) ?? tagged[0], sure: true };
+  if (m.id) return { ...base, id: m.id, sure: true };
+  if (cur && m.candidates.includes(cur.id) && (s.awaiting === 'confirm' || s.edit?.field === cur.id || isFilled(s, cur.id))) return { ...base, id: cur.id, sure: false };
+  const filled = m.candidates.filter((id) => isFilled(s, id));
+  return { ...base, ...(filled.length === 1 ? { id: filled[0] } : {}), sure: false };
+}
+
+/** The new value the model copied out for a change (contract C1: `fields[id]`, or `value`), only if it is in what was said. */
+function modelChangeValue(sk: Skill, f: SkillField, i: Interp): string {
+  const v = i.fields?.[f.id] ?? (i.value && !sk.fields.some((x) => x.id === i.value) ? i.value : '');
+  return v && (!i.text || groundedIn(f.type, v, i.text)) ? v : '';
+}
+
+/**
+ * A change to another detail, or to this one, at any time during the fields or at the review: "change the surname to Shah",
+ * "surname galat hai, Shah hai", "અટક બદલો, શાહ કરો", "the registration number is wrong", "change the buyer's name".
+ * Returns the reply, or the same turn to be read as an answer to the current question, or null when the turn is not a change.
+ * A new value is validated and read back like any other, and needs a yes; afterwards Mitra goes back to where the person was.
+ */
+function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Interp } | null {
+  const lang = s.lang;
+  const cur = s.step === 'FIELDS' ? currentField(s) : null;
+  const edit = s.edit ?? null;
+  const choosing = !!edit && edit.field === null;
+  // While a change is under way, "leave it", "never mind" or "back" goes back with nothing changed. At the question of the
+  // detail being changed (or "Which detail?"), so do "keep it", "it's fine", a yes, a plain no, "I don't know" and "skip":
+  // a confirmed value is never wiped by them.
+  if (edit) {
+    const atQuestion = choosing || (s.awaiting === 'value' && cur?.id === edit.field);
+    // A plain "no" there is "no, don't change it", not a value.
+    const keep = i.intent === 'yes' || i.intent === 'no' || i.intent === 'dont_have' || i.intent === 'skip' || saysOnlyNo(i.text) || keepsAsIs(i.text, true);
+    if (i.intent === 'back' || i.intent === 'skip' || keepsAsIs(i.text) || (atQuestion && keep)) return { out: mk(s, endEdit(s, 'kept')) };
+  }
+  const target = changeTarget(s, sk, i);
+  // A free-text answer ("for my name change at school", "the income on my old certificate was wrong, I need it for a loan")
+  // may name another detail: at a text field's question it is the answer, not a change.
+  const textAnswer = !choosing && s.awaiting === 'value' && cur?.type === 'text';
+  const asked = i.intent === 'change' && !(textAnswer && target.id !== cur?.id && longAnswer(i.text, target.used));
+  // A detail named without "change": at the review ("the name", "નામ"), in answer to "Which detail?", or, while another
+  // value is asked or read back, with words that ask for a change or say it is wrong ("no, the date is wrong").
+  const loose = i.intent === 'no' || i.intent === 'unknown' || i.intent === 'value';
+  const named = !!target.id && loose && (s.step === 'REVIEW' || choosing || (!textAnswer && target.sure && target.id !== cur?.id && changeCue(i.text)));
+  if (i.intent === 'change' && !asked) return { as: { ...i, intent: 'value', field: undefined, value: undefined, fields: undefined } };
+  if (!asked && !named) {
+    // At the question of a confirmed name (being changed, or asked again after "go back"), "the surname is Mehta" or
+    // "Rudra with two As" still corrects that name rather than becoming a whole new one.
+    if (cur?.type === 'person_name' && s.awaiting === 'value' && !choosing && loose && isFilled(s, cur.id)) {
+      const old = s.answers[cur.id];
+      const r = correctName({ value: old.value, latin: old.latin ?? toLatin(old.value), local: old.local ?? toGujarati(old.value) }, i.text);
+      if (r.kind === 'changed' || r.kind === 'point') return { out: mk(s, applyChange(s, sk, cur, i, [])) };
+    }
+    if (choosing) {
+      // Not an answer to "Which detail?": a plain no calls it off; anything else is read as usual.
+      if (i.intent === 'no' || saysOnlyNo(i.text)) return { out: mk(s, endEdit(s, 'kept')) };
+      s.edit = edit.from ? { field: edit.from, back: edit.back } : null;
+    }
+    return null;
+  }
+  if (!target.id) {
+    // "Change it" while a value is read back corrects that value.
+    if (cur && s.awaiting === 'confirm' && !choosing && (!target.candidates.length || target.candidates.includes(cur.id))) return null;
+    if (s.step === 'REVIEW') return { out: mk(s, [sayK(lang, 'review.change')]) };
+    const filled = sk.fields.filter((f) => isFilled(s, f.id)).map((f) => f.id);
+    const offer = target.candidates.filter((id) => filled.includes(id));
+    if (!filled.length) return { out: mk(s, [sayK(lang, 'change.none'), ...promptFor({ ...s, edit: null })]) };
+    s.edit = { field: null, back: edit?.back ?? snapshot(s), offer: offer.length ? offer : filled, ...(edit?.field ? { from: edit.field } : edit?.from ? { from: edit.from } : {}) };
+    s.editing = false;
+    return { out: mk(s, [sayK(lang, 'change.which')]) };
+  }
+  const idx = sk.fields.findIndex((f) => f.id === target.id);
+  const f = sk.fields[idx];
+  if (cur && f.id === cur.id) {
+    if (choosing) {
+      // "Which detail?" answered with the one already on screen: carry on with it.
+      s.edit = edit.from ? { field: edit.from, back: edit.back } : null;
+      return { out: mk(s, promptFor(s)) };
+    }
+    // The value read back now: a correction of it (confirmStep reads "change" as "no, ...").
+    if (s.awaiting === 'confirm') return null;
+    // The question on screen: a confirmed value is changed in place ("change the surname to Shah" after "go back"); otherwise
+    // the words are the answer ("the correct name is Aarav Patel", "change it to 16 August 2019").
+    if (isFilled(s, f.id) || edit?.field === f.id) return { out: mk(s, applyChange(s, sk, f, i, target.used)) };
+    const said = stripChangeWords(i.text, target.used);
+    if (!said && !modelChangeValue(sk, f, i)) return { out: mk(s, promptFor(s)) };
+    return { as: { ...i, intent: 'value', text: said, field: undefined } };
+  }
+  return { out: mk(s, startEdit(s, sk, idx, i, target.used)) };
+}
+
+/** Four or more words left once the change words and the detail's words are gone: a sentence of its own, not a change. */
+function longAnswer(text: string, used: string[]): boolean {
+  return stripChangeWords(text, used).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length >= 4;
+}
+
+/** Goes to another field to change it, remembering where the person was. Says which detail it is, then reads back or asks. */
+function startEdit(s: Session, sk: Skill, idx: number, i: Interp, used: string[]): Say[] {
+  const f = sk.fields[idx];
+  s.edit = { field: f.id, back: s.edit?.back ?? snapshot(s) };
+  s.editing = true;
+  s.step = 'FIELDS';
+  s.fieldIdx = idx;
+  s.awaiting = 'value';
+  s.pending = null;
+  s.pendingLatin = null;
+  s.pendingLocal = null;
+  s.fixing = null;
+  s.retries = 0;
+  if (s.unsure && s.unsure.field !== f.id) delete s.unsure;
+  delete s.prefill[f.id];
+  return [sayK(s.lang, 'change.start', { field: t(s.lang, f.labelKey).replace(/[.।]+$/u, '') }), ...applyChange(s, sk, f, i, used)];
+}
+
+/**
+ * The new value for a field being changed, from what was said: a part of a confirmed name ("the surname is Shah",
+ * lib/corrections.ts), a part of a confirmed date ("the 16th"), or a whole new value; each is validated and read back.
+ * With nothing new said, the field's question is asked, and the confirmed value stays until a new one is confirmed.
+ */
+function applyChange(s: Session, sk: Skill, f: SkillField, i: Interp, used: string[]): Say[] {
+  const lang = s.lang;
+  const old = isFilled(s, f.id) ? s.answers[f.id] : null;
+  const said = stripChangeWords(i.text, used);
+  const fromModel = modelChangeValue(sk, f, i);
+  // Only the words that named the field are dropped for a name: "surname", "first name" and "father's name" stay for corrections.
+  const nameSaid = i.text
+    .split(/\s+/)
+    .filter((w) => !used.includes(w.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}']+/gu, '')))
+    .join(' ');
+  const hold = (v: { value: string; latin?: string | null; local?: string | null }) => {
+    s.awaiting = 'confirm';
+    s.pending = v.value;
+    s.pendingLatin = v.latin ?? null;
+    s.pendingLocal = v.local ?? null;
+    s.fixing = null;
+  };
+  const ask = (): Say[] => {
+    s.awaiting = 'value';
+    s.pending = null;
+    s.pendingLatin = null;
+    s.pendingLocal = null;
+    s.fixing = null;
+    return [sayK(lang, f.askKey)];
+  };
+  if (f.type === 'person_name') {
+    if (old) {
+      const was: NameValue = { value: old.value, latin: old.latin ?? toLatin(old.value), local: old.local ?? toGujarati(old.value) };
+      if (meansWholeName(said) || meansWholeName(nameSaid)) return ask();
+      let r = correctName(was, nameSaid);
+      if (r.kind === 'unclear' && fromModel) r = correctName(was, fromModel);
+      if (r.kind === 'changed') {
+        hold(r.name);
+        const before = new Set(nameWords(was).map((w) => w.latin));
+        const spelled = r.changed.map((w) => (before.has(w.latin) ? w.value : spellWord(w.latin) || w.value)).join(', ');
+        // Heard unsurely, the new name is asked as "Did you say …?" (design §6, check 1), with no "Got it".
+        const heard = readbackHeard(s, f, i);
+        return s.unsure?.field === f.id && s.unsure.pending ? heard : [sayK(lang, 'fix.got', { spelled }), ...readback(s, f, true)];
+      }
+      if (r.kind === 'point' || (r.kind === 'unclear' && !r.nothing)) {
+        // "Change the surname": the confirmed name is read back part by part. "What should Patel be?"
+        hold(was);
+        const part = r.kind === 'point' ? r.spot : 'which';
+        s.fixing = { field: f.id, pending: was.value, part };
+        return fixPrompt(s, part);
+      }
+    }
+    const p = (fromModel && parseByType('person_name', fromModel)) || (said ? parseByType('person_name', said) : null);
+    if (p) {
+      hold(nameParsed(p));
+      return readbackHeard(s, f, i);
+    }
+    return ask();
+  }
+  for (const c of [fromModel, f.type === 'text' ? said : i.text]) {
+    const p = c ? parseByType(f.type, c) : null;
+    if (p) {
+      hold(p);
+      return readbackHeard(s, f, i);
+    }
+  }
+  // "Change the date to the 16th": only that part of the confirmed date changes.
+  const date = f.type === 'date' && old ? correctDate(old.value, i.text) ?? (fromModel ? correctDate(old.value, fromModel) : null) : null;
+  if (date) {
+    hold({ value: date });
+    return readbackHeard(s, f, i);
+  }
+  return ask();
+}
+
+/**
+ * The end of a change: back to exactly where the person was (the question or read-back they were on, or the review), never
+ * an early jump to the review (audit Tier 1 #10). `kept` means it was called off and nothing changed.
+ */
+function endEdit(s: Session, how: 'saved' | 'kept'): Say[] {
+  const back = s.edit?.back;
+  s.edit = null;
+  s.editing = false;
+  s.retries = 0;
+  s.fixing = null;
+  if (!back || back.step === 'REVIEW') {
+    s.step = 'REVIEW';
+    s.awaiting = 'value';
+    s.pending = null;
+    s.pendingLatin = null;
+    s.pendingLocal = null;
+    if (how === 'saved') return reviewSays(s);
+    return [sayK(s.lang, 'change.kept'), sayK(s.lang, missingFields(s).length ? 'review.missing' : 'review.done')];
+  }
+  s.step = 'FIELDS';
+  s.fieldIdx = back.fieldIdx;
+  s.awaiting = back.awaiting;
+  s.pending = back.pending;
+  s.pendingLatin = back.pendingLatin;
+  s.pendingLocal = back.pendingLocal;
+  s.fixing = back.fixing ?? null;
+  if (back.unsure) s.unsure = back.unsure;
+  else if (s.unsure && s.unsure.field !== currentField(s)?.id) delete s.unsure;
+  const lead = sayK(s.lang, how === 'kept' ? 'change.kept' : 'change.back');
+  const f = currentField(s);
+  // The question they were on has been answered meanwhile: go on from it.
+  if (f && s.awaiting === 'value' && s.answers[f.id]?.confirmed) return [lead, ...nextField(s)];
+  if (s.awaiting === 'confirm' && !s.pending) s.awaiting = 'value';
+  return [lead, ...promptFor(s)];
+}
+
+/** While "Which detail do you want to change?" waits: the filled fields to offer as chips, with their values. Empty otherwise. */
+export function changeChoices(s: Session): { id: string; label: string; value: string }[] {
+  const sk = skillOf(s);
+  if (!sk || s.step !== 'FIELDS' || !s.edit || s.edit.field !== null) return [];
+  const ids = s.edit.offer?.length ? s.edit.offer : sk.fields.filter((f) => isFilled(s, f.id)).map((f) => f.id);
+  return sk.fields.filter((f) => ids.includes(f.id)).map((f) => ({ id: f.id, label: t(s.lang, f.labelKey), value: rowDisplay(s, f) }));
+}
+
 function docsStep(s: Session, sk: Skill, i: Interp): Out {
   const lang = s.lang;
+  /** The papers said to be missing, by name: the needed ones, or the optional ones ("that's fine, it is not required"). */
+  const lacking = (optional: boolean, only?: string[]): string =>
+    sk.documents.filter((d) => s.docs[d.id] === false && optionalDoc(d) === optional && (!only || only.includes(d.id))).map((d) => docName(s, d.id)).join(', ');
   const finish = (): Out => {
-    const missing = sk.documents.filter((d) => s.docs[d.id] === false).map((d) => docName(s, d.id));
-    const first = missing.length ? sayK(lang, 'docs.missing', { missing: missing.join(', ') }) : sayK(lang, 'docs.all');
-    return mk(s, [first, ...startFields(s)], missing.length ? 'speaking' : 'happy');
+    const missing = lacking(false);
+    const spare = lacking(true);
+    const first = missing ? sayK(lang, 'docs.missing', { missing }) : spare ? sayK(lang, 'docs.optional_ok', { docs: spare }) : sayK(lang, 'docs.all');
+    return mk(s, [first, ...startFields(s)], missing ? 'speaking' : 'happy');
   };
   const askEach = (): Out => {
     const u = undecidedDocs(s);
@@ -979,14 +1302,20 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   };
 
   if (i.intent === 'doc' && i.docs) {
-    for (const [id, v] of Object.entries(i.docs)) if (sk.documents.some((d) => d.id === id)) s.docs[id] = v;
+    let said = i.docs;
+    // Asked "which papers don't you have?", a paper named with no "not" ("આધાર", "the Aadhaar") is one they lack.
+    if (s.docMode === 'which' && !Object.values(said).includes(false) && !saysNot(i.text)) said = Object.fromEntries(Object.keys(said).map((id) => [id, false]));
+    for (const [id, v] of Object.entries(said)) if (sk.documents.some((d) => d.id === id)) s.docs[id] = v;
     const left = undecidedDocs(s);
     if (!left.length) return finish();
-    const miss = sk.documents.filter((d) => s.docs[d.id] === false).map((d) => docName(s, d.id));
+    const miss = lacking(false);
+    // An optional paper said to be missing just now: "that's fine, it is not required".
+    const spare = lacking(true, Object.keys(said));
     s.docMode = 'rest';
-    return mk(s, [...(miss.length ? [sayK(lang, 'docs.noted', { missing: miss.join(', ') })] : []), ...promptFor(s)]);
+    return mk(s, [...(miss ? [sayK(lang, 'docs.noted', { missing: miss })] : []), ...(spare ? [sayK(lang, 'docs.optional', { docs: spare })] : []), ...promptFor(s)]);
   }
-  if (i.intent === 'partial') {
+  // "Only two" is never "I have them all", whatever label the sentence got: ask which ones are missing.
+  if (i.intent === 'partial' || onlySome(i.text, sk.documents.length)) {
     s.docMode = 'which';
     return mk(s, promptFor(s));
   }
@@ -1028,10 +1357,11 @@ export function helperDone(s0: Session): Session {
   return s;
 }
 
-export function checklist(s: Session): { id: string; labelKey: string; have: boolean }[] {
+/** The papers to bring, for the print page and the review card. `optional` marks a paper needed only if the person has it. */
+export function checklist(s: Session): { id: string; labelKey: string; have: boolean; optional?: boolean }[] {
   const sk = skillOf(s);
   if (!sk) return [];
-  return sk.documents.map((d) => ({ id: d.id, labelKey: d.labelKey, have: s.docs[d.id] === true }));
+  return sk.documents.map((d) => ({ id: d.id, labelKey: d.labelKey, have: s.docs[d.id] === true, ...(optionalDoc(d) ? { optional: true } : {}) }));
 }
 
 export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {
@@ -1048,4 +1378,19 @@ export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {
   }
   data.sample = 'true';
   return JSON.stringify(data);
+}
+
+/**
+ * "Go back to edit" on the print page: the same answers return to the review, which asks what to change.
+ * Only a session at the print step moves; any other comes back as it was, with nothing to say.
+ * Any edit in progress from before the print (an `edit` return point, should the session carry one) is dropped, so a
+ * stale return cannot carry over into the reopened review.
+ */
+export function reopenReview(s0: Session): Out {
+  const s = clone(s0);
+  if (s.step !== 'PRINT' || !skillOf(s)) return mk(s, [], 'idle');
+  s.step = 'REVIEW';
+  s.editing = false;
+  delete (s as Session & { edit?: unknown }).edit;
+  return mk(s, [sayK(s.lang, 'review.change')]);
 }

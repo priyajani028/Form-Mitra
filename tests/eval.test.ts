@@ -14,14 +14,16 @@ import type { FieldType } from '../lib/types';
 interface Case {
   kind: 'intent' | 'field' | 'correction';
   lang: string;
-  /** `skillId` names the form being filled, for papers and fields. */
-  ctx?: Omit<IntentCtx, 'skill'> & { skillId?: string };
+  /** `skillId` names the form being filled, for papers and fields (the same as `skill`). */
+  ctx?: IntentCtx & { skillId?: string };
+  /** For intents: the form being filled in (a skill id), so "change the buyer's name" can be matched to its field and its papers named. */
+  skill?: string;
   type?: FieldType;
   /** For corrections: the value read back before the person corrected it. */
   pending?: string;
   say: string;
   /** `faq`: the prepared answer chosen; `extra`: the kind of question asked along with the answer. */
-  expect: { intent?: string; value?: string; lang?: string; field?: string; faq?: string; extra?: string; latin?: string; part?: number; unclear?: boolean };
+  expect: { intent?: string; value?: string; lang?: string; field?: string; doc?: string; docs?: Record<string, boolean>; faq?: string; extra?: string; latin?: string; part?: number; unclear?: boolean };
 }
 
 /** A spoken correction at a read-back: the new English spelling or date, the word pointed at, or unclear. */
@@ -40,10 +42,11 @@ function run(c: Case): { ok: boolean; got: string } {
   if (c.kind === 'correction') return runCorrection(c);
   if (c.kind === 'intent') {
     const { skillId, ...ctx } = c.ctx!;
-    const r = localInterpret(c.say, { ...ctx, skill: getSkill(skillId ?? null) });
+    const id = c.skill ?? skillId;
+    const r = localInterpret(c.say, id ? { ...ctx, skill: getSkill(id) } : ctx);
     const e = c.expect;
-    const got = JSON.stringify({ intent: r.intent, ...(e.value !== undefined ? { value: r.value ?? '' } : {}), ...(e.lang ? { lang: r.lang } : {}), ...(e.field ? { field: r.field } : {}), ...(e.faq ? { faq: r.faq } : {}), ...(e.extra ? { extra: r.extra?.intent } : {}) });
-    const want = JSON.stringify({ intent: e.intent, ...(e.value !== undefined ? { value: e.value } : {}), ...(e.lang ? { lang: e.lang } : {}), ...(e.field ? { field: e.field } : {}), ...(e.faq ? { faq: e.faq } : {}), ...(e.extra ? { extra: e.extra } : {}) });
+    const got = JSON.stringify({ intent: r.intent, ...(e.value !== undefined ? { value: r.value ?? '' } : {}), ...(e.lang ? { lang: r.lang } : {}), ...(e.field ? { field: r.field } : {}), ...(e.doc ? { doc: r.doc } : {}), ...(e.docs ? { docs: r.docs } : {}), ...(e.faq ? { faq: r.faq } : {}), ...(e.extra ? { extra: r.extra?.intent } : {}) });
+    const want = JSON.stringify({ intent: e.intent, ...(e.value !== undefined ? { value: e.value } : {}), ...(e.lang ? { lang: e.lang } : {}), ...(e.field ? { field: e.field } : {}), ...(e.doc ? { doc: e.doc } : {}), ...(e.docs ? { docs: e.docs } : {}), ...(e.faq ? { faq: e.faq } : {}), ...(e.extra ? { extra: e.extra } : {}) });
     return { ok: got === want, got: `${got} want ${want}` };
   }
   const r = parseByType(c.type!, c.say);
