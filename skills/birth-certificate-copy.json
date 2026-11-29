@@ -40,7 +40,7 @@
       "type": "yes_no",
       "askKey": "gate.copy.registered",
       "pass": true,
-      "failKey": "gate.fail"
+      "failKey": "gate.copy.registered.fail"
     }
   ],
   "documents": [

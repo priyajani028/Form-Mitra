@@ -51,14 +51,14 @@
       "type": "yes_no",
       "askKey": "gate.transfer.in_city",
       "pass": true,
-      "failKey": "gate.fail"
+      "failKey": "gate.transfer.in_city.fail"
     },
     {
       "id": "deed_registered",
       "type": "yes_no",
       "askKey": "gate.transfer.deed",
       "pass": true,
-      "failKey": "gate.fail"
+      "failKey": "gate.transfer.deed.fail"
     }
   ],
   "documents": [

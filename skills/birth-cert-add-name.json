@@ -33,14 +33,14 @@
       "type": "yes_no",
       "askKey": "gate.add_name.registered",
       "pass": true,
-      "failKey": "gate.fail"
+      "failKey": "gate.add_name.registered.fail"
     },
     {
       "id": "name_already_entered",
       "type": "yes_no",
       "askKey": "gate.add_name.has_name",
       "pass": false,
-      "failKey": "gate.fail"
+      "failKey": "gate.add_name.has_name.fail"
     }
   ],
   "documents": [

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS, getSkill } from '../lib/skills';
 import { localInterpret } from '../lib/intents';
+import { t } from '../lib/i18n';
 import { checklist, currentField, expectsYesNo, newSession, qrPayload, rowDisplay, skillOf, step } from '../lib/engine';
 import type { Lang, Out, Session, Skill } from '../lib/types';
 
@@ -36,6 +37,16 @@ describe('the three new packs', () => {
       expect(sk.print.qrFields[0], id).toBe('service');
       expect(sk.print.watermark, id).toBe('SAMPLE');
       for (const f of sk.print.qrFields.slice(1)) expect(sk.fields.map((x) => x.id), `${id}:${f}`).toContain(f);
+    }
+  });
+
+  it('explain each gate in its own words, ending "the counter decides", in all three languages', () => {
+    const end: Record<Lang, RegExp> = { en: /The counter decides\.$/, gu: /કાઉન્ટર નક્કી કરશે\.$/, hi: /काउंटर तय करेगा।$/ };
+    for (const id of NEW) {
+      for (const g of getSkill(id)!.gates) {
+        expect(g.failKey, `${id}:${g.id}`).toBe(`${g.askKey}.fail`);
+        for (const l of ['en', 'gu', 'hi'] as Lang[]) expect(t(l, g.failKey), `${l}:${id}:${g.id}`).toMatch(end[l]);
+      }
     }
   });
 
