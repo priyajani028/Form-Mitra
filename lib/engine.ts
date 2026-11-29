@@ -8,6 +8,7 @@ import { saysNot, saysWrong, stripPolarity } from './intents';
 import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
 import { correctDate, correctName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
 import type { NameSpot } from './types';
+import { KB_EXTRA, kbKey, kbMatch } from './kb';
 
 export function newSession(lang: Lang): Session {
   return {
@@ -325,6 +326,19 @@ function modelAnswer(i: Interp): Say[] | null {
 }
 
 /**
+ * A question about one of the form's papers beyond what, why and where (lost, accepted instead, original or photocopy,
+ * names that differ, how recent), answered from the knowledge base (lib/kb.ts) by the paper and topic heard in the words.
+ * The paper is the one named, else the one the model named, else the paper the current question is read from.
+ */
+function paperAnswer(s: Session, i: Interp): Say[] | null {
+  const sk = skillOf(s);
+  if (!sk) return null;
+  const hint = i.doc ?? Object.keys(i.docs ?? {})[0] ?? (s.step === 'FIELDS' ? currentField(s)?.where?.doc : undefined);
+  const m = kbMatch(sk, i.text, hint);
+  return m && KB_EXTRA.includes(m.topic) ? [sayK(s.lang, kbKey(m.doc, m.topic))] : null;
+}
+
+/**
  * Prepared help for the thing the person is asking about: a field or a paper they name, otherwise whatever is on screen.
  * The texts live in i18n/ and are chosen by id, so nothing here is made up and the form's state never changes.
  */
@@ -338,8 +352,11 @@ function helpFor(s: Session, kind: HelpKind, i: Interp): Say[] {
   const docId = i.doc ?? Object.keys(i.docs ?? {})[0];
   const paper = sk?.documents.find((d) => d.id === docId);
   const forField = (f: SkillField): Say => sayK(lang, kind === 'why' ? f.whyKey : kind === 'what' ? f.whatKey : f.whereKey ?? f.whatKey);
+  // "What if the Aadhaar is lost?", "is a photocopy fine?": the paper's own answer, before the field's or the paper's usual help.
+  const kb = paperAnswer(s, i);
+  if (kb) return kb;
   if (named) return [forField(named)];
-  if (paper) return [sayK(lang, `doc.${kind}.${paper.id}`)];
+  if (paper) return [sayK(lang, kbKey(paper, kind))];
   if (s.step === 'FIELDS') {
     const f = currentField(s);
     if (f) return [forField(f)];
@@ -437,7 +454,7 @@ function turn(s0: Session, i0: Interp): Out {
   if (s.step === 'PRINT') return mk(s, [], 'idle');
   // A question is answered wherever the person is, and the current question is then asked again. Nothing else changes.
   if (i.intent === 'question') {
-    const say = modelAnswer(i) ?? faqFor(s, i);
+    const say = modelAnswer(i) ?? paperAnswer(s, i) ?? faqFor(s, i);
     return mk(s, s.step === 'WELCOME' ? say : [...say, ...promptFor(s)]);
   }
   if (s.blocked) return blockedStep(s, i);

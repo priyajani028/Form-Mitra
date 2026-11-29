@@ -145,15 +145,15 @@ interface Words {
 const TOPIC_WORDS: [KbTopic, Words][] = [
   ['copy', {
     sure: true,
-    latin: ['photocopy', 'photocopies', 'photo copy', 'photostat', 'xerox', 'zerox', 'original', 'originals', 'asli', 'attested', 'attest', 'attestation', 'self attested', 'self-attested', 'signed', 'signature', 'printout', 'print out', 'printed', 'scan', 'scanned', 'soft copy', 'pdf', 'laminated', 'e-aadhaar', 'eaadhaar', 'e aadhaar', 'on my phone', 'on phone', 'in my phone', 'on mobile', 'phone par', 'phone me', 'mobile me', 'mobile par'],
+    latin: ['photocopy', 'photocopies', 'photo copy', 'photostat', 'xerox', 'zerox', 'original', 'originals', 'asli', 'attested', 'attest', 'attestation', 'self attested', 'self-attested', 'signed', 'signature', 'printout', 'print out', 'printed', 'scan', 'scanned', 'soft copy', 'pdf', 'laminated', 'eaadhaar', 'on my phone', 'on phone', 'in my phone', 'on mobile', 'phone par', 'phone me', 'mobile me', 'mobile par'],
     indic: ['फोटोकॉपी', 'फ़ोटोकॉपी', 'फोटो कॉपी', 'फोटोस्टेट', 'ज़ेरॉक्स', 'जेरॉक्स', 'ज़ीरॉक्स', 'जीरॉक्स', 'असली', 'ओरिजिनल', 'ओरिजनल', 'सत्यापित', 'अटेस्ट', 'हस्ताक्षर', 'साइन', 'प्रिंट', 'स्कैन', 'ई-आधार', 'ई आधार', 'फोन में', 'फ़ोन में', 'मोबाइल में',
       'ઝેરોક્ષ', 'ઝેરોક્સ', 'ફોટોકોપી', 'ફોટોકૉપી', 'ફોટો કોપી', 'અસલ', 'ઓરિજિનલ', 'પ્રમાણિત', 'સહી', 'પ્રિન્ટ', 'સ્કેન', 'ઈ-આધાર', 'ઈ આધાર', 'ફોનમાં', 'મોબાઇલમાં', 'મોબાઈલમાં'],
   }],
   ['match', {
     sure: true,
-    latin: ['match', 'matches', 'matching', 'mismatch', 'different', 'differs', 'difference', 'spelling', 'spellings', 'spelled', 'spelt', 'same name', 'in my name', 'in the name', "someone else's", 'someone else', 'whose name', "owner's name", "seller's name", 'landlord', 'update', 'updated', 'alag', 'mel', 'farak', 'fark', 'judu', 'juda', 'sarkhu', 'sarkha', 'naam par', 'ke naam', 'mere naam'],
+    latin: ['match', 'matches', 'matching', 'mismatch', 'different', 'differs', 'difference', 'spelling', 'spellings', 'spelled', 'spelt', 'same name', 'in my name', 'in the name', "someone else's", 'someone else', 'whose name', "owner's name", "seller's name", "father's name", "mother's name", "parent's name", "husband's name", "wife's name", 'landlord', 'update', 'updated', 'alag', 'mel', 'farak', 'fark', 'judu', 'juda', 'sarkhu', 'sarkha', 'naam par', 'ke naam', 'mere naam'],
     indic: ['मेल', 'मिलान', 'मैच', 'अलग', 'स्पेलिंग', 'एक जैसा', 'एक जैसी', 'एक जैसे', 'समान', 'फर्क', 'फ़र्क', 'मेरे नाम', 'किसी और के नाम', 'किसके नाम', 'के नाम पर', 'मकान मालिक', 'अपडेट',
-      'મેળ', 'મેચ', 'સરખું', 'સરખો', 'સરખી', 'સરખા', 'અલગ', 'જુદું', 'જુદો', 'જુદી', 'જુદા', 'સ્પેલિંગ', 'ફરક', 'મારા નામે', 'કોના નામે', 'બીજાના નામે', 'ના નામે', 'નામે નથી', 'મકાનમાલિક', 'અપડેટ'],
+      'મેળ', 'મેચ', 'સરખું', 'સરખો', 'સરખી', 'સરખા', 'અલગ', 'જુદું', 'જુદો', 'જુદી', 'જુદા', 'સ્પેલિંગ', 'ફરક', 'નામે', 'મકાનમાલિક', 'અપડેટ'],
   }],
   ['alt', {
     latin: ['instead', 'alternative', 'alternatives', 'in place of', 'other than', 'what else', 'anything else', 'something else', 'any other', 'another paper', 'another document', 'other paper', 'other document', 'badle', 'bajay', 'vikalp', 'aur kya', 'koi aur', 'koi dusra', 'biju shu', 'bijo koi', 'biju koi'],
@@ -197,10 +197,26 @@ const NOT_KB: Words = {
   indic: ['फीस', 'फ़ीस', 'शुल्क', 'खर्च', 'पैसा', 'पैसे', 'कितने दिन', 'कितना समय', 'कितना टाइम', 'ફી', 'શુલ્ક', 'ખર્ચ', 'પૈસા', 'કેટલા દિવસ', 'કેટલો સમય'],
 };
 
+/** A Latin phrase as whole words: "on phone" is not in "upon phone", "e aadhaar" not in "have aadhaar". */
+function phraseIn(low: string, phrase: string): boolean {
+  for (let i = low.indexOf(phrase); i >= 0; i = low.indexOf(phrase, i + 1)) {
+    const before = low[i - 1] ?? ' ';
+    const after = low[i + phrase.length] ?? ' ';
+    if (!/[a-z]/.test(before) && !/[a-z]/.test(after)) return true;
+  }
+  return false;
+}
+
+/** A Gujarati or Devanagari word at the start of a word, endings allowed: "આધારની" has "આધાર", "सामान्य" has no "मान्य". */
+function indicIn(low: string, word: string): boolean {
+  for (let i = low.indexOf(word); i >= 0; i = low.indexOf(word, i + 1)) if (!/[\p{L}\p{M}]/u.test(low[i - 1] ?? ' ')) return true;
+  return false;
+}
+
 function heard(low: string, words: Words): boolean {
   // "landlord's" is "landlord".
   const toks = new Set(tokensAt(low).flatMap((x) => [x.tk, x.tk.replace(/'s?$/, '')]));
-  return words.latin.some((w) => (isLatinWord(w) ? toks.has(w) : low.includes(w))) || words.indic.some((w) => low.includes(w));
+  return words.latin.some((w) => (isLatinWord(w) ? toks.has(w) : phraseIn(low, w))) || words.indic.some((w) => indicIn(low, w));
 }
 
 export interface KbMatch {

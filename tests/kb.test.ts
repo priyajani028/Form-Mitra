@@ -4,7 +4,12 @@ import hi from '../i18n/hi.json';
 import en from '../i18n/en.json';
 import { READY_SKILLS, getSkill } from '../lib/skills';
 import { KB_EXTRA, KB_TOPICS, kbAnswer, kbKey, kbMatch, kbSources } from '../lib/kb';
-import type { Lang } from '../lib/types';
+import { localInterpret } from '../lib/intents';
+import { t } from '../lib/i18n';
+import { currentField, expectsYesNo, newSession, skillOf, step } from '../lib/engine';
+import { sourcesFor } from '../lib/adapters/sources';
+import { sanitize } from '../lib/adapters/prompt';
+import type { Interp, Lang, Out, Session } from '../lib/types';
 
 const dicts = { gu, hi, en } as unknown as Record<Lang, Record<string, unknown>>;
 const LANGS: Lang[] = ['gu', 'hi', 'en'];
@@ -129,5 +134,110 @@ describe('answering offline: a paper and a topic in the words', () => {
     const sk = getSkill('birth-cert-name-correction')!;
     expect(kbMatch(sk, 'what if it is lost?', 'old_certificate')?.doc.id).toBe('old_certificate');
     expect(kbMatch(sk, 'what if it is lost?', 'old_certificate')?.topic).toBe('lost');
+  });
+});
+
+const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
+const say = (s: Session, text: string): Out => step(s, localInterpret(text, ctxOf(s)));
+const run = (s: Session, ...lines: string[]): Session => lines.reduce((acc, l) => say(acc, l).session, s);
+const keys = (o: Out) => o.say.map((x) => x.key);
+const YES: Record<Lang, string> = { en: 'yes', gu: 'હા', hi: 'हाँ' };
+const NO: Record<Lang, string> = { en: 'no', gu: 'ના', hi: 'नहीं' };
+function atDocs(id: string, lang: Lang = 'en'): Session {
+  const s = step(newSession(lang), { intent: 'service', text: '', value: id }).session;
+  return run(s, YES[lang], ...getSkill(id)!.gates.map((g) => (g.pass ? YES[lang] : NO[lang])));
+}
+const model = (s: Session, i: Omit<Interp, 'confidence'>): Out => step(s, { confidence: 0.9, ...i });
+
+describe('paper questions in the conversation', () => {
+  it('answers at the papers step from the knowledge base, changes nothing, and asks the papers question again', () => {
+    for (const [lang, said, key] of [
+      ['gu', 'આધાર ખોવાઈ ગયું છે તો શું કરવું?', 'kb.aadhaar.lost'],
+      ['hi', 'आधार की फोटोकॉपी चलेगी?', 'kb.aadhaar.copy'],
+      ['en', 'what else can I bring instead of a salary slip?', 'kb.income_proof.alt'],
+      ['en', 'the light bill is in my father\'s name', 'kb.address_proof.match'],
+      ['gu', 'લાઇટ બિલ ચાલશે કે નહીં', 'kb.address_proof.alt'],
+    ] as [Lang, string, string][]) {
+      const s = atDocs('income-certificate', lang);
+      const o = say(s, said);
+      expect(keys(o), said).toEqual([key, 'docs.ask']);
+      expect(o.session.docs, said).toEqual({});
+      expect(o.session.step).toBe('DOCS');
+    }
+  });
+
+  it('still takes a plain statement about a paper as an answer', () => {
+    expect(say(atDocs('income-certificate', 'gu'), 'આધાર ખોવાઈ ગયું છે').session.docs).toEqual({ aadhaar: false });
+    expect(say(atDocs('income-certificate', 'hi'), 'आधार नहीं है').session.docs).toEqual({ aadhaar: false });
+  });
+
+  it('answers in the middle of a field and asks the field again', () => {
+    const s = run(atDocs('income-certificate'), 'yes');
+    expect(currentField(s)?.id).toBe('applicant_name');
+    const o = say(s, 'can I bring a photocopy of the light bill?');
+    expect(keys(o)).toEqual(['kb.address_proof.copy', 'field.applicant_name.ask']);
+    expect(o.session.answers).toEqual({});
+  });
+
+  it('answers about the paper the current question is read from when none is named', () => {
+    const s = run(atDocs('birth-cert-name-correction'), 'yes');
+    expect(currentField(s)?.id).toBe('reg_no');
+    expect(keys(say(s, 'what if it is lost?'))[0]).toBe('kb.old_certificate.lost');
+  });
+
+  it('gives the form its own reason for a paper', () => {
+    expect(keys(say(atDocs('birth-cert-name-correction'), 'why do you need the old certificate'))[0]).toBe('kb.old_certificate.why_correction');
+    expect(keys(say(atDocs('birth-cert-add-name'), 'why do you need the old certificate'))[0]).toBe('kb.old_certificate.why_add_name');
+    expect(keys(say(atDocs('property-name-transfer'), 'why do you need the aadhaar'))[0]).toBe('kb.aadhaar.why_property');
+  });
+
+  it('never answers a fee question from the knowledge base', () => {
+    const o = say(atDocs('property-name-transfer'), 'how much does a copy of the sale deed cost?');
+    expect(keys(o)[0]).toBe('faq.unknown');
+    expect(o.session.docs).toEqual({});
+  });
+
+  it('does not take a correction at a read-back for a question', () => {
+    const s = run(atDocs('birth-cert-name-correction'), 'yes', 'B 2019 04821', 'yes', 'Aarav Patel');
+    expect(s.awaiting).toBe('confirm');
+    expect(localInterpret('no, the spelling on the aadhaar is Aarav', ctxOf(s)).intent).not.toBe('what');
+  });
+
+  it("falls back to the knowledge base when the model's answer was dropped", () => {
+    const s = atDocs('income-certificate');
+    // The model called it a question but wrote no answer that passed the guards (or none at all).
+    expect(keys(model(s, { intent: 'question', faq: 'docs', text: 'what if I lose my aadhaar card' }))).toEqual(['kb.aadhaar.lost', 'docs.ask']);
+    expect(keys(model(s, { intent: 'question', faq: 'unknown', text: 'what if I lose my aadhaar card' }))).toEqual(['kb.aadhaar.lost', 'docs.ask']);
+    // A paper question the model labelled "where", about a paper it named.
+    expect(keys(model(atDocs('property-name-transfer'), { intent: 'where', doc: 'sale_deed', text: 'it is lost, from where do I get it now' }))[0]).toBe('kb.sale_deed.lost');
+    // A question about the papers in general stays the papers answer.
+    expect(keys(model(s, { intent: 'question', faq: 'docs', text: 'which papers do I need?' }))[0]).toBe('faq.docs');
+  });
+
+  it("uses the model's guarded answer when it wrote one", () => {
+    const s = atDocs('income-certificate');
+    const o = model(s, { intent: 'question', faq: 'docs', text: 'what if I lose my aadhaar card', answer: 'You can usually download an e-Aadhaar.', sources: ['kb.aadhaar.lost'] });
+    expect(o.say[0]).toMatchObject({ key: 'answer', text: 'You can usually download an e-Aadhaar.' });
+  });
+});
+
+describe('the model may cite the knowledge base', () => {
+  it('is given every knowledge-base text of the chosen form', () => {
+    const src = sourcesFor('income-certificate', 'hi');
+    for (const k of ['kb.aadhaar.lost', 'kb.address_proof.recent', 'kb.income_proof.alt', 'doc.where.aadhaar']) expect(src[k], k).toBe(t('hi', k));
+    expect(sourcesFor('property-name-transfer', 'en')).toHaveProperty(['kb.aadhaar.why_property']);
+    expect(sourcesFor('birth-certificate-copy', 'en')).toHaveProperty(['kb.old_copy.lost']);
+    expect(sourcesFor(null, 'en')).not.toHaveProperty(['kb.aadhaar.lost']);
+  });
+
+  it('keeps an answer that rewords a knowledge-base text, and drops one that adds a fee or a time', () => {
+    const ctx = { skillId: 'income-certificate', lang: 'en' as Lang };
+    const ok = sanitize({ intent: 'question', faq: 'docs', answer: 'If the card is lost, an e-Aadhaar can usually be downloaded with the linked mobile number. The counter decides.', sources: ['kb.aadhaar.lost'], confidence: 0.9 }, ctx);
+    expect(ok?.answer).toMatch(/e-Aadhaar/);
+    expect(ok?.sources).toEqual(['kb.aadhaar.lost']);
+    const fee = sanitize({ intent: 'question', faq: 'docs', answer: 'If the card is lost, download the e-Aadhaar for free in two days.', sources: ['kb.aadhaar.lost'], confidence: 0.9 }, ctx);
+    expect(fee?.answer).toBe('');
+    const gu = sanitize({ intent: 'question', faq: 'docs', answer: 'કાર્ડ ખોવાઈ ગયું હોય તો જોડાયેલા મોબાઇલ નંબરથી સામાન્ય રીતે ઈ-આધાર ડાઉનલોડ થઈ શકે. કાઉન્ટર નક્કી કરશે.', sources: ['kb.aadhaar.lost'], confidence: 0.9 }, { ...ctx, lang: 'gu' });
+    expect(gu?.answer).toMatch(/ઈ-આધાર/);
   });
 });

@@ -1,7 +1,7 @@
 import type { Interp, Lang, Skill, Step } from './types';
 import { routeRequest } from './skills';
 import { looksLikeQuestion, matchFaq } from './faq';
-import { papersHeard } from './kb';
+import { KB_EXTRA, kbMatch, papersHeard } from './kb';
 
 export interface IntentCtx {
   step: Step;
@@ -135,6 +135,15 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
     else carry = neg && hits.length > 0;
   }
   return out;
+}
+
+/** Question tags that end a spoken question with no "?": "ચાલશે કે નહીં", "चलेगा या नहीं", "or not". */
+const QUESTION_TAGS = ['કે નહીં', 'કે નહિ', 'કે ના', 'या नहीं', 'कि नहीं', 'or not', 'ke nahi', 'ki nahi', 'ya nahi'];
+
+/** A question, by its words or its tag. */
+function asksQuestion(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC');
+  return looksLikeQuestion(text) || QUESTION_TAGS.some((q) => low.includes(q));
 }
 
 /** True when the sentence holds a "not" of any kind: नहीं, નથી, "don't", "missing", "lost", "without". */
@@ -279,22 +288,30 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
   if (ctx.skill && ctx.step !== 'PRINT') {
-    const kind = askKind(low, toks);
     const docHits = Object.keys(docsFromText(ctx.skill, raw));
+    // "Is a photocopy of the Aadhaar fine?", "the name on it is different", "what if the bill is lost?": a question about one
+    // paper that the knowledge base answers (lib/kb.ts). Photocopy and name words ask by themselves, unless a value or a
+    // correction is being given ("no, the spelling is as on the Aadhaar"); the others need a question.
+    const kb = kbMatch(ctx.skill, raw);
+    const extra = kb && KB_EXTRA.includes(kb.topic) && ((kb.sure && !answering) || asksQuestion(raw)) ? kb : null;
+    const kind = askKind(low, toks) ?? (extra ? 'what' : null);
     const aboutPlace = /\b(?:office|offices|address|counter|centre|center|branch|timing|timings)\b|ઓફિસ|સરનામ|કાઉન્ટર|ऑफिस|दफ्तर|पता |काउंटर|ऑफ़िस/u.test(low);
-    if (kind && !(aboutPlace && !docHits.length)) {
+    if (kind && !(aboutPlace && !docHits.length && !extra)) {
       // The paper's own name must not count as a field word: "income proof" is a paper, not the income field.
       let rest = low;
       for (const d of ctx.skill.documents.filter((x) => docHits.includes(x.id))) for (const a of [...d.aliases].sort((x, y) => y.length - x.length)) rest = rest.split(a.toLowerCase()).join(' ');
-      const field = fieldByWords(ctx.skill, rest);
-      return { ...base, intent: kind, ...(field ? { field } : {}), ...(docHits.length ? { doc: docHits[0] } : {}) };
+      const field = extra ? undefined : fieldByWords(ctx.skill, rest);
+      const doc = extra?.doc.id ?? docHits[0];
+      return { ...base, intent: kind, ...(field ? { field } : {}), ...(doc ? { doc } : {}) };
     }
   }
 
   if (ctx.step === 'DOCS' && ctx.skill) {
     const docs = docsFromText(ctx.skill, raw);
     const negated = toks.some((tk) => NEG.has(tk));
-    if (Object.keys(docs).length) return { ...base, intent: 'doc', docs };
+    // A question that names a paper ("which documents do I need?", "how much does the Aadhaar cost?") says nothing about having it.
+    const question = toks.length > 1 && !negated && asksQuestion(raw);
+    if (Object.keys(docs).length && !question) return { ...base, intent: 'doc', docs };
     if (COUNT.test(low) && PARTIAL.test(low)) return { ...base, intent: 'partial' };
     if (!negated && toks.some((tk) => DOC_YES.has(tk))) return { ...base, intent: 'yes' };
   }
