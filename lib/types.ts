@@ -15,6 +15,13 @@ export interface SkillField {
   whatKey: string;
   /** "Where do I find this?" Falls back to whatKey when a skill has none. */
   whereKey?: string;
+  /**
+   * A private number (Aadhaar, mobile, bank account). Typed on the keypad only, never spoken or sent to a model,
+   * never put in the QR or the URL, and kept nowhere but sessionStorage (D2, D9). A sensitive field must have input 'keypad'.
+   */
+  sensitive?: boolean;
+  /** How the value may be given. Absent means voice, typing, or the keypad where the screen offers one. */
+  input?: 'voice' | 'keypad' | 'voice_or_keypad';
 }
 
 export interface SkillDoc {

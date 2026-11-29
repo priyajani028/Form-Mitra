@@ -574,12 +574,13 @@ export function checklist(s: Session): { id: string; labelKey: string; have: boo
   return sk.documents.map((d) => ({ id: d.id, labelKey: d.labelKey, have: s.docs[d.id] === true }));
 }
 
-export function qrPayload(s: Session): string {
-  const sk = skillOf(s);
+export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {
   if (!sk) return '';
   const data: Record<string, string> = {};
   for (const key of sk.print.qrFields) {
     if (key === 'service') data.service = sk.id;
+    // A private number never goes in the QR, even when a pack lists it there (D2).
+    else if (sk.fields.find((f) => f.id === key)?.sensitive) continue;
     else {
       const a = s.answers[key];
       if (a && a.value) data[key] = a.latin ?? a.value;
