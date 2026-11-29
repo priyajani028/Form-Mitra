@@ -30,6 +30,8 @@ const cfg = {
   geminiThinking: env.GEMINI_THINKING || '',
   groqKey: env.GROQ_API_KEY || '',
   groqModel: env.GROQ_MODEL || 'openai/gpt-oss-20b',
+  // LLM_TIMEOUT_DEFAULT_MS in lib/thresholds.ts.
+  llmTimeoutMs: Number(env.LLM_TIMEOUT_MS) || 6000,
 };
 
 const ok = (m) => console.log(`  OK    ${m}`);
@@ -86,7 +88,7 @@ async function geminiCall(model, thinking, timeoutMs) {
 }
 
 async function checkGemini() {
-  const timeout = Number(env.LLM_TIMEOUT_MS || 6000);
+  const timeout = cfg.llmTimeoutMs;
   console.log(`Gemini (model ${cfg.geminiModel}${cfg.geminiThinking ? `, thinking ${cfg.geminiThinking}` : ''}; the app waits ${timeout} ms)`);
   const r = await geminiCall(cfg.geminiModel, cfg.geminiThinking, 30000);
   if (r.status === 200) {
@@ -120,7 +122,7 @@ async function compareModels() {
 }
 
 async function checkGroq() {
-  const timeout = Number(env.LLM_TIMEOUT_MS || 6000);
+  const timeout = cfg.llmTimeoutMs;
   console.log(`Groq (model ${cfg.groqModel}; the app waits ${timeout} ms)`);
   if (cfg.groqModel === 'llama-3.1-8b-instant') note('llama-3.1-8b-instant was retired on the free and developer tiers on 16 Aug 2026. Leave GROQ_MODEL empty to use openai/gpt-oss-20b.');
   const t0 = Date.now();

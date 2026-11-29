@@ -24,6 +24,8 @@ describe('model defaults', () => {
     expect(doctor).toContain("env.GROQ_MODEL || 'openai/gpt-oss-20b'");
     expect(doctor).toContain("env.GEMINI_MODEL || 'gemini-flash-lite-latest'");
     expect(doctor).toContain("['gemini-3.5-flash-lite', '']");
+    expect(doctor.match(/\b6000\b/g) ?? []).toHaveLength(1);
+    expect(doctor).toContain(`llmTimeoutMs: Number(env.LLM_TIMEOUT_MS) || ${LLM_TIMEOUT_DEFAULT_MS},`);
     expect(read('README.md')).toContain('| `GROQ_API_KEY`, `GROQ_MODEL` | Groq labelling of unclear speech | `openai/gpt-oss-20b` |');
     for (const p of ['lib/env.ts', 'scripts/check-keys.mjs', 'README.md']) expect(read(p), p).not.toMatch(/\|\| 'llama-3\.1-8b-instant'/);
   });
