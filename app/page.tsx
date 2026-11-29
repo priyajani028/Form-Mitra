@@ -5,9 +5,9 @@ import type { Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
 import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
-import { interpretTurn, prepareTurn, stepCode, type TurnSource } from '@/lib/turn';
+import { asksModel, HOLD_AFTER_MS, interpretTurn, prepareTurn, stepCode, type TurnSource } from '@/lib/turn';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
-import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
+import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, prefetchSpeech, speakAll, speakHold, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
 import Mitra from '@/components/Mitra';
@@ -31,6 +31,9 @@ import {
 
 type Phase = 'idle' | 'listening' | 'processing' | 'speaking';
 const KEY = 'formmitra.session';
+const greetLine = (l: Lang): Say => ({ key: 'greet', text: t(l, 'greet'), fixed: true });
+/** Said once while the model is still working on a turn (lib/turn.ts HOLD_AFTER_MS). */
+const holdLine = (l: Lang): Say => ({ key: 'hold.ok', text: t(l, 'hold.ok'), fixed: true });
 
 export default function Home() {
   const router = useRouter();
@@ -79,6 +82,8 @@ export default function Home() {
     // This page never resumes a session, so audio kept from an earlier applicant (who may have left via the print page) goes.
     clearSpeechCache();
     void loadHealth().then((h) => {
+      // The greeting and the holding line are ready before the first tap.
+      prefetchSpeech([{ say: [greetLine(sRef.current.lang), holdLine(sRef.current.lang)], lang: sRef.current.lang }]);
       if (!h.stt && !browserVoiceAvailable(sRef.current.lang) && typeof window !== 'undefined') {
         const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
         if (!w.SpeechRecognition && !w.webkitSpeechRecognition) setNotice(t(sRef.current.lang, 'ui.no_voice'));
@@ -120,7 +125,17 @@ export default function Home() {
     // While a field that takes long numbers waits for its value, only Aadhaar- and mobile-shaped numbers are hidden.
     const asked = cur.step === 'FIELDS' && cur.awaiting === 'value' && cur.skillId ? { skillId: cur.skillId, fieldId: currentField(cur)?.id ?? '' } : undefined;
     const allowLong = !!currentField(cur)?.allowLongNumbers && !!asked;
-    const r = await listen(cur.lang, { silenceMs: silenceMsFor(cur, currentField(cur)), onPartial: (p) => setHeard(maskPrivateNumbers(p, { allowLong }).text), field: asked });
+    // While the person answers, the likely replies are made ready: both answers to a yes/no question, and the holding line.
+    const likely = expectsYesNo(cur) ? (['yes', 'no'] as const).map((intent) => step(cur, { intent, text: '' })) : [];
+    prefetchSpeech([{ say: [holdLine(cur.lang)], lang: cur.lang }, ...likely.map((o) => ({ say: o.say.slice(0, 2), lang: o.session.lang, slow: o.slow }))]);
+    const r = await listen(cur.lang, {
+      silenceMs: silenceMsFor(cur, currentField(cur)),
+      onPartial: (p) => setHeard(maskPrivateNumbers(p, { allowLong }).text),
+      field: asked,
+      // Mitra shows it is working as soon as the person stops, not only once the words are back.
+      onEnd: () => my === runId.current && (setPhase('processing'), setMood('thinking')),
+      onListen: () => my === runId.current && (setPhase('listening'), setMood('listening')),
+    });
     if (my !== runId.current) return;
     if (r.error === 'unsupported' || r.error === 'denied') {
       setPhase('idle');
@@ -188,8 +203,24 @@ export default function Home() {
       setHeard(p.privateEntry ? MASK : p.text);
       // Every sentence but the fast path goes to the model when one is set; it only labels, and the engine decides.
       const h = getHealth();
+      let hold: Promise<void> | undefined;
+      let holdTimer: number | undefined;
+      const replyReady = new AbortController();
+      if (asksModel(p, h.llm)) {
+        // While the model works: the reply the offline rules expect is made ready (it is usually the same), and after a
+        // moment a short holding line is said once, so the wait is not silent.
+        const guess = step(cur, p.local);
+        prefetchSpeech([{ say: guess.say.slice(0, 2), lang: guess.session.lang, slow: guess.slow }]);
+        holdTimer = window.setTimeout(() => {
+          if (my === runId.current) hold = speakHold(holdLine(cur.lang), cur.lang, replyReady.signal);
+        }, HOLD_AFTER_MS);
+      }
       const { interp, via, reason } = await interpretTurn(cur, p, { enabled: h.llm, timeoutMs: clientAbortMs(h.llmTimeoutMs), fetch: (u, init) => fetch(u, init) });
+      window.clearTimeout(holdTimer);
+      replyReady.abort();
       turnLog.markInterpret(turn, via, reason);
+      // A holding line already sounding is short: the reply starts when it ends, never over it.
+      await hold;
       // Anything since (a wipe, a tap, a new turn) wins: a late model answer must not bring back an old session.
       if (my !== runId.current) return;
       await apply(step(cur, interp));
@@ -200,12 +231,13 @@ export default function Home() {
   const start = useCallback(async () => {
     setStarted(true);
     const cur = sRef.current;
-    await apply({ session: cur, say: [{ key: 'greet', text: t(cur.lang, 'greet'), fixed: true }], mood: 'speaking' });
+    await apply({ session: cur, say: [greetLine(cur.lang)], mood: 'speaking' });
   }, [apply]);
 
   const pickLang = (l: Lang) => {
     if (!started) {
       commit({ ...sRef.current, lang: l });
+      prefetchSpeech([{ say: [greetLine(l), holdLine(l)], lang: l }]);
       return;
     }
     stopSpeaking();
