@@ -1,6 +1,10 @@
 export type Lang = 'gu' | 'hi' | 'en';
 export type Step = 'WELCOME' | 'REQUEST' | 'GATES' | 'DOCS' | 'FIELDS' | 'REVIEW' | 'PRINT';
-export type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'confused';
+/**
+ * Mitra's face. The engine sets the first six; the screen adds the poses (hello, asking, pointing, thumbs)
+ * from the session, so the engine never has to know about them (see faceFor in lib/screen.ts).
+ */
+export type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'confused' | 'hello' | 'asking' | 'pointing' | 'thumbs';
 export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text' | 'digits';
 
 export interface SkillField {
