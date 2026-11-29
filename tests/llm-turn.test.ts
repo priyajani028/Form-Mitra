@@ -104,7 +104,7 @@ describe('everything else goes to the model', () => {
   ];
   for (const [what, at, text, source] of slow) {
     it(what, async () => {
-      const r = await turn(at(), text, server({ intent: 'unknown' }), source ?? 'voice');
+      const r = await turn(at(), text, server({ intent: 'question', faq: 'unknown' }), source ?? 'voice');
       expect(r.p.fast).toBe(false);
       expect(r.via).toBe('llm');
       expect(r.calls).toHaveLength(1);
@@ -184,7 +184,9 @@ describe('the model labels; the engine still validates, reads back and waits for
   it('falls back to the offline rules on a failure, a timeout, a refusal or an unsure label', async () => {
     for (const reply of ['error', 'hang', 502, { intent: 'value', value: 'Shah', confidence: 0.4 }, { intent: 'unknown', confidence: 0.99 }] as const) {
       const r = await turn(atName(), 'Aarav Patel', server(reply as never), 'typed');
-      expect(r.via).toBe('llm');
+      expect(r.calls).toHaveLength(1);
+      // The turn log says the offline rules answered.
+      expect(r.via).toBe('local');
       expect(r.interp.intent, JSON.stringify(reply)).toBe(r.p.local.intent);
       expect(r.out.session.pending).toBe('Aarav Patel');
     }
@@ -197,6 +199,7 @@ describe('rule questions take a model\'s yes or no only with a yes or no word in
     expect(at.gateIdx).toBe(0);
     const r = await turn(at, 'my son was born in Surat', server({ intent: 'yes', confidence: 0.9 }));
     expect(r.calls).toHaveLength(1);
+    expect(r.via).toBe('local');
     expect(r.interp.intent).not.toBe('yes');
     expect(r.out.session).toMatchObject({ step: 'GATES', gateIdx: 0, blocked: false });
     expect(keys(r.out)).toEqual(['yesno.unclear', birth.gates[0].askKey]);

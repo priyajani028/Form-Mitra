@@ -279,7 +279,10 @@ export interface ModelDeps {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
 }
 
-/** The label for one turn: the fast path or the offline rules with no call, else the model's, with the offline label as fallback. */
+/**
+ * The label for one turn: the fast path or the offline rules with no call, else the model's, with the offline label as
+ * fallback. `via` is 'llm' only when the model's label was used; a failed, refused, timed-out or unsure call reports 'local'.
+ */
 export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps): Promise<{ interp: Interp; via: InterpretVia }> {
   // A hidden number means nothing in the sentence is used, so nothing is sent (D9).
   if (p.fast || p.masked || p.privateEntry || !deps.enabled) return { interp: p.local, via: 'local' };
@@ -299,5 +302,6 @@ export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps
   } finally {
     clearTimeout(timer);
   }
-  return { interp: mergeReply(s, p, reply), via: 'llm' };
+  const used = !!reply && isLlmIntent(reply.intent) && labelFits(s, p, reply.intent, reply.confidence);
+  return { interp: mergeReply(s, p, reply), via: used ? 'llm' : 'local' };
 }
