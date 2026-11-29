@@ -75,7 +75,7 @@ const SAMPLE = {
 };
 const LANG_CODE = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' };
 
-/** Asks Sarvam to speak one short line with every voice the app lists (lib/voices.json), in the first language it is good for. */
+/** Asks Sarvam to speak one short line with every voice the app lists (lib/voices.json), in the first language it is good for. Returns the number that failed. */
 async function checkVoices() {
   const { voices } = JSON.parse(readFileSync(new URL('../lib/voices.json', import.meta.url), 'utf8'));
   console.log(`Sarvam voices listed in the app (${voices.length}); audio is not saved\n`);
@@ -98,6 +98,7 @@ async function checkVoices() {
     }
   }
   console.log(failed ? `\n${failed} voice(s) failed: remove or fix them in lib/voices.json.` : '\nEvery listed voice works with your key.');
+  return failed;
 }
 
 async function geminiCall(model, thinking, timeoutMs) {
@@ -171,9 +172,12 @@ async function checkGroq() {
 
 console.log('Form Mitra key check (keys are never printed)\n');
 if (process.argv.includes('--voices')) {
-  if (!cfg.sarvamKey) bad('SARVAM_API_KEY is empty.');
-  else await checkVoices();
-  process.exit(0);
+  // Exits 1 when the voices could not be checked or any of them failed, so a script can rely on it.
+  if (!cfg.sarvamKey) {
+    bad('SARVAM_API_KEY is empty.');
+    process.exit(1);
+  }
+  process.exit((await checkVoices()) ? 1 : 0);
 }
 if (process.argv.includes('--models')) {
   if (!cfg.geminiKey) bad('GEMINI_API_KEY is empty.');
