@@ -3,6 +3,7 @@ import { localInterpret } from '../lib/intents';
 import { expectsYesNo, newSession, skillOf, step } from '../lib/engine';
 import { faceFor, reviewLine, sceneKey, stageIndex, stagesOf } from '../lib/screen';
 import { getSkill } from '../lib/skills';
+import { t } from '../lib/i18n';
 import type { Session } from '../lib/types';
 
 const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
@@ -63,6 +64,10 @@ describe('progress dots', () => {
     const birth = stagesOf(getSkill('birth-cert-name-correction'));
     expect(birth.map((x) => x.kind)).toEqual(['request', 'rules', 'papers', 'field', 'field', 'field', 'review', 'print']);
     expect(new Set(birth.map((x) => x.id)).size).toBe(birth.length);
+  });
+
+  it('names every stage in all three languages', () => {
+    for (const st of stagesOf(birth)) for (const lang of ['gu', 'hi', 'en'] as const) expect(t(lang, st.labelKey), `${lang}:${st.labelKey}`).not.toBe(st.labelKey);
   });
 
   it('leaves out the rules dot for a form without rules', () => {

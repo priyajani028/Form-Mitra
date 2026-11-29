@@ -51,18 +51,21 @@ export type StageKind = 'request' | 'rules' | 'papers' | 'field' | 'review' | 'p
 export interface Stage {
   id: string;
   kind: StageKind;
+  /** The stage's name, read out as the progress bar's value. */
+  labelKey: string;
 }
 
 /** One progress dot per stage: the request, the rules (if the form has any), the papers, each field, review, print. */
 export function stagesOf(skill: Skill | null): Stage[] {
-  if (!skill) return [{ id: 'request', kind: 'request' }];
+  const request: Stage = { id: 'request', kind: 'request', labelKey: 'stage.request' };
+  if (!skill) return [request];
   return [
-    { id: 'request', kind: 'request' },
-    ...(skill.gates.length ? [{ id: 'rules', kind: 'rules' as const }] : []),
-    { id: 'papers', kind: 'papers' },
-    ...skill.fields.map((f) => ({ id: `field:${f.id}`, kind: 'field' as const })),
-    { id: 'review', kind: 'review' },
-    { id: 'print', kind: 'print' },
+    request,
+    ...(skill.gates.length ? [{ id: 'rules', kind: 'rules' as const, labelKey: 'stage.rules' }] : []),
+    { id: 'papers', kind: 'papers', labelKey: 'stage.papers' },
+    ...skill.fields.map((f) => ({ id: `field:${f.id}`, kind: 'field' as const, labelKey: f.labelKey })),
+    { id: 'review', kind: 'review', labelKey: 'stage.review' },
+    { id: 'print', kind: 'print', labelKey: 'stage.print' },
   ];
 }
 

@@ -13,7 +13,15 @@ export default function ProgressDots({ s }: { s: Session }) {
   const stages = stagesOf(skillOf(s));
   const cur = stageIndex(s);
   return (
-    <div className="dots" role="progressbar" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.n} aria-label={t(s.lang, 'ui.progress', { n: p.n, total: p.total })}>
+    <div
+      className="dots"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={p.total}
+      aria-valuenow={p.n}
+      aria-valuetext={stages[cur] ? t(s.lang, stages[cur].labelKey) : undefined}
+      aria-label={t(s.lang, 'ui.progress', { n: p.n, total: p.total })}
+    >
       {stages.map((st, i) => (
         <i key={st.id} className={`dot ${st.kind}${i < cur ? ' done' : i === cur ? ' cur' : ''}`} style={{ '--i': i } as CSSProperties} />
       ))}
