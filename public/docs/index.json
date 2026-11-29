@@ -1,0 +1,11 @@
+{
+  "generic": { "file": "generic.svg", "width": 600, "height": 800 },
+  "birth_certificate": { "file": "birth_certificate.svg", "width": 1000, "height": 1000 },
+  "aadhaar_card": { "file": "aadhaar_card.svg", "width": 856, "height": 540 },
+  "pan_card": { "file": "pan_card.svg", "width": 856, "height": 540 },
+  "driving_licence": { "file": "driving_licence.svg", "width": 856, "height": 540 },
+  "electricity_bill": { "file": "electricity_bill.svg", "width": 1000, "height": 1414 },
+  "salary_slip": { "file": "salary_slip.svg", "width": 1000, "height": 1080 },
+  "property_tax_bill": { "file": "property_tax_bill.svg", "width": 1000, "height": 1300 },
+  "sale_deed": { "file": "sale_deed.svg", "width": 1000, "height": 1414 }
+}
