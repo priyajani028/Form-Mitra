@@ -3,13 +3,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Interp, Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { ASK_BELOW, isLlmIntent } from '@/lib/thresholds';
+import { ASK_BELOW, isLlmIntent, silenceMsFor } from '@/lib/thresholds';
 import { READY_SKILLS } from '@/lib/skills';
+import { turnLog } from '@/lib/turnlog';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
-import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
+import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import Mitra from '@/components/Mitra';
 import Waveform from '@/components/Waveform';
+import TurnTimings from '@/components/TurnTimings';
+import VoiceSheet, { VoiceButton } from '@/components/VoiceSheet';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
 import { HandoffBar, Handoffs, type HandoffAct } from '@/components/Handoffs';
@@ -34,6 +37,7 @@ export default function Home() {
   const [started, setStarted] = useState(false);
   const [notice, setNotice] = useState('');
   const [panel, setPanel] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const silent = useRef(0);
   const runId = useRef(0);
 
@@ -53,6 +57,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    // This page never resumes a session, so audio kept from an earlier applicant (who may have left via the print page) goes.
+    clearSpeechCache();
     void loadHealth().then((h) => {
       if (!h.stt && !browserVoiceAvailable(sRef.current.lang) && typeof window !== 'undefined') {
         const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
@@ -72,7 +78,7 @@ export default function Home() {
     setPhase('listening');
     setMood('listening');
     setHeard('');
-    const r = await listen(cur.lang, { longPause: currentField(cur)?.type === 'person_name', onPartial: setHeard });
+    const r = await listen(cur.lang, { silenceMs: silenceMsFor(cur, currentField(cur)), onPartial: setHeard });
     if (my !== runId.current) return;
     if (r.error === 'unsupported' || r.error === 'denied') {
       setPhase('idle');
@@ -95,7 +101,7 @@ export default function Home() {
       return;
     }
     silent.current = 0;
-    void handleText(r.text);
+    void handleText(r.text, { heard: r });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -123,12 +129,13 @@ export default function Home() {
   );
 
   const handleText = useCallback(
-    async (text: string) => {
+    async (text: string, opts: { heard?: ListenResult } = {}) => {
       stopSpeaking();
       stopListening();
       runId.current++;
       setPanel(false);
       const cur = sRef.current;
+      const turn = turnLog.begin(opts.heard?.timing);
       setPhase('processing');
       setMood('thinking');
       setHeard(text);
@@ -138,6 +145,8 @@ export default function Home() {
         inField: cur.step === 'FIELDS' && cur.awaiting === 'value',
         skill: skillOf(cur),
       });
+      // How sure the recogniser was (unknown for typed text and server speech). The engine decides what it means.
+      if (opts.heard?.confidence !== undefined) i.confidence = opts.heard.confidence;
       // Optional AI upgrade for sentences the offline rules cannot place. It only labels; the engine decides.
       const words = text.trim().split(/\s+/).length;
       const unsure = i.intent === 'unknown' || (i.intent === 'value' && words >= 5) || (cur.step === 'WELCOME' && i.intent === 'service' && !i.value) || (cur.step === 'DOCS' && i.intent !== 'doc' && words >= 3);
@@ -169,6 +178,7 @@ export default function Home() {
           /* fall through to the offline result */
         }
       }
+      turnLog.markInterpret(turn, unsure && getHealth().llm ? 'llm' : 'local');
       await apply(step(cur, i));
     },
     [apply],
@@ -193,6 +203,8 @@ export default function Home() {
   const restart = () => {
     stopSpeaking();
     stopListening();
+    // The previous applicant's read-backs (names, numbers) must not stay in memory.
+    clearSpeechCache();
     runId.current++;
     try {
       sessionStorage.removeItem(KEY);
@@ -227,6 +239,16 @@ export default function Home() {
     stopSpeaking();
     stopListening();
     void apply(step(sRef.current, { intent: 'back', text: '' }));
+  };
+
+  // Voice settings: quiet the conversation while the person listens to samples.
+  const openVoice = () => {
+    stopSpeaking();
+    stopListening();
+    runId.current++;
+    setPhase('idle');
+    setMood('idle');
+    setVoiceOpen(true);
   };
 
   const onToggleDoc = (id: string) => {
@@ -287,6 +309,7 @@ export default function Home() {
             <button className="iconbtn" onClick={goBack} aria-label="Back"><BackIcon size={20} /></button>
           )}
           {started && <button className="iconbtn" onClick={restart} aria-label={t(lang, 'ui.restart')}><RestartIcon size={20} /></button>}
+          <VoiceButton lang={lang} onClick={openVoice} />
           <LangChips lang={lang} onPick={pickLang} />
         </div>
       </div>
@@ -460,6 +483,8 @@ export default function Home() {
           </>
         )}
       </div>
+      {voiceOpen && <VoiceSheet lang={lang} onClose={() => setVoiceOpen(false)} />}
+      <TurnTimings />
     </main>
   );
 }

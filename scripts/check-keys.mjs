@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Checks the keys in .env against the real services, without starting the app.
- * Run: npm run doctor
+ * Run: npm run doctor            (or -- --models to time Gemini models, -- --voices to try every listed voice)
  * Prints the status and the vendor's own error message. It never prints a key.
  */
 import { readFileSync, existsSync } from 'node:fs';
@@ -54,7 +54,7 @@ async function checkSarvam() {
     const res = await fetch('https://api.sarvam.ai/text-to-speech', {
       method: 'POST',
       headers: { 'api-subscription-key': cfg.sarvamKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: 'નમસ્તે', language_code: 'gu-IN', model: cfg.ttsModel, speaker: cfg.ttsSpeaker, output_audio_codec: 'mp3', speech_sample_rate: 22050 }),
+      body: JSON.stringify({ text: 'નમસ્તે', language_code: 'gu-IN', model: cfg.ttsModel, speaker: cfg.ttsSpeaker, ...TTS_OUTPUT }),
       signal: AbortSignal.timeout(15000),
     });
     if (res.ok) return ok(`answered ${res.status}. Gujarati text was accepted with this voice.`);
@@ -66,6 +66,41 @@ async function checkSarvam() {
     bad(`could not reach api.sarvam.ai (${e.name}).`);
   }
   note('Speech to text uses the same key; it is tested by speaking once in the app.');
+}
+
+// Keep in step with TTS_OUTPUT in lib/adapters/tts.ts.
+const TTS_OUTPUT = { output_audio_codec: 'mp3', speech_sample_rate: 24000, enable_preprocessing: true };
+const SAMPLE = {
+  gu: 'નમસ્તે, હું ફોર્મ મિત્ર છું.',
+  hi: 'नमस्ते, मैं फॉर्म मित्र हूँ।',
+  en: "Hello, I'm Form Mitra.",
+};
+const LANG_CODE = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' };
+
+/** Asks Sarvam to speak one short line with every voice the app lists (lib/voices.json), in the first language it is good for. Returns the number that failed. */
+async function checkVoices() {
+  const { voices } = JSON.parse(readFileSync(new URL('../lib/voices.json', import.meta.url), 'utf8'));
+  console.log(`Sarvam voices listed in the app (${voices.length}); audio is not saved\n`);
+  let failed = 0;
+  for (const v of voices) {
+    const lang = v.best[0];
+    const t0 = Date.now();
+    try {
+      const res = await fetch('https://api.sarvam.ai/text-to-speech', {
+        method: 'POST',
+        headers: { 'api-subscription-key': cfg.sarvamKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: SAMPLE[lang], language_code: LANG_CODE[lang], model: v.model, speaker: v.id, ...TTS_OUTPUT }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.ok) ok(`${v.id} (${v.model}, ${lang}): ${Date.now() - t0} ms`);
+      else (failed++, bad(`${v.id} (${v.model}): ${res.status} ${(await vendorMessage(res)).slice(0, 160)}`));
+    } catch (e) {
+      failed++;
+      bad(`${v.id}: could not reach api.sarvam.ai (${e.name}).`);
+    }
+  }
+  console.log(failed ? `\n${failed} voice(s) failed: remove or fix them in lib/voices.json.` : '\nEvery listed voice works with your key.');
+  return failed;
 }
 
 async function geminiCall(model, thinking, timeoutMs) {
@@ -172,6 +207,14 @@ async function checkAnthropic() {
 }
 
 console.log('Form Mitra key check (keys are never printed)\n');
+if (process.argv.includes('--voices')) {
+  // Exits 1 when the voices could not be checked or any of them failed, so a script can rely on it.
+  if (!cfg.sarvamKey) {
+    bad('SARVAM_API_KEY is empty.');
+    process.exit(1);
+  }
+  process.exit((await checkVoices()) ? 1 : 0);
+}
 if (process.argv.includes('--models')) {
   if (!cfg.geminiKey) bad('GEMINI_API_KEY is empty.');
   else await compareModels();

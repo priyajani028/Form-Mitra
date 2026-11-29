@@ -1,12 +1,12 @@
 import { getAdapters } from '@/lib/adapters';
 import type { InterpretContext } from '@/lib/adapters/types';
-import { clientIp, errorResponse, rateLimited } from '@/lib/server';
+import { clientIp, errorResponse, rateLimited, timed } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 
 const short = (v: unknown, n = 40): string => (typeof v === 'string' ? v.slice(0, n) : '');
 
-export async function POST(req: Request) {
+async function post(req: Request) {
   if (rateLimited(clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
   try {
     const body = (await req.json()) as { text?: string; ctx?: Record<string, unknown> };
@@ -27,3 +27,6 @@ export async function POST(req: Request) {
     return errorResponse(e);
   }
 }
+
+/** Logs route, status and duration only. */
+export const POST = timed('interpret', post);
