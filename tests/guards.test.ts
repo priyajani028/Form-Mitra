@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sourcesFor } from '../lib/adapters/sources';
-import { ACK_MAX_WORDS, ANSWER_MAX_WORDS, guardAck, guardAnswer, inScript } from '../lib/adapters/guards';
+import { ACK_MAX_WORDS, ANSWER_MAX_WORDS, blockedStem, guardAck, guardAnswer, inScript } from '../lib/adapters/guards';
 import { t } from '../lib/i18n';
 
 /** The free text a model may write: an answer that rewords prepared texts, and a short acknowledgement (design D7, §6). */
@@ -92,6 +92,56 @@ describe('answer guard: no fee, time or verdict, and mostly the cited texts\' ow
     expect(guardAnswer('Bring a passport photo and a stamped envelope.', ['faq.docs'], en, 'en')).toBeNull();
     expect(guardAnswer('The employee uses this number to find the old record.', ['help.why.reg_no'], en, 'en')).not.toBeNull();
     expect(guardAnswer('આ ૧૫ વર્ષથી નાના બાળકો માટે છે.', ['gate.age'], gu, 'gu')).not.toBeNull();
+  });
+});
+
+describe('answer guard: money, today and tomorrow, loanwords and stems (audit Tier 1 #7)', () => {
+  const en = sourcesFor('birth-cert-name-correction', 'en');
+  const hi = sourcesFor('birth-cert-name-correction', 'hi');
+  const gu = sourcesFor('birth-cert-name-correction', 'gu');
+  it('drops the audit\'s examples, which passed before', () => {
+    expect(guardAnswer('No money is needed.', ['faq.docs'], en, 'en')).toBeNull();
+    expect(guardAnswer('You will get it tomorrow.', ['faq.next'], en, 'en')).toBeNull();
+    expect(guardAnswer('यह फ्री है।', ['gate.corrected_before.fail'], hi, 'hi')).toBeNull();
+    expect(guardAnswer('કોઈ ફીમાં નથી.', ['gate.corrected_before.fail'], gu, 'gu')).toBeNull();
+    expect(guardAnswer('તમે લાયકાત ધરાવો છો.', ['gate.registered.fail'], gu, 'gu')).toBeNull();
+  });
+  it('drops dates, delays and money said with other words or endings, in every language', () => {
+    expect(guardAnswer('The employee needs this number today.', ['help.why.reg_no'], en, 'en')).toBeNull();
+    expect(guardAnswer('Payment is at the counter.', ['faq.next'], en, 'en')).toBeNull();
+    expect(guardAnswer('आज ही काउंटर पर जाइए।', ['faq.next'], hi, 'hi')).toBeNull();
+    expect(guardAnswer('कल प्रमाणपत्र मिलेगा।', ['faq.next'], hi, 'hi')).toBeNull();
+    expect(guardAnswer('इसके लिए पैसे नहीं लगते।', ['faq.docs'], hi, 'hi')).toBeNull();
+    expect(guardAnswer('आप इसके लायक हैं।', ['gate.registered.fail'], hi, 'hi')).toBeNull();
+    expect(guardAnswer('તમને આજે દાખલો મળશે.', ['faq.next'], gu, 'gu')).toBeNull();
+    expect(guardAnswer('કાલે કાઉન્ટર પર આવો.', ['faq.next'], gu, 'gu')).toBeNull();
+    expect(guardAnswer('આ માટે ફ્રી છે.', ['faq.next'], gu, 'gu')).toBeNull();
+    expect(guardAnswer('થોડા દિવસમાં મળશે.', ['faq.next'], gu, 'gu')).toBeNull();
+  });
+  it('matches stems with their endings, not other words that start the same', () => {
+    expect(blockedStem('fees')).toBe('fee');
+    expect(blockedStem('feel')).toBeNull();
+    expect(blockedStem('payment')).toBe('pay');
+    expect(blockedStem('eligibility')).toBe('eligib');
+    expect(blockedStem('ફીમાં')).toBe('ફી');
+    expect(blockedStem('લાયકાત')).toBe('લાયક');
+    expect(blockedStem('આજે')).toBe('આજ');
+    expect(blockedStem('पैसे')).toBe('पैस');
+    expect(blockedStem('दिनों')).toBe('दिन');
+    expect(blockedStem('दिनांक')).toBeNull();
+    expect(blockedStem('कल')).toBe('कल');
+    expect(blockedStem('कला')).toBeNull();
+    for (const w of ['money', 'free', 'today', 'tomorrow', 'फ्री', 'पैसा', 'आज', 'ફ્રી', 'કાલે', 'લાયક']) expect(blockedStem(w), w).not.toBeNull();
+  });
+  it('allows at most two content words that the cited texts lack', () => {
+    const base = 'The employee needs this number to find the old record';
+    expect(guardAnswer(`${base}.`, ['help.why.reg_no'], en, 'en')).not.toBeNull();
+    expect(guardAnswer(`${base} quickly.`, ['help.why.reg_no'], en, 'en')).not.toBeNull();
+    expect(guardAnswer(`${base} quickly and carefully.`, ['help.why.reg_no'], en, 'en')).not.toBeNull();
+    expect(guardAnswer(`${base} quickly, carefully and politely.`, ['help.why.reg_no'], en, 'en')).toBeNull();
+  });
+  it('still lets a cited text\'s own word through, in any of its forms', () => {
+    expect(guardAnswer('Say the day, month and year of birth.', ['help.what.dob'], en, 'en')).not.toBeNull();
   });
 });
 
