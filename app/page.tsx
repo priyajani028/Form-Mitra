@@ -361,10 +361,8 @@ export default function Home() {
         <div className="main">
           <div className="welcome">
             <div className="halo">
-              <div className="hello"><Scene kind="text" k={helloLang}><span lang={helloLang}>{t(helloLang, 'hello')}</span></Scene></div>
-              <span className="heart" style={{ top: 30, right: 18 }}>♥</span>
-              <span className="heart" style={{ top: 70, left: 8, fontSize: 14 }}>♥</span>
               <Mitra mood="hello" />
+              <div className="hello"><Scene kind="text" k={helloLang}><span lang={helloLang}>{t(helloLang, 'hello')}</span></Scene></div>
             </div>
             <div className="sub">{t(lang, 'ui.welcome_sub')}</div>
             <Catalogue lang={lang} onChoose={chooseService} />
@@ -375,7 +373,7 @@ export default function Home() {
         <>
         <div className="talk">
           <div className="stage">
-            <Mitra mood={faceFor(mood, s, now?.key)} talking={phase === 'speaking'} aim={isReview ? '.main > .scene-live .rrow.reading' : '.main > .scene-live .where-box'} />
+            <Mitra mood={faceFor(mood, s, now?.key)} />
             <div className={`bubble${phase === 'speaking' ? ' talking' : ''}`} aria-live="polite">
               <button className="spk" onClick={repeat} aria-label="Repeat"><SpeakerIcon size={18} /></button>
               <Scene kind="text" k={line}><span>{line}</span></Scene>
