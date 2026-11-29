@@ -1,5 +1,6 @@
 import type { Health, Lang, Say } from './types';
 import { Lru } from './lru';
+import { MAX_TURN_MS, NO_SPEECH_MS, SILENCE_MS, VOICE_RMS } from './thresholds';
 import { browserRate, clipRate, ttsPace } from './voices';
 
 /**
@@ -271,6 +272,8 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') denied = true;
     };
     rec.onend = () => {
+      clearTimeout(maxTurn);
+      clearTimeout(noSpeech);
       stopListenFn = null;
       // Only final results carry a confidence; text from an interim result has none.
       resolve(denied ? { text: '', error: 'denied' } : { text: (final || last).trim(), confidence: final ? combineConfidence(confidences) : undefined });
@@ -282,15 +285,23 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
         /* ignore */
       }
     };
+    // Chrome ends the turn at its own end of speech (see SILENCE_MS); these only bound it, as on the server path.
+    const stop = () => stopListenFn?.();
+    const maxTurn = setTimeout(stop, MAX_TURN_MS);
+    const noSpeech = setTimeout(() => {
+      if (!last) stop();
+    }, NO_SPEECH_MS);
     try {
       rec.start();
     } catch {
+      clearTimeout(maxTurn);
+      clearTimeout(noSpeech);
       resolve({ text: '', error: 'none' });
     }
   });
 }
 
-async function listenServer(lang: Lang, longPause: boolean): Promise<ListenResult | null> {
+async function listenServer(lang: Lang, silenceMs: number): Promise<ListenResult | null> {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return null;
   let stream: MediaStream;
   try {
@@ -327,7 +338,6 @@ async function listenServer(lang: Lang, longPause: boolean): Promise<ListenResul
       }
     };
     stopListenFn = finish;
-    const silenceMs = longPause ? 1500 : 800;
     const tick = () => {
       if (ended) return;
       an.getFloatTimeDomainData(buf);
@@ -335,11 +345,11 @@ async function listenServer(lang: Lang, longPause: boolean): Promise<ListenResul
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
       const rms = Math.sqrt(sum / buf.length);
       const now = performance.now();
-      if (rms > 0.02) {
+      if (rms > VOICE_RMS) {
         started = true;
         lastVoice = now;
       }
-      if ((started && now - lastVoice > silenceMs) || now - t0 > 12000 || (!started && now - t0 > 6000)) finish();
+      if ((started && now - lastVoice > silenceMs) || now - t0 > MAX_TURN_MS || (!started && now - t0 > NO_SPEECH_MS)) finish();
       else requestAnimationFrame(tick);
     };
     rec.onstop = async () => {
@@ -365,12 +375,13 @@ async function listenServer(lang: Lang, longPause: boolean): Promise<ListenResul
   });
 }
 
+/** Listens for one turn. `silenceMs` (see silenceMsFor in lib/thresholds.ts) applies where the app detects silence itself. */
 export async function listen(
   lang: Lang,
-  opts: { longPause?: boolean; onPartial?: (t: string) => void } = {},
+  opts: { silenceMs?: number; onPartial?: (t: string) => void } = {},
 ): Promise<ListenResult> {
   if (health.stt) {
-    const r = await listenServer(lang, !!opts.longPause);
+    const r = await listenServer(lang, opts.silenceMs ?? SILENCE_MS.default);
     if (r) return r;
   }
   return listenBrowser(lang, opts.onPartial);

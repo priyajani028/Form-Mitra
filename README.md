@@ -83,7 +83,7 @@ flowchart LR
 
 ### What happens in one turn
 
-1. **Listen.** One tap opens the microphone. Silence ends the turn (0.8 s, 1.5 s while a name is spoken).
+1. **Listen.** One tap opens the microphone. Silence ends the turn: 0.6 s for a yes/no question, 0.8 s by default, 1.5 s while a name is spoken, or a field's own `silenceMs` (all in `lib/thresholds.ts`). Browser recognition decides its own end of speech.
 2. **Hear.** Browser recognition, or Sarvam when its key is set. The language is always sent explicitly, because letting a vendor guess can pick the wrong script.
 3. **Match locally first.** Code recognises yes, no, repeat, slow, back, why, what, "I don't have it", language names and the form request in all three languages. Most turns finish here with no network call.
 4. **Ask the model only when stuck.** If local matching returns nothing and a key is set, the server asks Gemini or Groq to label the sentence. The answer is untrusted: only a known intent is kept, and below a confidence of 0.6 it is ignored and the person is asked again.

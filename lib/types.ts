@@ -11,6 +11,8 @@ export interface SkillField {
   pattern?: string;
   visual?: string;
   spell?: boolean;
+  /** Optional: the pause (ms) that ends the answer to this field, for answers people say slowly. See SILENCE_MS in lib/thresholds.ts. */
+  silenceMs?: number;
   whyKey: string;
   whatKey: string;
   /** "Where do I find this?" Falls back to whatKey when a skill has none. */
