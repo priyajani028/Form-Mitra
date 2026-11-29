@@ -4,12 +4,12 @@ import { useRouter } from 'next/navigation';
 import type { Interp, Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { ASK_BELOW, isLlmIntent, silenceMsFor } from '@/lib/thresholds';
-import { READY_SKILLS } from '@/lib/skills';
 import { turnLog } from '@/lib/turnlog';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import Mitra from '@/components/Mitra';
+import Catalogue from '@/components/Catalogue';
 import Waveform from '@/components/Waveform';
 import TurnTimings from '@/components/TurnTimings';
 import VoiceSheet, { VoiceButton } from '@/components/VoiceSheet';
@@ -327,11 +327,7 @@ export default function Home() {
               <Mitra mood="happy" />
             </div>
             <div className="sub">{t(lang, 'ui.welcome_sub')}</div>
-            <div className="svcs">
-              {READY_SKILLS.map((sv) => (
-                <button key={sv.id} className="svc" onClick={() => chooseService(sv.id)}>{t(lang, sv.titleKey)}</button>
-              ))}
-            </div>
+            <Catalogue lang={lang} onChoose={chooseService} />
             <div className="askhint">{t(lang, 'ui.ask_anything')}</div>
           </div>
         </div>
@@ -351,13 +347,7 @@ export default function Home() {
 
           <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={restart} onType={() => setPanel(true)} onPickLang={pickLang} onSession={commit} />
 
-          {s.step === 'WELCOME' && (
-            <div className="svcs">
-              {READY_SKILLS.map((sv) => (
-                <button key={sv.id} className="svc" onClick={() => chooseService(sv.id)}>{t(lang, sv.titleKey)}</button>
-              ))}
-            </div>
-          )}
+          {s.step === 'WELCOME' && <Catalogue lang={lang} choices={s.choices} onChoose={chooseService} />}
 
           {sk && s.step === 'DOCS' && <DocCards skill={sk} s={s} onToggle={onToggleDoc} />}
 

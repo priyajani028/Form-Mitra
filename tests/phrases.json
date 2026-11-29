@@ -1416,5 +1416,521 @@
   "expect": {
    "value": ""
   }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "digits",
+  "say": "0614 0712 3456",
+  "expect": {
+   "value": "061407123456"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "digits",
+  "say": "zero six one four seven",
+  "expect": {
+   "value": "06147"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "digits",
+  "say": "૦૬૧૪ ૦૭૧૨",
+  "expect": {
+   "value": "06140712"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "digits",
+  "say": "શૂન્ય છ એક ચાર",
+  "expect": {
+   "value": "0614"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "digits",
+  "say": "शून्य छह एक चार",
+  "expect": {
+   "value": "0614"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "digits",
+  "say": "टेनामेंट नंबर ०६१४-०७१२",
+  "expect": {
+   "value": "06140712"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મારે જન્મના દાખલાની નકલ જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "જન્મનો દાખલો ખોવાઈ ગયો છે",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "मुझे जन्म प्रमाणपत्र की कॉपी चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "जन्म प्रमाणपत्र खो गया है, दूसरी कॉपी चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I need a copy of my birth certificate",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "lost my son's birth certificate",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "જન્મના દાખલામાં બાળકનું નામ ઉમેરવું છે",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-add-name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "દીકરીનું નામ જન્મ દાખલામાં નથી, ઉમેરાવવું છે",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-add-name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "जन्म प्रमाणपत्र में बच्चे का नाम जुड़वाना है",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-add-name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "बेटी का नाम जन्म प्रमाणपत्र में दर्ज करवाना है",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-add-name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "add my baby's name to the birth certificate",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-add-name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "the birth certificate was issued without a name",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-add-name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મિલકત વેરામાં નામ ટ્રાન્સફર કરાવવું છે",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મકાન ખરીદ્યું છે, ઘરવેરામાં મારું નામ કરાવવું છે",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "प्रॉपर्टी टैक्स में नाम ट्रांसफर करवाना है",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "मकान खरीदा है, संपत्ति कर में मालिक का नाम बदलना है",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "property tax name transfer",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I bought a flat and want the tax bill in my name",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "જન્મનો દાખલો",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "जन्म प्रमाणपत्र",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "birth certificate",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "નવું પાણીનું કનેક્શન જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "water-drainage-connection"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "ગુમાસ્તા લાઇસન્સ કઢાવવું છે",
+  "expect": {
+   "intent": "service",
+   "value": "shop-establishment-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "मुझे शादी का पंजीकरण करवाना है",
+  "expect": {
+   "intent": "service",
+   "value": "marriage-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "मृत्यु प्रमाणपत्र की कॉपी चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I want to register my shop",
+  "expect": {
+   "intent": "service",
+   "value": "shop-establishment-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "old age pension form",
+  "expect": {
+   "intent": "service",
+   "value": "welfare-schemes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "property tax",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મિલકત વેરો",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "प्रॉपर्टी टैक्स",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "name transfer",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "નામ ટ્રાન્સફર",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "नाम ट्रांसफर",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
  }
 ]

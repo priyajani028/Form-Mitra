@@ -155,8 +155,9 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 
 1. Add `skills/<form>.json` (gates, documents with the words people use for them, fields, print layout) and its texts in `i18n/`.
 2. Register it in `lib/skills.ts`.
-3. Add its sentences to `i18n/gu.json`, `hi.json` and `en.json`. `npm test` fails if one is missing.
-4. Give each paper a picture and each field a box to look at, as below.
+3. List it in `skills/index.json`, the catalogue on the welcome screen: category, office, `status` and the words people use for it. A service that is only listed (`"planned"`, no pack) gets an honest "I can't fill this yet; the counter can help", never rules or papers.
+4. Add its sentences to `i18n/gu.json`, `hi.json` and `en.json`. `npm test` fails if one is missing.
+5. Give each paper a picture and each field a box to look at, as below.
 
 ## Document pictures
 

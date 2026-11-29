@@ -1,6 +1,6 @@
 import { FAQ_IDS, isFaqId } from '../faq';
 import { LLM_INTENTS, isLlmIntent } from '../thresholds';
-import { READY_SKILLS, getSkill } from '../skills';
+import { CATALOGUE, READY_SKILLS, catalogueEntry, getSkill } from '../skills';
 import type { InterpretContext, InterpretResult } from './types';
 
 const FAQ_MEANING: Record<string, string> = {
@@ -26,6 +26,7 @@ export const currentMoment = (ctx: InterpretContext): string =>
 export function buildSystemPrompt(ctx: InterpretContext, { withMoment = true, lists = false } = {}): string {
   const skill = getSkill(ctx.skillId);
   const services = READY_SKILLS.map((s) => `${s.id} (${s.triggers.any.join(', ')})`).join('; ');
+  const planned = CATALOGUE.filter((e) => e.status === 'planned').map((e) => `${e.id} (${e.triggers.en.slice(0, 3).join(', ')})`).join('; ');
   const fields = skill ? skill.fields.map((f) => `${f.id} (${f.type})`).join(', ') : 'none yet';
   const docs = skill ? skill.documents.map((d) => `${d.id} (${d.aliases.slice(0, 4).join(', ')})`).join('; ') : 'none yet';
   const shape = lists
@@ -51,7 +52,7 @@ intent is one of: ${LLM_INTENTS.join(', ')}, unknown.
 - doc: they say which papers they have or do not have. "docs" ${shape.docs}, only for papers they clearly mention. Papers: ${docs}.
 - partial: they say they have only some papers (for example "two out of three") without naming which.
 - question: they ask something. Set "faq" to the best fit of: ${FAQ_IDS.map((f) => `${f} = ${FAQ_MEANING[f]}`).join('; ')}.
-- service: they name a form they want. Set "service" to one of: ${services}.
+- service: they name a form they want. Set "service" to one of: ${services}. These are listed but not built yet; still use their id when asked for: ${planned}. If the sentence fits several forms equally (for example just "birth certificate"), leave "service" empty so the app can ask which one.
 - why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, ${shape.aboutPaper}; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc".
 - change: they want to correct an earlier answer. repeat, slow, back, dont_have, skip, spell: as the words say.
 ${withMoment ? `${currentMoment(ctx)} ` : ''}Fields of this service: ${fields}.
@@ -76,7 +77,7 @@ export function sanitize(raw: unknown, ctx?: Pick<InterpretContext, 'skillId'>):
   if (r.docs && typeof r.docs === 'object') {
     for (const [k, v] of Object.entries(r.docs as Record<string, unknown>)) if (docIds.has(k) && typeof v === 'boolean') docs[k] = v;
   }
-  const service = READY_SKILLS.some((s) => s.id === r.service) ? String(r.service) : '';
+  const service = typeof r.service === 'string' && catalogueEntry(r.service) ? r.service : '';
   const c = Number(r.confidence);
   return {
     intent: isLlmIntent(r.intent) ? r.intent : 'unknown',

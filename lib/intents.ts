@@ -1,5 +1,5 @@
 import type { Interp, Lang, Skill, Step } from './types';
-import { matchSkill } from './skills';
+import { routeRequest } from './skills';
 import { looksLikeQuestion, matchFaq } from './faq';
 
 export interface IntentCtx {
@@ -233,7 +233,9 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
       if (tokNo && !tokYes) return { ...base, intent: 'no' };
       if (tokYes) return { ...base, intent: 'yes' };
     }
-    if (!matchSkill(raw)) {
+    // A sentence that names a form (one, or several equally) is a request for it, even with "help" in it.
+    const route = routeRequest(raw);
+    if (!route.pick && route.choices.length === 0) {
       if (wantsHelper(low, toks, 'start')) return { ...base, intent: 'human_help' };
       // A bare "help" or "madad" at the start means "what can you do?": the options (and the form routing), not a call.
       if (wordHit(low, toks, HELP_WORDS) && askKind(low, toks) === null) {
@@ -244,8 +246,8 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
       const faq = matchFaq(raw);
       if (faq) return { ...base, intent: 'question', faq };
     }
-    const id = matchSkill(raw);
-    return { ...base, intent: 'service', value: id ?? '' };
+    // One clear form (ready or planned) gives its id; several equal matches leave it empty and the engine asks which one.
+    return { ...base, intent: 'service', value: route.pick ?? '' };
   }
 
   // The desk helper, at any moment. "I said it wrong" at a rule question goes back to it.

@@ -1,0 +1,148 @@
+{
+  "id": "birth-cert-add-name",
+  "status": "ready",
+  "note": "ILLUSTRATIVE dummy rules for the demo, not official rules: gates, documents, fields and the highlight boxes are samples. Check the municipal corporation's published rules before real use.",
+  "titleKey": "service.add_name",
+  "confirmKey": "request.confirm.add_name",
+  "triggers": {
+    "any": [
+      "જન્મ",
+      "जन्म",
+      "birth",
+      "janam",
+      "janm"
+    ],
+    "also": [
+      "નામ",
+      "ઉમેર",
+      "नाम",
+      "जोड",
+      "जुड",
+      "दर्ज",
+      "name",
+      "naam",
+      "add",
+      "adding",
+      "include",
+      "inclusion"
+    ]
+  },
+  "gates": [
+    {
+      "id": "registered_here",
+      "type": "yes_no",
+      "askKey": "gate.add_name.registered",
+      "pass": true,
+      "failKey": "gate.add_name.registered.fail"
+    },
+    {
+      "id": "name_already_entered",
+      "type": "yes_no",
+      "askKey": "gate.add_name.has_name",
+      "pass": false,
+      "failKey": "gate.add_name.has_name.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "old_certificate",
+      "labelKey": "doc.old_certificate",
+      "required": true,
+      "picture": "birth_certificate",
+      "aliases": [
+        "old",
+        "certificate",
+        "birth certificate",
+        "copy",
+        "જૂનો",
+        "જૂનું",
+        "જુનું",
+        "દાખલો",
+        "પ્રમાણપત્ર",
+        "નકલ",
+        "पुराना",
+        "पुराने",
+        "प्रमाणपत्र",
+        "सर्टिफिकेट",
+        "कॉपी",
+        "certi"
+      ]
+    },
+    {
+      "id": "parent_id",
+      "labelKey": "doc.parent_id",
+      "required": true,
+      "picture": "pan_card",
+      "aliases": [
+        "id",
+        "identity",
+        "pan",
+        "licence",
+        "license",
+        "voter",
+        "election",
+        "ઓળખ",
+        "પાન",
+        "લાઇસન્સ",
+        "पहचान",
+        "पैन",
+        "वोटर",
+        "लाइसेंस",
+        "parent",
+        "પિતા",
+        "માતા",
+        "पिता",
+        "माता"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "reg_no",
+      "type": "regno",
+      "labelKey": "field.reg_no.label",
+      "askKey": "field.reg_no.ask",
+      "whyKey": "help.why.reg_no",
+      "whatKey": "help.what.reg_no",
+      "whereKey": "help.where.reg_no",
+      "where": {
+        "doc": "old_certificate",
+        "box": [7, 7.7, 39.2, 2.9]
+      },
+      "pattern": "^[A-Z]/\\d{4}/\\d{5}$"
+    },
+    {
+      "id": "child_name",
+      "type": "person_name",
+      "labelKey": "field.add_child_name.label",
+      "askKey": "field.add_child_name.ask",
+      "whyKey": "help.why.add_child_name",
+      "whatKey": "help.what.add_child_name",
+      "whereKey": "help.where.add_child_name",
+      "spell": true
+    },
+    {
+      "id": "dob",
+      "type": "date",
+      "labelKey": "field.dob.label",
+      "askKey": "field.dob.ask",
+      "whyKey": "help.why.dob",
+      "whatKey": "help.what.dob",
+      "whereKey": "help.where.dob",
+      "where": {
+        "doc": "old_certificate",
+        "box": [7.2, 38.6, 41.8, 2.7]
+      }
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "reg_no",
+      "child_name",
+      "dob"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

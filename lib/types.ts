@@ -1,7 +1,7 @@
 export type Lang = 'gu' | 'hi' | 'en';
 export type Step = 'WELCOME' | 'REQUEST' | 'GATES' | 'DOCS' | 'FIELDS' | 'REVIEW' | 'PRINT';
 export type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'confused';
-export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text';
+export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text' | 'digits';
 
 export interface SkillField {
   id: string;
@@ -18,6 +18,7 @@ export interface SkillField {
   whereKey?: string;
   /** "Show where it is": one of this skill's documents, and a box [left, top, width, height] in percent of its picture. */
   where?: { doc: string; box: [number, number, number, number] };
+  allowLongNumbers?: boolean;
 }
 
 export interface SkillDoc {
@@ -63,6 +64,8 @@ export interface Session {
   lang: Lang;
   step: Step;
   skillId: string | null;
+  /** Forms offered when a request matched several equally ("birth certificate": correction, copy or adding a name). */
+  choices?: string[];
   gateIdx: number;
   blocked: boolean;
   docMode: 'all' | 'which' | 'rest' | 'each';
