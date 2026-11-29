@@ -102,11 +102,6 @@ const KEYWORDS: [FaqId, string[]][] = [
     'tame kon', 'aap kaun', 'tum kaun', 'kaun ho',
     'તમે કોણ', 'તમે શું કરી', 'તમે શું કરો', 'આપ કોણ', 'રોબોટ', 'आप कौन', 'आप क्या कर', 'तुम कौन', 'रोबोट',
   ]],
-  ['how', [
-    'how to fill', 'how do i fill', 'how should i fill', 'how does this work', 'how does it work', 'how do i use', 'how to use', 'what do i do', 'what should i do', 'what do i have to do',
-    'kaise bhare', 'kaise bharu', 'kaise bharna', 'kaise bharein', 'kaise bharen', 'kaise kare', 'kaise karu', 'kaise karna', 'kem bharvu', 'kevi rite', 'kai rite',
-    'કેવી રીતે', 'કઈ રીતે', 'કેમ ભર', 'कैसे भर', 'कैसे करें', 'कैसे करूँ', 'कैसे करूं', 'कैसे करना', 'कैसे काम',
-  ]],
   ['eligibility', [
     'eligible', 'eligibility', 'who can', 'can i apply', 'can i get', 'am i allowed', 'qualify', 'rule', 'rules', 'condition*', 'patra', 'patrata', 'layak', 'laayak', 'yogya',
     'પાત્ર', 'લાયક', 'કોણ કરી શકે', 'શરત', 'નિયમ', 'पात्र', 'योग्य', 'कौन कर सकता', 'शर्त', 'नियम',
@@ -118,6 +113,11 @@ const KEYWORDS: [FaqId, string[]][] = [
     'what happens', 'what next', 'next step', 'next steps', 'after this', 'after that', 'after printing', 'after print', 'submit*', 'then what', 'process', 'steps',
     'agla', 'aage kya', 'phir kya', 'uske baad', 'pachhi shu', 'pachi shu', 'aagal shu', 'print ke baad',
     'આગળ શું', 'પછી શું', 'પ્રક્રિયા', 'જમા', 'પ્રિન્ટ પછી', 'आगे क्या', 'फिर क्या', 'उसके बाद', 'प्रक्रिया', 'जमा', 'प्रिंट के बाद',
+  ]],
+  ['how', [
+    'how to fill', 'how do i fill', 'how should i fill', 'how does this work', 'how does it work', 'how do i use', 'how to use', 'what do i do', 'what should i do', 'what do i have to do',
+    'kaise bhare', 'kaise bharu', 'kaise bharna', 'kaise bharein', 'kaise bharen', 'kaise kare', 'kaise karu', 'kaise karna', 'kem bharvu', 'kevi rite', 'kai rite',
+    'કેવી રીતે', 'કઈ રીતે', 'કેમ ભર', 'कैसे भर', 'कैसे करें', 'कैसे करूँ', 'कैसे करूं', 'कैसे करना', 'कैसे काम',
   ]],
   ['docs', [
     'document*', 'paper*', 'what to bring', 'bring', 'required', 'need', 'needed', 'carry', 'proof', 'kaagaz', 'kagaz', 'kagal', 'dastavej', 'dastavez',

@@ -51,6 +51,8 @@ const CHANGE = ['બદલ', 'સુધાર', 'बदल', 'सुधार'];
 const CHANGE_EN = ['change', 'edit', 'fix', 'correct'];
 const SPELL = ['spell', 'spelling', 'letters', 'સ્પેલ', 'સ્પેલિંગ', 'અક્ષર', 'स्पेल', 'स्पेलिंग', 'अक्षर'];
 const PRINT = ['છાપો', 'છાપ', 'प्रिंट', 'print', 'पिंट'];
+/** "Is it needed?": with a paper's name and no "have" or "not", the sentence asks about the paper. */
+const NEED = ['જોઈએ', 'જોઇએ', 'જરૂરી', 'चाहिए', 'ज़रूरी', 'जरूरी', 'need', 'required', 'chahiye', 'chaiye', 'joie', 'joiye', 'jaruri', 'zaroori'];
 
 const TYPE_WORDS: Record<string, string[]> = {
   person_name: ['નામ', 'नाम', 'name', 'naam'],
@@ -224,6 +226,9 @@ export function otherScript(text: string): boolean {
   }
   return other > ours;
 }
+
+/** Prepared answers whose words no name or purpose would hold, so that with a "?" they ask even at a value question. */
+const FIELD_SAFE_TOPICS = new Set(['privacy', 'official', 'capability', 'fees', 'time', 'hours', 'status', 'online', 'proxy', 'how', 'eligibility']);
 
 /** Requests that may be put as questions: "can you repeat?", "can I change the name?", "could you go back?". */
 function commandWords(low: string, toks: string[]): boolean {
@@ -399,11 +404,14 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
   if (ctx.step === 'DOCS' && ctx.skill) {
     const docs = docsFromText(ctx.skill, raw);
     const negated = toks.some((tk) => NEG.has(tk));
-    // "Do I need the Aadhaar?" names a paper but says nothing about having it: a question, not an answer.
-    if (Object.keys(docs).length && asksInWords(raw) && !toks.some((tk) => DOC_YES.has(tk) || NEG.has(tk))) return { ...base, intent: 'question', faq: faqTopic(raw) ?? 'docs' };
+    // "Do I need the Aadhaar?", "આધાર પણ જોઈએ?" name a paper but say nothing about having it: a question, not an answer.
+    const asks = asksInWords(raw) || has(low, NEED);
+    if (Object.keys(docs).length && asks && !toks.some((tk) => DOC_YES.has(tk) || NEG.has(tk))) return { ...base, intent: 'question', faq: faqTopic(raw) ?? 'docs' };
     if (Object.keys(docs).length) return { ...base, intent: 'doc', docs };
     if (COUNT.test(low) && PARTIAL.test(low)) return { ...base, intent: 'partial' };
-    if (!negated && toks.some((tk) => DOC_YES.has(tk))) return { ...base, intent: 'yes' };
+    // "છે" and "है" say "I have them", but not in "ફી કેટલી છે?", "ડેટા સુરક્ષિત છે?" or "फीस कितनी है?".
+    const topic = faqTopic(raw);
+    if (!negated && !asksInWords(raw) && (!topic || topic === 'docs') && toks.some((tk) => DOC_YES.has(tk))) return { ...base, intent: 'yes' };
   }
 
   if (has(low, REPEAT) && toks.length <= 4) return { ...base, intent: 'repeat' };
@@ -438,7 +446,9 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
   if (has(low, WHY)) return { ...base, intent: 'why' };
   if (has(low, WHAT)) return { ...base, intent: 'what' };
   // Where an answer is expected the words decide, not a "?" (speech recognisers add one to a rising tone: "Aarav Patel?").
-  if (!nameOnly && (ctx.inField || ctx.expectYesNo ? asksInWords(raw) : looksLikeQuestion(raw))) {
+  // A "?" counts there only with words about a prepared answer that no name or purpose would hold ("મારો ડેટા સુરક્ષિત છે?").
+  const topicAsked = ctx.step === 'FIELDS' && /[?？]/.test(raw) && FIELD_SAFE_TOPICS.has(faqTopic(raw) ?? '');
+  if (!nameOnly && (ctx.inField || ctx.expectYesNo ? asksInWords(raw) || topicAsked : looksLikeQuestion(raw))) {
     const topic = faqTopic(raw);
     if (topic) return { ...base, intent: 'question', faq: topic };
     // "isme kya likhu?", "kya?": about the question on screen, so its help answers it. Never kept as the value.
