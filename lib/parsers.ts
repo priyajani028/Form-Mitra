@@ -1,6 +1,7 @@
 import type { FieldType, Lang } from './types';
 import { monthNames } from './i18n';
 import { toGujarati, toLatin } from './speller';
+import { wordsToDigits } from './numwords';
 
 const GU_DIGITS = '૦૧૨૩૪૫૬૭૮૯';
 const HI_DIGITS = '०१२३४५६७८९';
@@ -102,28 +103,36 @@ export function monthFromToken(tk: string): number {
   return 0;
 }
 
-/** Returns an ISO date (YYYY-MM-DD) or null. Handles "15 August 2019", "15/08/2019" and ISO. */
+/**
+ * Returns an ISO date (YYYY-MM-DD) or null. Handles "15 August 2019", "15/08/2019", ISO, and dates said in words in any of
+ * the three languages ("Pandar August, two thousand nineteen", "પંદર ઓગસ્ટ બે હજાર ઓગણીસ"; lib/numwords.ts).
+ * The date must be real and not in the future.
+ */
 export function parseDate(text: string): string | null {
-  const toks = tokens(text);
+  const toks = tokens(wordsToDigits(normalizeDigits(text), (tk) => monthFromToken(tk) > 0));
   let day = 0, month = 0, year = 0;
-  const ints: number[] = [];
-  for (const tk of toks) {
+  let monthAt = -1;
+  const ints: { n: number; at: number }[] = [];
+  toks.forEach((tk, at) => {
     if (/^\d+$/.test(tk)) {
       const n = Number(tk);
       if (tk.length === 4 && n >= 1900) year = n;
-      else ints.push(n);
+      else ints.push({ n, at });
     } else if (!month) {
       month = monthFromToken(tk);
+      if (month) monthAt = at;
     }
-  }
+  });
   if (/^\d{4}-\d{2}-\d{2}$/.test(text.trim())) {
     const [y, m, d] = text.trim().split('-').map(Number);
     year = y; month = m; day = d;
   } else if (month) {
-    day = ints.find((n) => n >= 1 && n <= 31) ?? 0;
+    // The number next to the month name is the day ("15 August", "August 15"), even when another number came first.
+    const days = ints.filter((x) => x.n >= 1 && x.n <= 31).sort((a, b) => Math.abs(a.at - monthAt) - Math.abs(b.at - monthAt) || a.at - b.at);
+    day = days[0]?.n ?? 0;
   } else if (ints.length >= 2) {
-    day = ints[0];
-    month = ints[1];
+    day = ints[0].n;
+    month = ints[1].n;
   }
   if (!day || !month || !year) return null;
   const dt = new Date(Date.UTC(year, month - 1, day));

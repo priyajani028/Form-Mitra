@@ -104,7 +104,7 @@ describe('everything else goes to the model', () => {
   ];
   for (const [what, at, text, source] of slow) {
     it(what, async () => {
-      const r = await turn(at(), text, server({ intent: 'unknown' }), source ?? 'voice');
+      const r = await turn(at(), text, server({ intent: 'question', faq: 'unknown' }), source ?? 'voice');
       expect(r.p.fast).toBe(false);
       expect(r.via).toBe('llm');
       expect(r.calls).toHaveLength(1);
@@ -166,13 +166,51 @@ describe('the model labels; the engine still validates, reads back and waits for
     expect(keys(next)).toEqual(['prefill.heard', 'readback.date']);
     expect(next.session.answers.dob).toBeUndefined();
   });
+  it('ignores a value the model gives that is not in the sentence, and parses the sentence instead', async () => {
+    const none = await turn(atRegNo(), 'I do not remember the number', server({ intent: 'value', value: 'B 2019 04821', confidence: 0.95 }));
+    expect(none.interp.value).toBeUndefined();
+    expect(none.out.session.pending).toBeNull();
+    expect(keys(none.out)).toContain('invalid.regno');
+    const date = await turn(atDob(), 'she was born in August', server({ intent: 'value', value: '15 August 2019', confidence: 0.95 }));
+    expect(date.out.session.pending).toBeNull();
+    const half = await turn(atName(), 'his name is Aarav', server({ intent: 'value', value: 'Aarav Patel', confidence: 0.95 }));
+    expect(half.out.session.pending).not.toBe('Aarav Patel');
+    const other = await turn(atName(), 'Aarav Patel', server({ intent: 'value', value: 'Aarav Patel', fields: { dob: '15 August 2019' }, confidence: 0.95 }));
+    expect(other.out.session.prefill).toEqual({});
+    // Said in Gujarati and copied out in Latin letters: the same words, so it counts.
+    const gu = await turn(atName('gu'), 'મારા દીકરાનું નામ આરવ પટેલ છે', server({ intent: 'value', value: 'Aarav Patel', confidence: 0.95 }));
+    expect(gu.out.session.pending).toBe('Aarav Patel');
+  });
   it('falls back to the offline rules on a failure, a timeout, a refusal or an unsure label', async () => {
     for (const reply of ['error', 'hang', 502, { intent: 'value', value: 'Shah', confidence: 0.4 }, { intent: 'unknown', confidence: 0.99 }] as const) {
       const r = await turn(atName(), 'Aarav Patel', server(reply as never), 'typed');
-      expect(r.via).toBe('llm');
+      expect(r.calls).toHaveLength(1);
+      // The turn log says the offline rules answered.
+      expect(r.via).toBe('local');
       expect(r.interp.intent, JSON.stringify(reply)).toBe(r.p.local.intent);
       expect(r.out.session.pending).toBe('Aarav Patel');
     }
+  });
+});
+
+describe('rule questions take a model\'s yes or no only with a yes or no word in the sentence', () => {
+  it('does not pass a rule on a sentence with no yes or no in it, whatever the model says', async () => {
+    const at = atGate();
+    expect(at.gateIdx).toBe(0);
+    const r = await turn(at, 'my son was born in Surat', server({ intent: 'yes', confidence: 0.9 }));
+    expect(r.calls).toHaveLength(1);
+    expect(r.via).toBe('local');
+    expect(r.interp.intent).not.toBe('yes');
+    expect(r.out.session).toMatchObject({ step: 'GATES', gateIdx: 0, blocked: false });
+    expect(keys(r.out)).toEqual(['yesno.unclear', birth.gates[0].askKey]);
+    const gu = await turn(atGate('gu'), 'મારો દીકરો સુરતમાં જન્મ્યો હતો', server({ intent: 'no', confidence: 0.95 }));
+    expect(gu.out.session).toMatchObject({ gateIdx: 0, blocked: false });
+  });
+  it('takes it when the sentence says yes or no along with more', async () => {
+    const yes = await turn(atGate(), 'yes, at the city hospital here', server({ intent: 'yes', confidence: 0.9 }));
+    expect(yes.out.session.gateIdx).toBe(1);
+    const no = await turn(atGate('hi'), 'नहीं, सूरत में हुआ था', server({ intent: 'no', confidence: 0.9 }));
+    expect(no.out.session.blocked).toBe(true);
   });
 });
 

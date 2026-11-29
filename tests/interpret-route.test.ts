@@ -52,6 +52,16 @@ describe('/api/interpret builds the model\'s context from checked ids only', () 
     await call('no', { lang: 'en', step: 'FIELDS', awaiting: 'confirm', skillId: 'test-private-field', fieldId: 'mobile', readback: '4321' });
     expect(seen.at(-1)!.ctx.readback).toBeUndefined();
   });
+  it('keeps a long number read back for a field that takes them, as the browser does, but not a mobile-shaped one', async () => {
+    reply = async () => result;
+    const tenement = { lang: 'en', step: 'FIELDS', awaiting: 'confirm', skillId: 'property-name-transfer', fieldId: 'tenement_no' };
+    await call('no, the last digit is 7', { ...tenement, readback: '061407123456' });
+    expect(seen.at(-1)!.ctx.readback).toBe('061407123456');
+    await call('no', { ...tenement, readback: '9876543210' });
+    expect(seen.at(-1)!.ctx.readback).toBe('••••');
+    await call('no', { ...tenement, fieldId: 'seller_name', readback: '061407123456' });
+    expect(seen.at(-1)!.ctx.readback).toBe('••••');
+  });
   it('keeps only real rule ids and catalogue forms', async () => {
     reply = async () => result;
     await call('why?', { lang: 'gu', step: 'GATES', awaiting: 'value', skillId: 'birth-cert-name-correction', gateId: 'child_under_limit' });

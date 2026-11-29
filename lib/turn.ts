@@ -1,10 +1,12 @@
 import type { FaqId, Interp, Session } from './types';
 import { currentField, expectsYesNo, skillOf } from './engine';
-import { localInterpret, plainYesNo } from './intents';
+import { hearsYesNo, localInterpret, plainYesNo } from './intents';
 import { monthFromToken, normalizeDigits, parseByType, WORD_DIGITS } from './parsers';
 import { keypadOnly, maskPrivateNumbers } from './privacy';
 import { ASK_BELOW, isLlmIntent } from './thresholds';
 import { isFaqId } from './faq';
+import { groundedIn } from './grounding';
+import { isNumberWord } from './numwords';
 import type { InterpretVia } from './turnlog';
 
 /**
@@ -41,7 +43,7 @@ const BARE_TYPES = new Set(['regno', 'digits', 'date']);
 const LETTER_WORDS = new Set(['bi', 'bee', 'બી', 'बी']);
 const NUMBER_HELPERS = new Set(['st', 'nd', 'rd', 'th', 'double', 'triple', 'ડબલ', 'ટ્રિપલ', 'डबल', 'ट्रिपल']);
 
-/** How many words of the sentence are not part of a number, a date or a registration number. */
+/** How many words of the sentence are not part of a number (in digits or words), a date or a registration number. */
 function wordsBesideValue(text: string): number {
   const toks = normalizeDigits(text)
     .replace(/(\p{L})(?=\d)/gu, '$1 ')
@@ -51,7 +53,7 @@ function wordsBesideValue(text: string): number {
   return toks.filter((tk) => {
     const low = tk.toLowerCase();
     if (/^\d+$/.test(tk) || /^[a-z]$/i.test(tk)) return false;
-    if (WORD_DIGITS[low] !== undefined || WORD_DIGITS[tk] !== undefined || LETTER_WORDS.has(low) || NUMBER_HELPERS.has(low)) return false;
+    if (WORD_DIGITS[low] !== undefined || WORD_DIGITS[tk] !== undefined || LETTER_WORDS.has(low) || NUMBER_HELPERS.has(low) || isNumberWord(tk)) return false;
     return monthFromToken(tk) === 0;
   }).length;
 }
@@ -201,9 +203,37 @@ const AT_START: Record<string, Set<string>> = {
   WELCOME: new Set(['service', 'question', 'why', 'what', 'where', 'repeat', 'slow']),
   REQUEST: new Set(['service', 'yes', 'no', 'question', 'why', 'what', 'where', 'repeat', 'slow']),
 };
+/**
+ * Whether the model's label may replace the offline one: sure enough (ASK_BELOW), something the engine acts on before a
+ * form is under way, and at a rule question a yes or no only if the sentence holds a yes or no word (the offline rules then
+ * say "I didn't catch a yes or no" and ask again). The rule's outcome itself is always decided by the pack.
+ */
+export function labelFits(s: Session, p: PreparedTurn, intent: string, confidence: number): boolean {
+  if (confidence < ASK_BELOW) return false;
+  if (AT_START[s.step] && !AT_START[s.step].has(intent)) return false;
+  if (s.step === 'GATES' && (intent === 'yes' || intent === 'no') && !hearsYesNo(p.text)) return false;
+  return true;
+}
+
 /** Turns where the words are a value for the current field, or a correction of the one read back. */
 const VALUE_TURNS = new Set(['value', 'unknown', 'no', 'change']);
 const nonEmpty = <T>(r: Record<string, T>): Record<string, T> | undefined => (Object.keys(r).length ? r : undefined);
+
+/**
+ * The model's values, kept only where they are grounded in the sentence (lib/grounding.ts): the value for the current field,
+ * and each value for another field. An invented one is dropped, and the engine parses the sentence itself.
+ */
+function groundedValues(s: Session, p: PreparedTurn, j: ModelReply): { value: string; fields: Record<string, string> } {
+  const fieldsOf = skillOf(s)?.fields ?? [];
+  const f = currentField(s);
+  const value = f && s.step === 'FIELDS' && j.value && groundedIn(f.type, j.value, p.text) ? j.value : '';
+  const fields: Record<string, string> = {};
+  for (const [id, v] of Object.entries(j.fields)) {
+    const def = fieldsOf.find((x) => x.id === id);
+    if (def && groundedIn(def.type, v, p.text)) fields[id] = v;
+  }
+  return { value, fields };
+}
 
 /**
  * The engine's input from the offline label and the model's reply. The model's label wins when it is sure enough
@@ -215,20 +245,21 @@ const nonEmpty = <T>(r: Record<string, T>): Record<string, T> | undefined => (Ob
  */
 export function mergeReply(s: Session, p: PreparedTurn, j: ModelReply | null): Interp {
   let i = p.local;
-  if (j && isLlmIntent(j.intent) && j.confidence >= ASK_BELOW && (!AT_START[s.step] || AT_START[s.step].has(j.intent))) {
+  if (j && isLlmIntent(j.intent) && labelFits(s, p, j.intent, j.confidence)) {
     const fieldIds = (skillOf(s)?.fields ?? []).map((f) => f.id);
     const ask = TARGETED.has(j.intent);
     // For change / why / what / where the model names its target: a field id in "value", or a paper in "docs".
     const named = ask && fieldIds.includes(j.value) ? j.value : undefined;
     const paper = ask && !named ? Object.keys(j.docs)[0] : undefined;
     const choices = j.choices.length >= 2 ? j.choices : undefined;
+    const said = groundedValues(s, p, j);
     i = {
       ...i,
       intent: j.intent,
-      value: j.intent === 'service' ? j.service || (choices ? '' : i.value) : named ? undefined : j.value || i.value,
+      value: j.intent === 'service' ? j.service || (choices ? '' : i.value) : named ? undefined : ask ? j.value || i.value : said.value || i.value,
       field: ask ? named ?? (paper ? undefined : i.field) : i.field,
       doc: ask ? paper ?? (named ? undefined : i.doc) : i.doc,
-      fields: nonEmpty(j.fields),
+      fields: nonEmpty(said.fields),
       docs: nonEmpty(j.docs) ?? i.docs,
       faq: j.faq || undefined,
       choices,
@@ -249,7 +280,10 @@ export interface ModelDeps {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
 }
 
-/** The label for one turn: the fast path or the offline rules with no call, else the model's, with the offline label as fallback. */
+/**
+ * The label for one turn: the fast path or the offline rules with no call, else the model's, with the offline label as
+ * fallback. `via` is 'llm' only when the model's label was used; a failed, refused, timed-out or unsure call reports 'local'.
+ */
 export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps): Promise<{ interp: Interp; via: InterpretVia }> {
   // A hidden number means nothing in the sentence is used, so nothing is sent (D9).
   if (p.fast || p.masked || p.privateEntry || !deps.enabled) return { interp: p.local, via: 'local' };
@@ -269,5 +303,6 @@ export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps
   } finally {
     clearTimeout(timer);
   }
-  return { interp: mergeReply(s, p, reply), via: 'llm' };
+  const used = !!reply && isLlmIntent(reply.intent) && labelFits(s, p, reply.intent, reply.confidence);
+  return { interp: mergeReply(s, p, reply), via: used ? 'llm' : 'local' };
 }
