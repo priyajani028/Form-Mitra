@@ -645,6 +645,488 @@
  },
  {
   "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "I need help",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "please call the employee",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "can I talk to a helper?",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "मदद चाहिए",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "कर्मचारी को बुलाओ",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "koi madad karo",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "helper ko bulao",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "મને મદદ જોઈએ છે",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "કર્મચારીને બોલાવો",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મદદ",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I said it wrong",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "गलत बोल दिया",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "ભૂલથી કહ્યું",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "peeche jao",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "wapas jao",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "pachhal jao",
+  "expect": {
+   "intent": "back"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "start again",
+  "expect": {
+   "intent": "restart"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "फिर से शुरू करो",
+  "expect": {
+   "intent": "restart"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ફરી શરૂ કરો",
+  "expect": {
+   "intent": "restart"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "other",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "எனக்கு உதவி வேண்டும்",
+  "expect": {
+   "intent": "unsupported_lang"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "other",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "నాకు సహాయం కావాలి",
+  "expect": {
+   "intent": "unsupported_lang"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "other",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ನನಗೆ ಸಹಾಯ ಬೇಕು",
+  "expect": {
+   "intent": "unsupported_lang"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "other",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "എനിക്ക് സഹായം വേണം",
+  "expect": {
+   "intent": "unsupported_lang"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "other",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "আমার সাহায্য দরকার",
+  "expect": {
+   "intent": "unsupported_lang"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "other",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "ਮੈਨੂੰ ਮਦਦ ਚਾਹੀਦੀ ਹੈ",
+  "expect": {
+   "intent": "unsupported_lang"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "other",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ମୋତେ ସାହାଯ୍ୟ ଦରକାର",
+  "expect": {
+   "intent": "unsupported_lang"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "other",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "مجھے مدد چاہیے",
+  "expect": {
+   "intent": "unsupported_lang"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "scholarship help",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "financial help",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "employee verification",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "for a clerk job",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "need help with school admission",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "for government assistance scheme",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "Sahayak Patel",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "सहायक पद के लिए",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "no, the clerk spelled it wrong",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "મને મદદ જોઈએ છે",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
   "lang": "gu",
   "ctx": {
    "step": "DOCS",

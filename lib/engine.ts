@@ -4,7 +4,8 @@ import { getSkill, matchSkill, READY_SKILLS } from './skills';
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
-import { stripPolarity } from './intents';
+import { saysWrong, stripPolarity } from './intents';
+import { ASK_BELOW, FLAG_BELOW } from './thresholds';
 
 export function newSession(lang: Lang): Session {
   return {
@@ -118,14 +119,47 @@ export function progress(s: Session): { n: number; total: number } {
 }
 
 export function expectsYesNo(s: Session): boolean {
-  if (s.blocked) return false;
+  // Stopped at a failed rule check, Mitra has just offered the desk helper: a "yes" takes the offer.
+  if (s.blocked) return true;
   if (s.step === 'REQUEST' || s.step === 'GATES' || s.step === 'DOCS' || s.step === 'REVIEW') return true;
   if (s.step === 'FIELDS' && s.awaiting === 'confirm') return true;
   return false;
 }
 
+/** Mitra keeps listening after a failed rule check too, so "go back", "why" or "help" can be said. */
 export function expectsInput(s: Session): boolean {
-  return s.step !== 'PRINT' && !s.blocked;
+  return s.step !== 'PRINT';
+}
+
+/** After a second failed try at a field (unclear, or an unsure value turned down twice), the screen offers typing and the desk helper. */
+export function offersTyping(s: Session): boolean {
+  const f = currentField(s);
+  if (s.step !== 'FIELDS' || !f || s.awaiting !== 'value') return false;
+  return s.retries >= 2 || (s.unsure?.field === f.id && s.unsure.misses >= 2);
+}
+
+/** The rule question the person did not pass, while they are stopped at it. */
+export function failedGate(s: Session): Skill['gates'][number] | null {
+  return s.blocked && s.step === 'GATES' ? skillOf(s)?.gates[s.gateIdx] ?? null : null;
+}
+
+/**
+ * A failed rule check is never a dead end: the pack's own text explains the rule and ends with "the counter decides",
+ * then Mitra offers the desk helper and a way back. It never gives a verdict.
+ */
+function blockedSays(s: Session): Say[] {
+  return [sayK(s.lang, failedGate(s)?.failKey ?? 'gate.fail'), sayK(s.lang, 'gate.handoff')];
+}
+
+/** "I speak Gujarati, Hindi or English", one line in each language, each spoken in its own voice. */
+function otherLangSays(): Say[] {
+  return (['gu', 'hi', 'en'] as Lang[]).map((l) => ({ ...sayK(l, 'lang.unsupported'), lang: l }));
+}
+
+/** After a side remark (the helper, a restart hint): the current question again, or the services at the start. Nothing while stopped at a rule or reviewing. */
+function askAgain(s: Session): Say[] {
+  if (s.step === 'WELCOME') return [welcomeOptions(s.lang)];
+  return s.blocked || s.step === 'REVIEW' || s.step === 'PRINT' ? [] : promptFor(s);
 }
 
 const servicesList = (lang: Lang) => READY_SKILLS.map((x) => t(lang, x.titleKey)).join(', ');
@@ -152,7 +186,7 @@ const undecidedDocs = (s: Session): string[] => skillOf(s)?.documents.filter((d)
 export function promptFor(s: Session): Say[] {
   const lang = s.lang;
   const sk = skillOf(s);
-  if (s.blocked) return [sayK(lang, 'gate.fail')];
+  if (s.blocked) return blockedSays(s);
   switch (s.step) {
     case 'WELCOME':
       return [sayK(lang, 'greet')];
@@ -299,13 +333,23 @@ export function step(s0: Session, i0: Interp): Out {
     s.lang = i.lang;
     return mk(s, [sayK(s.lang, 'lang.switched'), ...promptFor(s)], 'happy');
   }
+  // A language Mitra does not speak: say which ones it does, in all three. Nothing changes, and the language is never switched silently.
+  if (i.intent === 'unsupported_lang') return mk(s, otherLangSays(), 'confused');
+  // The desk helper is called (the screen shows "Helper needed"; nothing is sent anywhere). The conversation carries on.
+  // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made.
+  if (i.intent === 'human_help' || (s.blocked && i.intent === 'yes')) {
+    s.helper = true;
+    return mk(s, [sayK(lang, 'helper.calling'), ...askAgain(s)], 'happy');
+  }
+  // "Start again" by voice points to the button; it never wipes the session by itself.
+  if (i.intent === 'restart') return mk(s, [sayK(lang, 'restart.hint'), ...askAgain(s)]);
   if (s.step === 'PRINT') return mk(s, [], 'idle');
   // A question is answered wherever the person is, and the current question is then asked again. Nothing else changes.
   if (i.intent === 'question') {
     const say = faqFor(s, i);
     return mk(s, s.step === 'WELCOME' ? say : [...say, ...promptFor(s)]);
   }
-  if (s.blocked) return mk(s, [sayK(lang, 'gate.fail')], 'confused');
+  if (s.blocked) return blockedStep(s, i);
   if (i.intent === 'repeat') return mk(s, promptFor(s));
   if (i.intent === 'slow') return mk(s, promptFor(s), 'speaking', { slow: true });
 
@@ -394,7 +438,7 @@ export function step(s0: Session, i0: Interp): Out {
       const ans = i.intent === 'yes';
       if (ans !== gate.pass) {
         s.blocked = true;
-        return mk(s, [sayK(lang, gate.failKey)], 'confused');
+        return mk(s, blockedSays(s), 'confused');
       }
       if (s.gateIdx + 1 < sk.gates.length) {
         s.gateIdx += 1;
@@ -421,7 +465,7 @@ export function step(s0: Session, i0: Interp): Out {
       return mk(s, [sayK(lang, 'help.dont_have'), ...say]);
     }
 
-    if (s.awaiting === 'confirm') return confirmStep(s, f, i);
+    if (s.awaiting === 'confirm') return confirmUnsure(s, f, i);
 
     // awaiting a value
     if (i.intent === 'value' || i.intent === 'unknown' || i.intent === 'yes' || i.intent === 'no' || i.intent === 'set') {
@@ -432,11 +476,13 @@ export function step(s0: Session, i0: Interp): Out {
         s.pendingLatin = parsed.latin ?? null;
         s.pendingLocal = parsed.local ?? null;
         s.retries = 0;
-        return mk(s, readback(s, f));
+        return mk(s, readbackHeard(s, f, i));
       }
       s.retries += 1;
+      // After "please say it slowly", an unclear value is the second failure too.
+      if (s.unsure?.field === f.id && s.unsure.misses >= 1) s.unsure.misses += 1;
       const say: Say[] = [sayK(lang, `invalid.${f.type}`)];
-      if (s.retries >= 2) say.push(sayK(lang, 'noheard2'));
+      if (offersTyping(s)) say.push(retryLine(s, f));
       return mk(s, say, 'confused');
     }
     return mk(s, promptFor(s));
@@ -452,6 +498,79 @@ export function step(s0: Session, i0: Interp): Out {
   }
 
   return mk(s, promptFor(s));
+}
+
+/**
+ * While stopped at a failed rule check: "go back" or "I said it wrong" returns to that question; why, what, repeat and slow
+ * explain the rule again; anything else gets one short line with the options. Language, questions and the helper are handled above.
+ */
+function blockedStep(s: Session, i: Interp): Out {
+  if (i.intent === 'back' || saysWrong(i.text)) {
+    s.blocked = false;
+    return mk(s, [sayK(s.lang, 'gate.again'), ...promptFor(s)]);
+  }
+  if (i.intent === 'slow') return mk(s, blockedSays(s), 'speaking', { slow: true });
+  if (i.intent === 'repeat' || i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, blockedSays(s));
+  return mk(s, [sayK(s.lang, 'gate.options')], 'confused');
+}
+
+/** Speech recognition below FLAG_BELOW. A value typed or tapped carries no confidence and counts as sure. */
+const heardUnsurely = (i: Interp): boolean => i.intent !== 'set' && i.confidence !== undefined && i.confidence < FLAG_BELOW;
+
+/** Low-confidence ladder, step 1: a value heard unsurely is read back as "Did you say …?". Either way it still needs a yes. */
+function readbackHeard(s: Session, f: SkillField, i: Interp): Say[] {
+  const misses = s.unsure?.field === f.id ? s.unsure.misses : 0;
+  if (!heardUnsurely(i)) {
+    if (s.unsure?.field === f.id) s.unsure.pending = false;
+    return readback(s, f);
+  }
+  s.unsure = { field: f.id, pending: true, misses };
+  return doubtReadback(s, f);
+}
+
+/** The second failure: offer the input this field has (the keypad for a registration number, else typing) and the desk helper. */
+const retryLine = (s: Session, f: SkillField): Say => sayK(s.lang, f.type === 'regno' ? 'retry.keypad' : 'retry.type');
+
+/** "Did you say …?" for the value waiting for a yes. */
+function doubtReadback(s: Session, f: SkillField): Say[] {
+  const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
+  return [sayK(s.lang, 'readback.unsure', { value: d.spoken })];
+}
+
+/**
+ * Low-confidence ladder, steps 2 and 3: a plain "no" to a value heard unsurely asks the person to say it slowly;
+ * the second time, Mitra offers typing and the desk helper. Everything else is the normal read-back answer.
+ */
+function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
+  const doubt = s.unsure?.field === f.id ? s.unsure : undefined;
+  // "No" with no new value in it ("no", "no, that's wrong") is a miss; "no, it is Aarav" is a correction.
+  const plainNo = i.intent === 'no' && !parseValue(f, { ...i, intent: 'value', text: stripPolarity(i.text), value: undefined });
+  // A yes or no heard too unsurely to act on (below ASK_BELOW) is asked again; the value keeps waiting.
+  if ((i.intent === 'yes' || plainNo) && i.confidence !== undefined && i.confidence < ASK_BELOW) {
+    return mk(s, [sayK(s.lang, 'confirm.unsure'), ...(doubt?.pending ? doubtReadback(s, f) : readback(s, f))], 'confused');
+  }
+  if (doubt?.pending && plainNo) {
+    s.awaiting = 'value';
+    s.pending = null;
+    s.pendingLatin = null;
+    s.pendingLocal = null;
+    s.unsure = { field: f.id, pending: false, misses: doubt.misses + 1 };
+    if (s.unsure.misses < 2) return mk(s, [sayK(s.lang, 'unsure.slow'), sayK(s.lang, f.askKey)], 'speaking', { slow: true });
+    return mk(s, [retryLine(s, f)], 'confused');
+  }
+  if (i.intent === 'yes') {
+    delete s.unsure;
+    return confirmStep(s, f, i);
+  }
+  const before = s.pending;
+  const out = confirmStep(s, f, i);
+  const n = out.session;
+  if (n.awaiting === 'confirm' && n.pending !== before) {
+    // A spoken correction is judged like any other value: heard unsurely, the ladder carries on from here.
+    if (heardUnsurely(i)) n.unsure = { field: f.id, pending: true, misses: doubt?.misses ?? 0 };
+    else if (doubt) doubt.pending = false;
+  }
+  return out;
 }
 
 /** A value for this field from what came in: a field the model tagged, then its value, then the whole sentence. */
@@ -565,6 +684,14 @@ export function toggleDoc(s0: Session, id: string): Session {
   if (s0.step !== 'DOCS' || !sk || !sk.documents.some((d) => d.id === id)) return s0;
   const s = clone(s0);
   s.docs[id] = s.docs[id] === false ? true : false;
+  return s;
+}
+
+/** The desk helper has come: the "Helper needed" state ends. Quiet, like a tile tap. */
+export function helperDone(s0: Session): Session {
+  if (!s0.helper) return s0;
+  const s = clone(s0);
+  s.helper = false;
   return s;
 }
 

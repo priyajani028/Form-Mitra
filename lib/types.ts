@@ -75,10 +75,15 @@ export interface Session {
   answers: Record<string, Answer>;
   editing: boolean;
   retries: number;
+  /** The "Helper needed" state: the person asked for the desk helper. Cleared by the helper on screen or a new applicant. */
+  helper?: boolean;
+  /** The low-confidence ladder for one field: whether the value read back was heard unsurely, and how many tries failed after that. */
+  unsure?: { field: string; pending: boolean; misses: number };
 }
 
 export type IntentName =
   | 'yes' | 'no' | 'repeat' | 'slow' | 'back' | 'why' | 'what' | 'where'
+  | 'human_help' | 'unsupported_lang' | 'restart'
   | 'dont_have' | 'skip' | 'change' | 'lang' | 'service' | 'print'
   | 'question' | 'doc' | 'partial' | 'spell' | 'set'
   | 'value' | 'unknown';
@@ -102,6 +107,7 @@ export interface Interp {
   /** For intent 'set': a name typed in the two edit boxes. */
   latin?: string;
   local?: string;
+  confidence?: number;
 }
 
 export interface Say {
@@ -109,6 +115,7 @@ export interface Say {
   text: string;
   fixed: boolean;
   focus?: string;
+  lang?: Lang;
 }
 
 export interface Out {

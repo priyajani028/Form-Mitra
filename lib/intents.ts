@@ -29,7 +29,7 @@ const has = (low: string, words: string[]) => words.some((w) => low.includes(w))
 
 const REPEAT = ['ફરી', 'ફરીથી', 'दोबारा', 'फिर से', 'फिरसे', 'repeat', 'again', 'once more'];
 const SLOW = ['ધીમે', 'ધીરે', 'धीरे', 'slow', 'slowly'];
-const BACK = ['પાછળ', 'પાછા', 'पीछे', 'वापस', 'go back', 'previous', 'back'];
+const BACK = ['પાછળ', 'પાછા', 'पीछे', 'वापस', 'go back', 'previous', 'back', 'peeche', 'piche', 'pichhe', 'peechhe', 'wapas', 'vapas', 'pachal', 'pachhal', 'paachal'];
 const WHY = ['કેમ', 'શા માટે', 'શું કામ', 'क्यों', 'क्यूँ', 'क्यूं', 'why'];
 const WHAT = ['શું છે', 'આ શું', 'એટલે શું', 'क्या है', 'यह क्या', 'क्या होता', 'what is', 'what does', 'what'];
 const DONT_HAVE = ['નથી', 'નહીં હોય', 'नहीं है', 'नही है', "don't have", 'dont have', 'do not have', 'not have', 'no idea', "don't know", 'khabar nahi'];
@@ -128,6 +128,83 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
   return out;
 }
 
+/* ---- handoffs: the desk helper, "I said it wrong", languages we do not speak ---- */
+
+/** Words for a person (helper, employee): asking for one is always a request for the desk helper. */
+const HELPER_WORDS = {
+  latin: ['helper', 'employee', 'clerk', 'human', 'karmachari', 'sahayak'],
+  indic: ['સહાયક', 'કર્મચારી', 'હેલ્પર', 'सहायक', 'कर्मचारी', 'हेल्पर'],
+};
+/** Plain "help": a request for the desk helper unless the sentence is a question about the form ("help, what is this?"). */
+const HELP_WORDS = {
+  latin: ['help', 'madad', 'madat', 'assist', 'assistance'],
+  indic: ['મદદ', 'સહાય', 'मदद', 'सहायता'],
+};
+const HELP_PHRASES = ['talk to someone', 'call someone', 'real person', 'koi aao', 'koi bulao'];
+/** "Call" words: with a helper word they make an explicit request, even where an answer is expected. */
+const CALL_WORDS = { latin: ['call', 'bulao', 'bulaiye', 'bulana', 'bolavo', 'bolavi', 'bolao'], indic: ['બોલાવ', 'बुला'] };
+/** Help words as whole words, and words that carry no answer ("please", "I need", "karo", "chahiye"). */
+const HELP_TOKENS = new Set(['help', 'madad', 'madat', 'assist', 'assistance', 'helper', 'મદદ', 'સહાય', 'હેલ્પર', 'मदद', 'सहायता', 'हेल्पर']);
+const FILLER = new Set([
+  'please', 'pls', 'plz', 'i', 'need', 'want', 'me', 'some', 'now', 'sir', 'madam', 'ji', 'mujhe', 'muje', 'mane', 'karo', 'kariye', 'kijiye',
+  'chahiye', 'chaiye', 'joie', 'joiye', 'koi', 'karjo', 'jarur', 'zarurat', 'મને', 'કરો', 'કરજો', 'જોઈએ', 'છે', 'કોઈ', 'જરૂર', 'પ્લીઝ',
+  'मुझे', 'करो', 'कीजिए', 'करें', 'चाहिए', 'कोई', 'है', 'जी', 'ज़रूरत', 'जरूरत', 'प्लीज',
+]);
+
+/** "I said it wrong" at a rule question: go back to that question. A bare "wrong" stays a "no". */
+const SAID_WRONG = [
+  'said it wrong', 'said wrong', 'wrong answer', 'mistake', 'galat bola', 'galat bol', 'galat kaha', 'galti', 'khotu bolyo', 'khotu kahyu',
+  'ખોટું બોલ', 'ખોટુ બોલ', 'ખોટું કહ', 'ખોટુ કહ', 'ભૂલ', 'गलत बोल', 'गलत कहा', 'गलती', 'भूल से',
+];
+
+/** "Wrong" on its own. While stopped at a failed rule check it means "I said it wrong"; at an ordinary question it stays a "no". */
+const WRONG_WORDS = ['galat', 'galt', 'wrong', 'khotu', 'गलत', 'ગલત', 'ખોટું', 'ખોટુ'];
+export function saysWrong(text: string): boolean {
+  const toks = tokenize(text);
+  return toks.length > 0 && toks.length <= 3 && toks.some((tk) => WRONG_WORDS.includes(tk));
+}
+
+/** "Start again": never a "repeat", though both say "again" (फिर से, ફરી). */
+const RESTART = [
+  'start again', 'start over', 'restart', 'new applicant', 'from the beginning', 'fir se shuru', 'phir se shuru', 'firse shuru', 'shuru se', 'fari sharu',
+  'फिर से शुरू', 'फिरसे शुरू', 'शुरू से', 'नए सिरे', 'ફરી શરૂ', 'ફરીથી શરૂ', 'શરૂઆતથી', 'નવેસરથી',
+];
+
+function wordHit(low: string, toks: string[], w: { latin: string[]; indic: string[] }): boolean {
+  return w.latin.some((x) => toks.includes(x)) || w.indic.some((x) => low.includes(x));
+}
+
+/**
+ * True when the sentence asks for the desk helper, in any of the three languages or Hinglish.
+ * - 'answer' (a field value or a read-back is expected): only an explicit request counts: "call the helper", "talk to
+ *   someone", or nothing but help words ("help please", "મને મદદ જોઈએ છે"). "scholarship help" or "Sahayak Patel" stay answers.
+ * - 'start' (no form chosen yet): a helper word or an explicit request. A bare "help" there asks for the options instead.
+ * - 'other': also a plain "help", unless it is a question about the form or names a paper.
+ */
+export function wantsHelper(low: string, toks: string[], where: 'answer' | 'start' | 'other', aboutPaper = false): boolean {
+  const named = wordHit(low, toks, HELPER_WORDS);
+  if (HELP_PHRASES.some((p) => low.includes(p)) || (named && wordHit(low, toks, CALL_WORDS))) return true;
+  if (where === 'answer') return toks.length <= 5 && toks.some((tk) => HELP_TOKENS.has(tk)) && toks.every((tk) => HELP_TOKENS.has(tk) || FILLER.has(tk));
+  return named || (where === 'other' && wordHit(low, toks, HELP_WORDS) && !aboutPaper && askKind(low, toks) === null);
+}
+
+const SUPPORTED_SCRIPT = /[\p{Script=Gujarati}\p{Script=Devanagari}\p{Script=Latin}]/u;
+
+/**
+ * True when most letters are in a script other than Gujarati, Devanagari or Latin (Tamil, Telugu, Bengali, Urdu...).
+ * Mitra then says which languages it speaks instead of guessing. Digits and punctuation do not count.
+ */
+export function otherScript(text: string): boolean {
+  let ours = 0;
+  let other = 0;
+  for (const ch of text) {
+    if (!/\p{L}/u.test(ch)) continue;
+    if (SUPPORTED_SCRIPT.test(ch)) ours++;
+    else other++;
+  }
+  return other > ours;
+}
+
 const COUNT = /(\d|\bone\b|\btwo\b|\bthree\b|એક|બે|ત્રણ|एक|दो|तीन)/u;
 const PARTIAL = /(out of|માંથી|में से|mathi|\bonly\b|ફક્ત|માત્ર|सिर्फ|सिर्फ़|केवल)/u;
 
@@ -138,6 +215,8 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   const toks = tokenize(raw);
   const base = { text: raw };
   if (!toks.length) return { ...base, intent: 'unknown' };
+  // A language Mitra does not speak: never guess, never switch silently.
+  if (otherScript(raw)) return { ...base, intent: 'unsupported_lang' };
 
   // Language switch: short utterances naming a language
   if (toks.length <= 4) {
@@ -154,6 +233,13 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
       if (tokNo && !tokYes) return { ...base, intent: 'no' };
       if (tokYes) return { ...base, intent: 'yes' };
     }
+    if (!matchSkill(raw)) {
+      if (wantsHelper(low, toks, 'start')) return { ...base, intent: 'human_help' };
+      // A bare "help" or "madad" at the start means "what can you do?": the options (and the form routing), not a call.
+      if (wordHit(low, toks, HELP_WORDS) && askKind(low, toks) === null) {
+        return ctx.step === 'REQUEST' ? { ...base, intent: 'question', faq: 'services' } : { ...base, intent: 'service', value: '' };
+      }
+    }
     if (looksLikeQuestion(raw)) {
       const faq = matchFaq(raw);
       if (faq) return { ...base, intent: 'question', faq };
@@ -161,6 +247,12 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
     const id = matchSkill(raw);
     return { ...base, intent: 'service', value: id ?? '' };
   }
+
+  // The desk helper, at any moment. "I said it wrong" at a rule question goes back to it.
+  const answering = ctx.inField || (ctx.step === 'FIELDS' && ctx.expectYesNo);
+  if (wantsHelper(low, toks, answering ? 'answer' : 'other', !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
+  if (ctx.step === 'GATES' && has(low, SAID_WRONG)) return { ...base, intent: 'back' };
+  if (has(low, RESTART)) return { ...base, intent: 'restart' };
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
   if (ctx.skill && ctx.step !== 'PRINT') {

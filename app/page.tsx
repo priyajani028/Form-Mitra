@@ -12,6 +12,7 @@ import Mitra from '@/components/Mitra';
 import Waveform from '@/components/Waveform';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
+import { HandoffBar, Handoffs, type HandoffAct } from '@/components/Handoffs';
 import {
   BackIcon, CalendarIcon, CheckIcon, DocIcon, GridIcon, HashIcon, MicIcon, PersonIcon,
   PrintIcon, QrIcon, RestartIcon, SpeakerIcon, XIcon,
@@ -85,7 +86,7 @@ export default function Home() {
       setMood('confused');
       if (silent.current < 3) {
         const k = silent.current >= 2 ? 'noheard2' : 'noheard';
-        const line: Say[] = [{ key: k, text: t(cur.lang, k), fixed: true }];
+        const line: Say[] = [{ key: k, text: t(cur.lang, k), fixed: true }, ...(k === 'noheard2' ? [{ key: 'helper.offer', text: t(cur.lang, 'helper.offer'), fixed: true }] : [])];
         setSay(line);
         await speakAll(line, cur.lang);
         if (my === runId.current && silent.current < 2) void doListen();
@@ -249,6 +250,14 @@ export default function Home() {
     void apply(step(sRef.current, { intent: 'service', text: '', value: id }));
   };
 
+  // The desk helper and "Other language": ordinary inputs for the engine, from any screen.
+  const handoff = (intent: HandoffAct) => {
+    stopSpeaking();
+    stopListening();
+    setStarted(true);
+    void apply(step(sRef.current, { intent, text: '' }));
+  };
+
   const sk = skillOf(s);
   const f = currentField(s);
   const p = progress(s);
@@ -281,6 +290,7 @@ export default function Home() {
           <LangChips lang={lang} onPick={pickLang} />
         </div>
       </div>
+      <HandoffBar lang={lang} helper={!!s.helper} onAct={handoff} />
       {started && <div className="progress" aria-label={t(lang, 'ui.progress', { n: p.n, total: p.total })}><i style={{ width: `${(p.n / p.total) * 100}%` }} /></div>}
       {notice && <div className="notice">{notice}</div>}
 
@@ -315,6 +325,8 @@ export default function Home() {
           {heard && !isReview && (
             <div className="heardchip"><MicIcon size={14} /> {heard}</div>
           )}
+
+          <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={restart} onType={() => setPanel(true)} onPickLang={pickLang} onSession={commit} />
 
           {s.step === 'WELCOME' && (
             <div className="svcs">
