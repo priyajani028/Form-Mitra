@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { combineConfidence, loadHealth, speakAll, stopSpeaking } from '../lib/voice';
+import { turnLog } from '../lib/turnlog';
 import type { Say } from '../lib/types';
 
 /** A shared event log, so order across the fake network, the fake player and callbacks can be checked. */
@@ -88,6 +89,16 @@ describe('speaking with the server voice', () => {
   it('speaks each line in its own language when it has one', async () => {
     await speakAll([{ key: 'a', text: 'ગુજરાતી', fixed: false }, { key: 'b', text: 'Aarav', fixed: false, lang: 'en' }], 'gu');
     expect(sayBodies.map((b) => b.lang)).toEqual(['gu', 'en']);
+  });
+
+  it('marks the first sound of a reply for the turn it answers', async () => {
+    const turn = turnLog.begin();
+    turnLog.markInterpret(turn, 'local');
+    await speakAll(lines('timed reply', 'second line'), 'gu');
+    const last = turnLog.recent().at(-1)!;
+    expect(last).toMatchObject({ input: 'typed', interpretVia: 'local', audioVia: 'server' });
+    expect(last.ttsFirstMs).toBeGreaterThanOrEqual(0);
+    expect(Object.values(last).join(' ')).not.toContain('timed reply');
   });
 
   it('stops when interrupted and says so', async () => {

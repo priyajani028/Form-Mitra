@@ -1,6 +1,7 @@
 import type { Health, Lang, Say } from './types';
 import { Lru } from './lru';
 import { MAX_TURN_MS, NO_SPEECH_MS, SILENCE_MS, VOICE_RMS } from './thresholds';
+import { turnLog, type AudioVia, type HeardTiming } from './turnlog';
 import { browserRate, clipRate, ttsPace } from './voices';
 
 /**
@@ -170,6 +171,8 @@ export async function speakAll(
   const slow = !!opts.slow;
   // A clip can only be stretched; when the server voice is on, a slow reply is made slow there instead.
   const clips = !(slow && health.tts);
+  // The turn this reply answers, for the first-sound timing (none for the greeting or a re-prompt).
+  const turn = turnLog.current();
   const plan = items.map((it) => {
     // A line may carry its own language (for example a name read in English inside a Gujarati session).
     const l = it.lang ?? lang;
@@ -177,25 +180,31 @@ export async function speakAll(
     const audio = clip.then((c) => (c || !health.tts || !it.text ? null : serverAudio(it.text, l, slow)));
     return { it, l, clip, audio };
   });
-  for (let i = 0; i < plan.length; i++) {
-    if (token !== myToken) return false;
-    const { it, l, clip, audio } = plan[i];
-    let started = false;
-    const start = () => {
-      if (started || token !== myToken) return;
-      started = true;
-      opts.onItem?.(i, it);
-    };
-    const c = await clip;
-    let done = !!c && token === myToken && (await playUrl(c, clipRate('normal', slow), myToken, start));
-    if (!done && token === myToken) {
-      const url = await (await audio)?.url;
-      if (url && token === myToken) done = await playUrl(url, 1, myToken, start);
+  try {
+    for (let i = 0; i < plan.length; i++) {
+      if (token !== myToken) return false;
+      const { it, l, clip, audio } = plan[i];
+      let started = false;
+      const start = (via?: AudioVia) => {
+        if (started || token !== myToken) return;
+        started = true;
+        if (via) turnLog.markAudio(turn, via);
+        opts.onItem?.(i, it);
+      };
+      const c = await clip;
+      let done = !!c && token === myToken && (await playUrl(c, clipRate('normal', slow), myToken, () => start('clip')));
+      if (!done && token === myToken) {
+        const a = await audio;
+        const url = await a?.url;
+        if (url && token === myToken) done = await playUrl(url, 1, myToken, () => start(a?.cached ? 'cache' : 'server'));
+      }
+      if (!done && token === myToken) await browserSay(it.text, l, browserRate('normal', slow), myToken, () => start('browser'));
+      if (!started && token === myToken) start();
     }
-    if (!done && token === myToken) await browserSay(it.text, l, browserRate('normal', slow), myToken, start);
-    if (!started && token === myToken) start();
+    return token === myToken;
+  } finally {
+    turnLog.settle(turn);
   }
-  return token === myToken;
 }
 
 /* ------------------------------ listening ------------------------------ */
@@ -209,6 +218,8 @@ export interface ListenResult {
    * and only when the language is not sent), so server turns leave it undefined.
    */
   confidence?: number;
+  /** Stage marks for the turn log (timings only). Set when there is text. */
+  timing?: HeardTiming;
 }
 
 /** One confidence for the turn: the lowest known value, ignoring 0, missing or out-of-range ones. */
@@ -236,6 +247,7 @@ interface SRInstance {
   maxAlternatives: number;
   continuous: boolean;
   onresult: ((e: SREvent) => void) | null;
+  onspeechend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
   start(): void;
@@ -256,7 +268,14 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
     let last = '';
     let denied = false;
     const confidences: (number | undefined)[] = [];
+    // The recogniser's own end of speech, after its own silence wait (which cannot be measured here).
+    let speechEndAt: number | undefined;
+    let lastResultAt: number | undefined;
+    rec.onspeechend = () => {
+      speechEndAt ??= performance.now();
+    };
     rec.onresult = (e) => {
+      lastResultAt = performance.now();
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
@@ -275,8 +294,15 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
       clearTimeout(maxTurn);
       clearTimeout(noSpeech);
       stopListenFn = null;
-      // Only final results carry a confidence; text from an interim result has none.
-      resolve(denied ? { text: '', error: 'denied' } : { text: (final || last).trim(), confidence: final ? combineConfidence(confidences) : undefined });
+      if (denied) return resolve({ text: '', error: 'denied' });
+      const text = (final || last).trim();
+      const now = performance.now();
+      resolve({
+        text,
+        // Only final results carry a confidence; text from an interim result has none.
+        confidence: final ? combineConfidence(confidences) : undefined,
+        timing: text ? { eos: speechEndAt ?? lastResultAt ?? now, stt: now, via: 'browser' } : undefined,
+      });
     };
     stopListenFn = () => {
       try {
@@ -327,9 +353,11 @@ async function listenServer(lang: Lang, silenceMs: number): Promise<ListenResult
     const t0 = performance.now();
     let lastVoice = t0;
     let ended = false;
+    let eosAt = 0;
     const finish = () => {
       if (ended) return;
       ended = true;
+      eosAt = performance.now();
       stopListenFn = null;
       try {
         if (rec.state !== 'inactive') rec.stop();
@@ -365,7 +393,9 @@ async function listenServer(lang: Lang, silenceMs: number): Promise<ListenResult
         if (r.status === 422 && ((await r.json().catch(() => ({}))) as { error?: string }).error === 'no_speech') return resolve({ text: '' });
         if (!r.ok) return resolve(null as unknown as ListenResult);
         const j = (await r.json()) as { text?: string };
-        resolve({ text: (j.text ?? '').trim() });
+        // Sarvam's REST response has no confidence field, so none is passed on.
+        const text = (j.text ?? '').trim();
+        resolve({ text, timing: text ? { speechEnd: lastVoice, eos: eosAt, stt: performance.now(), via: 'server' } : undefined });
       } catch {
         resolve(null as unknown as ListenResult);
       }

@@ -5,11 +5,13 @@ import type { Interp, Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { ASK_BELOW, isLlmIntent, silenceMsFor } from '@/lib/thresholds';
 import { READY_SKILLS } from '@/lib/skills';
+import { turnLog } from '@/lib/turnlog';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import Mitra from '@/components/Mitra';
 import Waveform from '@/components/Waveform';
+import TurnTimings from '@/components/TurnTimings';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
 import {
@@ -128,6 +130,7 @@ export default function Home() {
       runId.current++;
       setPanel(false);
       const cur = sRef.current;
+      const turn = turnLog.begin(heard?.timing);
       setPhase('processing');
       setMood('thinking');
       setHeard(text);
@@ -170,6 +173,7 @@ export default function Home() {
           /* fall through to the offline result */
         }
       }
+      turnLog.markInterpret(turn, unsure && getHealth().llm ? 'llm' : 'local');
       await apply(step(cur, i));
     },
     [apply],
@@ -450,6 +454,7 @@ export default function Home() {
           </>
         )}
       </div>
+      <TurnTimings />
     </main>
   );
 }

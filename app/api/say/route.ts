@@ -1,10 +1,10 @@
 import { getAdapters } from '@/lib/adapters';
-import { clientIp, errorResponse, rateLimited } from '@/lib/server';
+import { clientIp, errorResponse, rateLimited, timed } from '@/lib/server';
 import { findVoice, isPace } from '@/lib/voices';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(req: Request) {
+async function post(req: Request) {
   if (rateLimited(clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
   try {
     const { text, lang, slow, voice, pace } = (await req.json()) as { text?: string; lang?: string; slow?: boolean; voice?: unknown; pace?: unknown };
@@ -18,3 +18,6 @@ export async function POST(req: Request) {
     return errorResponse(e);
   }
 }
+
+/** Logs route, status and duration only. */
+export const POST = timed('say', post);

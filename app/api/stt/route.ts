@@ -1,12 +1,12 @@
 import { getAdapters } from '@/lib/adapters';
-import { clientIp, errorResponse, rateLimited } from '@/lib/server';
+import { clientIp, errorResponse, rateLimited, timed } from '@/lib/server';
 import type { Lang } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 const MAX_BYTES = 2_000_000;
 const ALLOWED = new Set(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/mpeg', 'audio/wav', 'audio/x-wav']);
 
-export async function POST(req: Request) {
+async function post(req: Request) {
   if (rateLimited(clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
   try {
     const form = await req.formData();
@@ -23,3 +23,6 @@ export async function POST(req: Request) {
     return errorResponse(e);
   }
 }
+
+/** Logs route, status and duration only. */
+export const POST = timed('stt', post);
