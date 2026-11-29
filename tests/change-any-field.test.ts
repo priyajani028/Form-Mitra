@@ -333,6 +333,29 @@ describe('a free-text answer that names another detail is the answer, not a chan
   });
 });
 
+describe('names that sound like "change": Badal, Sudhar', () => {
+  it('takes "Badal Patel" as a name at the name question, and "naam badal do" as a change', () => {
+    const at = fill(toFields('en', BIRTH), 'B 2019 04821');
+    expect(fieldId(at)).toBe('correct_name');
+    for (const name of ['Badal Patel', 'Sudhar Shah', 'बादल पटेल']) {
+      expect(localInterpret(name, ctxOf(at)).intent, name).toBe('value');
+      const o = say(at, name);
+      expect(o.session, name).toMatchObject({ awaiting: 'confirm', pending: name });
+    }
+    const later = say(at, 'Badal Patel').session;
+    expect(say(later, 'no, the surname badal do, Shah').session.pending).toBe('Badal Shah');
+    const atDate = run(later, 'yes');
+    expect(fieldId(atDate)).toBe('dob');
+    const asked = say(atDate, 'naam badal do');
+    expect(fieldId(asked.session)).toBe('correct_name');
+    expect(asked.session.edit?.field).toBe('correct_name');
+    // A respelling to Badal is a name, not a word for "change".
+    const badel = say(at, 'Badel Patel').session;
+    expect(say(badel, 'no, Badal Patel').session.pending).toBe('Badal Patel');
+    expect(say(say(atDob('en'), 'change the name to Badal Patel').session, 'yes').session.answers.correct_name.value).toBe('Badal Patel');
+  });
+});
+
 describe('keep it as it was: nothing confirmed is ever wiped', () => {
   for (const [lang, line] of [
     ['en', "I don't know"], ['en', 'keep it'], ['en', "it's fine"], ['en', 'leave it'], ['en', 'never mind'], ['en', 'back'], ['en', 'skip'],

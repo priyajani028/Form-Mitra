@@ -3251,5 +3251,72 @@
   "expect": {
    "latin": "RUDRA MAHENDRABHAI SHAH"
   }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "Badal Patel",
+  "expect": {
+   "intent": "value"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "बादल पटेल",
+  "expect": {
+   "intent": "value"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "person_name",
+  "say": "Badal Patel",
+  "expect": {
+   "value": "Badal Patel",
+   "latin": "BADAL PATEL"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "naam badal do",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "स्कूल में दाखिले के लिए, आय प्रमाण जल्दी करो",
+  "expect": {
+   "intent": "value"
+  },
+  "skill": "income-certificate"
  }
 ]

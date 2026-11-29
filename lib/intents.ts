@@ -51,7 +51,10 @@ const DONT_HAVE = ['નથી', 'નહીં હોય', 'नहीं है',
 const SKIP = ['છોડો', 'છોડી દો', 'skip', 'छोड़', 'छोड़ो'];
 /** Asking to change something: Gujarati and Hindi stems match inside a word ("બદલો", "बदलना"), Latin words whole. */
 const CHANGE = ['બદલ', 'સુધાર', 'बदल', 'सुधार'];
-const CHANGE_EN = ['change', 'edit', 'fix', 'correct', 'update', 'modify', 'badlo', 'badal', 'badalna', 'badalni', 'sudharo', 'sudhar', 'sudharna', 'badlavu', 'badalvu'];
+const CHANGE_EN = ['change', 'edit', 'fix', 'correct', 'update', 'modify', 'badlo', 'badliye', 'badalna', 'badalni', 'badlna', 'sudharo', 'sudharna', 'badlavu', 'badalvu', 'sudharvu'];
+/** "Badal" and "Sudhar" are names too: a change only with a helper verb after them ("naam badal do", "sudhar dijiye"). */
+const CHANGE_STEMS = new Set(['badal', 'badli', 'sudhar']);
+const CHANGE_HELPERS = new Set(['do', 'de', 'dena', 'dijiye', 'dijie', 'karo', 'kar', 'kardo', 'kariye', 'nakho', 'nakhjo', 'nakhvu', 'devu', 'dejo']);
 /** Words after which "correct" is a verb ("correct the name", "correct it"); "the correct name is X" is a value, not a change. */
 const CORRECT_OBJECTS = new Set(['the', 'my', 'it', 'this', 'that', 'his', 'her', 'its', 'their', 'our', 'a']);
 /** Saying a value is wrong: "the date is wrong", "surname galat hai", "નંબર ખોટો છે", "नाम गलत है". */
@@ -198,7 +201,8 @@ function fieldByWords(skill: Skill | null | undefined, text: string): string | u
 
 /** An explicit request to change: "change", "edit", "correct the ...", "બદલો", "सुधारना है". Not "the correct name is ...". */
 function asksChange(low: string, toks: string[]): boolean {
-  return has(low, CHANGE) || toks.some((tk, k) => CHANGE_EN.includes(tk) && (tk !== 'correct' || CORRECT_OBJECTS.has(toks[k + 1] ?? '')));
+  if (has(low, CHANGE)) return true;
+  return toks.some((tk, k) => (CHANGE_EN.includes(tk) && (tk !== 'correct' || CORRECT_OBJECTS.has(toks[k + 1] ?? ''))) || (CHANGE_STEMS.has(tk) && CHANGE_HELPERS.has(toks[k + 1] ?? '')));
 }
 
 /**
@@ -558,7 +562,7 @@ const EDIT_WORDS = new Set([
   'change', 'changes', 'changed', 'edit', 'fix', 'correct', 'update', 'modify', 'make', 'replace', 'set', 'put', 'write', 'to', 'into', 'it', 'as', 'should', 'be',
   'is', 'the', 'a', 'an', 'please', 'wrong', 'incorrect', 'not', 'no', 'can', 'could', 'i', 'want', 'would', 'like', 'need', 'my', 'you', 'do', 'with',
   'instead', 'of', 'mistake', 'from', 'actually', 'now', 'new', 'that', 'this', 'one', 'part', 'spelling',
-  'badlo', 'badal', 'badalna', 'badalni', 'sudharo', 'sudhar', 'karo', 'kar', 'kardo', 'dijiye', 'kijiye', 'hai', 'galat', 'galt', 'khotu', 'che', 'chhe', 'nathi', 'nahi',
+  'badlo', 'badalna', 'badalni', 'sudharo', 'karo', 'kar', 'kardo', 'dijiye', 'kijiye', 'hai', 'galat', 'galt', 'khotu', 'che', 'chhe', 'nathi', 'nahi',
   'ko', 'me', 'mein', 'mane', 'mare', 'mujhe', 'likho', 'lakho',
   'બદલો', 'બદલ', 'બદલવું', 'બદલવી', 'બદલવો', 'બદલી', 'સુધારો', 'સુધાર', 'સુધારવું', 'કરો', 'કરી', 'દો', 'કરજો', 'છે', 'ખોટું', 'ખોટુ', 'ખોટી', 'ખોટો', 'નથી',
   'ના', 'નહીં', 'મારે', 'મારું', 'ને', 'માં', 'સાચું', 'હોવું', 'જોઈએ', 'કરવું', 'કરવી', 'કરવો', 'લખો', 'નવું', 'નવી', 'નવો',

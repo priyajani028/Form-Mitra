@@ -172,7 +172,7 @@ const FILLERS = new Set([
   'arre', 'arey', 'umm', 'um', 'uh', 'hmm', 'achha', 'acha', 'accha', 'ji', 'woh', 'wo', 'yeh', 'ye', 'likho', 'likh', 'lakho', 'lakh', 'karo', 'kar', 'kardo',
   'theek', 'thik', 'sahi', 'mat', 'very', 'bit', 'part', 'thing', 'word', 'actually', 'basically', 'sir', 'madam', "that's", 'thats',
   // "change it", "badlo", "સુધારો", "बदलो"
-  'edit', 'correction', 'badlo', 'badal', 'badli', 'sudharo', 'sudhar', 'sudharvo', 'બદલો', 'બદલ', 'બદલી', 'સુધારો', 'સુધાર', 'સુધારી', 'बदलो', 'बदल', 'बदलें', 'बदलिए', 'सुधारो', 'सुधार', 'सुधारें', 'सुधारिए',
+  'edit', 'correction', 'badlo', 'sudharo', 'sudharvo', 'બદલો', 'બદલ', 'બદલી', 'સુધારો', 'સુધાર', 'સુધારી', 'बदलो', 'बदल', 'बदलें', 'बदलिए', 'सुधारो', 'सुधार', 'सुधारें', 'सुधारिए',
   // "पिता का नाम बदलना है", "અટક બદલવી છે", "surname update karna hai": asking for the change, never a new word
   'update', 'modify', 'badalna', 'badalni', 'badalvu', 'badalvi', 'karna', 'karni', 'karvu', 'karvi', 'बदलना', 'बदलनी', 'बदलवाना', 'बदलवानी', 'सुधारना', 'सुधारनी', 'करना', 'करनी',
   'બદલવું', 'બદલવુ', 'બદલવી', 'બદલવો', 'બદલવાનું', 'સુધારવું', 'સુધારવી', 'સુધારવો', 'કરવું', 'કરવી', 'કરવો', 'दीजिए', 'कीजिए',
@@ -220,6 +220,16 @@ function tokenize(text: string): Tok[] {
       const spelled = /^[A-Za-z](?:[-.][A-Za-z])+$/.test(raw) ? raw.replace(/[-.]/g, '').toUpperCase() : raw;
       return { raw: spelled, low: spelled.toLowerCase(), role: 'word' as Role };
     });
+}
+
+/** "Badal" and "Sudhar" are names too: they mean "change" only before a helper verb ("surname badal do Shah"). */
+const VERB_STEMS = new Set(['badal', 'badli', 'sudhar']);
+const VERB_HELPERS = new Set(['do', 'de', 'dena', 'dijiye', 'dijie', 'karo', 'kar', 'kardo', 'kariye', 'nakho', 'nakhjo', 'nakhvu', 'devu', 'dejo']);
+function asVerbs(toks: Tok[]): Tok[] {
+  toks.forEach((t, k) => {
+    if (VERB_STEMS.has(t.low) && VERB_HELPERS.has(toks[k + 1]?.low ?? '')) t.role = 'used';
+  });
+  return toks;
 }
 
 /** Letters said one at a time ("R U D R A A", "આર યુ ડી આર એ એ") become one word. */
@@ -520,7 +530,7 @@ function applyCorrection(cur: NameValue, text: string, opts: CorrectOpts): NameC
   const n = words.length;
   if (!n) return { kind: 'unclear' };
   const script = detectScript(cur.value);
-  const toks = joinSpelledLetters(tokenize(text));
+  const toks = asVerbs(joinSpelledLetters(tokenize(text)));
   const focus = opts.focus && (opts.focus.insert || words[opts.focus.at]) ? opts.focus : undefined;
 
   const done = (next: NameWord[]): NameCorrection => {
