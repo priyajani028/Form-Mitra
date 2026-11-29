@@ -8,6 +8,7 @@ import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
+import { faceFor } from '@/lib/screen';
 import Mitra from '@/components/Mitra';
 import Waveform from '@/components/Waveform';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
@@ -291,7 +292,7 @@ export default function Home() {
               <span className="hello">{t(lang, 'hello')}</span>
               <span className="heart" style={{ top: 30, right: 18 }}>♥</span>
               <span className="heart" style={{ top: 70, left: 8, fontSize: 14 }}>♥</span>
-              <Mitra mood="happy" />
+              <Mitra mood="hello" />
             </div>
             <div className="sub">{t(lang, 'ui.welcome_sub')}</div>
             <div className="svcs">
@@ -305,7 +306,7 @@ export default function Home() {
       ) : (
         <div className="main">
           <div className="stage">
-            <Mitra mood={mood} />
+            <Mitra mood={faceFor(mood, s)} talking={phase === 'speaking'} />
             <div className="bubble" aria-live="polite">
               <button className="spk" onClick={repeat} aria-label="Repeat"><SpeakerIcon size={18} /></button>
               <span>{isReview ? say[say.length - 1]?.text ?? t(lang, 'review.intro') : bubble}</span>
