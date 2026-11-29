@@ -314,6 +314,8 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 @media (min-width: 600px) and (max-width: 899.98px) {
   .app { max-width: 600px; }
 }
+/* a portrait tablet uses its whole width, on the welcome screen and in the conversation alike (no jump on Start) */
+@media (min-width: 600px) and (max-width: 899.98px) and (min-height: 700px) { .app { max-width: none; } }
 @media (min-width: 900px) {
   .app { max-width: 1200px; padding: 22px 40px calc(24px + env(safe-area-inset-bottom)); }
   .app.live { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto; column-gap: 48px; row-gap: 0; }
