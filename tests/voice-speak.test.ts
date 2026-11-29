@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { combineConfidence, getVoicePrefs, loadHealth, previewVoice, setVoicePrefs, speakAll, stopSpeaking } from '../lib/voice';
+import { clearSpeechCache, combineConfidence, getVoicePrefs, loadHealth, previewVoice, setVoicePrefs, speakAll, stopSpeaking } from '../lib/voice';
 import { turnLog } from '../lib/turnlog';
 import type { Say } from '../lib/types';
 
@@ -110,6 +110,15 @@ describe('speaking with the server voice', () => {
     expect(sayBodies).toHaveLength(1);
     expect(log.filter((l) => l.startsWith('play:'))).toEqual(['play:again@1', 'play:again@1']);
     await speakAll(lines('again'), 'en');
+    expect(sayBodies).toHaveLength(2);
+  });
+
+  it('forgets the previous applicant\'s audio when the memory is cleared', async () => {
+    await speakAll(lines('Your name is Aarav Patel'), 'en');
+    await speakAll(lines('Your name is Aarav Patel'), 'en');
+    expect(sayBodies).toHaveLength(1);
+    clearSpeechCache();
+    await speakAll(lines('Your name is Aarav Patel'), 'en');
     expect(sayBodies).toHaveLength(2);
   });
 

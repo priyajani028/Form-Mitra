@@ -22,6 +22,8 @@ describe('small LRU cache', () => {
     expect(c.has('a')).toBe(false);
     c.delete('b');
     expect(c.size).toBe(1);
+    c.clear();
+    expect(c.size).toBe(0);
     expect(c.get('zz')).toBeUndefined();
   });
 });

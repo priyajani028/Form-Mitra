@@ -8,7 +8,7 @@ import { READY_SKILLS } from '@/lib/skills';
 import { turnLog } from '@/lib/turnlog';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
-import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
+import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import Mitra from '@/components/Mitra';
 import Waveform from '@/components/Waveform';
 import TurnTimings from '@/components/TurnTimings';
@@ -200,6 +200,8 @@ export default function Home() {
   const restart = () => {
     stopSpeaking();
     stopListening();
+    // The previous applicant's read-backs (names, numbers) must not stay in memory.
+    clearSpeechCache();
     runId.current++;
     try {
       sessionStorage.removeItem(KEY);

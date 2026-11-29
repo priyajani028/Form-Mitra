@@ -149,6 +149,15 @@ function ttsSlot(fn: (signal: AbortSignal) => Promise<string | null>): Promise<s
   });
 }
 
+/**
+ * Forgets all server voice audio held in memory, and any request still outstanding. Read-backs carry names and numbers,
+ * so this runs when a new applicant starts (Start again, or the idle wipe that calls it).
+ */
+export function clearSpeechCache(): void {
+  cancelPendingSpeech();
+  ttsCache.clear();
+}
+
 /** Drops every server voice request still outstanding: queued ones never start, in-flight ones are aborted. Their cache entries go too. */
 function cancelPendingSpeech(): void {
   for (const job of ttsWaiting.splice(0)) job.cancel();
