@@ -299,6 +299,12 @@ export function step(s0: Session, i0: Interp): Out {
     s.lang = i.lang;
     return mk(s, [sayK(s.lang, 'lang.switched'), ...promptFor(s)], 'happy');
   }
+  // The desk helper is called (the screen shows "Helper needed"; nothing is sent anywhere). The conversation carries on.
+  if (i.intent === 'human_help') {
+    s.helper = true;
+    const again = s.blocked || s.step === 'WELCOME' || s.step === 'REVIEW' || s.step === 'PRINT' ? [] : promptFor(s);
+    return mk(s, [sayK(lang, 'helper.calling'), ...again], 'happy');
+  }
   if (s.step === 'PRINT') return mk(s, [], 'idle');
   // A question is answered wherever the person is, and the current question is then asked again. Nothing else changes.
   if (i.intent === 'question') {
@@ -565,6 +571,14 @@ export function toggleDoc(s0: Session, id: string): Session {
   if (s0.step !== 'DOCS' || !sk || !sk.documents.some((d) => d.id === id)) return s0;
   const s = clone(s0);
   s.docs[id] = s.docs[id] === false ? true : false;
+  return s;
+}
+
+/** The desk helper has come: the "Helper needed" state ends. Quiet, like a tile tap. */
+export function helperDone(s0: Session): Session {
+  if (!s0.helper) return s0;
+  const s = clone(s0);
+  s.helper = false;
   return s;
 }
 

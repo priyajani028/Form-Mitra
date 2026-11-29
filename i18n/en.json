@@ -26,6 +26,7 @@
   "gate.registered": "Is the child's birth registered in Ahmedabad?",
   "gate.age": "Is the child under 15 years old?",
   "gate.fail": "For this, please see an employee. They will help you.",
+  "helper.calling": "Okay, I am calling the desk helper. Please show them this screen.",
   "docs.ask": "Do you have these papers?",
   "docs.all": "Great! You have everything. Let's fill in the details.",
   "docs.missing": "Okay. Missing: {missing}. I'll note it on your checklist. Let's continue.",

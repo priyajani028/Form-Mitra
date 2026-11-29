@@ -645,6 +645,136 @@
  },
  {
   "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "I need help",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "please call the employee",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "can I talk to a helper?",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "मदद चाहिए",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "कर्मचारी को बुलाओ",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "koi madad karo",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "helper ko bulao",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "મને મદદ જોઈએ છે",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "કર્મચારીને બોલાવો",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મદદ",
+  "expect": {
+   "intent": "human_help"
+  }
+ },
+ {
+  "kind": "intent",
   "lang": "gu",
   "ctx": {
    "step": "DOCS",

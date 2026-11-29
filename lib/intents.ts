@@ -128,6 +128,30 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
   return out;
 }
 
+/* ---- handoffs: the desk helper ---- */
+
+/** Words for a person (helper, employee): asking for one is always a request for the desk helper. */
+const HELPER_WORDS = {
+  latin: ['helper', 'employee', 'clerk', 'human', 'karmachari', 'sahayak'],
+  indic: ['સહાયક', 'કર્મચારી', 'હેલ્પર', 'सहायक', 'कर्मचारी', 'हेल्पर'],
+};
+/** Plain "help": a request for the desk helper unless the sentence is a question about the form ("help, what is this?"). */
+const HELP_WORDS = {
+  latin: ['help', 'madad', 'madat', 'assist', 'assistance'],
+  indic: ['મદદ', 'સહાય', 'मदद', 'सहायता'],
+};
+const HELP_PHRASES = ['talk to someone', 'call someone', 'real person', 'koi aao', 'koi bulao'];
+
+function wordHit(low: string, toks: string[], w: { latin: string[]; indic: string[] }): boolean {
+  return w.latin.some((x) => toks.includes(x)) || w.indic.some((x) => low.includes(x));
+}
+
+/** True when the sentence asks for a person to help, in any of the three languages or Hinglish. */
+export function wantsHelper(low: string, toks: string[], aboutPaper = false): boolean {
+  if (wordHit(low, toks, HELPER_WORDS) || HELP_PHRASES.some((p) => low.includes(p))) return true;
+  return wordHit(low, toks, HELP_WORDS) && !aboutPaper && askKind(low, toks) === null;
+}
+
 const COUNT = /(\d|\bone\b|\btwo\b|\bthree\b|એક|બે|ત્રણ|एक|दो|तीन)/u;
 const PARTIAL = /(out of|માંથી|में से|mathi|\bonly\b|ફક્ત|માત્ર|सिर्फ|सिर्फ़|केवल)/u;
 
@@ -154,6 +178,7 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
       if (tokNo && !tokYes) return { ...base, intent: 'no' };
       if (tokYes) return { ...base, intent: 'yes' };
     }
+    if (!matchSkill(raw) && wantsHelper(low, toks)) return { ...base, intent: 'human_help' };
     if (looksLikeQuestion(raw)) {
       const faq = matchFaq(raw);
       if (faq) return { ...base, intent: 'question', faq };
@@ -161,6 +186,9 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
     const id = matchSkill(raw);
     return { ...base, intent: 'service', value: id ?? '' };
   }
+
+  // The desk helper, at any moment.
+  if (wantsHelper(low, toks, !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
   if (ctx.skill && ctx.step !== 'PRINT') {

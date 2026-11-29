@@ -72,10 +72,13 @@ export interface Session {
   answers: Record<string, Answer>;
   editing: boolean;
   retries: number;
+  /** The "Helper needed" state: the person asked for the desk helper. Cleared by the helper on screen or a new applicant. */
+  helper?: boolean;
 }
 
 export type IntentName =
   | 'yes' | 'no' | 'repeat' | 'slow' | 'back' | 'why' | 'what' | 'where'
+  | 'human_help'
   | 'dont_have' | 'skip' | 'change' | 'lang' | 'service' | 'print'
   | 'question' | 'doc' | 'partial' | 'spell' | 'set'
   | 'value' | 'unknown';
