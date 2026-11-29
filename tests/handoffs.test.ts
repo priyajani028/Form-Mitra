@@ -261,7 +261,7 @@ describe('low recognition confidence: "Did you say …?", then "slowly", then ty
     o = heard(o.session, 'B 2019 04812', 0.6);
     expect(o.say[0].key).toBe('readback.unsure');
     o = say(o.session, 'no, that is wrong');
-    expect(keys(o)).toEqual(['retry.type']);
+    expect(keys(o)).toEqual(['retry.keypad']);
     expect(texts(o)).toMatch(/keypad.*desk helper/);
     expect(offersTyping(o.session)).toBe(true);
     // Typing the number then works as usual, with the usual read-back.
@@ -273,7 +273,15 @@ describe('low recognition confidence: "Did you say …?", then "slowly", then ty
   it('an unclear try after "say it slowly" is the second failure too', () => {
     const slow = say(heard(birthFields(), 'B 2019 04821', 0.4).session, 'no').session;
     const o = heard(slow, 'umm', 0.3);
-    expect(keys(o)).toEqual(['invalid.regno', 'retry.type']);
+    expect(keys(o)).toEqual(['invalid.regno', 'retry.keypad']);
+    expect(offersTyping(o.session)).toBe(true);
+  });
+
+  it('offers typing, not the keypad, for fields that have a typing box', () => {
+    const name = run(birthFields(), 'B 2019 04821', 'yes');
+    const o = say(say(name, 'x').session, 'x');
+    expect(keys(o)).toEqual(['invalid.person_name', 'retry.type']);
+    expect(texts(o)).not.toMatch(/keypad/i);
     expect(offersTyping(o.session)).toBe(true);
   });
 

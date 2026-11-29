@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Lang, Say, Session } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
-import { failedGate, helperDone, offersTyping } from '@/lib/engine';
+import { currentField, failedGate, helperDone, offersTyping } from '@/lib/engine';
 import { Card } from './ui';
 
 /**
@@ -125,7 +125,7 @@ export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang,
 
       {offersTyping(s) && (
         <div className="hbtns row2">
-          <button className="btn" onClick={onType}><KeysIcon size={22} /> {t(lang, 'helper.type')}</button>
+          <button className="btn" onClick={onType}><KeysIcon size={22} /> {t(lang, currentField(s)?.type === 'regno' ? 'ui.keypad' : 'helper.type')}</button>
           {!s.helper && <button className="btn" onClick={() => onAct('human_help')}><HandIcon size={22} /> {t(lang, 'helper.call')}</button>}
         </div>
       )}

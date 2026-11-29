@@ -475,7 +475,7 @@ export function step(s0: Session, i0: Interp): Out {
       // After "please say it slowly", an unclear value is the second failure too.
       if (s.unsure?.field === f.id && s.unsure.misses >= 1) s.unsure.misses += 1;
       const say: Say[] = [sayK(lang, `invalid.${f.type}`)];
-      if (offersTyping(s)) say.push(sayK(lang, 'retry.type'));
+      if (offersTyping(s)) say.push(retryLine(s, f));
       return mk(s, say, 'confused');
     }
     return mk(s, promptFor(s));
@@ -521,6 +521,9 @@ function readbackHeard(s: Session, f: SkillField, i: Interp): Say[] {
   return doubtReadback(s, f);
 }
 
+/** The second failure: offer the input this field has (the keypad for a registration number, else typing) and the desk helper. */
+const retryLine = (s: Session, f: SkillField): Say => sayK(s.lang, f.type === 'regno' ? 'retry.keypad' : 'retry.type');
+
 /** "Did you say …?" for the value waiting for a yes. */
 function doubtReadback(s: Session, f: SkillField): Say[] {
   const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
@@ -546,7 +549,7 @@ function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
     s.pendingLocal = null;
     s.unsure = { field: f.id, pending: false, misses: doubt.misses + 1 };
     if (s.unsure.misses < 2) return mk(s, [sayK(s.lang, 'unsure.slow'), sayK(s.lang, f.askKey)], 'speaking', { slow: true });
-    return mk(s, [sayK(s.lang, 'retry.type')], 'confused');
+    return mk(s, [retryLine(s, f)], 'confused');
   }
   if (i.intent === 'yes') {
     delete s.unsure;
