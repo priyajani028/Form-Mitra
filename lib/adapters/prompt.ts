@@ -33,6 +33,7 @@ intent is one of: ${LLM_INTENTS.join(', ')}, unknown.
 - service: they name a form they want. Set "service" to one of: ${services}.
 - why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, put that paper id in "docs" as true; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc".
 - change: they want to correct an earlier answer. repeat, slow, back, dont_have, skip, spell: as the words say.
+- When waiting for=confirm and they correct the value just read back ("no, with two As", "the surname is Shah", "no, the 16th"), that is "no", not change: the app reads their own words to apply the fix.
 Current moment: step=${ctx.step}, waiting for=${ctx.awaiting}, service=${ctx.skillId ?? 'not chosen'}, current field=${ctx.fieldId ?? 'none'}. Fields of this service: ${fields}.
 If they also give values for OTHER fields in the same sentence (a name and a birth date, say), put them in "fields" as {field id: literal text}.
 Rules: never decide eligibility, never invent or complete data, never answer a question yourself (only pick "faq"). "value" and "fields" hold only what the person literally said. confidence is 0 to 1; use below 0.6 when unsure.`;

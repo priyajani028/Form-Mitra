@@ -125,6 +125,7 @@ describe('interpretation (model output is untrusted)', () => {
     expect(p).toContain('old_certificate');
     expect(p).toContain('income-certificate');
     expect(p).toContain('never answer a question yourself');
+    expect(p).toContain('correct the value just read back');
   });
   it('talks to Gemini and Groq in their own shapes', async () => {
     const g = readEnv({ LLM_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' });
