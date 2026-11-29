@@ -1192,7 +1192,8 @@
   "expect": {
    "intent": "change",
    "field": "correct_name"
-  }
+  },
+  "skill": "birth-cert-name-correction"
  },
  {
   "kind": "intent",
@@ -1206,7 +1207,8 @@
   "expect": {
    "intent": "change",
    "field": "dob"
-  }
+  },
+  "skill": "birth-cert-name-correction"
  },
  {
   "kind": "intent",
@@ -1220,7 +1222,8 @@
   "expect": {
    "intent": "change",
    "field": "correct_name"
-  }
+  },
+  "skill": "birth-cert-name-correction"
  },
  {
   "kind": "field",
@@ -2784,6 +2787,469 @@
   "say": "इक्कीस मार्च उन्नीस सौ पचानवे",
   "expect": {
    "value": "1995-03-21"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "change the buyer's name",
+  "expect": {
+   "intent": "change",
+   "field": "buyer_name"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "the seller's surname is wrong",
+  "expect": {
+   "intent": "change",
+   "field": "seller_name"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "change the tenement number",
+  "expect": {
+   "intent": "change",
+   "field": "tenement_no"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "change the surname to Shah",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "surname galat hai, Shah hai",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "the registration number is wrong",
+  "expect": {
+   "intent": "change",
+   "field": "reg_no"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "change the date to 16th",
+  "expect": {
+   "intent": "change",
+   "field": "dob"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "change the purpose to scholarship",
+  "expect": {
+   "intent": "change",
+   "field": "purpose"
+  },
+  "skill": "income-certificate"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "change the place of birth",
+  "expect": {
+   "intent": "change",
+   "field": "copy_place"
+  },
+  "skill": "birth-certificate-copy"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "the correct name is Aarav Patel",
+  "expect": {
+   "intent": "value"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "અટક બદલો, શાહ કરો",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "ખરીદનારનું નામ બદલો",
+  "expect": {
+   "intent": "change",
+   "field": "buyer_name"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "વેચનારની અટક ખોટી છે",
+  "expect": {
+   "intent": "change",
+   "field": "seller_name"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "ટેનામેન્ટ નંબર બદલો",
+  "expect": {
+   "intent": "change",
+   "field": "tenement_no"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "દસ્તાવેજની તારીખ બદલો",
+  "expect": {
+   "intent": "change",
+   "field": "deed_date"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "પિતાનું નામ ખોટું છે",
+  "expect": {
+   "intent": "change",
+   "field": "copy_parent"
+  },
+  "skill": "birth-certificate-copy"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "આવક બદલવી છે",
+  "expect": {
+   "intent": "change",
+   "field": "annual_income"
+  },
+  "skill": "income-certificate"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "सरनेम शाह करो",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "उपनाम शाह करो",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "पिता का नाम बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "correct_name"
+  },
+  "skill": "birth-cert-name-correction"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "पिता का नाम बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "copy_parent"
+  },
+  "skill": "birth-certificate-copy"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "खरीदार का नाम बदलो",
+  "expect": {
+   "intent": "change",
+   "field": "buyer_name"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "टेनामेंट नंबर बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "tenement_no"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "बैनामे की तारीख गलत है",
+  "expect": {
+   "intent": "change",
+   "field": "deed_date"
+  },
+  "skill": "property-name-transfer"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "say": "आवेदक का नाम गलत है",
+  "expect": {
+   "intent": "change",
+   "field": "applicant_name"
+  },
+  "skill": "income-certificate"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "No, that's wrong",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ના, ખોટું છે",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "सही नहीं है",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "date",
+  "pending": "2019-08-15",
+  "say": "no, sixteenth",
+  "expect": {
+   "value": "2019-08-16"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "date",
+  "pending": "2019-08-15",
+  "say": "ના, સોળ તારીખ",
+  "expect": {
+   "value": "2019-08-16"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "date",
+  "pending": "2019-08-15",
+  "say": "नहीं, सोलह",
+  "expect": {
+   "value": "2019-08-16"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "रुद्र महेंद्रभाई पटेल",
+  "say": "पिता का नाम बदलना है",
+  "expect": {
+   "part": 1
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "person_name",
+  "pending": "રુદ્ર મહેન્દ્રભાઈ પટેલ",
+  "say": "અટક બદલો, શાહ કરો",
+  "expect": {
+   "latin": "RUDRA MAHENDRABHAI SHAH"
   }
  }
 ]
