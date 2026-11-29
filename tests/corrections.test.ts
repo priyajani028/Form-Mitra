@@ -80,6 +80,7 @@ describe('corrections: one word, a named part, a whole name', () => {
     expect(fix('રુદ્ર મહેન્દ્રભાઈ પટેલ', 'અટક શાહ છે')).toMatchObject({ name: { value: 'રુદ્ર મહેન્દ્રભાઈ શાહ' } });
     expect(got('रुद्र महेंद्रभाई पटेल', 'उपनाम शाह है')).toBe('RUDRA MAHENDRABHAI SHAH');
     expect(fix('रुद्र महेंद्रभाई पटेल', 'पिता का नाम महेश है')).toMatchObject({ name: { latin: 'RUDRA MAHESH PATEL', value: 'रुद्र महेश पटेल' } });
+    expect(fix('रुद्र महेंद्रभाई पटेल', "father's name is Rameshbhai")).toMatchObject({ name: { latin: 'RUDRA RAMESHBHAI PATEL', value: 'रुद्र रमेशभाई पटेल', local: 'રુદ્ર રમેશભાઈ પટેલ' } });
     // Said in Gujarati about a name said in English: the read-back stays in English letters.
     expect(fix(RMP, 'અટક શાહ છે')).toMatchObject({ name: { value: 'Rudra Mahendrabhai Shah' } });
   });

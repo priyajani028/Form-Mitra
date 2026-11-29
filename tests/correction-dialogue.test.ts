@@ -36,7 +36,7 @@ describe('conversation: correcting a name at the read-back', () => {
     o = say(o.session, 'No, Rudra with two As.');
     expect(texts(o)).toBe('Got it, R-U-D-R-A-A. Let me read it once more. Rudraa Mahendrabhai Patel. Correct?');
     expect(o.session).toMatchObject({ awaiting: 'confirm', pending: 'Rudraa Mahendrabhai Patel', pendingLatin: 'RUDRAA MAHENDRABHAI PATEL' });
-    expect(o.session.pendingLocal?.split(' ')[0]).toBe('રુદ્રા');
+    expect(o.session.pendingLocal).toBe('રુદ્રા મહેન્દ્રભાઈ પટેલ');
     expect(o.session.answers.correct_name).toBeUndefined();
     const nameIdx = o.session.fieldIdx;
     o = say(o.session, 'yes');

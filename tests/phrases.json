@@ -1198,6 +1198,46 @@
  },
  {
   "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "રમેશભાઈ પટેલ",
+  "expect": {
+   "value": "રમેશભાઈ પટેલ",
+   "latin": "RAMESHBHAI PATEL"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "કિરણબેન શાહ",
+  "expect": {
+   "value": "કિરણબેન શાહ",
+   "latin": "KIRANBEN SHAH"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "person_name",
+  "say": "रमेशभाई पटेल",
+  "expect": {
+   "value": "रमेशभाई पटेल",
+   "latin": "RAMESHBHAI PATEL"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "person_name",
+  "say": "हीराबेन",
+  "expect": {
+   "value": "हीराबेन",
+   "latin": "HIRABEN"
+  }
+ },
+ {
+  "kind": "field",
   "lang": "en",
   "type": "person_name",
   "say": "rudra shah",
