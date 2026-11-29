@@ -183,6 +183,10 @@ describe('paper questions in the conversation', () => {
     const s = run(atDocs('birth-cert-name-correction'), 'yes');
     expect(currentField(s)?.id).toBe('reg_no');
     expect(keys(say(s, 'what if it is lost?'))[0]).toBe('kb.old_certificate.lost');
+    // "Old" here is about the value, not the paper's age: the field's own help.
+    const name = run(s, 'B 2019 04821', 'yes');
+    expect(currentField(name)?.id).toBe('correct_name');
+    expect(keys(say(name, "what's the old name?"))[0]).toBe('help.what.correct_name');
   });
 
   it('gives the form its own reason for a paper', () => {

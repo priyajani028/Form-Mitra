@@ -328,13 +328,18 @@ function modelAnswer(i: Interp): Say[] | null {
 /**
  * A question about one of the form's papers beyond what, why and where (lost, accepted instead, original or photocopy,
  * names that differ, how recent), answered from the knowledge base (lib/kb.ts) by the paper and topic heard in the words.
- * The paper is the one named, else the one the model named, else the paper the current question is read from.
+ * The paper is the one named, else the one the model named, else the paper the current question is read from; that last
+ * one only for the paper itself (lost, a photocopy, something instead), since "what's the old name?" is about the value.
  */
 function paperAnswer(s: Session, i: Interp): Say[] | null {
   const sk = skillOf(s);
   if (!sk) return null;
-  const hint = i.doc ?? Object.keys(i.docs ?? {})[0] ?? (s.step === 'FIELDS' ? currentField(s)?.where?.doc : undefined);
-  const m = kbMatch(sk, i.text, hint);
+  const asked = i.doc ?? Object.keys(i.docs ?? {})[0];
+  let m = kbMatch(sk, i.text, asked);
+  if (!m && !asked && s.step === 'FIELDS') {
+    const onScreen = kbMatch(sk, i.text, currentField(s)?.where?.doc);
+    if (onScreen && ['lost', 'copy', 'alt'].includes(onScreen.topic)) m = onScreen;
+  }
   return m && KB_EXTRA.includes(m.topic) ? [sayK(s.lang, kbKey(m.doc, m.topic))] : null;
 }
 
