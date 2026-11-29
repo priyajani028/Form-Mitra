@@ -8,7 +8,6 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import type { Env } from '../env';
-import { FAQ_IDS } from '../faq';
 import { LLM_INTENTS } from '../thresholds';
 import { buildSystemPrompt, sanitize, turnMessage } from './prompt';
 import { KeyNotSet, UpstreamError, type FetchLike, type InterpretAdapter, type ModelUsage } from './types';
@@ -34,7 +33,8 @@ export const ANTHROPIC_SCHEMA = item({
   docs: { type: 'array', items: item({ id: { type: 'string' }, has: { type: 'boolean' } }) },
   service: { type: 'string' },
   choices: { type: 'array', items: { type: 'string' } },
-  faq: { type: 'string', enum: [...FAQ_IDS, ''] },
+  // A plain string, as before: sanitize() keeps only known ids, and an enum with an empty value is one more thing to compile.
+  faq: { type: 'string' },
   sources: { type: 'array', items: { type: 'string' } },
   answer: { type: 'string' },
   ack: { type: 'string' },
