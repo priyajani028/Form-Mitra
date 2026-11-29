@@ -329,6 +329,30 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
 }
 
 
+/** Words that may sit around a plain yes or no without adding anything: "yes sir", "haan ji", "હા બરાબર છે", "no, that's wrong". */
+const YES_NO_FILLER = new Set([
+  'ji', 'sir', 'madam', 'please', 'it', 'is', "it's", 'its', 'that', "that's", 'thats', 'this', 'very', 'good', 'true', 'not', "isn't", 'isnt',
+  'hai', 'he', 'che', 'chhe', 'ekdum', 'sab',
+  'જી', 'છે', 'એકદમ', 'બરાબર', 'સાહેબ', 'મેડમ',
+  'जी', 'है', 'हैं', 'एकदम', 'सर', 'मैडम', 'साहब',
+]);
+
+/**
+ * True when the sentence is only a yes or a no (with polite filler), and carries nothing else: no new value, no question,
+ * no paper. These are the turns the app answers with no model call (the fast path). "no, it is Aarav" is not plain.
+ * At the papers step, "all", "have" and "chhe" count as yes words too.
+ */
+export function plainYesNo(text: string, docs = false): boolean {
+  const toks = tokenize(text);
+  if (!toks.length || toks.length > 5) return false;
+  let polar = false;
+  for (const tk of toks) {
+    if (YES.has(tk) || NO.has(tk) || SOFT_YES.has(tk) || TURNED_BY_NO.has(tk) || NEG.has(tk) || WRONG_WORDS.includes(tk) || (docs && DOC_YES.has(tk))) polar = true;
+    else if (!YES_NO_FILLER.has(tk)) return false;
+  }
+  return polar;
+}
+
 /**
  * The sentence without its yes/no words: "no, it is Aarav" -> "it is Aarav". Used to hear a correction.
  * Numbers stay whole, with their slashes: "no, B 2019 04812" -> "B 2019 04812".

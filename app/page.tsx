@@ -1,12 +1,12 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Interp, Lang, Mood, Out, Say, Session } from '@/lib/types';
+import type { Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
-import { ASK_BELOW, clientAbortMs, isLlmIntent, silenceMsFor } from '@/lib/thresholds';
+import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
-import { localInterpret } from '@/lib/intents';
-import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
+import { interpretTurn, prepareTurn, type TurnSource } from '@/lib/turn';
+import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
@@ -174,66 +174,25 @@ export default function Home() {
   );
 
   const handleText = useCallback(
-    async (text: string, opts: { keypad?: boolean; heard?: ListenResult } = {}) => {
+    async (raw: string, opts: { source?: TurnSource; heard?: ListenResult } = {}) => {
       stopSpeaking();
       stopListening();
       const my = ++runId.current;
       setPanel(false);
       const cur = sRef.current;
       const turn = turnLog.begin(opts.heard?.timing);
-      // Aadhaar- or mobile-shaped numbers are hidden before they are shown, sent or kept. Only the keypad on a keypad-only field skips this.
-      const privateEntry = !!opts.keypad && keypadOnly(currentField(cur));
-      const allowLong = cur.step === 'FIELDS' && cur.awaiting === 'value' && !!currentField(cur)?.allowLongNumbers;
-      const hidden = privateEntry ? { text, masked: false } : maskPrivateNumbers(text, { allowLong });
-      text = hidden.text;
-      const masked = hidden.masked;
+      // Private numbers are hidden first; then the offline rules label the sentence and decide whether the model is needed (lib/turn.ts).
+      const p = prepareTurn(cur, raw, { source: opts.source ?? (opts.heard ? 'voice' : 'typed'), confidence: opts.heard?.confidence });
       setPhase('processing');
       setMood('thinking');
-      setHeard(privateEntry ? MASK : text);
-      let i: Interp = localInterpret(text, {
-        step: cur.step,
-        expectYesNo: expectsYesNo(cur),
-        inField: cur.step === 'FIELDS' && cur.awaiting === 'value',
-        skill: skillOf(cur),
-      });
-      if (masked) i = { ...i, masked: true };
-      // How sure the recogniser was (unknown for typed text and server speech). The engine decides what it means.
-      if (opts.heard?.confidence !== undefined) i.confidence = opts.heard.confidence;
-      // Optional AI upgrade for sentences the offline rules cannot place. It only labels; the engine decides.
-      const words = text.trim().split(/\s+/).length;
-      const unsure = i.intent === 'unknown' || (i.intent === 'value' && words >= 5) || (cur.step === 'WELCOME' && i.intent === 'service' && !i.value) || (cur.step === 'DOCS' && i.intent !== 'doc' && words >= 3);
-      if (unsure && !masked && !privateEntry && getHealth().llm) {
-        try {
-          const ctl = new AbortController();
-          const timer = setTimeout(() => ctl.abort(), clientAbortMs(getHealth().llmTimeoutMs));
-          const r = await fetch('/api/interpret', {
-            method: 'POST',
-            signal: ctl.signal,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text, ctx: { lang: cur.lang, step: cur.step, awaiting: cur.awaiting, skillId: cur.skillId, fieldId: currentField(cur)?.id ?? null } }),
-          });
-          clearTimeout(timer);
-          if (r.ok) {
-            const j = (await r.json()) as { intent?: string; value?: string; fields?: Record<string, string>; docs?: Record<string, boolean>; service?: string; faq?: string; confidence?: number };
-            if (isLlmIntent(j.intent) && (j.confidence ?? 0) >= ASK_BELOW) {
-              i = {
-                ...i,
-                intent: j.intent,
-                value: j.intent === 'service' ? j.service || i.value : j.value || i.value,
-                fields: j.fields && Object.keys(j.fields).length ? j.fields : undefined,
-                docs: j.docs && Object.keys(j.docs).length ? j.docs : undefined,
-                faq: j.faq ? (j.faq as Interp['faq']) : undefined,
-              };
-            }
-          }
-        } catch {
-          /* fall through to the offline result */
-        }
-      }
-      turnLog.markInterpret(turn, unsure && getHealth().llm ? 'llm' : 'local');
+      setHeard(p.privateEntry ? MASK : p.text);
+      // Every sentence but the fast path goes to the model when one is set; it only labels, and the engine decides.
+      const h = getHealth();
+      const { interp, via } = await interpretTurn(cur, p, { enabled: h.llm, timeoutMs: clientAbortMs(h.llmTimeoutMs), fetch: (u, init) => fetch(u, init) });
+      turnLog.markInterpret(turn, via);
       // Anything since (a wipe, a tap, a new turn) wins: a late model answer must not bring back an old session.
       if (my !== runId.current) return;
-      await apply(step(cur, i));
+      await apply(step(cur, interp));
     },
     [apply],
   );
@@ -449,7 +408,7 @@ export default function Home() {
                       type="date"
                       aria-label={t(lang, 'ui.pick_date')}
                       max={new Date().toISOString().slice(0, 10)}
-                      onChange={(e) => e.target.value && void handleText(e.target.value)}
+                      onChange={(e) => e.target.value && void handleText(e.target.value, { source: 'tap' })}
                     />
                   </div>
                 )
@@ -499,9 +458,9 @@ export default function Home() {
 
       {panel && started && !isReview && (
         (f?.type === 'regno' || keypadOnly(f)) && s.awaiting === 'value' ? (
-          <Keypad lang={lang} field={f} onDone={(d) => void handleText(d, { keypad: true })} />
+          <Keypad lang={lang} field={f} onDone={(d) => void handleText(d, { source: 'keypad' })} />
         ) : (
-          <form className="sheetpanel" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { const v = typed; setTyped(''); void handleText(v); } }}>
+          <form className="sheetpanel" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { const v = typed; setTyped(''); void handleText(v, { source: 'typed' }); } }}>
             <div className="typed">
               <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t(lang, 'ui.type_here')} aria-label={t(lang, 'ui.type_here')} />
               <button className="pill" type="submit">{t(lang, 'ui.send')}</button>
@@ -515,7 +474,7 @@ export default function Home() {
           <>
             <div className="printrow">
               <RoundButton label="Repeat" onClick={repeat}><SpeakerIcon size={22} /></RoundButton>
-              <PillButton disabled={missingFields(s).length > 0} onClick={() => void handleText('print')}>
+              <PillButton disabled={missingFields(s).length > 0} onClick={() => void handleText('print', { source: 'tap' })}>
                 <PrintIcon size={22} /> {t(lang, 'print.button')}
               </PillButton>
             </div>
@@ -527,7 +486,7 @@ export default function Home() {
               <div className="slot l">
                 {started && yn ? (
                   <>
-                    <RoundButton key="no" tone="no" label={t(lang, 'no')} showLabel onClick={() => void handleText(t(lang, 'no'))}><XIcon size={24} /></RoundButton>
+                    <RoundButton key="no" tone="no" label={t(lang, 'no')} showLabel onClick={() => void handleText(t(lang, 'no'), { source: 'tap' })}><XIcon size={24} /></RoundButton>
                   </>
                 ) : started ? (
                   <>
@@ -544,7 +503,7 @@ export default function Home() {
               <div className="slot r">
                 {started && yn ? (
                   <>
-                    <RoundButton key="yes" tone="yes" label={t(lang, 'yes')} showLabel onClick={() => void handleText(t(lang, 'yes'))}><CheckIcon size={26} /></RoundButton>
+                    <RoundButton key="yes" tone="yes" label={t(lang, 'yes')} showLabel onClick={() => void handleText(t(lang, 'yes'), { source: 'tap' })}><CheckIcon size={26} /></RoundButton>
                   </>
                 ) : null}
               </div>
