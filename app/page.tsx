@@ -131,7 +131,7 @@ export default function Home() {
     async (said: string, opts: { keypad?: boolean } = {}) => {
       stopSpeaking();
       stopListening();
-      runId.current++;
+      const my = ++runId.current;
       setPanel(false);
       const cur = sRef.current;
       // Aadhaar- or mobile-shaped numbers are hidden before they are shown, sent or kept. Only the keypad on a keypad-only field skips this.
@@ -178,6 +178,8 @@ export default function Home() {
           /* fall through to the offline result */
         }
       }
+      // Anything since (a wipe, a tap, a new turn) wins: a late model answer must not bring back an old session.
+      if (my !== runId.current) return;
       await apply(step(cur, i));
     },
     [apply],
