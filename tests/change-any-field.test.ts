@@ -134,6 +134,18 @@ describe('change the surname at any time, and come back to where you were', () =
     expect(matchField(copy, "change the child's name").id).toBe('copy_name');
   });
 
+  it('at the question of a name being changed, "the surname is Mehta" still corrects the old name', () => {
+    const asked = say(atDeed('en'), "change the buyer's name").session;
+    expect(asked.awaiting).toBe('value');
+    for (const [line, want] of [['the surname is Mehta', 'Ramesh Mehta'], ['Ramesh with two Es', 'Rameesh Shah'], ['Suresh Mehta', 'Suresh Mehta']] as const) {
+      const o = say(asked, line);
+      expect(o.session.pending, line).toBe(want);
+      expect(o.session.awaiting).toBe('confirm');
+    }
+    const gu = say(atDeed('gu', 'મહેશ પટેલ', 'રમેશ શાહ'), 'ખરીદનારનું નામ બદલો').session;
+    expect(say(gu, 'અટક મહેતા છે').session.pending).toBe('રમેશ મહેતા');
+  });
+
   it('asks the question again for a whole new value, and keeps the old one until the new one is confirmed', () => {
     const o = say(atDob('en'), 'change the name');
     expect(texts(o)).toBe("Let's change this: Child's correct name. Say the child's name");

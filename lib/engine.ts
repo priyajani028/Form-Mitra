@@ -979,6 +979,13 @@ function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Inte
   const loose = i.intent === 'no' || i.intent === 'unknown' || i.intent === 'value';
   const named = !!target.id && loose && (s.step === 'REVIEW' || choosing || (target.sure && target.id !== cur?.id && changeCue(i.text, true)));
   if (!asked && !named) {
+    // At the question of a confirmed name (being changed, or asked again after "go back"), "the surname is Mehta" or
+    // "Rudra with two As" still corrects that name rather than becoming a whole new one.
+    if (cur?.type === 'person_name' && s.awaiting === 'value' && !choosing && loose && isFilled(s, cur.id)) {
+      const old = s.answers[cur.id];
+      const r = correctName({ value: old.value, latin: old.latin ?? toLatin(old.value), local: old.local ?? toGujarati(old.value) }, i.text);
+      if (r.kind === 'changed' || r.kind === 'point') return { out: mk(s, applyChange(s, sk, cur, i, [])) };
+    }
     if (choosing) {
       // Not an answer to "Which detail?": a plain no calls it off; anything else is read as usual.
       if (i.intent === 'no' || saysOnlyNo(i.text)) return { out: mk(s, endEdit(s, 'kept')) };
