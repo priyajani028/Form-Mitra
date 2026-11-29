@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="856" height="540" viewBox="0 0 856 540">
+<!-- SAMPLE drawing for the Form Mitra demo. Dummy data; generic seal; no transport-department logo; not a real licence. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Devanagari','Noto Sans Gujarati','Nirmala UI',sans-serif;fill:#141418}
+.l{fill:#22357e;font-size:19px}
+.v{font-size:20px;letter-spacing:.3px}
+</style>
+<defs>
+<clipPath id="card"><rect width="856" height="540" rx="22"/></clipPath>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef5fd"/><stop offset="1" stop-color="#dcebfa"/></linearGradient>
+<linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7fbff"/><stop offset="1" stop-color="#d6e7f8"/></linearGradient>
+<linearGradient id="chip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9cf8e"/><stop offset=".5" stop-color="#d4ad5e"/><stop offset="1" stop-color="#b98d3c"/></linearGradient>
+<pattern id="wm" width="360" height="220" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="30" y="130" font-size="60" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+</defs>
+<g clip-path="url(#card)">
+<rect width="856" height="540" fill="url(#bg)"/>
+<path d="M0 0H856V108H200C170 108 152 116 138 140L128 168H0Z" fill="url(#top)"/>
+<path d="M856 108H200C170 108 152 116 138 140L128 168H0" fill="none" stroke="#7fa9d8" stroke-width="2"/>
+<g transform="translate(560 330)" fill="none" stroke="#5d84b8" stroke-opacity=".07" stroke-width="1.2">
+<ellipse rx="200" ry="80"/><ellipse rx="200" ry="80" transform="rotate(30)"/><ellipse rx="200" ry="80" transform="rotate(60)"/><ellipse rx="200" ry="80" transform="rotate(90)"/><ellipse rx="200" ry="80" transform="rotate(120)"/><ellipse rx="200" ry="80" transform="rotate(150)"/>
+</g>
+<rect x="30" y="512" width="120" height="40" rx="14" fill="#1f63b6"/>
+</g>
+<rect x="1" y="1" width="854" height="538" rx="21" fill="none" stroke="#b9cfe6" stroke-width="2"/>
+<g transform="translate(70 74)" fill="none" stroke="#2b4f96">
+<circle r="38" stroke-width="2.5"/><circle r="30" stroke-width="1"/>
+<path d="M0-23C5-10 10-5 23 0C10 5 5 10 0 23C-5 10-10 5-23 0C-10-5-5-10 0-23Z" fill="#2b4f96" fill-opacity=".25" stroke-width="1.3"/>
+</g>
+<text x="70" y="140" text-anchor="middle" font-size="14" style="fill:#2b4f96">नमूना · SAMPLE</text>
+<text x="472" y="52" text-anchor="middle" font-size="35" font-weight="700" style="fill:#1c2d6b">Indian Union Driving Licence</text>
+<text x="208" y="90" font-size="19" style="fill:#1c2d6b">Issued by</text>
+<text x="300" y="90" font-size="22" font-weight="700" letter-spacing=".5" style="fill:#1c2d6b">STATE TRANSPORT AUTHORITY</text>
+<circle cx="796" cy="60" r="30" fill="#f08a1c" stroke="#7a3d00" stroke-width="2"/>
+<text x="796" y="70" text-anchor="middle" font-size="26" font-weight="700">GJ</text>
+<text x="216" y="152" font-size="26" font-weight="600">DL No:</text>
+<text x="318" y="153" font-size="31" font-weight="700" letter-spacing="1">GJ00 1234 1234567</text>
+<path d="M60 220V300L18 260Z" fill="#1f4fae"/>
+<rect x="86" y="196" width="120" height="122" rx="16" fill="url(#chip)" stroke="#a37a2e" stroke-width="2"/>
+<path d="M86 236H122V278H86M206 236H170V278H206M122 236L106 196M170 236L186 196M122 278L106 318M170 278L186 318M122 236H170V278H122Z" fill="none" stroke="#8a6524" stroke-width="2"/>
+<text x="250" y="216" class="l">Issue Date:</text><text x="250" y="248" class="v">20-01-2024</text>
+<text x="400" y="216" class="l">Validity (NT):</text><text x="400" y="248" class="v">19-01-2044</text>
+<text x="545" y="216" class="l">Validity (TR):</text><text x="580" y="248" class="v">--</text>
+<rect x="664" y="124" width="146" height="204" fill="#e3e6eb" stroke="#c4c9d2" stroke-width="1.5"/>
+<circle cx="737" cy="204" r="40" fill="#9a9ea6"/>
+<path d="M674 328c3-56 30-82 63-82s60 26 63 82z" fill="#9a9ea6"/>
+<text transform="translate(838 470) rotate(-90)" font-size="18" style="fill:#22357e">Date of First Issue: 20-01-2024</text>
+<text x="32" y="372" class="l">Name:</text><text x="222" y="372" class="v">MAHENDRABHAI J PATEL</text>
+<text x="32" y="410" class="l">Date of Birth:</text><text x="222" y="410" class="v">01-01-1988</text>
+<text x="418" y="410" class="l">Blood Group:</text><text x="545" y="410" class="v">B+</text>
+<text x="618" y="410" class="l">Organ Donor:</text><text x="742" y="410" class="v">N</text>
+<text x="32" y="448" class="l">Son/Daughter/Wife of:</text><text x="236" y="448" class="v">JAYANTILAL K PATEL</text>
+<text x="32" y="486" class="l">Address:</text><text x="236" y="486" class="v">12, SAMPLE SOCIETY, AHMEDABAD, GUJARAT</text>
+<text x="90" y="534" text-anchor="middle" font-size="13" font-weight="700" style="fill:#fff">SAMPLE</text>
+<rect width="856" height="540" fill="url(#wm)" clip-path="url(#card)"/>
+</svg>
