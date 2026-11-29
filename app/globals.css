@@ -172,6 +172,8 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .docpic-wm { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .docpic-wm rect { fill: none; stroke: rgba(214, 69, 61, .32); }
 .docpic-wm text { fill: rgba(214, 69, 61, .2); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-weight: 900; }
+.docbox { display: flex; align-items: center; justify-content: center; --pic-h: 70px; }
+.docbox .docpic { border-radius: 4px; overflow: hidden; box-shadow: 0 1px 4px rgba(29, 32, 86, .2); }
 .where { background: #f4f6fc; border: 2px solid var(--line); border-radius: 16px; padding: 8px 8px 34px; }
 .where-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 6px; font-size: 13px; font-weight: 800; color: var(--muted); }
 .where-cap span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }

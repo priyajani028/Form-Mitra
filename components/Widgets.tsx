@@ -18,34 +18,7 @@ export function LangChips({ lang, onPick }: { lang: Lang; onPick: (l: Lang) => v
   );
 }
 
-/* ---------- document tiles (old certificate, Aadhaar, ID) ---------- */
-function DocArt({ id }: { id: string }) {
-  if (id === 'old_certificate') {
-    return (
-      <svg viewBox="0 0 64 80" className="docart">
-        <rect x="3" y="3" width="58" height="74" rx="6" fill="#fbf1d0" stroke="#e6cf86" strokeWidth="2" />
-        <circle cx="16" cy="16" r="6" fill="none" stroke="#c9a640" strokeWidth="2.5" />
-        <rect x="26" y="12" width="28" height="4" rx="2" fill="#d9bf6a" />
-        <rect x="12" y="30" width="40" height="4" rx="2" fill="#e6cf86" />
-        <rect x="12" y="40" width="34" height="4" rx="2" fill="#e6cf86" />
-        <rect x="12" y="50" width="38" height="4" rx="2" fill="#e6cf86" />
-        <rect x="12" y="60" width="24" height="4" rx="2" fill="#e6cf86" />
-      </svg>
-    );
-  }
-  const top = id.includes('aadhaar') ? '#f5a721' : id === 'address_proof' ? '#4b7bec' : id === 'income_proof' ? '#a55eea' : '#2f9e63';
-  return (
-    <svg viewBox="0 0 64 80" className="docart">
-      <rect x="3" y="14" width="58" height="52" rx="6" fill="#fff" stroke="#d6dcef" strokeWidth="2" />
-      <path d="M3 20a6 6 0 0 1 6-6h46a6 6 0 0 1 6 6v6H3z" fill={top} />
-      <circle cx="19" cy="40" r="6" fill="#c7cde6" />
-      <path d="M9 58a10 8 0 0 1 20 0z" fill="#c7cde6" />
-      <rect x="36" y="36" width="20" height="4" rx="2" fill="#c7cde6" />
-      <rect x="36" y="46" width="14" height="4" rx="2" fill="#dfe3f2" />
-    </svg>
-  );
-}
-
+/* ---------- paper tiles: each paper's own picture ---------- */
 export function DocCards({ skill, s, onToggle }: { skill: Skill; s: Session; onToggle: (id: string) => void }) {
   return (
     <div className="card">
@@ -56,7 +29,7 @@ export function DocCards({ skill, s, onToggle }: { skill: Skill; s: Session; onT
           return (
             <button key={d.id} type="button" className={`doc ${focus ? 'focus' : ''}`} onClick={() => onToggle(d.id)} aria-pressed={state === true}>
               <div className="docbox">
-                <DocArt id={d.id} />
+                <DocPicture pic={pictureOf(skill.documents, d.id)} />
                 {state === true && <span className="badge ok"><CheckIcon size={14} /></span>}
                 {state === false && <span className="badge no"><XIcon size={14} /></span>}
               </div>
