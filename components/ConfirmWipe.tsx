@@ -4,6 +4,7 @@ import type { Lang, Say } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { speakAll, stopSpeaking } from '@/lib/voice';
 import { RoundButton } from './ui';
+import Mitra from './Mitra';
 import { CheckIcon, XIcon } from './Icons';
 
 /**
@@ -32,6 +33,7 @@ export default function ConfirmWipe({ lang, onYes, onNo }: { lang: Lang; onYes: 
   return (
     <div className="wipe" role="alertdialog" aria-modal="true" aria-labelledby="wipe-q">
       <div className="wipebox">
+        <Mitra mood="asking" />
         <div id="wipe-q" className="wipeq">{t(lang, 'privacy.restart_ask')}</div>
         <div className="wipebtns">
           <div className="wipeopt">
