@@ -10,6 +10,8 @@ export interface IntentCtx {
   inField: boolean;
   /** The service being filled in, so "I don't have the Aadhaar" can be matched to a paper. */
   skill?: Skill | null;
+  /** A name is being asked for or read back: a command word there counts only when nothing else in the sentence could be part of the name. */
+  nameField?: boolean;
 }
 
 const YES = new Set([
@@ -40,9 +42,59 @@ const SOFT_YES = new Set([
 
 const has = (low: string, words: string[]) => words.some((w) => low.includes(w));
 
-const REPEAT = ['ફરી', 'ફરીથી', 'दोबारा', 'फिर से', 'फिरसे', 'repeat', 'again', 'once more'];
-const SLOW = ['ધીમે', 'ધીરે', 'धीरे', 'slow', 'slowly'];
+/*
+ * Repeat, slowly and back are matched as whole words or phrases, never inside a word: ધીરેન, धीरेंद्र and ફરીદા are names,
+ * not "slowly" or "again", and "Backer" is not "back" (audit Tier 1 #4).
+ */
+const REPEAT = ['ફરી', 'ફરીથી', 'ફરીવાર', 'दोबारा', 'दुबारा', 'फिर से', 'फ़िर से', 'फिरसे', 'repeat', 'again', 'once more', 'phir se', 'fir se', 'phirse', 'firse', 'dobara', 'dubara', 'fari', 'farithi'];
+const SLOW = ['ધીમે', 'ધીમેથી', 'ધીરે', 'ધીરેથી', 'धीरे', 'slow', 'slowly', 'slower', 'dheere', 'dhire', 'dheeme', 'dhime'];
 const BACK = ['પાછળ', 'પાછા', 'पीछे', 'वापस', 'go back', 'previous', 'back', 'peeche', 'piche', 'pichhe', 'peechhe', 'wapas', 'vapas', 'pachal', 'pachhal', 'paachal'];
+/** Words that go with a command without adding anything to it: "please say it again", "થોડું ધીમે બોલો", "पीछे जाओ". */
+const COMMAND_COMPANIONS = new Set([
+  'please', 'pls', 'say', 'speak', 'tell', 'it', 'that', 'the', 'question', 'once', 'more', 'go', 'one', 'step', 'can', 'could', 'you', 'a', 'bit', 'little', 'sir', 'madam', 'ji',
+  'bolo', 'boliye', 'bolie', 'kaho', 'kahiye', 'batao', 'bataiye', 'jao', 'jaiye', 'chalo', 'thoda', 'zara', 'jara', 'karo', 'kijiye', 'se', 'ek', 'baar', 'bar', 'vaar', 'var',
+  'બોલો', 'બોલશો', 'બોલજો', 'કહો', 'કહેશો', 'કહેજો', 'જાઓ', 'જાવ', 'ચાલો', 'થોડું', 'થોડા', 'જરા', 'પ્લીઝ', 'જી', 'સવાલ', 'પ્રશ્ન', 'કરો', 'એક', 'વાર', 'વખત',
+  'बोलो', 'बोलिए', 'बोलिये', 'बोलें', 'कहो', 'कहिए', 'कहिये', 'बताओ', 'बताइए', 'जाओ', 'जाइए', 'चलो', 'थोड़ा', 'ज़रा', 'जरा', 'प्लीज', 'जी', 'सवाल', 'से', 'करो', 'कीजिए', 'एक', 'बार',
+]);
+
+const phraseToks = (list: string[]): string[][] => list.map((p) => tokenize(p));
+const COMMANDS: { intent: 'repeat' | 'slow' | 'back'; phrases: string[][]; max: number }[] = [
+  { intent: 'repeat', phrases: phraseToks(REPEAT), max: 4 },
+  { intent: 'slow', phrases: phraseToks(SLOW), max: 5 },
+  { intent: 'back', phrases: phraseToks(BACK), max: 4 },
+];
+const COMMAND_WORDS = new Set(COMMANDS.flatMap((c) => c.phrases.flat()));
+
+/** True when the words hold one of the phrases as whole, consecutive words. */
+function holdsPhrase(toks: string[], phrases: string[][]): boolean {
+  return phrases.some((p) => {
+    for (let i = 0; i + p.length <= toks.length; i++) if (p.every((w, j) => toks[i + j] === w)) return true;
+    return false;
+  });
+}
+
+/**
+ * Which command a short sentence gives (repeat, slowly or back), matched as whole words, within each command's word limit.
+ * Where a name is asked for or read back, a command word beside any other word ("ધીરે Patel") may be part of the name, so it
+ * counts only when the rest are words that go with a command ("ધીમે બોલો", "please repeat").
+ */
+function commandIn(toks: string[], nameField = false): 'repeat' | 'slow' | 'back' | null {
+  const c = COMMANDS.find((x) => toks.length <= x.max && holdsPhrase(toks, x.phrases));
+  if (!c) return null;
+  return nameField && !onlyCommandWords(toks) ? null : c.intent;
+}
+
+const onlyCommandWords = (toks: string[]): boolean => toks.length > 0 && toks.every((tk) => COMMAND_WORDS.has(tk) || COMMAND_COMPANIONS.has(tk));
+
+/**
+ * The command the sentence gives when it holds nothing but a command and the words that go with one: "repeat", "please say
+ * it again", "थोड़ा धीरे बोलिए", "પાછળ જાઓ". Null for anything with other content ("ધીરેન પટેલ", "go back to the name").
+ * These are the commands the app answers with no model call (lib/turn.ts).
+ */
+export function pureCommand(text: string): 'repeat' | 'slow' | 'back' | null {
+  const toks = tokenize(text);
+  return onlyCommandWords(toks) ? commandIn(toks) : null;
+}
 const WHY = ['કેમ', 'શા માટે', 'શું કામ', 'क्यों', 'क्यूँ', 'क्यूं', 'why'];
 const WHAT = ['શું છે', 'આ શું', 'એટલે શું', 'क्या है', 'यह क्या', 'क्या होता', 'what is', 'what does', 'what'];
 const DONT_HAVE = ['નથી', 'નહીં હોય', 'नहीं है', 'नही है', "don't have", 'dont have', 'do not have', 'not have', 'no idea', "don't know", 'khabar nahi'];
@@ -248,6 +300,9 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   const tokYes = !turned && (toks.some((tk) => YES.has(tk)) || softYes);
 
   if (ctx.step === 'WELCOME' || ctx.step === 'REQUEST') {
+    // "Say that again" or "slowly" before a form is chosen: the same question again (the engine handles both there).
+    const cmd = onlyCommandWords(toks) ? commandIn(toks) : null;
+    if (cmd === 'repeat' || cmd === 'slow') return { ...base, intent: cmd };
     if (ctx.step === 'REQUEST') {
       if (tokNo && !tokYes) return { ...base, intent: 'no' };
       if (tokYes) return { ...base, intent: 'yes' };
@@ -297,8 +352,8 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
     if (!negated && toks.some((tk) => DOC_YES.has(tk))) return { ...base, intent: 'yes' };
   }
 
-  if (has(low, REPEAT) && toks.length <= 4) return { ...base, intent: 'repeat' };
-  if (has(low, SLOW) && toks.length <= 5) return { ...base, intent: 'slow' };
+  const cmd = commandIn(toks, ctx.nameField);
+  if (cmd === 'repeat' || cmd === 'slow') return { ...base, intent: cmd };
 
   if (ctx.expectYesNo) {
     if (ctx.step === 'REVIEW' && has(low, PRINT)) return { ...base, intent: 'print' };
@@ -321,7 +376,7 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   }
   if (ctx.inField && has(low, SKIP)) return { ...base, intent: 'skip' };
   if (has(low, DONT_HAVE)) return { ...base, intent: 'dont_have' };
-  if (has(low, BACK) && toks.length <= 4) return { ...base, intent: 'back' };
+  if (cmd === 'back') return { ...base, intent: 'back' };
 
   if (ctx.inField) return { ...base, intent: 'value' };
   if (ctx.expectYesNo) return { ...base, intent: 'unknown' };
