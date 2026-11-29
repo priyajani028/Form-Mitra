@@ -8,7 +8,7 @@ let log: string[] = [];
 let sayBodies: { text: string; lang: string; slow?: boolean; voice?: string; pace?: string }[] = [];
 let inFlight = 0;
 let maxInFlight = 0;
-const textOf = (src: string) => Buffer.from(src.split(',')[1] ?? '', 'base64').toString();
+const textOf = (src: string) => (src.startsWith('data:') ? Buffer.from(src.split(',')[1] ?? '', 'base64').toString() : src);
 
 class FakeAudio extends EventTarget {
   onended: (() => void) | null = null;
@@ -18,6 +18,10 @@ class FakeAudio extends EventTarget {
     super();
   }
   play() {
+    if (this.src.includes('broken')) {
+      setTimeout(() => this.onerror?.(), 0);
+      return Promise.resolve();
+    }
     setTimeout(() => {
       log.push(`play:${textOf(this.src)}@${this.playbackRate}`);
       this.dispatchEvent(new Event('playing'));
@@ -39,7 +43,7 @@ beforeAll(async () => {
   vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url === '/api/health') return json({ stt: false, tts: true, llm: false });
-    if (url === '/audio/manifest.json') return json({ gu: [], hi: [], en: [] });
+    if (url === '/audio/manifest.json') return json({ gu: ['goodclip', 'brokenclip'], hi: [], en: [] });
     if (url === '/api/say') {
       const b = JSON.parse(String(init?.body));
       sayBodies.push(b);
@@ -120,6 +124,12 @@ describe('speaking with the server voice', () => {
     clearSpeechCache();
     await speakAll(lines('Your name is Aarav Patel'), 'en');
     expect(sayBodies).toHaveLength(2);
+  });
+
+  it('plays a pre-recorded clip first, and the server voice when the clip fails', async () => {
+    await speakAll([{ key: 'goodclip', text: 'clip line', fixed: true }, { key: 'brokenclip', text: 'clip gone', fixed: true }], 'gu');
+    expect(sayBodies.map((b) => b.text)).toEqual(['clip gone']);
+    expect(log.filter((l) => l.startsWith('play:'))).toEqual(['play:/audio/gu/goodclip.mp3@1', 'play:clip gone@1']);
   });
 
   it('makes a slow reply slow at the server instead of stretching it', async () => {

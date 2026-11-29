@@ -314,7 +314,8 @@ async function speakLines(
     const c = await clip;
     let done = !!c && token === myToken && (await playUrl(c, clipRate(p.pace, slow), myToken, () => start('clip')));
     if (!done && token === myToken) {
-      const a = await audio;
+      // A listed clip that failed to play falls back to the server voice, then the browser.
+      const a = (await audio) ?? (c && health.tts && it.text ? serverAudio(it.text, l, slow, p.server[l], p.pace) : null);
       const url = await a?.url;
       if (url && token === myToken) done = await playUrl(url, 1, myToken, () => start(a?.cached ? 'cache' : 'server'));
     }
