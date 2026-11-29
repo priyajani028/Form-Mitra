@@ -147,6 +147,7 @@ export interface Interp {
   answer?: string;
   /** The keys of the prepared texts the answer rewords. */
   sources?: string[];
+  extra?: { intent: 'question' | 'why' | 'what' | 'where'; faq?: FaqId; sources?: string[]; answer?: string };
   /** A short acknowledgement from the model ("Got it."), said before the next question after an understood answer. */
   ack?: string;
   /** For intent 'service': two or three forms the request fits equally, to ask which one. Catalogue ids. */

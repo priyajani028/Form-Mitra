@@ -443,7 +443,22 @@ function nameParsed(p: Parsed): Parsed {
  * are handled exactly like the offline rules' labels. Values are still parsed, read back from the templates and confirmed.
  */
 export function step(s0: Session, i0: Interp): Out {
-  return withAck(s0, i0, turn(s0, i0));
+  return withQuestion(s0, i0, withAck(s0, i0, turn(s0, i0)));
+}
+
+/**
+ * A question asked along with an answer (design C6: "yes, but why do you need it?", "Rudra Patel, is my data safe?"). The
+ * answer is handled as usual; the question is answered before what comes next (after a short acknowledgement, if any). It
+ * is answered about where the person was when they asked: the rule, field or paper they were looking at.
+ */
+function withQuestion(s0: Session, i: Interp, out: Out): Out {
+  const x = i.extra;
+  if (!x || !ASKING.has(x.intent) || i.masked || ASKING.has(i.intent) || s0.step === 'PRINT') return out;
+  const at: Session = { ...clone(s0), lang: out.session.lang, skillId: s0.skillId ?? out.session.skillId };
+  const q: Interp = { intent: x.intent, text: '', faq: x.faq, answer: x.answer, sources: x.sources };
+  const said = answerQuestion(at, q).filter((a) => !out.say.some((b) => b.key === a.key));
+  const lead = out.say[0]?.key === 'ack' ? 1 : 0;
+  return said.length ? { ...out, say: [...out.say.slice(0, lead), ...said, ...out.say.slice(lead)] } : out;
 }
 
 /**

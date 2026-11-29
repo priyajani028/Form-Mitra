@@ -1,6 +1,6 @@
 import type { Interp, Lang, Skill, Step } from './types';
 import { routeRequest } from './skills';
-import { asksInWords, COUNTER_FAQ, faqTopic, looksLikeQuestion, matchFaq } from './faq';
+import { askingParts, asksInWords, COUNTER_FAQ, faqTopic, looksLikeQuestion, matchFaq } from './faq';
 
 export interface IntentCtx {
   step: Step;
@@ -235,7 +235,83 @@ const PARTIAL = /(out of|માંથી|में से|mathi|\bonly\b|ફક�
 
 /** Fast, offline interpretation. Works with no keys at all. */
 export function localInterpret(text: string, ctx: IntentCtx): Interp {
-  return interpretOne(text.trim(), ctx);
+  const raw = text.trim();
+  return answerAndQuestion(raw, ctx) ?? interpretOne(raw, ctx);
+}
+
+/* ---- an answer and a question in one sentence ---- */
+
+const ASKING = new Set(['question', 'why', 'what', 'where']);
+/** Words that are no answer on their own, where a value is asked for: "okay, what is this?" is only a question. */
+const NO_VALUE = new Set([
+  'ok', 'okay', 'hmm', 'hm', 'sir', 'madam', 'maam', 'please', 'sorry', 'wait', 'hello', 'hi', 'achha', 'accha', 'acha', 'theek', 'thik', 'bhai', 'ben', 'ji', 'so', 'and', 'also', 'but', 'then',
+  'अच्छा', 'ठीक', 'जी', 'सर', 'मैडम', 'भाई', 'सुनिए', 'सुनो', 'साहब', 'સાહેબ', 'ભાઈ', 'બેન', 'જી', 'સાંભળો', 'ઠીક', 'અચ્છા',
+]);
+/** Words that say whether the person has a paper. A paper named with none of them ("આધાર પણ જોઈએ?") is not an answer. */
+const HAVE_WORDS = (toks: string[]) => toks.some((tk) => DOC_YES.has(tk) || NEG.has(tk) || YES.has(tk) || NO.has(tk));
+
+/** Whether this part is an answer to what is being asked now. */
+function answersNow(a: Interp, text: string, ctx: IntentCtx): boolean {
+  const toks = tokenize(text);
+  switch (ctx.step) {
+    case 'WELCOME':
+      return a.intent === 'service' && !!a.value;
+    case 'REQUEST':
+      return a.intent === 'yes' || a.intent === 'no' || (a.intent === 'service' && !!a.value);
+    case 'GATES':
+      return a.intent === 'yes' || a.intent === 'no';
+    case 'DOCS':
+      return ['yes', 'no', 'partial', 'dont_have'].includes(a.intent) || (a.intent === 'doc' && HAVE_WORDS(toks));
+    case 'FIELDS':
+      if (!ctx.inField) return ['yes', 'no', 'value', 'change', 'spell', 'dont_have'].includes(a.intent);
+      if (a.intent === 'dont_have' || a.intent === 'skip') return true;
+      return a.intent === 'value' && !plainYesNo(text) && !toks.every((tk) => NO_VALUE.has(tk));
+    case 'REVIEW':
+      return ['yes', 'no', 'print', 'change'].includes(a.intent);
+    default:
+      return false;
+  }
+}
+
+/**
+ * The question part as the engine takes it (design C6): a prepared answer's id, or for one paper or field the text that
+ * answers it. A question that names nothing is about the one paper the answer part named: "no Aadhaar, where do I get it?".
+ */
+function extraOf(q: Interp, a: Interp, skill: Skill | null | undefined): NonNullable<Interp['extra']> {
+  const intent = q.intent as NonNullable<Interp['extra']>['intent'];
+  if (intent === 'question') return { intent, faq: q.faq ?? 'unknown' };
+  const f = skill?.fields.find((x) => x.id === q.field);
+  const named = Object.keys(a.docs ?? {});
+  const doc = q.doc ?? (!f && named.length === 1 ? named[0] : undefined);
+  const key = doc ? `doc.${intent}.${doc}` : f ? (intent === 'why' ? f.whyKey : intent === 'what' ? f.whatKey : f.whereKey ?? f.whatKey) : undefined;
+  return key ? { intent, sources: [key] } : { intent };
+}
+
+/**
+ * "Yes, but why do you need it?", "B 2019 04821, where is this on the paper?", "Rudra Patel, is my data safe?", "હા, પણ આ
+ * કેમ જોઈએ?": an answer to the current question and a question of the person's own. The answer part is labelled as usual
+ * (its text is all the engine sees) and the question goes in `extra`, so both are handled. A sentence that is only a
+ * question, or whose other part is no answer to what is asked now, is left to the usual rules.
+ */
+function answerAndQuestion(raw: string, ctx: IntentCtx): Interp | null {
+  if (ctx.step === 'PRINT') return null;
+  let parts = askingParts(raw);
+  // Said with no pause or comma: "haan kitne din lagenge", "ના આ કેમ જોઈએ".
+  if (parts.length === 1) {
+    const [first, ...rest] = raw.split(/\s+/);
+    const tk = first.toLowerCase().replace(/[^\p{L}\p{M}']/gu, '');
+    if ((YES.has(tk) || NO.has(tk)) && rest.length && asksInWords(rest.join(' '))) parts = [{ part: first, asks: false }, { part: rest.join(' '), asks: true }];
+  }
+  const asked = parts.filter((p) => p.asks).map((p) => p.part);
+  const said = parts.filter((p) => !p.asks).map((p) => p.part);
+  if (!asked.length || !said.length) return null;
+  const question = asked.join(' ');
+  const q = interpretOne(question, { ...ctx, expectYesNo: false, inField: false });
+  if (!ASKING.has(q.intent)) return null;
+  const answer = said.join(', ');
+  const a = interpretOne(answer, ctx);
+  if (!answersNow(a, answer, ctx)) return null;
+  return { ...a, extra: extraOf(q, a, ctx.skill) };
 }
 
 /** One sentence (or one part of it), offline. */
