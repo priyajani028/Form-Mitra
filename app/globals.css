@@ -454,3 +454,6 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .namepart small { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
 .namepart.on { border-color: var(--amber); background: var(--cream); }
 .namepart:active { transform: scale(.97); }
+.changepick .namepart { flex-basis: 100%; }
+.changepick .namepart b { font-size: 18px; text-align: center; }
+.changepick .namepart small { letter-spacing: 0; text-align: center; }
