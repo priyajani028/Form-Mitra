@@ -175,6 +175,30 @@ describe('conversation: everyday ways of saying yes at a read-back', () => {
   });
 });
 
+describe('conversation: a reply that says nothing about the name', () => {
+  it('asks for a yes or no again with the read-back, not "which part"', () => {
+    const at = say(atName('en'), RMP).session;
+    for (const reply of ['next', 'go ahead', 'wait', 'Shah']) {
+      const o = say(at, reply);
+      expect(texts(o), reply).toBe(`I didn't catch a yes or no. I heard R-U-D-R-A, ${RMP}. Correct?`);
+      expect(o.session.pending, reply).toBe(RMP);
+      expect(nameFix(o.session), reply).toBeNull();
+    }
+    // With a no, something unclear still asks which part is wrong.
+    expect(texts(say(at, 'No, Shah'))).toBe('Which part is wrong? Say it or tap it.');
+    // Whatever label a model gave it.
+    expect(step(at, { intent: 'value', text: 'go ahead', value: 'go ahead' }).session.pending).toBe(RMP);
+  });
+
+  it('never turns such a reply into a one-word name', () => {
+    const one = say(atName('en'), 'Rudra').session;
+    const o = say(one, 'go ahead');
+    expect(o.session.pending).toBe('Rudra');
+    expect(texts(o)).toBe("I didn't catch a yes or no. I heard R-U-D-R-A, Rudra. Correct?");
+    expect(say(one, 'Aarav').session.pending).toBe('Aarav');
+  });
+});
+
 describe('conversation: "change ..." while a value is read back', () => {
   it('corrects the value being read back instead of asking for it again', () => {
     const at = say(atName('en'), RMP).session;

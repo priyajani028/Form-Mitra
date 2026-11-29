@@ -604,6 +604,8 @@ function nameStep(s: Session, f: SkillField, i: Interp): Out | null {
     const spelled = r.changed.map((w) => (old.has(w.latin) ? w.value : spellWord(w.latin) || w.value)).join(', ');
     return mk(s, [sayK(lang, 'fix.got', { spelled }), ...readback(s, f, true)]);
   }
+  // A reply that says nothing about the name ("next", "go ahead") is not a correction: ask for a yes or no, as at any read-back.
+  if (r.kind === 'unclear' && r.nothing && !fix && i.intent !== 'no') return mk(s, [sayK(lang, 'yesno.unclear'), ...readback(s, f)], 'confused');
   s.retries = r.kind === 'point' ? 0 : s.retries + 1;
   if (r.kind === 'point') return mk(s, ask(r.spot));
   if (words.length < 2) return mk(s, [sayK(lang, 'invalid.person_name')], 'confused');

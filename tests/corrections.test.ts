@@ -111,6 +111,17 @@ describe('corrections: one word, a named part, a whole name', () => {
     expect(got(RMP, 'no, Rudra Mahendrabhai Patel')).toBe('unclear');
   });
 
+  it('says when a reply has nothing to do with the name, and never makes a name of it', () => {
+    for (const say of ['go ahead', 'next', 'wait', 'ok next please', 'thank you', 'chalo aage', 'ચાલો આગળ', 'चलो आगे']) {
+      expect(fix(RMP, say), say).toEqual({ kind: 'unclear', nothing: true });
+      expect(fix('Rudra', say), say).toEqual({ kind: 'unclear', nothing: true });
+    }
+    // A name word that fits no part is unclear too; a letter count or a part word is about the name.
+    expect(fix(RMP, 'No, Shah')).toEqual({ kind: 'unclear', nothing: true });
+    expect(fix(RMP, 'Rudra with two Zs')).toEqual({ kind: 'unclear' });
+    expect(got(RMP, 'go ahead with Rudraa')).toBe('RUDRAA MAHENDRABHAI PATEL');
+  });
+
   it('uses whatever is said for the part just asked about', () => {
     expect(got(RMP, 'Shah', { focus: { at: 2 } })).toBe('RUDRA MAHENDRABHAI SHAH');
     expect(got(RMP, 'S H A H', { focus: { at: 2 } })).toBe('RUDRA MAHENDRABHAI SHAH');

@@ -26,7 +26,8 @@ export type NameCorrection =
   | { kind: 'changed'; name: NameValue; changed: NameWord[] }
   /** The person pointed at one part ("the surname", "Patel", a tap) without saying the new spelling. */
   | { kind: 'point'; spot: NameSpot }
-  | { kind: 'unclear' };
+  /** `nothing`: the sentence says nothing about the name at all ("next", "go ahead"): no part, no letter, no word of it. */
+  | { kind: 'unclear'; nothing?: boolean };
 
 export interface CorrectOpts {
   /** The part the person was just asked to say again. */
@@ -170,6 +171,20 @@ const FILLERS = new Set([
   // "change it", "badlo", "સુધારો", "बदलो"
   'edit', 'correction', 'badlo', 'badal', 'badli', 'sudharo', 'sudhar', 'sudharvo', 'બદલો', 'બદલ', 'બદલી', 'સુધારો', 'સુધાર', 'સુધારી', 'बदलो', 'बदल', 'बदलें', 'बदलिए', 'सुधारो', 'सुधार', 'सुधारें', 'सुधारिए',
   'અરે', 'હં', 'લખો', 'લખજો', 'કરો', 'अरे', 'हम्म', 'वो', 'यह', 'ये', 'लिखिए', 'लिखना',
+  // everyday replies and instructions, never a name: "go ahead", "next", "one second", "chalo aage"
+  'go', 'ahead', 'next', 'continue', 'proceed', 'done', 'wait', 'second', 'seconds', 'minute', 'moment', 'sorry', 'what', 'hello', 'hi', 'hey',
+  'thanks', 'thank', 'you', 'stop', 'again', 'repeat', 'listen', 'sure', 'alright', 'all', 'good', 'great', 'nice', 'perfect', 'yup', 'yep',
+  'nope', 'move', 'on', 'skip', 'later', 'now', 'cool', 'got', 'understood', 'hold', 'hang', 'can', 'could', 'would', 'did', 'does', 'do', 'how',
+  'why', 'who', 'where', 'when', 'tell', 'speak', 'hear', 'heard', 'help', 'we', 'us', 'they', 'he', 'she', 'him', 'them', 'these', 'those',
+  'were', 'been', 'or', 'if', 'than', 'for', 'from', 'by', 'about', 'up', 'down', 'off', 'over', 'too', 'really', 'maybe', 'perhaps', 'way',
+  'first', 'last', 'third', 'father', 'middle', 'name', 'names',
+  'chalo', 'chal', 'aage', 'badho', 'badhiye', 'ruko', 'rukiye', 'ruk', 'thoda', 'thodi', 'der', 'haanji', 'hanji', 'kya', 'kaun', 'kyun', 'kab',
+  'kaise', 'bolo', 'boliye', 'suno', 'phir', 'fir', 'dobara', 'aagal', 'jao', 'raho', 'jovo', 'juo', 'shu', 'su', 'kem', 'hatu', 'barobar', 'barabar',
+  'bilkul', 'sachu', 'saachu', 'chalega', 'chalse',
+  'ચાલો', 'ચાલ', 'આગળ', 'રાહ', 'જુઓ', 'થોભો', 'મિનિટ', 'સેકન્ડ', 'બરોબર', 'હો', 'શું', 'કેમ', 'ફરી', 'બોલો', 'સાંભળો', 'ઠીક', 'સરસ', 'હાજી', 'જી',
+  'પછી', 'હવે', 'ચાલશે',
+  'चलो', 'चलिए', 'आगे', 'बढ़ो', 'बढ़िए', 'रुको', 'रुकिए', 'मिनट', 'सेकंड', 'ज़रा', 'जरा', 'थोड़ा', 'क्या', 'क्यों', 'बोलो', 'बोलिए', 'सुनो', 'फिर',
+  'दोबारा', 'अच्छा', 'बढ़िया', 'हाँजी', 'जी', 'अब', 'बाद', 'चलेगा',
 ]);
 
 const isFiller = (tok: string): boolean => FILLERS.has(tok.toLowerCase()) || parseName(tok) === null;
@@ -436,6 +451,19 @@ function same(a: NameWord[], b: NameWord[]): boolean {
  * the part the person pointed at, or "unclear" when it cannot tell (the engine then asks which part is wrong).
  */
 export function correctName(cur: NameValue, text: string, opts: CorrectOpts = {}): NameCorrection {
+  const r = applyCorrection(cur, text, opts);
+  return r.kind === 'unclear' && !aboutName(cur, text) ? { kind: 'unclear', nothing: true } : r;
+}
+
+/** Whether a sentence says anything about the name: a part of it, a letter count, or a word close to one of its words. */
+function aboutName(cur: NameValue, text: string): boolean {
+  const words = nameWords(cur);
+  const toks = joinSpelledLetters(tokenize(text));
+  if (findPhrase(toks) || findLetterFixes(toks).length) return true;
+  return toks.some((t) => !isFiller(t.raw) && matchWord(t.raw, words) !== null);
+}
+
+function applyCorrection(cur: NameValue, text: string, opts: CorrectOpts): NameCorrection {
   const words = nameWords(cur);
   const n = words.length;
   if (!n) return { kind: 'unclear' };
