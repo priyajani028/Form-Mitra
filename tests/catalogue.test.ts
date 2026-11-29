@@ -3,6 +3,7 @@ import gu from '../i18n/gu.json';
 import hi from '../i18n/hi.json';
 import en from '../i18n/en.json';
 import { CATALOGUE, CATEGORIES, OFFICES, SKILLS, getSkill, matchSkill, officeKey, pickFromChoices, routeRequest } from '../lib/skills';
+import { groupCatalogue, searchCatalogue } from '../lib/catalogue';
 import { localInterpret } from '../lib/intents';
 import { buildSystemPrompt, sanitize } from '../lib/adapters/prompt';
 import { expectsYesNo, newSession, promptFor, skillOf, step } from '../lib/engine';
@@ -184,5 +185,29 @@ describe('the language model router stays in sync with the catalogue', () => {
     expect(sanitize({ intent: 'service', service: 'water-drainage-connection', confidence: 0.9 })?.service).toBe('water-drainage-connection');
     expect(sanitize({ intent: 'service', service: 'property-name-transfer', confidence: 0.9 })?.service).toBe('property-name-transfer');
     expect(sanitize({ intent: 'service', service: 'passport', confidence: 0.9 })?.service).toBe('');
+  });
+});
+
+describe('typed search on the welcome screen', () => {
+  it('lists everything, grouped by category, when nothing is typed', () => {
+    expect(searchCatalogue('')).toEqual(CATALOGUE);
+    const groups = groupCatalogue(searchCatalogue(''));
+    expect(groups.map((g) => g.id)).toEqual(CATEGORIES.map((c) => c.id));
+    expect(groups.flatMap((g) => g.entries).length).toBe(CATALOGUE.length);
+  });
+
+  it('finds forms by words in any of the three languages', () => {
+    const ids = (q: string) => searchCatalogue(q).map((e) => e.id);
+    expect(ids('copy')).toEqual(['birth-certificate-copy', 'death-certificate-copy']);
+    expect(ids('birth copy')).toEqual(['birth-certificate-copy']);
+    expect(ids('પાણી')).toEqual(['water-drainage-connection']);
+    expect(ids('गुमास्ता')).toEqual(['shop-establishment-registration']);
+    expect(ids('Jan Seva')).toEqual(['income-certificate']);
+    expect(ids('income')).toEqual(['income-certificate']);
+  });
+
+  it('falls back to the voice routing for a whole sentence, and finds nothing for nonsense', () => {
+    expect(searchCatalogue('I lost my birth certificate').map((e) => e.id)).toEqual(['birth-certificate-copy']);
+    expect(searchCatalogue('zzqx')).toEqual([]);
   });
 });

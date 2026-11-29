@@ -4,11 +4,11 @@ import { useRouter } from 'next/navigation';
 import type { Interp, Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { ASK_BELOW, isLlmIntent } from '@/lib/thresholds';
-import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
 import Mitra from '@/components/Mitra';
+import Catalogue from '@/components/Catalogue';
 import Waveform from '@/components/Waveform';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
@@ -294,11 +294,7 @@ export default function Home() {
               <Mitra mood="happy" />
             </div>
             <div className="sub">{t(lang, 'ui.welcome_sub')}</div>
-            <div className="svcs">
-              {READY_SKILLS.map((sv) => (
-                <button key={sv.id} className="svc" onClick={() => chooseService(sv.id)}>{t(lang, sv.titleKey)}</button>
-              ))}
-            </div>
+            <Catalogue lang={lang} onChoose={chooseService} />
             <div className="askhint">{t(lang, 'ui.ask_anything')}</div>
           </div>
         </div>
@@ -316,13 +312,7 @@ export default function Home() {
             <div className="heardchip"><MicIcon size={14} /> {heard}</div>
           )}
 
-          {s.step === 'WELCOME' && (
-            <div className="svcs">
-              {READY_SKILLS.map((sv) => (
-                <button key={sv.id} className="svc" onClick={() => chooseService(sv.id)}>{t(lang, sv.titleKey)}</button>
-              ))}
-            </div>
-          )}
+          {s.step === 'WELCOME' && <Catalogue lang={lang} choices={s.choices} onChoose={chooseService} />}
 
           {sk && s.step === 'DOCS' && <DocCards skill={sk} s={s} onToggle={onToggleDoc} />}
 
