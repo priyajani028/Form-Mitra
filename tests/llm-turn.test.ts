@@ -166,6 +166,21 @@ describe('the model labels; the engine still validates, reads back and waits for
     expect(keys(next)).toEqual(['prefill.heard', 'readback.date']);
     expect(next.session.answers.dob).toBeUndefined();
   });
+  it('ignores a value the model gives that is not in the sentence, and parses the sentence instead', async () => {
+    const none = await turn(atRegNo(), 'I do not remember the number', server({ intent: 'value', value: 'B 2019 04821', confidence: 0.95 }));
+    expect(none.interp.value).toBeUndefined();
+    expect(none.out.session.pending).toBeNull();
+    expect(keys(none.out)).toContain('invalid.regno');
+    const date = await turn(atDob(), 'she was born in August', server({ intent: 'value', value: '15 August 2019', confidence: 0.95 }));
+    expect(date.out.session.pending).toBeNull();
+    const half = await turn(atName(), 'his name is Aarav', server({ intent: 'value', value: 'Aarav Patel', confidence: 0.95 }));
+    expect(half.out.session.pending).not.toBe('Aarav Patel');
+    const other = await turn(atName(), 'Aarav Patel', server({ intent: 'value', value: 'Aarav Patel', fields: { dob: '15 August 2019' }, confidence: 0.95 }));
+    expect(other.out.session.prefill).toEqual({});
+    // Said in Gujarati and copied out in Latin letters: the same words, so it counts.
+    const gu = await turn(atName('gu'), 'મારા દીકરાનું નામ આરવ પટેલ છે', server({ intent: 'value', value: 'Aarav Patel', confidence: 0.95 }));
+    expect(gu.out.session.pending).toBe('Aarav Patel');
+  });
   it('falls back to the offline rules on a failure, a timeout, a refusal or an unsure label', async () => {
     for (const reply of ['error', 'hang', 502, { intent: 'value', value: 'Shah', confidence: 0.4 }, { intent: 'unknown', confidence: 0.99 }] as const) {
       const r = await turn(atName(), 'Aarav Patel', server(reply as never), 'typed');

@@ -5,6 +5,7 @@ import { monthFromToken, normalizeDigits, parseByType, WORD_DIGITS } from './par
 import { keypadOnly, maskPrivateNumbers } from './privacy';
 import { ASK_BELOW, isLlmIntent } from './thresholds';
 import { isFaqId } from './faq';
+import { groundedIn } from './grounding';
 import type { InterpretVia } from './turnlog';
 
 /**
@@ -206,6 +207,22 @@ const VALUE_TURNS = new Set(['value', 'unknown', 'no', 'change']);
 const nonEmpty = <T>(r: Record<string, T>): Record<string, T> | undefined => (Object.keys(r).length ? r : undefined);
 
 /**
+ * The model's values, kept only where they are grounded in the sentence (lib/grounding.ts): the value for the current field,
+ * and each value for another field. An invented one is dropped, and the engine parses the sentence itself.
+ */
+function groundedValues(s: Session, p: PreparedTurn, j: ModelReply): { value: string; fields: Record<string, string> } {
+  const fieldsOf = skillOf(s)?.fields ?? [];
+  const f = currentField(s);
+  const value = f && s.step === 'FIELDS' && j.value && groundedIn(f.type, j.value, p.text) ? j.value : '';
+  const fields: Record<string, string> = {};
+  for (const [id, v] of Object.entries(j.fields)) {
+    const def = fieldsOf.find((x) => x.id === id);
+    if (def && groundedIn(def.type, v, p.text)) fields[id] = v;
+  }
+  return { value, fields };
+}
+
+/**
  * The engine's input from the offline label and the model's reply. The model's label wins when it is sure enough
  * (ASK_BELOW); "unknown" or a failed call keeps the offline label.
  *
@@ -222,13 +239,14 @@ export function mergeReply(s: Session, p: PreparedTurn, j: ModelReply | null): I
     const named = ask && fieldIds.includes(j.value) ? j.value : undefined;
     const paper = ask && !named ? Object.keys(j.docs)[0] : undefined;
     const choices = j.choices.length >= 2 ? j.choices : undefined;
+    const said = groundedValues(s, p, j);
     i = {
       ...i,
       intent: j.intent,
-      value: j.intent === 'service' ? j.service || (choices ? '' : i.value) : named ? undefined : j.value || i.value,
+      value: j.intent === 'service' ? j.service || (choices ? '' : i.value) : named ? undefined : ask ? j.value || i.value : said.value || i.value,
       field: ask ? named ?? (paper ? undefined : i.field) : i.field,
       doc: ask ? paper ?? (named ? undefined : i.doc) : i.doc,
-      fields: nonEmpty(j.fields),
+      fields: nonEmpty(said.fields),
       docs: nonEmpty(j.docs) ?? i.docs,
       faq: j.faq || undefined,
       choices,
