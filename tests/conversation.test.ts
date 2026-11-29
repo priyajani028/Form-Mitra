@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { localInterpret } from '../lib/intents';
 import { checklist, expectsYesNo, newSession, rowDisplay, skillOf, step, toggleDoc } from '../lib/engine';
 import { parseAmount, parseName, groupIndian } from '../lib/parsers';
-import { matchFaq } from '../lib/faq';
+import { matchFaq, saidAsWritten } from '../lib/faq';
 import type { Interp, Out, Session } from '../lib/types';
 
 const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
@@ -118,7 +118,8 @@ describe('ask anything, any time', () => {
 
   it('never invents an answer: fees, time and addresses go to the employee', () => {
     for (const q of ['how much is the fee?', 'how many days will it take?', 'kitna paisa lagega?', 'ફી કેટલી છે?', 'कितने दिन लगेंगे?']) {
-      expect(matchFaq(q), q).toBe('unknown');
+      expect(saidAsWritten(matchFaq(q) ?? ''), q).toBe(true);
+      expect(texts(say(birthFields(), q)), q).toMatch(/ask the employee|કર્મચારીને પૂછો|कर्मचारी से पूछें/i);
     }
     expect(texts(say(birthFields(), 'where is the office?'))).toMatch(/ask the employee/i);
   });

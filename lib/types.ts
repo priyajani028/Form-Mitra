@@ -120,7 +120,9 @@ export type IntentName =
   | 'question' | 'doc' | 'partial' | 'spell' | 'set'
   | 'value' | 'unknown';
 
-export type FaqId = 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | 'services' | 'capability' | 'unknown';
+export type FaqId =
+  | 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | 'services' | 'capability' | 'how' | 'mistake'
+  | 'fees' | 'time' | 'hours' | 'place' | 'status' | 'online' | 'proxy' | 'unknown';
 
 export interface Interp {
   intent: IntentName;
