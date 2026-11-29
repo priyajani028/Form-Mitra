@@ -50,7 +50,8 @@ export function readEnv(src: Source = process.env): Env {
     geminiModel: src.GEMINI_MODEL || 'gemini-flash-lite-latest',
     geminiThinking: ['minimal', 'low', 'medium', 'high'].includes(src.GEMINI_THINKING ?? '') ? (src.GEMINI_THINKING as string) : '',
     groqKey: src.GROQ_API_KEY || '',
-    groqModel: src.GROQ_MODEL || 'llama-3.1-8b-instant',
+    // llama-3.1-8b-instant was retired on Groq's free and developer tiers on 16 Aug 2026; Groq names this as its replacement.
+    groqModel: src.GROQ_MODEL || 'openai/gpt-oss-20b',
     llmTimeoutMs: num(src.LLM_TIMEOUT_MS, 6000, 'LLM_TIMEOUT_MS', problems),
     rateLimitPerMin: num(src.RATE_LIMIT_PER_MIN, 30, 'RATE_LIMIT_PER_MIN', problems),
     problems,
