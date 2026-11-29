@@ -7,7 +7,10 @@ import type { Session } from '../lib/types';
 
 const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
 const run = (s: Session, ...lines: string[]): Session => lines.reduce((acc, l) => step(acc, localInterpret(l, ctxOf(acc))).session, s);
-const docs = () => run(newSession('en'), 'birth certificate name change', 'yes', 'yes', 'yes');
+const birth = getSkill('birth-cert-name-correction')!;
+// Each rule answered the way that lets the person go on (read from the skill, so a new rule needs no test change).
+const passing = birth.gates.map((g) => (g.pass ? 'yes' : 'no'));
+const docs = () => run(newSession('en'), 'birth certificate name change', 'yes', ...passing);
 const fields = () => run(docs(), 'yes');
 
 describe("Mitra's face", () => {
@@ -72,6 +75,7 @@ describe('progress dots', () => {
     const gates = run(newSession('en'), 'birth certificate name change', 'yes');
     expect(gates.step).toBe('GATES');
     expect(stageIndex(gates)).toBe(1);
+    expect(stageIndex(run(gates, passing[0]))).toBe(1);
     expect(stageIndex(docs())).toBe(2);
     expect(stageIndex(fields())).toBe(3);
     expect(stageIndex(run(fields(), 'B/2019/04821', 'yes'))).toBe(4);
@@ -90,8 +94,9 @@ describe('scene key (when the main card cross-fades)', () => {
     expect(sceneKey(f1)).not.toBe(sceneKey(f0));
     expect(sceneKey(docs())).not.toBe(sceneKey(f0));
     const g0 = run(newSession('en'), 'birth certificate name change', 'yes');
-    expect(sceneKey(run(g0, 'yes'))).not.toBe(sceneKey(g0));
-    expect(sceneKey(run(g0, 'no'))).toBe('blocked');
+    expect(g0.step).toBe('GATES');
+    expect(sceneKey(run(g0, passing[0]))).not.toBe(sceneKey(g0));
+    expect(sceneKey(run(g0, passing[0] === 'yes' ? 'no' : 'yes'))).toBe('blocked');
   });
 });
 

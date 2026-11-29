@@ -51,6 +51,37 @@ export function parseRegNo(text: string): string | null {
   return `${letter || 'B'}/${digits.slice(0, 4)}/${digits.slice(4)}`;
 }
 
+/**
+ * A number read out digit by digit, such as a tenement or connection number: 4 to 16 digits, typed, spoken as digit words,
+ * or in Gujarati or Devanagari digits. Digits count together only when joined by spaces or dashes, and the longest such run
+ * wins, so "my tenement is 0614 0712 3456 since 2015" gives 061407123456. Returns the digits, or null.
+ */
+export function parseDigits(text: string): string | null {
+  const spaced = normalizeDigits(text)
+    .replace(/([\p{L}\p{M}])(?=\d)/gu, '$1 ')
+    .replace(/(\d)(?=\p{L})/gu, '$1 ')
+    .replace(/[-\u2010-\u2014]/g, ' ');
+  let best = '';
+  let run = '';
+  const end = () => {
+    if (run.length > best.length) best = run;
+    run = '';
+  };
+  for (const word of spaced.split(/\s+/).filter(Boolean)) {
+    // A number or a word, perhaps with punctuation after it ("3456," or "four."): the punctuation ends the run.
+    const m = word.match(/^(\d+|[\p{L}\p{M}]+)(\p{P}*)$/u);
+    const digit = m && (/^\d+$/.test(m[1]) ? m[1] : WORD_DIGITS[m[1].toLowerCase()] ?? WORD_DIGITS[m[1]]);
+    if (!m || digit === undefined) {
+      end();
+      continue;
+    }
+    run += digit;
+    if (m[2]) end();
+  }
+  end();
+  return best.length >= 4 && best.length <= 16 ? best : null;
+}
+
 const EXTRA_MONTHS: string[][] = [
   ['jan', 'january'], ['feb', 'february', 'फरवरी', 'ફેબ્રુઆરી'], ['mar', 'march'], ['apr', 'april', 'अप्रैल', 'अप्रेल'],
   ['may', 'मई', 'મે'], ['jun', 'june'], ['jul', 'july'], ['aug', 'august', 'ઑગસ્ટ'], ['sep', 'sept', 'september', 'सितम्बर', 'સપ્ટેમ્બર'],
@@ -237,6 +268,10 @@ export function parseByType(type: FieldType, text: string): Parsed | null {
   }
   if (type === 'text') {
     const v = parseText(text);
+    return v ? { value: v } : null;
+  }
+  if (type === 'digits') {
+    const v = parseDigits(text);
     return v ? { value: v } : null;
   }
   const v = parseName(text);

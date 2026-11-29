@@ -1,0 +1,24 @@
+{
+  "checked": "2026-11-29",
+  "sources": [
+    "https://docs.sarvam.ai/api-reference/text-to-speech/convert",
+    "https://docs.sarvam.ai/api-reference-docs/api-guides-tutorials/text-to-speech/how-to/change-the-speaker-voice",
+    "https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices",
+    "https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/best-practices"
+  ],
+  "voices": [
+    { "id": "pooja_gu_conversational", "model": "bulbul:v4-flash", "label": "Pooja", "gender": "female", "style": "conversational", "best": ["gu"], "why": "v4-flash Gujarati persona; the docs' Gujarati starting point. Gender: same name as v3 female speaker pooja" },
+    { "id": "pooja_gu_customer", "model": "bulbul:v4-flash", "label": "Pooja", "gender": "female", "style": "customer", "best": ["gu"], "why": "v4-flash Gujarati persona. Gender: same name as v3 female speaker pooja" },
+    { "id": "bhavik_gu_conversation", "model": "bulbul:v4-flash", "label": "Bhavik", "gender": "male", "style": "conversational", "best": ["gu"], "why": "v4-flash Gujarati persona. Gender is not documented; Bhavik is a male name" },
+    { "id": "aparna_hi_customer", "model": "bulbul:v4-flash", "label": "Aparna", "gender": "female", "style": "customer", "best": ["hi", "en"], "why": "Best practices: rank 1 female for Hindi customer care and appointments, and for English appointments" },
+    { "id": "shubh_hi_customer", "model": "bulbul:v4-flash", "label": "Shubh", "gender": "male", "style": "customer", "best": ["hi", "en"], "why": "Best practices: rank 1 male for Hindi sales and English customer care" },
+    { "id": "aparna_en_companion", "model": "bulbul:v4-flash", "label": "Aparna", "gender": "female", "style": "companion", "best": ["en"], "why": "Best practices: rank 1 female for English customer care" },
+    { "id": "simran_enhi_customer", "model": "bulbul:v4-flash", "label": "Simran", "gender": "female", "style": "customer", "best": ["en", "hi"], "why": "English-Hindi code-mixed persona named in the best practices. Gender: same name as v3 female speaker simran" },
+    { "id": "shubh_enhi_companion", "model": "bulbul:v4-flash", "label": "Shubh", "gender": "male", "style": "companion", "best": ["en", "hi"], "why": "English-Hindi code-mixed persona; the app's built-in default speaker. Gender: same name as v3 male speaker shubh" },
+    { "id": "priya", "model": "bulbul:v3", "label": "Priya", "gender": "female", "style": "standard", "best": ["gu", "hi", "en"], "why": "v3 tier 1; recommended female for Gujarati and Hindi, top female pick across languages" },
+    { "id": "ritu", "model": "bulbul:v3", "label": "Ritu", "gender": "female", "style": "standard", "best": ["gu"], "why": "v3; recommended female for Gujarati" },
+    { "id": "ratan", "model": "bulbul:v3", "label": "Ratan", "gender": "male", "style": "standard", "best": ["gu", "en"], "why": "v3; recommended male for Gujarati and English" },
+    { "id": "ishita", "model": "bulbul:v3", "label": "Ishita", "gender": "female", "style": "standard", "best": ["en"], "why": "v3 tier 1; recommended female for English" },
+    { "id": "shubh", "model": "bulbul:v3", "label": "Shubh", "gender": "male", "style": "standard", "best": ["hi"], "why": "v3 default speaker; recommended male for Hindi" }
+  ]
+}
