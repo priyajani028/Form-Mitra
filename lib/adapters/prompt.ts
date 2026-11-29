@@ -2,8 +2,8 @@ import { FAQ_IDS, isFaqId } from '../faq';
 import { t } from '../i18n';
 import { LLM_INTENTS, isLlmIntent } from '../thresholds';
 import { CATALOGUE, READY_SKILLS, catalogueEntry, getSkill } from '../skills';
-import { ACK_IDS } from '../llm';
-import type { Lang } from '../types';
+import { ACK_IDS, EXTRA_INTENTS } from '../llm';
+import type { FaqId, Lang } from '../types';
 import { guardAck, guardAnswer } from './guards';
 import { sourcesFor } from './sources';
 import type { InterpretContext, InterpretResult } from './types';
@@ -25,6 +25,10 @@ export const LANG_NAME: Record<Lang, string> = { gu: 'Gujarati', hi: 'Hindi', en
 export const ANSWER_INTENTS = ['question', 'why', 'what', 'where'];
 /** Intents whose turn may carry a short acknowledgement: the person answered something. */
 export const ACK_INTENTS = ['value', 'doc', 'partial', 'service', 'yes', 'no'];
+/** Intents that may carry a question asked in the same sentence (contract C6): an answer, or a change to one. */
+export const EXTRA_HOSTS = [...ACK_INTENTS, 'change'];
+/** At most this many change targets are kept from one sentence (contract C1). */
+export const CHANGE_MAX_TARGETS = 3;
 
 /** One line per catalogue form: id, whether Mitra can fill it, its title and description in the session language, and the words people use. */
 function formsBlock(lang: Lang): string {
@@ -72,18 +76,21 @@ function textsSplit(skillId: string | null, lang: Lang): { shared: Record<string
 export function systemParts(ctx: Pick<InterpretContext, 'lang' | 'skillId'> & Partial<InterpretContext>, { lists = false } = {}): { stable: string; form: string } {
   const lang = ctx.lang;
   const language = LANG_NAME[lang];
+  const extraShape = '{"intent": string, "faq": string, "sources": [string], "answer": string}';
   const shape = lists
     ? {
-        keys: '{"intent": string, "value": string, "fields": [{"id": string, "value": string}], "docs": [{"id": string, "has": boolean}], "service": string, "choices": [string], "faq": string, "sources": [string], "answer": string, "ack": string, "confidence": number}\n"fields", "docs", "choices" and "sources" are empty lists when there is nothing to put in them.',
+        keys: `{"intent": string, "value": string, "fields": [{"id": string, "value": string}], "docs": [{"id": string, "has": boolean}], "service": string, "choices": [string], "faq": string, "sources": [string], "answer": string, "ack": string, "extra": ${extraShape}, "confidence": number}\n"fields", "docs", "choices" and "sources" are empty lists when there is nothing to put in them.`,
         docs: 'lists {"id": paper id, "has": true (has) or false (does not have)}',
         aboutPaper: 'put {"id": that paper id, "has": true} in "docs"',
         field: '{"id": field id, "value": literal text}',
+        change: '{"id": that field\'s id, or "" if they do not say which, "value": the new value exactly as they said it, or "" if they did not say one}',
       }
     : {
-        keys: '{"intent": string, "value": string, "fields": object, "docs": object, "service": string, "choices": [string], "faq": string, "sources": [string], "answer": string, "ack": string, "confidence": number}',
+        keys: `{"intent": string, "value": string, "fields": object, "docs": object, "service": string, "choices": [string], "faq": string, "sources": [string], "answer": string, "ack": string, "extra": ${extraShape}, "confidence": number}`,
         docs: 'maps a paper id to true (has) or false (does not have)',
         aboutPaper: 'put that paper id in "docs" as true',
         field: '{field id: literal text}',
+        change: '{that field\'s id, or "" if they do not say which: the new value exactly as they said it, or "" if they did not say one}',
       };
   const { shared, form } = textsSplit(ctx.skillId, lang);
   const stable = `You understand ONE sentence from a person filling a government form at a city civic centre in India, helped by a voice assistant called Form Mitra.
@@ -100,17 +107,21 @@ intent is one of: ${LLM_INTENTS.join(', ')}, unknown.
 - service: they name the form they want (at the start, or instead of yes or no). Set "service" to one id from FORMS, ready or planned. If the sentence fits two or three forms equally (for example just "birth certificate"), leave "service" empty and put their ids in "choices". When forms were just offered, an answer such as "the second one" or "the copy" picks one of them.
 - question: they ask something (papers, steps, rules, data safety, what you can do). Set "faq" to the best fit of: ${FAQ_IDS.map((f) => `${f} = ${FAQ_MEANING[f]}`).join('; ')}. Write "answer" (see ANSWERS).
 - why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, ${shape.aboutPaper}; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc". Write "answer" (see ANSWERS).
-- change: they want to correct an earlier answer; put that field's id in "value" if they name it. repeat, slow, back, dont_have, skip, spell: as the words say.
+- change: they want to change an earlier answer ("change the name", "the date should be the 16th"). Put each detail they want to change in "fields" as ${shape.change}. Leave "value" empty.
+- repeat, slow, back, dont_have, skip, spell: as the words say.
 - When the value read back is waiting for a yes and they correct it ("no, with two As", "the surname is Shah", "no, the 16th"), that is "no", not change: the app reads their own words to apply the fix.
 - unknown: nothing above fits, or the sentence makes no sense.
 
 VALUES: "value" holds ONLY the answer to the current question, without filler words ("the name is Aarav Patel" -> "Aarav Patel"), in the script they spoke. If they also give values for OTHER fields of the chosen form in the same sentence (a name and a birth date, say), put them in "fields" as ${shape.field}. Never translate, complete, correct or invent a value: copy what they said.
 
-ANSWERS, only for question, why, what and where:
+MIXED: when one sentence both answers (value, doc, partial, service, yes, no or change) and asks something ("my name is Aarav Patel, why do you need it?"), label the answer with "intent" and the other keys as usual, and put the question in "extra": "intent" is question, why, what or where; "faq", "sources" and "answer" as for a question (see ANSWERS). Otherwise "extra" is {"intent": "", "faq": "", "sources": [], "answer": ""}.
+
+ANSWERS, only for question, why, what and where (and the question in "extra"):
 - Write "answer" in ${language}, at most 40 words, plain spoken sentences, by rewording ONLY the TEXTS below. Put the [key] of every text you used in "sources".
 - Add nothing that is not in those texts: no fact, number, date, fee, time, office hour, address, website or promise. Never say whether the person qualifies.
 - If no text answers it (fees, how long it takes, office hours, addresses, application status, anything else), set "faq" to "unknown", "answer" to "" and "sources" to [].
 - Do not ask the current question again; the app does that.
+- Mitra has no fixed gender. In Hindi and Gujarati never use a first-person form that shows gender (करूँगा, करूँगी, सकता हूँ, सकती हूँ, રહ્યો છું, રહી છું); say it about the person, the form or the counter instead.
 For every other intent "answer" is "" and "sources" is [].
 
 ACK: when the sentence is an answer you understood (value, doc, partial, service, yes, no), set "ack" to the id of a short acknowledgement the app says before its next question: ok (a yes or no), got_it (a value), thanks (a personal detail such as a name or a date), noted (papers), good (a form chosen). Only these ids: ${ACK_IDS.join(', ')}. Otherwise "ack" is "".
@@ -178,10 +189,25 @@ export function turnMessage(text: string, ctx: InterpretContext): string {
 
 const clip = (v: unknown, n = 80): string => (typeof v === 'string' ? v.slice(0, n) : '');
 
+/** The question asked next to an answer (contract C6), kept only for an answer-like turn and through the same guards as a question. */
+function extraOf(raw: unknown, intent: string, supplied: Record<string, string>, lang: Lang): InterpretResult['extra'] {
+  if (!EXTRA_HOSTS.includes(intent) || !raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const kind = (EXTRA_INTENTS as readonly string[]).includes(r.intent as string) ? (r.intent as (typeof EXTRA_INTENTS)[number]) : null;
+  if (!kind) return undefined;
+  const faq: FaqId | '' = isFaqId(r.faq) ? r.faq : '';
+  const answer = faq !== 'unknown' ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
+  return { intent: kind, ...(faq ? { faq } : {}), ...(answer ? { answer: answer.text, sources: answer.sources } : {}) };
+}
+
 /**
- * Model output is untrusted input: keep only known intents, known ids, short strings and a confidence in 0..1. An answer is
- * kept only for a question and only if it passes guardAnswer against the texts this request supplied. An acknowledgement
- * is an id from ACK_IDS (contract C3), only for an answer-like intent.
+ * Model output is untrusted input: keep only known intents, known ids, short strings and a confidence in 0..1.
+ * - An answer is kept only for a question, and only if it passes guardAnswer against the texts this request supplied; the
+ *   question in `extra` (a mixed turn, contract C6) likewise, and only next to an answer-like intent.
+ * - An acknowledgement is an id from ACK_IDS (contract C3), only for an answer-like intent.
+ * - For a change (contract C1), "fields" holds the details to change: a known field id, or "" when the person did not say
+ *   which, mapped to the new value as said, or "" when they did not say one. "value" holds the first named field's id, as
+ *   for why / what / where, so a client that reads only "value" still finds the target.
  */
 export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'skillId' | 'lang'>>): InterpretResult | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -190,9 +216,15 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
   const lang: Lang = ctx?.lang ?? 'en';
   const fieldIds = new Set((skill ? skill.fields : READY_SKILLS.flatMap((s) => s.fields)).map((f) => f.id));
   const docIds = new Set(skill ? skill.documents.map((d) => d.id) : []);
+  const intent = isLlmIntent(r.intent) ? r.intent : 'unknown';
   const fields: Record<string, string> = {};
   if (r.fields && typeof r.fields === 'object') {
-    for (const [k, v] of Object.entries(r.fields as Record<string, unknown>)) if (fieldIds.has(k) && typeof v === 'string' && v.trim()) fields[k] = clip(v);
+    for (const [k, v] of Object.entries(r.fields as Record<string, unknown>)) {
+      if (typeof v !== 'string') continue;
+      if (intent === 'change') {
+        if ((fieldIds.has(k) || k === '') && (k || v.trim()) && Object.keys(fields).length < CHANGE_MAX_TARGETS) fields[k] = clip(v.trim());
+      } else if (fieldIds.has(k) && v.trim()) fields[k] = clip(v);
+    }
   }
   const docs: Record<string, boolean> = {};
   if (r.docs && typeof r.docs === 'object') {
@@ -200,15 +232,18 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
   }
   const service = typeof r.service === 'string' && catalogueEntry(r.service) ? r.service : '';
   const offered = Array.isArray(r.choices) ? Array.from(new Set(r.choices.filter((x): x is string => typeof x === 'string' && !!catalogueEntry(x)))).slice(0, 3) : [];
-  const intent = isLlmIntent(r.intent) ? r.intent : 'unknown';
   const faq = isFaqId(r.faq) ? r.faq : '';
+  const supplied = sourcesFor(skill?.id ?? null, lang);
   // A question no prepared text answers gets the prepared "please ask the employee", never the model's words.
-  const answer = ANSWER_INTENTS.includes(intent) && faq !== 'unknown' ? guardAnswer(r.answer, r.sources, sourcesFor(skill?.id ?? null, lang), lang) : null;
+  const answer = ANSWER_INTENTS.includes(intent) && faq !== 'unknown' ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
   const ack = ACK_INTENTS.includes(intent) ? guardAck(r.ack) : '';
+  const extra = extraOf(r.extra, intent, supplied, lang);
   const c = Number(r.confidence);
+  const value = clip(r.value);
+  const target = Object.keys(fields).find((k) => k !== '');
   return {
     intent,
-    value: clip(r.value),
+    value: intent === 'change' && !fieldIds.has(value) ? target ?? value : value,
     fields,
     docs,
     service,
@@ -217,6 +252,7 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
     answer: answer?.text ?? '',
     sources: answer?.sources ?? [],
     ack,
+    ...(extra ? { extra } : {}),
     confidence: Number.isFinite(c) ? Math.min(1, Math.max(0, c)) : 0,
   };
 }

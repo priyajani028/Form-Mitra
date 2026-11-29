@@ -156,6 +156,12 @@ export interface Interp {
    * i18n `ack.<id>`. Typed as a string because it arrives from the network; the engine says it only if isAckId() holds.
    */
   ack?: string;
+  /**
+   * A question asked in the same sentence as an answer ("my name is Aarav Patel, why do you need it?"; contract C6). The
+   * answer is the primary intent; this is the question, with the model's answer and its sources when they passed the same
+   * guards as a question's (lib/adapters/guards.ts), and the prepared answer's id.
+   */
+  extra?: { intent: 'question' | 'why' | 'what' | 'where'; faq?: FaqId; sources?: string[]; answer?: string };
   /** For intent 'service': two or three forms the request fits equally, to ask which one. Catalogue ids. */
   choices?: string[];
   /** For intent 'set': a name typed in the two edit boxes. */

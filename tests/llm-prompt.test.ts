@@ -13,7 +13,8 @@ import type { Lang } from '../lib/types';
 
 const birth: InterpretContext = { lang: 'en', step: 'FIELDS', awaiting: 'value', skillId: 'birth-cert-name-correction', fieldId: 'correct_name' };
 const env = readEnv({ LLM_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'test-key' });
-const blank = { intent: 'unknown', value: '', fields: [], docs: [], service: '', choices: [], faq: '', sources: [], answer: '', ack: '', confidence: 0.9 };
+const noExtra = { intent: '', faq: '', sources: [], answer: '' };
+const blank = { intent: 'unknown', value: '', fields: [], docs: [], service: '', choices: [], faq: '', sources: [], answer: '', ack: '', extra: noExtra, confidence: 0.9 };
 
 describe('sanitize: what survives of the model\'s answer', () => {
   const q = (extra: Record<string, unknown>, ctx: Partial<InterpretContext> = birth) => sanitize({ ...blank, intent: 'question', ...extra }, ctx)!;
@@ -133,10 +134,12 @@ describe('prompt caching on Claude (fake network)', () => {
       }
     }
   });
-  it('asks for a fixed schema with the answer, its sources, the acknowledgement id and the choices', () => {
-    const props = (ANTHROPIC_SCHEMA as { properties: Record<string, { enum?: string[] }> }).properties;
-    expect(Object.keys(props)).toEqual(['intent', 'value', 'fields', 'docs', 'service', 'choices', 'faq', 'sources', 'answer', 'ack', 'confidence']);
+  it('asks for a fixed schema with the answer, its sources, the acknowledgement id, the mixed turn\'s question and the choices', () => {
+    const props = (ANTHROPIC_SCHEMA as { properties: Record<string, { enum?: string[]; properties?: Record<string, { enum?: string[] }> }> }).properties;
+    expect(Object.keys(props)).toEqual(['intent', 'value', 'fields', 'docs', 'service', 'choices', 'faq', 'sources', 'answer', 'ack', 'extra', 'confidence']);
     expect(props.ack.enum).toEqual(['', 'ok', 'thanks', 'got_it', 'noted', 'good']);
+    expect(Object.keys(props.extra.properties!)).toEqual(['intent', 'faq', 'sources', 'answer']);
+    expect(props.extra.properties!.intent.enum).toEqual(['', 'question', 'why', 'what', 'where']);
     expect(JSON.stringify(ANTHROPIC_SCHEMA)).not.toContain('birth-cert');
   });
   it('puts the step, field, value read back, forms offered and the sentence in the turn message only', () => {
@@ -156,9 +159,69 @@ describe('refusals, cut-offs and failures fall back to the offline rules', () =>
   });
 });
 
-describe('the instruction: acknowledgement ids, a lean turn message', () => {
-  it('lists the acknowledgement ids', () => {
-    for (const lang of ['gu', 'hi', 'en'] as Lang[]) expect(buildSystemPrompt({ lang, skillId: 'birth-cert-name-correction' }, { lists: true })).toContain('Only these ids: ok, thanks, got_it, noted, good.');
+describe('contract C1: what to change, and the new value as said', () => {
+  const change = (fields: Record<string, unknown>, value = '', ctx: Partial<InterpretContext> = birth) => sanitize({ ...blank, intent: 'change', value, fields }, ctx)!;
+  it('keeps the named field with the new value, the field with no value, and an unnamed target with a value', () => {
+    expect(change({ correct_name: 'Aarav Shah' })).toMatchObject({ fields: { correct_name: 'Aarav Shah' }, value: 'correct_name' });
+    expect(change({ dob: '' })).toMatchObject({ fields: { dob: '' }, value: 'dob' });
+    expect(change({ '': 'the 16th' })).toMatchObject({ fields: { '': 'the 16th' }, value: '' });
+  });
+  it('drops unknown fields, empty unnamed targets and non-strings, and keeps at most three targets', () => {
+    expect(change({ passport_no: 'X', '': '  ', dob: 7 }).fields).toEqual({});
+    expect(Object.keys(change({ reg_no: 'a', correct_name: 'b', dob: 'c', '': 'd' }).fields)).toHaveLength(3);
+  });
+  it('still accepts a target the model put in "value", as before', () => {
+    expect(change({}, 'dob')).toMatchObject({ value: 'dob', fields: {} });
+  });
+  it('reads the Claude list shape, with "" for a target not named', async () => {
+    const reply = mockAnthropicFetch({ ...blank, intent: 'change', fields: [{ id: '', value: 'Shah' }, { id: 'dob', value: '' }], confidence: 0.9 });
+    expect(await anthropicInterpret(env, reply).interpret('change the date, and the surname is Shah', birth)).toMatchObject({ intent: 'change', value: 'dob', fields: { '': 'Shah', dob: '' } });
+  });
+  it('keeps the old rule for other intents: a value for another field needs a known id and a value', () => {
+    expect(sanitize({ ...blank, intent: 'value', fields: { '': 'x', dob: '' } }, birth)!.fields).toEqual({});
+  });
+  it('tells the model how to fill it', () => {
+    const p = buildSystemPrompt(birth, { lists: true });
+    expect(p).toContain('- change: they want to change an earlier answer');
+    expect(p).toContain('{"id": that field\'s id, or "" if they do not say which, "value": the new value exactly as they said it, or "" if they did not say one}');
+  });
+});
+
+describe('contract C6: a question asked in the same sentence as an answer', () => {
+  const mixed = (extra: Record<string, unknown>, intent = 'value') => sanitize({ ...blank, intent, value: 'Aarav Patel', extra: { ...noExtra, ...extra } }, birth)!;
+  it('keeps the question and its guarded answer next to an answer-like intent', () => {
+    const r = mixed({ intent: 'why', faq: '', sources: ['help.why.correct_name'], answer: 'This name goes on the new certificate.' });
+    expect(r).toMatchObject({ intent: 'value', value: 'Aarav Patel', answer: '', sources: [] });
+    expect(r.extra).toEqual({ intent: 'why', sources: ['help.why.correct_name'], answer: 'This name goes on the new certificate.' });
+    expect(mixed({ intent: 'question', faq: 'privacy' }, 'doc').extra).toEqual({ intent: 'question', faq: 'privacy' });
+    expect(mixed({ intent: 'where' }, 'change').extra).toEqual({ intent: 'where' });
+  });
+  it('applies the same answer guard: a made-up source, a fee or an "ask the employee" question keeps no answer', () => {
+    expect(mixed({ intent: 'why', sources: ['help.why.made_up'], answer: 'This name goes on the new certificate.' }).extra).toEqual({ intent: 'why' });
+    expect(mixed({ intent: 'question', faq: 'docs', sources: ['faq.docs'], answer: 'No money is needed.' }).extra).toEqual({ intent: 'question', faq: 'docs' });
+    expect(mixed({ intent: 'question', faq: 'unknown', sources: ['faq.next'], answer: 'Ask at the counter.' }).extra).toEqual({ intent: 'question', faq: 'unknown' });
+  });
+  it('is absent when empty, unknown, malformed, or next to a question or a command', () => {
+    expect(mixed({})).not.toHaveProperty('extra');
+    expect(mixed({ intent: 'value' })).not.toHaveProperty('extra');
+    expect(sanitize({ ...blank, intent: 'value', extra: 'why' }, birth)).not.toHaveProperty('extra');
+    expect(mixed({ intent: 'why' }, 'question')).not.toHaveProperty('extra');
+    expect(mixed({ intent: 'why' }, 'repeat')).not.toHaveProperty('extra');
+  });
+  it('tells the model when to fill it, and to leave it empty otherwise', () => {
+    const p = buildSystemPrompt(birth, { lists: true });
+    expect(p).toContain('MIXED: when one sentence both answers');
+    expect(p).toContain('Otherwise "extra" is {"intent": "", "faq": "", "sources": [], "answer": ""}.');
+  });
+});
+
+describe('the instruction: acknowledgement ids, no fixed gender, a lean turn message', () => {
+  it('lists the acknowledgement ids and asks for gender-neutral first-person forms in Hindi and Gujarati', () => {
+    for (const lang of ['gu', 'hi', 'en'] as Lang[]) {
+      const p = buildSystemPrompt({ lang, skillId: 'birth-cert-name-correction' }, { lists: true });
+      expect(p).toContain('Only these ids: ok, thanks, got_it, noted, good.');
+      expect(p).toContain('Mitra has no fixed gender.');
+    }
   });
   it('drops the question\'s words at a read-back, where the value read back is what matters', () => {
     expect(turnMessage('no', { ...birth, awaiting: 'confirm', readback: 'Aarav' })).not.toContain('Question asked');

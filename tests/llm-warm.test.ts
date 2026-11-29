@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ACK_IDS, WARM_AGAIN_MS, isAckId, resetWarmed, warmModel } from '../lib/llm';
+import { ACK_IDS, WARM_AGAIN_MS, isAckId, readExtra, resetWarmed, warmModel } from '../lib/llm';
 
-/** lib/llm.ts: the browser's side of the model contract (C3 ack ids) and the fire-and-forget warm-up. */
+/** lib/llm.ts: the browser's side of the model contract (C3 ack ids, C6 extra) and the fire-and-forget warm-up. */
 
 beforeEach(() => resetWarmed());
 
@@ -29,11 +29,19 @@ describe('warmModel', () => {
   });
 });
 
-describe('acknowledgement ids', () => {
+describe('acknowledgement ids and the mixed turn\'s question, re-checked in the browser', () => {
   it('knows the five acknowledgement ids', () => {
     expect(ACK_IDS).toEqual(['ok', 'thanks', 'got_it', 'noted', 'good']);
     expect(isAckId('got_it')).toBe(true);
     expect(isAckId('Got it.')).toBe(false);
     expect(isAckId('one_moment')).toBe(false);
+  });
+  it('reads a mixed turn\'s question, and drops an answer without its sources', () => {
+    expect(readExtra({ intent: 'why', sources: ['help.why.correct_name'], answer: 'This name goes on the new certificate.' })).toEqual({ intent: 'why', sources: ['help.why.correct_name'], answer: 'This name goes on the new certificate.' });
+    expect(readExtra({ intent: 'question', faq: 'privacy' })).toEqual({ intent: 'question', faq: 'privacy' });
+    expect(readExtra({ intent: 'question', faq: 'wire_money', answer: 'Anything.' })).toEqual({ intent: 'question' });
+    expect(readExtra({ intent: 'value' })).toBeUndefined();
+    expect(readExtra('why')).toBeUndefined();
+    expect(readExtra(undefined)).toBeUndefined();
   });
 });

@@ -15,7 +15,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AnthropicCacheTtl, AnthropicEffort, AnthropicThinking, Env } from '../env';
 import { LLM_INTENTS } from '../thresholds';
-import { ACK_IDS } from '../llm';
+import { ACK_IDS, EXTRA_INTENTS } from '../llm';
 import { localInterpret } from '../intents';
 import { getSkill } from '../skills';
 import type { Step } from '../types';
@@ -50,7 +50,8 @@ const item = (props: Record<string, unknown>) => ({ type: 'object', additionalPr
  * free-form maps of the other providers become lists here: fields as {id, value}, docs as {id, has}.
  * The schema is the same for every request (ids are checked by sanitize(), not by an enum per form), so it is compiled
  * once and stays cached on the vendor's side. "sources" comes before "answer", so the texts are chosen before they are reworded.
- * "ack" is an id from a fixed list (contract C3).
+ * "ack" is an id from a fixed list (contract C3). "extra" is the question of a mixed turn (contract C6), always present
+ * and empty when there is none, since a closed schema has no optional keys.
  */
 export const ANTHROPIC_SCHEMA = item({
   intent: { type: 'string', enum: [...LLM_INTENTS, 'unknown'] },
@@ -64,6 +65,12 @@ export const ANTHROPIC_SCHEMA = item({
   sources: { type: 'array', items: { type: 'string' } },
   answer: { type: 'string' },
   ack: { type: 'string', enum: ['', ...ACK_IDS] },
+  extra: item({
+    intent: { type: 'string', enum: ['', ...EXTRA_INTENTS] },
+    faq: { type: 'string' },
+    sources: { type: 'array', items: { type: 'string' } },
+    answer: { type: 'string' },
+  }),
   confidence: { type: 'number' },
 });
 

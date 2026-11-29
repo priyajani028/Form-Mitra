@@ -7,7 +7,7 @@ import { KeyNotSet, UpstreamError, type FetchLike, type InterpretContext } from 
 
 const ctx: InterpretContext = { lang: 'gu', step: 'FIELDS', awaiting: 'value', skillId: 'birth-cert-name-correction', fieldId: 'correct_name' };
 const env = (extra: Record<string, string> = {}) => readEnv({ LLM_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'test-key', ...extra });
-const answer = { intent: 'yes', value: '', fields: [], docs: [], service: '', choices: [], faq: '', sources: [], answer: '', ack: '', confidence: 0.95 };
+const answer = { intent: 'yes', value: '', fields: [], docs: [], service: '', choices: [], faq: '', sources: [], answer: '', ack: '', extra: { intent: '', faq: '', sources: [], answer: '' }, confidence: 0.95 };
 
 interface Seen {
   url: string;
