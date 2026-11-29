@@ -389,15 +389,15 @@ function listenBrowser(lang: Lang, onPartial?: (t: string) => void): Promise<Lis
         timing: text ? { eos: speechEndAt ?? lastResultAt ?? now, stt: now, via: 'browser' } : undefined,
       });
     };
-    stopListenFn = () => {
+    const stop = () => {
       try {
         rec.stop();
       } catch {
         /* ignore */
       }
     };
+    stopListenFn = stop;
     // Chrome ends the turn at its own end of speech (see SILENCE_MS); these only bound it, as on the server path.
-    const stop = () => stopListenFn?.();
     const maxTurn = setTimeout(stop, MAX_TURN_MS);
     const noSpeech = setTimeout(() => {
       if (!last) stop();
