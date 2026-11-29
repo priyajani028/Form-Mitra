@@ -141,6 +141,15 @@ const HELP_WORDS = {
   indic: ['મદદ', 'સહાય', 'मदद', 'सहायता'],
 };
 const HELP_PHRASES = ['talk to someone', 'call someone', 'real person', 'koi aao', 'koi bulao'];
+/** "Call" words: with a helper word they make an explicit request, even where an answer is expected. */
+const CALL_WORDS = { latin: ['call', 'bulao', 'bulaiye', 'bulana', 'bolavo', 'bolavi', 'bolao'], indic: ['બોલાવ', 'बुला'] };
+/** Help words as whole words, and words that carry no answer ("please", "I need", "karo", "chahiye"). */
+const HELP_TOKENS = new Set(['help', 'madad', 'madat', 'assist', 'assistance', 'helper', 'મદદ', 'સહાય', 'હેલ્પર', 'मदद', 'सहायता', 'हेल्पर']);
+const FILLER = new Set([
+  'please', 'pls', 'plz', 'i', 'need', 'want', 'me', 'some', 'now', 'sir', 'madam', 'ji', 'mujhe', 'muje', 'mane', 'karo', 'kariye', 'kijiye',
+  'chahiye', 'chaiye', 'joie', 'joiye', 'koi', 'karjo', 'jarur', 'zarurat', 'મને', 'કરો', 'કરજો', 'જોઈએ', 'છે', 'કોઈ', 'જરૂર', 'પ્લીઝ',
+  'मुझे', 'करो', 'कीजिए', 'करें', 'चाहिए', 'कोई', 'है', 'जी', 'ज़रूरत', 'जरूरत', 'प्लीज',
+]);
 
 /** "I said it wrong" at a rule question: go back to that question. A bare "wrong" stays a "no". */
 const SAID_WRONG = [
@@ -152,10 +161,16 @@ function wordHit(low: string, toks: string[], w: { latin: string[]; indic: strin
   return w.latin.some((x) => toks.includes(x)) || w.indic.some((x) => low.includes(x));
 }
 
-/** True when the sentence asks for a person to help, in any of the three languages or Hinglish. */
-export function wantsHelper(low: string, toks: string[], aboutPaper = false): boolean {
-  if (wordHit(low, toks, HELPER_WORDS) || HELP_PHRASES.some((p) => low.includes(p))) return true;
-  return wordHit(low, toks, HELP_WORDS) && !aboutPaper && askKind(low, toks) === null;
+/**
+ * True when the sentence asks for the desk helper, in any of the three languages or Hinglish. Where an answer is expected
+ * (a field value or a read-back) only an explicit request counts: "call the helper", "talk to someone", or nothing but help
+ * words ("help please", "મને મદદ જોઈએ છે"). So "scholarship help", "for a clerk job" or "Sahayak Patel" stay answers.
+ */
+export function wantsHelper(low: string, toks: string[], answering: boolean, aboutPaper = false): boolean {
+  const named = wordHit(low, toks, HELPER_WORDS);
+  if (HELP_PHRASES.some((p) => low.includes(p)) || (named && wordHit(low, toks, CALL_WORDS))) return true;
+  if (answering) return toks.length <= 5 && toks.some((tk) => HELP_TOKENS.has(tk)) && toks.every((tk) => HELP_TOKENS.has(tk) || FILLER.has(tk));
+  return named || (wordHit(low, toks, HELP_WORDS) && !aboutPaper && askKind(low, toks) === null);
 }
 
 const SUPPORTED_SCRIPT = /[\p{Script=Gujarati}\p{Script=Devanagari}\p{Script=Latin}]/u;
@@ -203,7 +218,7 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
       if (tokNo && !tokYes) return { ...base, intent: 'no' };
       if (tokYes) return { ...base, intent: 'yes' };
     }
-    if (!matchSkill(raw) && wantsHelper(low, toks)) return { ...base, intent: 'human_help' };
+    if (!matchSkill(raw) && wantsHelper(low, toks, false)) return { ...base, intent: 'human_help' };
     if (looksLikeQuestion(raw)) {
       const faq = matchFaq(raw);
       if (faq) return { ...base, intent: 'question', faq };
@@ -213,7 +228,8 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   }
 
   // The desk helper, at any moment. "I said it wrong" at a rule question goes back to it.
-  if (wantsHelper(low, toks, !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
+  const answering = ctx.inField || (ctx.step === 'FIELDS' && ctx.expectYesNo);
+  if (wantsHelper(low, toks, answering, !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
   if (ctx.step === 'GATES' && has(low, SAID_WRONG)) return { ...base, intent: 'back' };
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.

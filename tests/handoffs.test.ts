@@ -137,6 +137,32 @@ describe('the desk helper, from anywhere', () => {
     expect(localInterpret('help, what is this?', ctxOf(s)).intent).toBe('what');
   });
 
+  it('keeps answers that mention help, a helper or a clerk as answers, spoken or typed', () => {
+    const purpose = run(newSession('en'), 'income certificate', 'yes', ...getSkill('income-certificate')!.gates.map(passing), 'yes', 'Meera Shah', 'yes', '1 lakh', 'yes');
+    expect(skillOf(purpose)!.fields[purpose.fieldIdx].id).toBe('purpose');
+    for (const answer of ['scholarship help', 'financial help', 'employee verification', 'for a clerk job', 'need help with school admission', 'for government assistance scheme', 'सहायक पद के लिए']) {
+      const o = say(purpose, answer);
+      expect(o.session.helper, answer).toBeUndefined();
+      expect(o.session.awaiting, answer).toBe('confirm');
+    }
+    const name = run(birthFields(), 'B 2019 04821', 'yes');
+    expect(say(name, 'Sahayak Patel').session.pending).toBe('Sahayak Patel');
+    const readback = say(name, 'Rudra Patel').session;
+    const o = say(readback, 'no, the clerk spelled it wrong');
+    expect(o.session.helper).toBeUndefined();
+    expect(o.session.answers.correct_name).toBeUndefined();
+  });
+
+  it('still hears an explicit request in the middle of a field or a read-back', () => {
+    const name = run(birthFields(), 'B 2019 04821', 'yes');
+    const readback = say(name, 'Rudra Patel').session;
+    for (const line of ['help', 'help please', 'please call the helper', 'मुझे मदद चाहिए', 'મને મદદ જોઈએ છે', 'talk to someone']) {
+      expect(say(name, line).session.helper, line).toBe(true);
+      expect(say(readback, line).session.helper, line).toBe(true);
+      expect(say(readback, line).session.pending, line).toBe('Rudra Patel');
+    }
+  });
+
   it('shows "Helper needed", changes nothing else, and asks the current question again', () => {
     const s = run(birthFields(), 'B 2019 04821');
     const o = say(s, 'please call the helper');
