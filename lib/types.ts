@@ -32,6 +32,8 @@ export interface SkillField {
   input?: 'voice' | 'keypad' | 'voice_or_keypad';
   /** Text key of an example value, shown on the keypad (for example "B/2019/04821"). Its letters become keys. */
   exampleKey?: string;
+  /** Words people use for this field beyond its label, in every language ("buyer", "ખરીદનાર"): to understand "change the buyer's name". */
+  aliases?: string[];
 }
 
 export interface SkillDoc {
@@ -104,6 +106,24 @@ export interface Session {
    * It belongs to one field and one pending value, and means nothing once either changes.
    */
   fixing?: { field: string; pending: string; part: 'which' | NameSpot } | null;
+  /**
+   * A change to another detail, asked at any time during the fields or at the review: the field being changed (null while
+   * "Which detail?" waits for an answer, with the fields offered as chips, and `from` the change it interrupted) and where to
+   * go back to once it is kept or left.
+   */
+  edit?: { field: string | null; back: EditReturn; offer?: string[]; from?: string } | null;
+}
+
+/** Where the person was when they asked to change another detail: the question or read-back they were on, or the review. */
+export interface EditReturn {
+  step: 'FIELDS' | 'REVIEW';
+  fieldIdx: number;
+  awaiting: 'value' | 'confirm';
+  pending: string | null;
+  pendingLatin: string | null;
+  pendingLocal: string | null;
+  fixing?: Session['fixing'];
+  unsure?: Session['unsure'];
 }
 
 /** One word of a name: an existing word ("at"), or a new word to put in at that position (a missing surname, say). */
