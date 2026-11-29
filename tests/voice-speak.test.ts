@@ -85,6 +85,11 @@ describe('speaking with the server voice', () => {
     expect(sayBodies.filter((b) => b.text === 'broken one')).toHaveLength(2);
   });
 
+  it('speaks each line in its own language when it has one', async () => {
+    await speakAll([{ key: 'a', text: 'ગુજરાતી', fixed: false }, { key: 'b', text: 'Aarav', fixed: false, lang: 'en' }], 'gu');
+    expect(sayBodies.map((b) => b.lang)).toEqual(['gu', 'en']);
+  });
+
   it('stops when interrupted and says so', async () => {
     const p = speakAll(lines('long a', 'long b'), 'gu');
     setTimeout(stopSpeaking, 5);

@@ -170,13 +170,15 @@ export async function speakAll(
   // A clip can only be stretched; when the server voice is on, a slow reply is made slow there instead.
   const clips = !(slow && health.tts);
   const plan = items.map((it) => {
-    const clip = clips ? clipFor(it, lang) : Promise.resolve(null);
-    const audio = clip.then((c) => (c || !health.tts || !it.text ? null : serverAudio(it.text, lang, slow)));
-    return { it, clip, audio };
+    // A line may carry its own language (for example a name read in English inside a Gujarati session).
+    const l = it.lang ?? lang;
+    const clip = clips ? clipFor(it, l) : Promise.resolve(null);
+    const audio = clip.then((c) => (c || !health.tts || !it.text ? null : serverAudio(it.text, l, slow)));
+    return { it, l, clip, audio };
   });
   for (let i = 0; i < plan.length; i++) {
     if (token !== myToken) return false;
-    const { it, clip, audio } = plan[i];
+    const { it, l, clip, audio } = plan[i];
     let started = false;
     const start = () => {
       if (started || token !== myToken) return;
@@ -189,7 +191,7 @@ export async function speakAll(
       const url = await (await audio)?.url;
       if (url && token === myToken) done = await playUrl(url, 1, myToken, start);
     }
-    if (!done && token === myToken) await browserSay(it.text, lang, browserRate('normal', slow), myToken, start);
+    if (!done && token === myToken) await browserSay(it.text, l, browserRate('normal', slow), myToken, start);
     if (!started && token === myToken) start();
   }
   return token === myToken;

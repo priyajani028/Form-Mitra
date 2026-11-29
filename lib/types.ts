@@ -106,6 +106,7 @@ export interface Say {
   text: string;
   fixed: boolean;
   focus?: string;
+  lang?: Lang;
 }
 
 export interface Out {
