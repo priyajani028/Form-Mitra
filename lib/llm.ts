@@ -1,8 +1,17 @@
 /**
- * What the browser and the server share about the language model, and the warm-up call. No vendor code and no key:
+ * What the browser and the server share about the language model's reply, and the warm-up call. No vendor code and no key:
  * safe to import from the engine and from client components.
  */
-import type { Lang } from './types';
+import type { AckId, Lang } from './types';
+
+/**
+ * The acknowledgements a model may pick (contract C3), said from i18n `ack.<id>` before the next question. Short, warm and
+ * gender-neutral in all three languages; fixed texts, so their audio can be cached like any prepared line.
+ */
+export const ACK_IDS: readonly AckId[] = ['ok', 'thanks', 'got_it', 'noted', 'good'];
+export const isAckId = (v: unknown): v is AckId => typeof v === 'string' && (ACK_IDS as readonly string[]).includes(v);
+/** A fixed holding line ("One moment.") for a turn that waits on the model. Not a model choice: the client says it. */
+export const HOLD_KEY = 'ack.one_moment';
 
 /* ---------------------------- warm-up ---------------------------- */
 

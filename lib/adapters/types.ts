@@ -1,4 +1,4 @@
-import type { FaqId, Lang } from '../types';
+import type { AckId, FaqId, Lang } from '../types';
 import type { Pace } from '../voices';
 
 /** Thrown when a feature needs an API key that is not set. The app falls back to the browser. */
@@ -119,8 +119,8 @@ export interface InterpretResult {
   answer: string;
   /** The keys of the prepared texts the answer rewords. Every one was supplied in the request. Empty without an answer. */
   sources: string[];
-  /** A short acknowledgement ("Got it.") for an understood answer, or ''. Never holds a name, number or value. */
-  ack: string;
+  /** For an understood answer, the id of a fixed acknowledgement said from i18n `ack.<id>` (contract C3), or ''. */
+  ack: AckId | '';
   confidence: number;
   usage?: ModelUsage;
 }

@@ -35,7 +35,7 @@ vi.mock('../lib/adapters', () => ({
 
 const { POST } = await import('../app/api/interpret/route');
 const result: InterpretResult = {
-  intent: 'value', value: 'Aarav', fields: {}, docs: {}, service: '', choices: [], faq: '', answer: '', sources: [], ack: 'Got it.', confidence: 0.9,
+  intent: 'value', value: 'Aarav', fields: {}, docs: {}, service: '', choices: [], faq: '', answer: '', sources: [], ack: 'got_it', confidence: 0.9,
   usage: { input: 40, output: 30, cacheRead: 2500, cacheWrite: 0 },
 };
 
@@ -82,7 +82,7 @@ describe('/api/interpret builds the model\'s context from checked ids only', () 
     const ok = await call('my son is Aarav', { lang: 'en', step: 'FIELDS', awaiting: 'value', skillId: 'birth-cert-name-correction', fieldId: 'correct_name' });
     expect(ok.status).toBe(200);
     const body = await ok.json();
-    expect(body).toMatchObject({ intent: 'value', value: 'Aarav', ack: 'Got it.' });
+    expect(body).toMatchObject({ intent: 'value', value: 'Aarav', ack: 'got_it' });
     expect(body).not.toHaveProperty('usage');
     reply = async () => null;
     expect((await call('x', { lang: 'en' })).status).toBe(502);

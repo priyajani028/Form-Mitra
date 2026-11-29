@@ -1,4 +1,5 @@
-import type { Lang } from '../types';
+import type { AckId, Lang } from '../types';
+import { isAckId } from '../llm';
 import { normalizeDigits, WORD_DIGITS } from '../parsers';
 
 /**
@@ -9,8 +10,7 @@ import { normalizeDigits, WORD_DIGITS } from '../parsers';
  *   that request, and it must be short, in the session's script, with no web address, no number (in digits or words) the
  *   cited texts lack, no money, time, date or verdict word the cited texts lack (matched by stem, loanwords included), and
  *   mostly the cited texts' own words, with at most two content words they lack.
- * - An acknowledgement ("Got it.") must be a few words in the session's script, with no digit and no word the person said
- *   or the value read back (so it can never carry a name or a value).
+ * - An acknowledgement is an id from a fixed list (contract C3), said from the language files: no model text at all.
  */
 
 export const ANSWER_MAX_WORDS = 45;
@@ -18,8 +18,6 @@ export const ANSWER_MAX_CHARS = 360;
 export const ANSWER_MAX_SOURCES = 6;
 /** At most this many content words of an answer may be missing from the cited texts. */
 export const ANSWER_MAX_NOVEL = 2;
-export const ACK_MAX_WORDS = 6;
-export const ACK_MAX_CHARS = 40;
 
 const SCRIPT: Record<Lang, RegExp> = {
   gu: /\p{Script=Gujarati}/u,
@@ -95,7 +93,6 @@ const ENDINGS = new Set([
   'ा', 'े', 'ी', 'ो', 'ों', 'ें',
   'ા', 'ે', 'ી', 'ો', 'ું', 'ના', 'ની', 'નો', 'નું', 'નાં', 'માં', 'થી', 'ને', 'ઓ', 'ઓમાં',
 ]);
-
 const letterCount = (w: string) => (w.match(/\p{L}/gu) ?? []).length;
 const isLong = (stem: string) => letterCount(stem) >= (/\p{Script=Latin}/u.test(stem) ? 4 : 3);
 
@@ -107,6 +104,7 @@ export function blockedStem(word: string): string | null {
   }
   return null;
 }
+
 /** Common words that carry no fact; the overlap check below looks at the rest. */
 const STOP = new Set([
   'the', 'and', 'for', 'you', 'your', 'yours', 'this', 'that', 'these', 'those', 'are', 'was', 'were', 'can', 'will', 'with', 'from', 'have', 'has', 'had',
@@ -159,19 +157,7 @@ export function guardAnswer(answer: unknown, sources: unknown, supplied: Record<
   return { text, sources: keys };
 }
 
-/** Words the person said or the value read back: an acknowledgement must not repeat any of them. */
-function heardWords(heard: string[]): Set<string> {
-  const out = new Set<string>();
-  for (const h of heard) for (const w of h.toLowerCase().normalize('NFC').split(/[^\p{L}\p{M}\p{N}]+/u)) if (w.length >= 3) out.add(w);
-  return out;
-}
-
-/** The acknowledgement, or '' when any guard fails. */
-export function guardAck(ack: unknown, lang: Lang, heard: string[] = []): string {
-  const text = clean(ack);
-  if (!text || text.length > ACK_MAX_CHARS || words(text).length > ACK_MAX_WORDS) return '';
-  if (/\p{Nd}/u.test(text) || text.includes('?') || URL_LIKE.test(text) || MARKUP.test(text) || (typeof ack === 'string' && hasControl(ack)) || !inScript(text, lang)) return '';
-  const said = heardWords(heard);
-  if (text.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).some((w) => w.length >= 3 && said.has(w))) return '';
-  return text;
+/** The acknowledgement id (contract C3), or '' for anything else: the model never writes the words. */
+export function guardAck(ack: unknown): AckId | '' {
+  return isAckId(ack) ? ack : '';
 }

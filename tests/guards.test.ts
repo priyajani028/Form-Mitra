@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sourcesFor } from '../lib/adapters/sources';
-import { ACK_MAX_WORDS, ANSWER_MAX_WORDS, blockedStem, guardAck, guardAnswer, inScript } from '../lib/adapters/guards';
+import { ANSWER_MAX_WORDS, blockedStem, guardAck, guardAnswer, inScript } from '../lib/adapters/guards';
+import { ACK_IDS } from '../lib/llm';
 import { t } from '../lib/i18n';
 
 /** The free text a model may write: an answer that rewords prepared texts, and a short acknowledgement (design D7, §6). */
@@ -145,21 +146,21 @@ describe('answer guard: money, today and tomorrow, loanwords and stems (audit Ti
   });
 });
 
-describe('acknowledgement guard', () => {
-  it('keeps a few words in the session language', () => {
-    expect(guardAck('Got it.', 'en')).toBe('Got it.');
-    expect(guardAck('સમજાઈ ગયું.', 'gu')).toBe('સમજાઈ ગયું.');
-    expect(guardAck('ठीक है।', 'hi')).toBe('ठीक है।');
+describe('acknowledgement guard (contract C3): an id from the fixed list, never words', () => {
+  it('keeps a known id', () => {
+    for (const id of ACK_IDS) expect(guardAck(id)).toBe(id);
   });
-  it('drops digits, questions, long text, other scripts, and any word the person said or the value read back', () => {
-    expect(guardAck('Got 2 of them.', 'en')).toBe('');
-    expect(guardAck('૧ મિનિટ', 'gu')).toBe('');
-    expect(guardAck('Got it?', 'en')).toBe('');
-    expect(guardAck(Array.from({ length: ACK_MAX_WORDS + 1 }, () => 'ok').join(' '), 'en')).toBe('');
-    expect(guardAck('Got it.', 'gu')).toBe('');
-    expect(guardAck('Thank you, Aarav.', 'en', ['my son is aarav patel'])).toBe('');
-    expect(guardAck('Noted, Patel.', 'en', ['', 'Aarav Patel'])).toBe('');
-    expect(guardAck('Thank you.', 'en', ['my son is aarav patel'])).toBe('Thank you.');
-    expect(guardAck(42, 'en')).toBe('');
+  it('drops anything else: words in any language, a holding line, a key, or a non-string', () => {
+    for (const bad of ['Got it.', 'સમજાઈ ગયું.', 'ठीक है।', 'Great, you qualify!', 'one_moment', 'ack.ok', 'OK', '', 42, null, ['ok']]) expect(guardAck(bad), String(bad)).toBe('');
+  });
+  it('has a short text for every id, and the holding line, in all three languages', () => {
+    for (const lang of ['gu', 'hi', 'en'] as const) {
+      for (const id of [...ACK_IDS, 'one_moment']) {
+        const text = t(lang, `ack.${id}`);
+        expect(text, `${lang}:${id}`).not.toBe(`ack.${id}`);
+        expect(text.split(/\s+/).length, `${lang}:${id}`).toBeLessThanOrEqual(4);
+        expect(inScript(text, lang), `${lang}:${id}`).toBe(true);
+      }
+    }
   });
 });

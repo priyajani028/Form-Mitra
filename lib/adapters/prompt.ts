@@ -2,6 +2,7 @@ import { FAQ_IDS, isFaqId } from '../faq';
 import { t } from '../i18n';
 import { LLM_INTENTS, isLlmIntent } from '../thresholds';
 import { CATALOGUE, READY_SKILLS, catalogueEntry, getSkill } from '../skills';
+import { ACK_IDS } from '../llm';
 import type { Lang } from '../types';
 import { guardAck, guardAnswer } from './guards';
 import { sourcesFor } from './sources';
@@ -112,7 +113,7 @@ ANSWERS, only for question, why, what and where:
 - Do not ask the current question again; the app does that.
 For every other intent "answer" is "" and "sources" is [].
 
-ACK: when the sentence is an answer you understood (value, doc, partial, service, yes, no), "ack" may hold a short friendly acknowledgement in ${language}, at most 4 words, such as "Got it." or "Thank you." Never put a name, a number or any value in it. Otherwise "ack" is "".
+ACK: when the sentence is an answer you understood (value, doc, partial, service, yes, no), set "ack" to the id of a short acknowledgement the app says before its next question: ok (a yes or no), got_it (a value), thanks (a personal detail such as a name or a date), noted (papers), good (a form chosen). Only these ids: ${ACK_IDS.join(', ')}. Otherwise "ack" is "".
 
 confidence is 0 to 1: how sure you are of the intent and the value. Use below 0.85 when the sentence looks misheard (words that make no sense, a value that does not fit the question), and below 0.6 when you are guessing.
 Rules: never decide eligibility, never choose the next step, never fill a value the person did not say.
@@ -179,11 +180,10 @@ const clip = (v: unknown, n = 80): string => (typeof v === 'string' ? v.slice(0,
 
 /**
  * Model output is untrusted input: keep only known intents, known ids, short strings and a confidence in 0..1. An answer is
- * kept only for a question and only if it passes guardAnswer against the texts this request supplied; an acknowledgement
- * only for an answer-like intent and only if it passes guardAck. `said` is the sentence as sent (masked), so an
- * acknowledgement can never repeat it.
+ * kept only for a question and only if it passes guardAnswer against the texts this request supplied. An acknowledgement
+ * is an id from ACK_IDS (contract C3), only for an answer-like intent.
  */
-export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'skillId' | 'lang' | 'readback'>>, said = ''): InterpretResult | null {
+export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'skillId' | 'lang'>>): InterpretResult | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const skill = getSkill(ctx?.skillId ?? null);
@@ -204,7 +204,7 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
   const faq = isFaqId(r.faq) ? r.faq : '';
   // A question no prepared text answers gets the prepared "please ask the employee", never the model's words.
   const answer = ANSWER_INTENTS.includes(intent) && faq !== 'unknown' ? guardAnswer(r.answer, r.sources, sourcesFor(skill?.id ?? null, lang), lang) : null;
-  const ack = ACK_INTENTS.includes(intent) ? guardAck(r.ack, lang, [said, ctx?.readback ?? '']) : '';
+  const ack = ACK_INTENTS.includes(intent) ? guardAck(r.ack) : '';
   const c = Number(r.confidence);
   return {
     intent,

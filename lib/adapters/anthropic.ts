@@ -15,6 +15,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AnthropicCacheTtl, AnthropicEffort, AnthropicThinking, Env } from '../env';
 import { LLM_INTENTS } from '../thresholds';
+import { ACK_IDS } from '../llm';
 import { localInterpret } from '../intents';
 import { getSkill } from '../skills';
 import type { Step } from '../types';
@@ -49,6 +50,7 @@ const item = (props: Record<string, unknown>) => ({ type: 'object', additionalPr
  * free-form maps of the other providers become lists here: fields as {id, value}, docs as {id, has}.
  * The schema is the same for every request (ids are checked by sanitize(), not by an enum per form), so it is compiled
  * once and stays cached on the vendor's side. "sources" comes before "answer", so the texts are chosen before they are reworded.
+ * "ack" is an id from a fixed list (contract C3).
  */
 export const ANTHROPIC_SCHEMA = item({
   intent: { type: 'string', enum: [...LLM_INTENTS, 'unknown'] },
@@ -61,7 +63,7 @@ export const ANTHROPIC_SCHEMA = item({
   faq: { type: 'string' },
   sources: { type: 'array', items: { type: 'string' } },
   answer: { type: 'string' },
-  ack: { type: 'string' },
+  ack: { type: 'string', enum: ['', ...ACK_IDS] },
   confidence: { type: 'number' },
 });
 
@@ -224,7 +226,7 @@ export function anthropicInterpret(env: Env, doFetch: FetchLike = fetch): Interp
       if (msg.stop_reason !== 'end_turn') return null;
       // Read by type: a reply can start with a thinking block (empty under the default display).
       const block = msg.content.find((b) => b.type === 'text');
-      const out = sanitize(toMaps(parseJson(block?.text)), ctx, text);
+      const out = sanitize(toMaps(parseJson(block?.text)), ctx);
       return out && { ...out, usage: usageOf(msg.usage, tier.model) };
     },
     async warm(ctx) {

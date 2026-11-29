@@ -6,6 +6,7 @@ import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
 import { saysWrong, stripPolarity } from './intents';
 import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
+import { isAckId } from './llm';
 import { correctDate, correctName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
 import type { NameSpot } from './types';
 
@@ -381,12 +382,13 @@ export function step(s0: Session, i0: Interp): Out {
 }
 
 /**
- * The model's acknowledgement ("Got it.") goes before the reply, but only when the turn moved forward: a value heard and
- * read back plainly, a value confirmed, a rule answered, papers noted, a form chosen. Never with a doubt, an error, an
- * unclear answer, a question or a hidden number, and never when LLM_ACK is off.
+ * The model's acknowledgement goes before the reply, but only when the turn moved forward: a value heard and read back
+ * plainly, a value confirmed, a rule answered, papers noted, a form chosen. Never with a doubt, an error, an unclear
+ * answer, a question or a hidden number, and never when LLM_ACK is off. The model picks an id (contract C3); the words are
+ * the language file's `ack.<id>`, a fixed line like any other, so its audio can be cached.
  */
 function withAck(s0: Session, i: Interp, out: Out): Out {
-  if (!LLM_ACK || !i.ack || i.masked || out.mood === 'confused') return out;
+  if (!LLM_ACK || !isAckId(i.ack) || i.masked || out.mood === 'confused') return out;
   const doubtful = (x: Say) => x.key.startsWith('readback.unsure') || x.key.startsWith('invalid.') || x.key === 'yesno.unclear' || x.key === 'confirm.unsure' || x.key === 'fix.got' || x.key === 'answer';
   if (!out.say.length || out.say.some(doubtful)) return out;
   const n = out.session;
@@ -394,7 +396,7 @@ function withAck(s0: Session, i: Interp, out: Out): Out {
     n.step !== s0.step || n.skillId !== s0.skillId || n.gateIdx !== s0.gateIdx || n.fieldIdx !== s0.fieldIdx ||
     n.awaiting !== s0.awaiting || n.pending !== s0.pending || JSON.stringify(n.docs) !== JSON.stringify(s0.docs);
   if (!moved || n.blocked) return out;
-  return { ...out, say: [{ key: 'ack', text: i.ack, fixed: false }, ...out.say] };
+  return { ...out, say: [sayK(n.lang, `ack.${i.ack}`), ...out.say] };
 }
 
 function turn(s0: Session, i0: Interp): Out {

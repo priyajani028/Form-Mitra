@@ -45,7 +45,7 @@ export function geminiInterpret(env: Env, doFetch: FetchLike = fetch): Interpret
         candidates?: { content?: { parts?: { text?: string }[] } }[];
         usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; cachedContentTokenCount?: number };
       };
-      const out = sanitize(parseJson(j.candidates?.[0]?.content?.parts?.[0]?.text), ctx, text);
+      const out = sanitize(parseJson(j.candidates?.[0]?.content?.parts?.[0]?.text), ctx);
       const u = j.usageMetadata;
       const usage: ModelUsage = { input: n(u?.promptTokenCount) - n(u?.cachedContentTokenCount), output: n(u?.candidatesTokenCount), cacheRead: n(u?.cachedContentTokenCount), cacheWrite: 0 };
       return out && { ...out, usage };
@@ -82,7 +82,7 @@ export function groqInterpret(env: Env, doFetch: FetchLike = fetch): InterpretAd
         choices?: { message?: { content?: string } }[];
         usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } };
       };
-      const out = sanitize(parseJson(j.choices?.[0]?.message?.content), ctx, text);
+      const out = sanitize(parseJson(j.choices?.[0]?.message?.content), ctx);
       const u = j.usage;
       const cached = n(u?.prompt_tokens_details?.cached_tokens);
       const usage: ModelUsage = { input: n(u?.prompt_tokens) - cached, output: n(u?.completion_tokens), cacheRead: cached, cacheWrite: 0 };

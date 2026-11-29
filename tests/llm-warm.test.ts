@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { WARM_AGAIN_MS, resetWarmed, warmModel } from '../lib/llm';
+import { ACK_IDS, WARM_AGAIN_MS, isAckId, resetWarmed, warmModel } from '../lib/llm';
 
-/** lib/llm.ts: the fire-and-forget warm-up. */
+/** lib/llm.ts: the browser's side of the model contract (C3 ack ids) and the fire-and-forget warm-up. */
 
 beforeEach(() => resetWarmed());
 
@@ -26,5 +26,14 @@ describe('warmModel', () => {
     await expect(warmModel(null, 'en', { fetch: async () => { throw new TypeError('offline'); } })).resolves.toBeUndefined();
     await expect(warmModel('x', 'en', { fetch: () => { throw new Error('sync'); } })).resolves.toBeUndefined();
     await expect(warmModel('y', 'en', { fetch: async () => Response.json({ error: 'rate_limited' }, { status: 429 }) })).resolves.toBeUndefined();
+  });
+});
+
+describe('acknowledgement ids', () => {
+  it('knows the five acknowledgement ids', () => {
+    expect(ACK_IDS).toEqual(['ok', 'thanks', 'got_it', 'noted', 'good']);
+    expect(isAckId('got_it')).toBe(true);
+    expect(isAckId('Got it.')).toBe(false);
+    expect(isAckId('one_moment')).toBe(false);
   });
 });

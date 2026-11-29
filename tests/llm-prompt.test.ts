@@ -16,7 +16,7 @@ const env = readEnv({ LLM_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'test-key' }
 const blank = { intent: 'unknown', value: '', fields: [], docs: [], service: '', choices: [], faq: '', sources: [], answer: '', ack: '', confidence: 0.9 };
 
 describe('sanitize: what survives of the model\'s answer', () => {
-  const q = (extra: Record<string, unknown>, ctx: Partial<InterpretContext> = birth, said = 'why is this needed?') => sanitize({ ...blank, intent: 'question', ...extra }, ctx, said)!;
+  const q = (extra: Record<string, unknown>, ctx: Partial<InterpretContext> = birth) => sanitize({ ...blank, intent: 'question', ...extra }, ctx)!;
   it('keeps an answer only for a question, with supplied sources, and never for an off-source question', () => {
     expect(q({ answer: 'This name goes on the new certificate.', sources: ['help.why.correct_name'] })).toMatchObject({ answer: 'This name goes on the new certificate.', sources: ['help.why.correct_name'] });
     expect(q({ intent: 'why', answer: 'This name goes on the new certificate.', sources: ['help.why.correct_name'] }).answer).not.toBe('');
@@ -30,12 +30,14 @@ describe('sanitize: what survives of the model\'s answer', () => {
     expect(q({ answer: 'The certificate states the yearly income.', sources: ['help.why.income'] }, { ...birth, skillId: 'income-certificate' }).answer).not.toBe('');
     expect(q({ answer: 'This name goes on the new certificate.', sources: ['help.why.correct_name'] }, { ...birth, lang: 'hi' }).answer).toBe('');
   });
-  it('keeps an acknowledgement only for an answer-like turn, and never one that repeats the person', () => {
-    const v = (ack: string, intent = 'value', said = 'my son is Aarav Patel') => sanitize({ ...blank, intent, value: 'Aarav Patel', ack }, birth, said)!.ack;
-    expect(v('Got it.')).toBe('Got it.');
-    expect(v('Got it.', 'question')).toBe('');
+  it('keeps an acknowledgement id only for an answer-like turn, and never words (contract C3)', () => {
+    const v = (ack: string, intent = 'value') => sanitize({ ...blank, intent, value: 'Aarav Patel', ack }, birth)!.ack;
+    expect(v('got_it')).toBe('got_it');
+    expect(v('noted', 'doc')).toBe('noted');
+    expect(v('got_it', 'question')).toBe('');
+    expect(v('got_it', 'change')).toBe('');
+    expect(v('Got it.')).toBe('');
     expect(v('Got it, Aarav.')).toBe('');
-    expect(v('Noted.', 'doc')).toBe('Noted.');
   });
   it('keeps two or three catalogue forms as choices, only when no single form was picked', () => {
     expect(sanitize({ ...blank, intent: 'service', choices: ['birth-cert-name-correction', 'birth-certificate-copy', 'passport', 'birth-certificate-copy'] })!.choices).toEqual(['birth-cert-name-correction', 'birth-certificate-copy']);
@@ -131,9 +133,10 @@ describe('prompt caching on Claude (fake network)', () => {
       }
     }
   });
-  it('asks for a fixed schema with the answer, its sources, the acknowledgement and the choices', () => {
-    const props = (ANTHROPIC_SCHEMA as { properties: Record<string, unknown> }).properties;
+  it('asks for a fixed schema with the answer, its sources, the acknowledgement id and the choices', () => {
+    const props = (ANTHROPIC_SCHEMA as { properties: Record<string, { enum?: string[] }> }).properties;
     expect(Object.keys(props)).toEqual(['intent', 'value', 'fields', 'docs', 'service', 'choices', 'faq', 'sources', 'answer', 'ack', 'confidence']);
+    expect(props.ack.enum).toEqual(['', 'ok', 'thanks', 'got_it', 'noted', 'good']);
     expect(JSON.stringify(ANTHROPIC_SCHEMA)).not.toContain('birth-cert');
   });
   it('puts the step, field, value read back, forms offered and the sentence in the turn message only', () => {
@@ -153,7 +156,10 @@ describe('refusals, cut-offs and failures fall back to the offline rules', () =>
   });
 });
 
-describe('a lean turn message', () => {
+describe('the instruction: acknowledgement ids, a lean turn message', () => {
+  it('lists the acknowledgement ids', () => {
+    for (const lang of ['gu', 'hi', 'en'] as Lang[]) expect(buildSystemPrompt({ lang, skillId: 'birth-cert-name-correction' }, { lists: true })).toContain('Only these ids: ok, thanks, got_it, noted, good.');
+  });
   it('drops the question\'s words at a read-back, where the value read back is what matters', () => {
     expect(turnMessage('no', { ...birth, awaiting: 'confirm', readback: 'Aarav' })).not.toContain('Question asked');
     expect(turnMessage('Aarav', birth)).toContain(`Question asked: "${t('en', 'field.correct_name.ask')}"`);
