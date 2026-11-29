@@ -10,6 +10,7 @@ import { checklist, currentField, describeValue, expectsInput, expectsYesNo, mis
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
+import { resumeFromPrint } from '@/lib/printpage';
 import Mitra from '@/components/Mitra';
 import { reducedMotion, Scene, viewTransition } from '@/components/Motion';
 import { useIdleWipe } from '@/components/useIdleWipe';
@@ -69,15 +70,24 @@ export default function Home() {
     }
   }, []);
 
+  const resumed = useRef<Out | null>(null);
   useEffect(() => {
-    // This screen never resumes a session, so whatever a reload or Back from /print left in storage is wiped now.
-    try {
-      sessionStorage.removeItem(KEY);
-    } catch {
-      /* storage may be blocked */
+    // "Go back to edit" on the print page leaves a one-time flag: those answers return to the review (kept in a ref, so
+    // React's second mount in development resumes too). Nothing else is ever resumed.
+    resumed.current ??= resumeFromPrint();
+    if (resumed.current) {
+      setStarted(true);
+      void apply(resumed.current);
+    } else {
+      // Whatever a reload or Back from /print left in storage is wiped now.
+      try {
+        sessionStorage.removeItem(KEY);
+      } catch {
+        /* storage may be blocked */
+      }
+      // Audio kept from an earlier applicant (who may have left via the print page) goes too.
+      clearSpeechCache();
     }
-    // This page never resumes a session, so audio kept from an earlier applicant (who may have left via the print page) goes.
-    clearSpeechCache();
     void loadHealth().then((h) => {
       if (!h.stt && !browserVoiceAvailable(sRef.current.lang) && typeof window !== 'undefined') {
         const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
@@ -88,6 +98,7 @@ export default function Home() {
       stopSpeaking();
       stopListening();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Have the print page ready, so the transition into it does not wait.
