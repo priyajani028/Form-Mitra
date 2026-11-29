@@ -85,10 +85,16 @@ describe('routing a request', () => {
     for (const [p, id] of cases) expect(routeRequest(p).pick, p).toBe(id);
   });
 
+  it('takes "property tax" or "name transfer" alone to the property form, and asks when water is named too', () => {
+    for (const p of ['property tax', 'મિલકત વેરો', 'प्रॉपर्टी टैक्स', 'house tax', 'name transfer', 'નામ ટ્રાન્સફર', 'नाम ट्रांसफर']) {
+      expect(routeRequest(p).pick, p).toBe('property-name-transfer');
+    }
+    expect(routeRequest('water connection name transfer')).toEqual({ pick: null, choices: ['property-name-transfer', 'water-drainage-connection'] });
+  });
+
   it('does not guess from one shared word, or from words that are not a form', () => {
     expect(routeRequest('certificate')).toEqual({ pick: null, choices: [] });
     expect(routeRequest('I want a driving licence')).toEqual({ pick: null, choices: [] });
-    expect(routeRequest('house tax')).toEqual({ pick: null, choices: [] });
   });
 
   it('keeps matchSkill to ready forms only', () => {

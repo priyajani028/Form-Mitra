@@ -1366,5 +1366,89 @@
    "intent": "service",
    "value": "welfare-schemes"
   }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "property tax",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મિલકત વેરો",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "प्रॉपर्टी टैक्स",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "name transfer",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "નામ ટ્રાન્સફર",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "नाम ट्रांसफर",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
  }
 ]
