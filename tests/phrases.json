@@ -2704,5 +2704,86 @@
   "expect": {
    "value": "061407123456"
   }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "date",
+  "say": "Pandar August, two thousand nineteen",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "date",
+  "say": "fifteen August twenty nineteen",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "date",
+  "say": "પંદર ઓગસ્ટ બે હજાર ઓગણીસ",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "date",
+  "say": "पंद्रह अगस्त दो हज़ार उन्नीस",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "date",
+  "say": "पंद्रह अगस्त दो हजार उन्नीस",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "date",
+  "say": "pandrah august do hazaar unnis",
+  "expect": {
+   "value": "2019-08-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "date",
+  "say": "twenty first March nineteen ninety five",
+  "expect": {
+   "value": "1995-03-21"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "date",
+  "say": "એકવીસ માર્ચ ઓગણીસ સો પંચાણું",
+  "expect": {
+   "value": "1995-03-21"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "date",
+  "say": "इक्कीस मार्च उन्नीस सौ पचानवे",
+  "expect": {
+   "value": "1995-03-21"
+  }
  }
 ]

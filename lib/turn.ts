@@ -6,6 +6,7 @@ import { keypadOnly, maskPrivateNumbers } from './privacy';
 import { ASK_BELOW, isLlmIntent } from './thresholds';
 import { isFaqId } from './faq';
 import { groundedIn } from './grounding';
+import { isNumberWord } from './numwords';
 import type { InterpretVia } from './turnlog';
 
 /**
@@ -42,7 +43,7 @@ const BARE_TYPES = new Set(['regno', 'digits', 'date']);
 const LETTER_WORDS = new Set(['bi', 'bee', 'બી', 'बी']);
 const NUMBER_HELPERS = new Set(['st', 'nd', 'rd', 'th', 'double', 'triple', 'ડબલ', 'ટ્રિપલ', 'डबल', 'ट्रिपल']);
 
-/** How many words of the sentence are not part of a number, a date or a registration number. */
+/** How many words of the sentence are not part of a number (in digits or words), a date or a registration number. */
 function wordsBesideValue(text: string): number {
   const toks = normalizeDigits(text)
     .replace(/(\p{L})(?=\d)/gu, '$1 ')
@@ -52,7 +53,7 @@ function wordsBesideValue(text: string): number {
   return toks.filter((tk) => {
     const low = tk.toLowerCase();
     if (/^\d+$/.test(tk) || /^[a-z]$/i.test(tk)) return false;
-    if (WORD_DIGITS[low] !== undefined || WORD_DIGITS[tk] !== undefined || LETTER_WORDS.has(low) || NUMBER_HELPERS.has(low)) return false;
+    if (WORD_DIGITS[low] !== undefined || WORD_DIGITS[tk] !== undefined || LETTER_WORDS.has(low) || NUMBER_HELPERS.has(low) || isNumberWord(tk)) return false;
     return monthFromToken(tk) === 0;
   }).length;
 }
