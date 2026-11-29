@@ -8,10 +8,10 @@ export const dynamic = 'force-dynamic';
 
 const short = (v: unknown, n = 40): string => (typeof v === 'string' ? v.slice(0, n) : '');
 
-/** Token counts only (never the prompt or the answer), so caching can be checked in the server log. Silent under tests. */
+/** Token counts and the model only (never the prompt or the answer), so caching can be checked in the server log. Silent under tests. */
 function logUsage(u: ModelUsage | undefined): void {
   if (!u || process.env.NODE_ENV === 'test') return;
-  console.info(`[llm] in=${u.input} out=${u.output} cache_read=${u.cacheRead} cache_write=${u.cacheWrite}`);
+  console.info(`[llm]${u.model ? ` model=${u.model}` : ''} in=${u.input} out=${u.output} cache_read=${u.cacheRead} cache_write=${u.cacheWrite}`);
 }
 
 async function post(req: Request) {

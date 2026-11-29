@@ -43,15 +43,32 @@ function formBlock(skillId: string | null, lang: Lang): string {
   return `${skill.id}: ${t(lang, skill.titleKey)}\nFields (id, type, label): ${fields}\nPapers (id: label): ${docs}\nRule questions: ${gates}`;
 }
 
+/** Prepared texts as "[key] text" lines. */
+const textLines = (texts: Record<string, string>) => Object.entries(texts).map(([k, v]) => `[${k}] ${v}`).join('\n');
+
 /**
- * The model's instruction. Built from the skill files and the language files, so a new form needs no prompt change.
- * It depends only on the chosen form and the session language, never on the step, the field or the sentence: the same form
- * and language always give the same bytes, so a provider can cache it (Claude: cache_control on this block). Everything that
- * changes per turn goes in turnMessage().
+ * The prepared texts split by how often they change: the ones every form shares in this language (faq.next, faq.privacy,
+ * the catalogue's descriptions, ...) and the chosen form's own (its help, papers, rules, and the prepared answers that list
+ * them). Built from lib/adapters/sources.ts without changing what may be cited: together they are exactly sourcesFor().
+ */
+function textsSplit(skillId: string | null, lang: Lang): { shared: Record<string, string>; form: Record<string, string> } {
+  const shared = sourcesFor(null, lang);
+  const form: Record<string, string> = {};
+  for (const [k, v] of Object.entries(sourcesFor(skillId, lang))) if (shared[k] !== v) form[k] = v;
+  return { shared, form };
+}
+
+/**
+ * The model's instruction, in two parts. Built from the skill files and the language files, so a new form needs no prompt
+ * change. Neither part depends on the step, the field or the sentence; everything that changes per turn goes in
+ * turnMessage(), so a provider can cache them (Claude: a cache_control marker on each part).
+ * - stable: the rules, the whole catalogue and the texts every form shares. Depends only on the session language.
+ * - form: the chosen form (fields, papers, rule questions) and its own texts. Depends on the form and the language.
+ * Choosing a form then rewrites only the second part in Claude's cache; the first is read.
  * `lists: true` describes "fields" and "docs" as lists of {id, value} and {id, has}, for a provider whose JSON schema cannot
  * hold free-form maps.
  */
-export function buildSystemPrompt(ctx: Pick<InterpretContext, 'lang' | 'skillId'> & Partial<InterpretContext>, { lists = false } = {}): string {
+export function systemParts(ctx: Pick<InterpretContext, 'lang' | 'skillId'> & Partial<InterpretContext>, { lists = false } = {}): { stable: string; form: string } {
   const lang = ctx.lang;
   const language = LANG_NAME[lang];
   const shape = lists
@@ -67,8 +84,8 @@ export function buildSystemPrompt(ctx: Pick<InterpretContext, 'lang' | 'skillId'
         aboutPaper: 'put that paper id in "docs" as true',
         field: '{field id: literal text}',
       };
-  const texts = Object.entries(sourcesFor(ctx.skillId, lang)).map(([k, v]) => `[${k}] ${v}`).join('\n');
-  return `You understand ONE sentence from a person filling a government form at a city civic centre in India, helped by a voice assistant called Form Mitra.
+  const { shared, form } = textsSplit(ctx.skillId, lang);
+  const stable = `You understand ONE sentence from a person filling a government form at a city civic centre in India, helped by a voice assistant called Form Mitra.
 They speak Gujarati, Hindi or English, often mixed, and speech recognition may have misheard some words.
 The app, not you, decides what happens next, checks every value and reads it back for a yes. You label the sentence, copy out values, and for questions reword prepared texts.
 Output JSON only, with exactly these keys:
@@ -105,11 +122,20 @@ Session language: ${language}.
 FORMS (id | ready = Mitra fills it, planned = listed only | title | what it is | words people use):
 ${formsBlock(lang)}
 
-CHOSEN FORM:
+TEXTS for every form, you may reword for an answer ([key] text):
+${textLines(shared)}`;
+  const formPart = `CHOSEN FORM:
 ${formBlock(ctx.skillId, lang)}
 
-TEXTS you may reword for an answer ([key] text):
-${texts}`;
+TEXTS for the chosen form, you may reword for an answer ([key] text):
+${Object.keys(form).length ? textLines(form) : 'none'}`;
+  return { stable, form: formPart };
+}
+
+/** The whole instruction as one text, for a provider that takes one system string (Gemini, Groq). Same bytes per form and language. */
+export function buildSystemPrompt(ctx: Pick<InterpretContext, 'lang' | 'skillId'> & Partial<InterpretContext>, opts: { lists?: boolean } = {}): string {
+  const { stable, form } = systemParts(ctx, opts);
+  return `${stable}\n\n${form}`;
 }
 
 /** What the app is waiting for, in words, from the ids the browser sent. */
@@ -141,7 +167,8 @@ export function turnMessage(text: string, ctx: InterpretContext): string {
   const lang = ctx.lang;
   const field = getSkill(ctx.skillId)?.fields.find((f) => f.id === ctx.fieldId);
   const lines = [`Step: ${stepLine(ctx)}`];
-  if (field && ctx.step === 'FIELDS') lines.push(`Current field: ${field.id} (${field.type}). Question asked: "${t(lang, field.askKey)}"`);
+  // The question's words help only while its answer is awaited; at a read-back the value read back is what matters.
+  if (field && ctx.step === 'FIELDS') lines.push(ctx.awaiting === 'confirm' ? `Current field: ${field.id} (${field.type}).` : `Current field: ${field.id} (${field.type}). Question asked: "${t(lang, field.askKey)}"`);
   if (ctx.readback) lines.push(`Value read back, waiting for a yes: "${ctx.readback}"`);
   if (ctx.choices?.length) lines.push(`Forms just offered to choose from, in order: ${ctx.choices.join(', ')}`);
   lines.push(`Person said: ${text}`);

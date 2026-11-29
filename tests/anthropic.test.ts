@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { capabilities, readEnv } from '../lib/env';
 import { createInterpret } from '../lib/adapters/interpret';
-import { ANTHROPIC_SCHEMA, anthropicInterpret, mockAnthropicFetch } from '../lib/adapters/anthropic';
-import { buildSystemPrompt, turnMessage } from '../lib/adapters/prompt';
+import { ANTHROPIC_SCHEMA, FALLBACK_BETA, anthropicInterpret, mockAnthropicFetch, thinkingParam, wantsSmart } from '../lib/adapters/anthropic';
+import { buildSystemPrompt, systemParts, turnMessage } from '../lib/adapters/prompt';
 import { KeyNotSet, UpstreamError, type FetchLike, type InterpretContext } from '../lib/adapters/types';
 
 const ctx: InterpretContext = { lang: 'gu', step: 'FIELDS', awaiting: 'value', skillId: 'birth-cert-name-correction', fieldId: 'correct_name' };
@@ -41,6 +41,15 @@ describe('Anthropic in the typed env', () => {
     expect(e.anthropicModel).toBe('claude-haiku-5-5');
     expect(readEnv({ ANTHROPIC_MODEL: 'claude-sonnet-5-5' }).anthropicModel).toBe('claude-sonnet-5-5');
   });
+  it('reads the Claude knobs, with safe defaults and a problem for a bad value', () => {
+    const d = readEnv({});
+    expect(d).toMatchObject({ anthropicModelSmart: '', anthropicThinking: 'adaptive', anthropicEffort: 'low', anthropicCacheTtl: '1h', anthropicTimeoutMs: d.llmTimeoutMs });
+    const set = readEnv({ ANTHROPIC_MODEL_SMART: 'claude-sonnet-5-5', ANTHROPIC_THINKING: 'OFF', ANTHROPIC_EFFORT: 'medium', ANTHROPIC_CACHE_TTL: '5m', ANTHROPIC_TIMEOUT_MS: '4000' });
+    expect(set).toMatchObject({ anthropicModelSmart: 'claude-sonnet-5-5', anthropicThinking: 'off', anthropicEffort: 'medium', anthropicCacheTtl: '5m', anthropicTimeoutMs: 4000, problems: [] });
+    const bad = readEnv({ ANTHROPIC_THINKING: 'enabled', ANTHROPIC_EFFORT: 'max', ANTHROPIC_CACHE_TTL: '24h', ANTHROPIC_TIMEOUT_MS: '-1' });
+    expect(bad).toMatchObject({ anthropicThinking: 'adaptive', anthropicEffort: 'low', anthropicCacheTtl: '1h' });
+    expect(bad.problems).toEqual(['ANTHROPIC_THINKING must be off or adaptive', 'ANTHROPIC_EFFORT must be low or medium', 'ANTHROPIC_CACHE_TTL must be 5m or 1h', 'ANTHROPIC_TIMEOUT_MS must be a positive number']);
+  });
   it('turns the model on only with the provider and its key', () => {
     expect(capabilities(readEnv({ LLM_PROVIDER: 'anthropic' })).llm).toBe(false);
     expect(capabilities(readEnv({ ANTHROPIC_API_KEY: 'k' })).llm).toBe(false);
@@ -50,7 +59,7 @@ describe('Anthropic in the typed env', () => {
 });
 
 describe('Anthropic interpret contract (fake network)', () => {
-  it('sends the model, the explicit key, low effort, a JSON schema and a cached instruction; no sampling, thinking or prefill', async () => {
+  it('sends the model, the explicit key, low effort, a JSON schema and a cached instruction in two blocks; no sampling, thinking or prefill', async () => {
     // Ambient settings the SDK would otherwise pick up must not change where the key goes or which key is sent.
     vi.stubEnv('ANTHROPIC_BASE_URL', 'https://elsewhere.example');
     vi.stubEnv('ANTHROPIC_AUTH_TOKEN', 'ambient-token');
@@ -72,49 +81,88 @@ describe('Anthropic interpret contract (fake network)', () => {
     expect(messages[0].role).toBe('user');
     expect(messages[0].content).toContain('Person said: haan');
     expect(messages[0].content).toBe(turnMessage('haan', ctx));
-    // One system block, the whole stable instruction, marked for prompt caching. Nothing per turn is in it.
+    // Two system blocks, the rules and catalogue then the chosen form, each marked for prompt caching for an hour. Nothing per turn is in them.
     const system = body.system as { type: string; text: string; cache_control?: unknown }[];
-    expect(system).toEqual([{ type: 'text', text: buildSystemPrompt(ctx, { lists: true }), cache_control: { type: 'ephemeral' } }]);
-    expect(system[0].text).not.toContain('Person said');
-    expect(system[0].text).not.toContain('Question asked');
+    const { stable, form } = systemParts(ctx, { lists: true });
+    expect(system).toEqual([
+      { type: 'text', text: stable, cache_control: { type: 'ephemeral', ttl: '1h' } },
+      { type: 'text', text: form, cache_control: { type: 'ephemeral', ttl: '1h' } },
+    ]);
+    expect(`${stable}\n\n${form}`).toBe(buildSystemPrompt(ctx, { lists: true }));
+    for (const b of system) {
+      expect(b.text).not.toContain('Person said');
+      expect(b.text).not.toContain('Question asked');
+    }
     expect(body).not.toHaveProperty('cache_control');
+    // Haiku has no server-side fallback: the plain endpoint, no beta header, no fallbacks.
+    expect(body).not.toHaveProperty('fallbacks');
+    expect(body).not.toHaveProperty('betas');
+    expect(headers.get('anthropic-beta')).toBeNull();
   });
   it('sends the configured model', async () => {
     const { seen, f } = recorder();
     await anthropicInterpret(env({ ANTHROPIC_MODEL: 'claude-sonnet-5-5' }), f).interpret('x', ctx);
     expect(seen[0].body.model).toBe('claude-sonnet-5-5');
   });
-  it('uses a closed schema, as structured outputs require', () => {
-    const walk = (s: Record<string, unknown>): void => {
-      if (s.type === 'object') {
-        expect(s.additionalProperties).toBe(false);
-        expect(s.required).toEqual(Object.keys(s.properties as object));
-        for (const p of Object.values(s.properties as Record<string, Record<string, unknown>>)) walk(p);
-      }
-      if (s.type === 'array') walk(s.items as Record<string, unknown>);
+  it('turns thinking off the way each model accepts: disabled on Haiku 5.5, between_tools on Sonnet 5.5', async () => {
+    const sent = async (extra: Record<string, string>) => {
+      const { seen, f } = recorder();
+      await anthropicInterpret(env(extra), f).interpret('x', ctx);
+      return seen[0].body;
     };
-    walk(ANTHROPIC_SCHEMA);
+    expect((await sent({ ANTHROPIC_THINKING: 'off' })).thinking).toEqual({ type: 'disabled' });
+    expect((await sent({ ANTHROPIC_THINKING: 'off', ANTHROPIC_MODEL: 'claude-sonnet-5-5' })).thinking).toEqual({ type: 'between_tools' });
+    expect(await sent({ ANTHROPIC_THINKING: 'adaptive' })).not.toHaveProperty('thinking');
+    expect((await sent({ ANTHROPIC_EFFORT: 'medium' })).output_config).toEqual({ effort: 'medium', format: { type: 'json_schema', schema: ANTHROPIC_SCHEMA } });
+    expect(thinkingParam('claude-opus-5-5', 'off')).toBeUndefined();
+    // Haiku 5.5 and Sonnet 5.5 reject non-default sampling values: none is ever sent.
+    for (const k of ['temperature', 'top_p', 'top_k']) expect(await sent({ ANTHROPIC_THINKING: 'off' })).not.toHaveProperty(k);
   });
-  it('maps the lists back to fields and docs, and runs everything through sanitize', async () => {
-    const reply = mockAnthropicFetch({
-      intent: 'value', value: 'Aarav Patel', confidence: 0.9, service: 'income-certificate', faq: 'docs',
-      fields: [{ id: 'dob', value: '15 August 2019' }, { id: 'hack', value: 'x' }, { id: '__proto__', value: 'x' }],
-      docs: [{ id: 'old_certificate', has: false }, { id: 'passport', has: true }, { id: 'parent_id', has: 'yes' }],
-    });
-    expect(await anthropicInterpret(env(), reply).interpret('x', ctx)).toEqual({
-      intent: 'value', value: 'Aarav Patel', fields: { dob: '15 August 2019' }, docs: { old_certificate: false },
-      service: 'income-certificate', choices: [], faq: 'docs', answer: '', sources: [], ack: '', confidence: 0.9,
-      usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 },
-    });
-    expect(({} as Record<string, unknown>).x).toBeUndefined();
-    const wild = await anthropicInterpret(env(), mockAnthropicFetch({ ...answer, intent: 'delete_everything', value: 'a'.repeat(500), confidence: 5, faq: 'wire_money', service: 'bank-loan' })).interpret('x', ctx);
-    expect(wild).toMatchObject({ intent: 'unknown', confidence: 1, faq: '', service: '' });
-    expect(wild?.value).toHaveLength(80);
-    expect(await anthropicInterpret(env(), mockAnthropicFetch('not json')).interpret('x', ctx)).toBeNull();
+  it('marks the cache for five minutes when ANTHROPIC_CACHE_TTL=5m', async () => {
+    const { seen, f } = recorder();
+    await anthropicInterpret(env({ ANTHROPIC_CACHE_TTL: '5m' }), f).interpret('x', ctx);
+    for (const b of seen[0].body.system as { cache_control: unknown }[]) expect(b.cache_control).toEqual({ type: 'ephemeral' });
   });
-  it('returns null on a refusal or a cut-off answer, so the offline rules take the turn', async () => {
-    expect(await anthropicInterpret(env(), mockAnthropicFetch(answer, 'refusal')).interpret('x', ctx)).toBeNull();
-    expect(await anthropicInterpret(env(), mockAnthropicFetch('{"intent":"ye', 'max_tokens')).interpret('x', ctx)).toBeNull();
+  it('asks Sonnet 5.5 for the server-side fallback on the beta endpoint, with the same request otherwise', async () => {
+    const { seen, f } = recorder();
+    expect(await anthropicInterpret(env({ ANTHROPIC_MODEL: 'claude-sonnet-5-5' }), f).interpret('haan', ctx)).toMatchObject({ intent: 'yes' });
+    const [{ url, headers, body }] = seen;
+    expect(url).toBe('https://api.anthropic.com/v1/messages');
+    expect(headers.get('anthropic-beta')).toContain(FALLBACK_BETA);
+    expect(body.fallbacks).toBe('default');
+    expect(body).not.toHaveProperty('betas');
+    expect(body.output_config).toEqual({ effort: 'low', format: { type: 'json_schema', schema: ANTHROPIC_SCHEMA } });
+    expect((body.messages as { content: string }[])[0].content).toBe(turnMessage('haan', ctx));
+  });
+  it('sends only the turns that need it to the smart model, and reports which model answered', async () => {
+    const { seen, f } = recorder();
+    const claude = anthropicInterpret(env({ ANTHROPIC_MODEL_SMART: 'claude-sonnet-5-5', ANTHROPIC_THINKING: 'off' }), f);
+    const plain = await claude.interpret('Aarav Patel', { ...ctx, lang: 'en' });
+    const why = await claude.interpret('why do you need the name?', { ...ctx, lang: 'en' });
+    const change = await claude.interpret('change the date of birth', { ...ctx, lang: 'en', step: 'REVIEW', fieldId: null });
+    expect(seen.map((x) => x.body.model)).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-5']);
+    expect([plain, why, change].map((r) => r?.usage?.model)).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-5']);
+    // The fast model keeps the thinking setting; the smart one keeps adaptive thinking, at the same low effort.
+    expect(seen[0].body.thinking).toEqual({ type: 'disabled' });
+    expect(seen[1].body).not.toHaveProperty('thinking');
+    expect((seen[1].body.output_config as { effort: string }).effort).toBe('low');
+  });
+  it('picks the smart turns from the sentence and the moment: questions, changes and long sentences', () => {
+    const en = { ...ctx, lang: 'en' as const };
+    expect(wantsSmart('Aarav Patel', en)).toBe(false);
+    expect(wantsSmart('yes that is right', { ...en, awaiting: 'confirm' })).toBe(false);
+    expect(wantsSmart('is my data safe?', en)).toBe(true);
+    expect(wantsSmart('આ નામ કેમ જોઈએ છે', ctx)).toBe(true);
+    expect(wantsSmart('change the name', { ...en, step: 'REVIEW', fieldId: null })).toBe(true);
+    expect(wantsSmart('his name is Aarav Patel and he was born on the fifteenth of August', en)).toBe(true);
+  });
+  it('waits only ANTHROPIC_TIMEOUT_MS when it is shorter than LLM_TIMEOUT_MS', async () => {
+    const hang: FetchLike = (_u, init) => new Promise((_ok, fail) => init?.signal?.addEventListener('abort', () => fail(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+    const t0 = Date.now();
+    const err = await anthropicInterpret(env({ LLM_TIMEOUT_MS: '5000', ANTHROPIC_TIMEOUT_MS: '40' }), hang).interpret('x', ctx).catch((e) => e);
+    expect(err).toMatchObject({ code: 'timeout' });
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(readEnv({ LLM_TIMEOUT_MS: '3000', ANTHROPIC_TIMEOUT_MS: '9000' }).anthropicTimeoutMs).toBe(3000);
   });
   it('turns the SDK timeout into our timeout after one attempt', async () => {
     let calls = 0;

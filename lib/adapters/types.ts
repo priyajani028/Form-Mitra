@@ -98,6 +98,8 @@ export interface ModelUsage {
   output: number;
   cacheRead: number;
   cacheWrite: number;
+  /** The model that answered, when the provider has more than one in use (Claude's fast and smart tiers). */
+  model?: string;
 }
 
 /**

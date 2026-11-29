@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readEnv } from '../lib/env';
 import { createInterpret } from '../lib/adapters/interpret';
 import { ANTHROPIC_SCHEMA, anthropicInterpret, mockAnthropicFetch } from '../lib/adapters/anthropic';
-import { buildSystemPrompt, sanitize, turnMessage } from '../lib/adapters/prompt';
+import { buildSystemPrompt, sanitize, systemParts, turnMessage } from '../lib/adapters/prompt';
+import { sourcesFor } from '../lib/adapters/sources';
 import { SKILLS } from '../lib/skills';
 import { t } from '../lib/i18n';
 import type { FetchLike, InterpretContext } from '../lib/adapters/types';
@@ -54,9 +55,11 @@ describe('sanitize: what survives of the model\'s answer', () => {
 });
 
 /**
- * A fake Messages API that caches like the real one: a request whose system blocks end in a cache_control marker, and whose
- * prefix is at least the model's minimum (512 tokens on Claude Haiku 5.5; estimated here as 4 characters per token, which
- * undercounts real tokens), writes an entry; a later request with the same bytes reads it.
+ * A fake Messages API that caches like the real one: every system block with a cache_control marker is a breakpoint; a
+ * breakpoint whose prefix (all system text up to it) is at least the model's minimum (512 tokens on Claude Haiku 5.5;
+ * estimated here as 4 characters per token, which undercounts real tokens) writes an entry, and a later request reads the
+ * longest prefix it has seen. Reports reads and writes as the API does: cache_read for the part read, cache_creation for
+ * the rest up to the last breakpoint.
  */
 function cachingApi(output: unknown = blank) {
   const entries = new Set<string>();
@@ -64,12 +67,14 @@ function cachingApi(output: unknown = blank) {
   const f: FetchLike = async (url, init) => {
     const body = JSON.parse(String(init?.body)) as { system?: unknown };
     const blocks = Array.isArray(body.system) ? (body.system as { text: string; cache_control?: { type: string } }[]) : [];
-    const prefix = blocks.map((b) => b.text).join('');
-    const tokens = Math.ceil(prefix.length / 4);
-    const cacheable = blocks.at(-1)?.cache_control?.type === 'ephemeral' && tokens >= 512;
-    const read = cacheable && entries.has(prefix) ? tokens : 0;
-    const write = cacheable && !read ? tokens : 0;
-    if (cacheable) entries.add(prefix);
+    const prefixes = blocks.flatMap((b, k) => (b.cache_control?.type === 'ephemeral' ? [blocks.slice(0, k + 1).map((x) => x.text).join('')] : []));
+    const tokens = (p: string) => Math.ceil(p.length / 4);
+    const cacheable = prefixes.filter((p) => tokens(p) >= 512);
+    const hit = [...cacheable].reverse().find((p) => entries.has(p));
+    const last = cacheable.at(-1);
+    const read = hit ? tokens(hit) : 0;
+    const write = last ? tokens(last) - read : 0;
+    for (const p of cacheable) entries.add(p);
     usages.push({ read, write });
     return mockAnthropicFetch(output, 'end_turn', { cache_read_input_tokens: read, cache_creation_input_tokens: write })(url, init);
   };
@@ -87,10 +92,36 @@ describe('prompt caching on Claude (fake network)', () => {
     expect(first?.usage).toMatchObject({ cacheRead: 0 });
     expect(first!.usage!.cacheWrite).toBeGreaterThan(512);
     for (const r of [second, third, docs]) expect(r!.usage!.cacheRead).toBe(first!.usage!.cacheWrite);
-    // Another language or another form is another instruction: written once, then read.
+    // Another language is another instruction: written once, then read.
     const hindi = await claude.interpret('नाम आरव है', { ...birth, lang: 'hi' });
     expect(hindi?.usage).toMatchObject({ cacheRead: 0 });
     expect((await claude.interpret('क्यों?', { ...birth, lang: 'hi', fieldId: 'dob' }))!.usage!.cacheRead).toBeGreaterThan(0);
+  });
+  it('rewrites only the chosen form\'s part when a form is chosen: the rules and catalogue are read', async () => {
+    const api = cachingApi();
+    const claude = anthropicInterpret(env, api.f);
+    const welcome = await claude.interpret('I need to fix a name on a birth certificate', { ...birth, step: 'WELCOME', skillId: null, fieldId: null });
+    const chosen = await claude.interpret('Aarav Patel', birth);
+    const income = await claude.interpret('Rahul Sharma', { ...birth, skillId: 'income-certificate', fieldId: 'applicant_name' });
+    const stable = Math.ceil(systemParts({ lang: 'en', skillId: null }, { lists: true }).stable.length / 4);
+    expect(welcome!.usage).toMatchObject({ cacheRead: 0 });
+    for (const r of [chosen, income]) {
+      expect(r!.usage!.cacheRead).toBe(stable);
+      expect(r!.usage!.cacheWrite).toBeGreaterThan(0);
+      expect(r!.usage!.cacheWrite).toBeLessThan(stable);
+    }
+  });
+  it('keeps the rules and catalogue above the 512-token minimum on their own, so that part caches by itself', () => {
+    for (const lang of ['gu', 'hi', 'en'] as Lang[]) expect(systemParts({ lang, skillId: null }, { lists: true }).stable.length / 4, lang).toBeGreaterThan(1000);
+  });
+  it('splits the citable texts without losing or adding any: shared ones first, then the form\'s own', () => {
+    for (const skillId of [null, ...SKILLS.map((s) => s.id)]) {
+      for (const lang of ['gu', 'hi', 'en'] as Lang[]) {
+        const { stable, form } = systemParts({ lang, skillId }, { lists: true });
+        for (const [k, v] of Object.entries(sourcesFor(skillId, lang))) expect(`${stable}\n${form}`, `${skillId} ${lang} ${k}`).toContain(`[${k}] ${v}`);
+        expect(stable).toBe(systemParts({ lang, skillId: null }, { lists: true }).stable);
+      }
+    }
   });
   it('keeps every form\'s instruction above the 512-token minimum, in every language', () => {
     for (const skillId of [null, ...SKILLS.map((s) => s.id)]) {
@@ -119,5 +150,12 @@ describe('refusals, cut-offs and failures fall back to the offline rules', () =>
     const said = { ...blank, intent: 'question', answer: 'Anything.', sources: ['faq.next'] };
     expect(await anthropicInterpret(env, mockAnthropicFetch(said, 'refusal')).interpret('x', birth)).toBeNull();
     expect(await anthropicInterpret(env, mockAnthropicFetch(said, 'max_tokens')).interpret('x', birth)).toBeNull();
+  });
+});
+
+describe('a lean turn message', () => {
+  it('drops the question\'s words at a read-back, where the value read back is what matters', () => {
+    expect(turnMessage('no', { ...birth, awaiting: 'confirm', readback: 'Aarav' })).not.toContain('Question asked');
+    expect(turnMessage('Aarav', birth)).toContain(`Question asked: "${t('en', 'field.correct_name.ask')}"`);
   });
 });
