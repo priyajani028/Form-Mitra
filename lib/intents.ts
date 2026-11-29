@@ -162,15 +162,17 @@ function wordHit(low: string, toks: string[], w: { latin: string[]; indic: strin
 }
 
 /**
- * True when the sentence asks for the desk helper, in any of the three languages or Hinglish. Where an answer is expected
- * (a field value or a read-back) only an explicit request counts: "call the helper", "talk to someone", or nothing but help
- * words ("help please", "મને મદદ જોઈએ છે"). So "scholarship help", "for a clerk job" or "Sahayak Patel" stay answers.
+ * True when the sentence asks for the desk helper, in any of the three languages or Hinglish.
+ * - 'answer' (a field value or a read-back is expected): only an explicit request counts: "call the helper", "talk to
+ *   someone", or nothing but help words ("help please", "મને મદદ જોઈએ છે"). "scholarship help" or "Sahayak Patel" stay answers.
+ * - 'start' (no form chosen yet): a helper word or an explicit request. A bare "help" there asks for the options instead.
+ * - 'other': also a plain "help", unless it is a question about the form or names a paper.
  */
-export function wantsHelper(low: string, toks: string[], answering: boolean, aboutPaper = false): boolean {
+export function wantsHelper(low: string, toks: string[], where: 'answer' | 'start' | 'other', aboutPaper = false): boolean {
   const named = wordHit(low, toks, HELPER_WORDS);
   if (HELP_PHRASES.some((p) => low.includes(p)) || (named && wordHit(low, toks, CALL_WORDS))) return true;
-  if (answering) return toks.length <= 5 && toks.some((tk) => HELP_TOKENS.has(tk)) && toks.every((tk) => HELP_TOKENS.has(tk) || FILLER.has(tk));
-  return named || (wordHit(low, toks, HELP_WORDS) && !aboutPaper && askKind(low, toks) === null);
+  if (where === 'answer') return toks.length <= 5 && toks.some((tk) => HELP_TOKENS.has(tk)) && toks.every((tk) => HELP_TOKENS.has(tk) || FILLER.has(tk));
+  return named || (where === 'other' && wordHit(low, toks, HELP_WORDS) && !aboutPaper && askKind(low, toks) === null);
 }
 
 const SUPPORTED_SCRIPT = /[\p{Script=Gujarati}\p{Script=Devanagari}\p{Script=Latin}]/u;
@@ -218,7 +220,13 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
       if (tokNo && !tokYes) return { ...base, intent: 'no' };
       if (tokYes) return { ...base, intent: 'yes' };
     }
-    if (!matchSkill(raw) && wantsHelper(low, toks, false)) return { ...base, intent: 'human_help' };
+    if (!matchSkill(raw)) {
+      if (wantsHelper(low, toks, 'start')) return { ...base, intent: 'human_help' };
+      // A bare "help" or "madad" at the start means "what can you do?": the options (and the form routing), not a call.
+      if (wordHit(low, toks, HELP_WORDS) && askKind(low, toks) === null) {
+        return ctx.step === 'REQUEST' ? { ...base, intent: 'question', faq: 'services' } : { ...base, intent: 'service', value: '' };
+      }
+    }
     if (looksLikeQuestion(raw)) {
       const faq = matchFaq(raw);
       if (faq) return { ...base, intent: 'question', faq };
@@ -229,7 +237,7 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
 
   // The desk helper, at any moment. "I said it wrong" at a rule question goes back to it.
   const answering = ctx.inField || (ctx.step === 'FIELDS' && ctx.expectYesNo);
-  if (wantsHelper(low, toks, answering, !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
+  if (wantsHelper(low, toks, answering ? 'answer' : 'other', !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
   if (ctx.step === 'GATES' && has(low, SAID_WRONG)) return { ...base, intent: 'back' };
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.

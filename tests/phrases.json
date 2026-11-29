@@ -770,7 +770,8 @@
   },
   "say": "મદદ",
   "expect": {
-   "intent": "human_help"
+   "intent": "service",
+   "value": ""
   }
  },
  {

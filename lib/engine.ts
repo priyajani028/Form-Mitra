@@ -333,7 +333,7 @@ export function step(s0: Session, i0: Interp): Out {
   // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made.
   if (i.intent === 'human_help' || (s.blocked && i.intent === 'yes')) {
     s.helper = true;
-    const again = s.blocked || s.step === 'WELCOME' || s.step === 'REVIEW' || s.step === 'PRINT' ? [] : promptFor(s);
+    const again = s.step === 'WELCOME' ? [welcomeOptions(lang)] : s.blocked || s.step === 'REVIEW' || s.step === 'PRINT' ? [] : promptFor(s);
     return mk(s, [sayK(lang, 'helper.calling'), ...again], 'happy');
   }
   if (s.step === 'PRINT') return mk(s, [], 'idle');

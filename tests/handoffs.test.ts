@@ -127,7 +127,7 @@ describe('the desk helper, from anywhere', () => {
     for (const line of ['help', 'I need help', 'call the employee', 'helper please', 'madad', 'koi madad karo', 'મદદ કરો', 'મને મદદ જોઈએ છે', 'मदद चाहिए', 'कर्मचारी को बुलाओ', 'talk to someone']) {
       expect(localInterpret(line, ctx).intent, line).toBe('human_help');
     }
-    expect(localInterpret('madad chahiye', { step: 'WELCOME', expectYesNo: false, inField: false }).intent).toBe('human_help');
+    expect(localInterpret('helper ko bulao', { step: 'WELCOME', expectYesNo: false, inField: false }).intent).toBe('human_help');
   });
 
   it('does not take a service request or a question about the form for a call', () => {
@@ -179,11 +179,27 @@ describe('the desk helper, from anywhere', () => {
     expect(helperDone(next).helper).toBe(false);
   });
 
-  it('works before a service is chosen, and in the chosen language', () => {
-    const o = say(newSession('hi'), 'मदद');
+  it('works before a service is chosen, in the chosen language, and then lists the services', () => {
+    const o = say(newSession('hi'), 'कर्मचारी को बुलाओ');
     expect(o.session.helper).toBe(true);
     expect(o.session.step).toBe('WELCOME');
+    expect(keys(o)).toEqual(['helper.calling', 'welcome.options']);
     expect(texts(o)).toMatch(/डेस्क सहायक/);
+  });
+
+  it('answers a bare "help" at the start with the services, and still routes a named form', () => {
+    const start = { step: 'WELCOME' as const, expectYesNo: false, inField: false };
+    for (const line of ['help', 'can you help me', 'can you help me?', 'help me with my form', 'madad chahiye', 'मदद', 'મદદ કરો']) {
+      expect(localInterpret(line, start), line).toMatchObject({ intent: 'service', value: '' });
+      const o = say(newSession('en'), line);
+      expect(o.session.helper, line).toBeUndefined();
+      expect(keys(o), line).toEqual(['welcome.options']);
+    }
+    expect(localInterpret('help me fix the name on my birth certificate', start)).toMatchObject({ intent: 'service', value: 'birth-cert-name-correction' });
+    const request = run(newSession('en'), 'birth certificate name change');
+    const o = say(request, 'help');
+    expect(keys(o)).toEqual(['welcome.options', 'request.confirm']);
+    expect(o.session.step).toBe('REQUEST');
   });
 });
 
