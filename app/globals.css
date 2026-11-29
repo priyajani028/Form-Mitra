@@ -186,6 +186,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 @keyframes vt-in { from { opacity: 0; transform: translateY(24px); } }
 ::view-transition-old(root) { animation: vt-out .2s var(--ease-in) both; }
 ::view-transition-new(root) { animation: vt-in .34s var(--ease-out) both; }
+@supports not (view-transition-name: none) { .app.doc .sheet { animation: rise var(--dur-in) var(--ease-out) both; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }

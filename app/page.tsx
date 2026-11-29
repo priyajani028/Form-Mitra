@@ -10,7 +10,7 @@ import { checklist, currentField, describeValue, expectsInput, expectsYesNo, mis
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
 import Mitra from '@/components/Mitra';
-import { reducedMotion, Scene } from '@/components/Motion';
+import { reducedMotion, Scene, viewTransition } from '@/components/Motion';
 import Waveform from '@/components/Waveform';
 import ProgressDots from '@/components/ProgressDots';
 import FormStrip from '@/components/FormStrip';
@@ -72,6 +72,11 @@ export default function Home() {
     };
   }, []);
 
+  // Have the print page ready, so the transition into it does not wait.
+  useEffect(() => {
+    if (s.step === 'REVIEW') router.prefetch('/print');
+  }, [s.step, router]);
+
   // Welcome: Mitra says hello in Gujarati, Hindi and English in turn.
   useEffect(() => {
     if (started) return;
@@ -128,7 +133,8 @@ export default function Home() {
       setPhase('idle');
       setMood('idle');
       if (out.navigate === 'print') {
-        router.push('/print');
+        // The form slides into the print page where the browser supports View Transitions; elsewhere it just opens.
+        viewTransition(() => router.push('/print'), () => !!document.querySelector('.sheet'));
         return;
       }
       if (done && expectsInput(out.session)) void doListen();
