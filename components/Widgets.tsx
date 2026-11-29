@@ -126,7 +126,7 @@ export function FieldBox({ lang, field, view, boxes }: { lang: Lang; field: Skil
   if (view) {
     if (field.type === 'regno') { chips = view.parts; sep = true; }
     else if (field.type === 'date') chips = view.display.split(' ');
-    else if (field.type === 'amount' || field.type === 'text') chips = view.parts;
+    else if (field.type === 'amount' || field.type === 'text' || field.type === 'digits') chips = view.parts;
     else chips = null;
   }
   return (

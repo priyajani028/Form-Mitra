@@ -934,5 +934,59 @@
   "expect": {
    "value": ""
   }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "digits",
+  "say": "0614 0712 3456",
+  "expect": {
+   "value": "061407123456"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "en",
+  "type": "digits",
+  "say": "zero six one four seven",
+  "expect": {
+   "value": "06147"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "digits",
+  "say": "૦૬૧૪ ૦૭૧૨",
+  "expect": {
+   "value": "06140712"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "digits",
+  "say": "શૂન્ય છ એક ચાર",
+  "expect": {
+   "value": "0614"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "digits",
+  "say": "शून्य छह एक चार",
+  "expect": {
+   "value": "0614"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "digits",
+  "say": "टेनामेंट नंबर ०६१४-०७१२",
+  "expect": {
+   "value": "06140712"
+  }
  }
 ]

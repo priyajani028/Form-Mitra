@@ -1,7 +1,7 @@
 export type Lang = 'gu' | 'hi' | 'en';
 export type Step = 'WELCOME' | 'REQUEST' | 'GATES' | 'DOCS' | 'FIELDS' | 'REVIEW' | 'PRINT';
 export type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'confused';
-export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text';
+export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text' | 'digits';
 
 export interface SkillField {
   id: string;

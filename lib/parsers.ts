@@ -51,6 +51,21 @@ export function parseRegNo(text: string): string | null {
   return `${letter || 'B'}/${digits.slice(0, 4)}/${digits.slice(4)}`;
 }
 
+/**
+ * A number read out digit by digit, such as a tenement or connection number: 4 to 16 digits, typed, spoken as digit words,
+ * or in Gujarati or Devanagari digits. Spaces, dashes and filler words are ignored. Returns the digits, or null.
+ */
+export function parseDigits(text: string): string | null {
+  const toks = tokens(text.replace(/([\p{L}\p{M}])(?=\p{N})/gu, '$1 ').replace(/(\p{N})(?=\p{L})/gu, '$1 '));
+  let digits = '';
+  for (const tk of toks) {
+    const low = tk.toLowerCase();
+    if (/^\d+$/.test(tk)) digits += tk;
+    else if (WORD_DIGITS[low] !== undefined) digits += WORD_DIGITS[low];
+  }
+  return digits.length >= 4 && digits.length <= 16 ? digits : null;
+}
+
 const EXTRA_MONTHS: string[][] = [
   ['jan', 'january'], ['feb', 'february', 'फरवरी', 'ફેબ્રુઆરી'], ['mar', 'march'], ['apr', 'april', 'अप्रैल', 'अप्रेल'],
   ['may', 'मई', 'મે'], ['jun', 'june'], ['jul', 'july'], ['aug', 'august', 'ઑગસ્ટ'], ['sep', 'sept', 'september', 'सितम्बर', 'સપ્ટેમ્બર'],
@@ -237,6 +252,10 @@ export function parseByType(type: FieldType, text: string): Parsed | null {
   }
   if (type === 'text') {
     const v = parseText(text);
+    return v ? { value: v } : null;
+  }
+  if (type === 'digits') {
+    const v = parseDigits(text);
     return v ? { value: v } : null;
   }
   const v = parseName(text);

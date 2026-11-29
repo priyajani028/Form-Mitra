@@ -73,6 +73,11 @@ export function describeValue(s: Session, field: SkillField, v: ValueLike): Valu
     return { display: `₹ ${g}`, spoken: `${g} ${t(lang, 'unit.rupees')}`, parts: [`₹ ${g}`] };
   }
   if (field.type === 'text') return { display: value, spoken: value, parts: [value] };
+  if (field.type === 'digits') {
+    // Read in groups of four, digit by digit, so a long number is easy to check by ear and by eye.
+    const groups = value.match(/.{1,4}/g) ?? [value];
+    return { display: groups.join(' '), spoken: groups.map((g) => Array.from(g).join(' ')).join(', '), parts: groups };
+  }
   const forms = v.latin && v.local ? { latin: v.latin, local: v.local } : nameForms(value);
   const same = forms.latin.toLowerCase() === forms.local.toLowerCase();
   return { display: same ? forms.local : `${forms.local}\n${forms.latin}`, spoken: value, parts: [], names: forms };

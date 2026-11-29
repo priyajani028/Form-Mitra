@@ -95,6 +95,8 @@
   "invalid.date": "I didn't catch the date. For example: 15 August 2019. Please say it again.",
   "invalid.person_name": "I didn't catch the name. Please say it slowly again or type it.",
   "welcome.options": "I can help you with: {list}. Which one do you need?",
+  "readback.digits": "{value}. Correct?",
+  "invalid.digits": "I didn't catch the number. Please say the digits one by one, or type them.",
   "ui.welcome_sub": "Fill civic-centre forms by speaking",
   "service.income": "Income certificate",
   "request.confirm.income": "You want an income certificate. Correct?",
