@@ -3,7 +3,8 @@ import { SKILLS } from '../lib/skills';
 import { expectsYesNo, newSession, qrPayload, skillOf, step } from '../lib/engine';
 import { localInterpret } from '../lib/intents';
 import { parseAmount, parseDate, parseRegNo } from '../lib/parsers';
-import { MASK, keypadOnly, maskPrivateNumbers } from '../lib/privacy';
+import { MASK, createIdleWatch, keypadOnly, maskPrivateNumbers } from '../lib/privacy';
+import { IDLE_WIPE_MS } from '../lib/thresholds';
 import type { Out, Session, Skill } from '../lib/types';
 
 /** A session for this pack with every field answered and confirmed. */
@@ -160,5 +161,41 @@ describe('the engine with a hidden number', () => {
   it('changes nothing on the print step', () => {
     const s = { ...birthFields(), step: 'PRINT' as const };
     expect(step(s, { intent: 'unknown', text: MASK, masked: true }).say).toEqual([]);
+  });
+});
+
+describe('the session is wiped after 5 minutes idle', () => {
+  it('waits five minutes', () => {
+    expect(IDLE_WIPE_MS).toBe(5 * 60 * 1000);
+  });
+
+  it('fires once after the wait, and every interaction starts the wait again', () => {
+    let now = 0;
+    let wiped = 0;
+    const w = createIdleWatch(IDLE_WIPE_MS, () => wiped++, () => now);
+    now = IDLE_WIPE_MS - 1;
+    w.check();
+    expect(wiped).toBe(0);
+    w.poke();
+    now += IDLE_WIPE_MS - 1;
+    w.check();
+    expect(wiped).toBe(0);
+    now += 1;
+    w.check();
+    w.check();
+    expect(wiped).toBe(1);
+    w.poke();
+    now += IDLE_WIPE_MS;
+    w.check();
+    expect(wiped).toBe(2);
+  });
+
+  it('counts real time, so a tab that slept past the wait is wiped on its next check', () => {
+    let now = 1_000;
+    let wiped = false;
+    const w = createIdleWatch(IDLE_WIPE_MS, () => (wiped = true), () => now);
+    now += 60 * 60 * 1000;
+    w.check();
+    expect(wiped).toBe(true);
   });
 });

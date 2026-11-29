@@ -90,3 +90,23 @@ export function maskPrivateNumbers(input: string): Masked {
 export function keypadOnly(f: SkillField | null | undefined): boolean {
   return !!f && (f.sensitive === true || f.input === 'keypad');
 }
+
+/**
+ * Watches for inactivity. `poke()` on every interaction; `check()` from a timer calls `onIdle` once when `ms` have passed.
+ * Time comes from a clock, not from the timer, so a throttled background tab or a sleeping tablet still wipes on time.
+ */
+export function createIdleWatch(ms: number, onIdle: () => void, now: () => number = Date.now) {
+  let last = now();
+  let fired = false;
+  return {
+    poke(): void {
+      last = now();
+      fired = false;
+    },
+    check(): void {
+      if (fired || now() - last < ms) return;
+      fired = true;
+      onIdle();
+    },
+  };
+}

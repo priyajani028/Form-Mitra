@@ -10,6 +10,7 @@ import { checklist, currentField, describeValue, expectsInput, expectsYesNo, mis
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
 import { MASK, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import Mitra from '@/components/Mitra';
+import { useIdleWipe } from '@/components/useIdleWipe';
 import Waveform from '@/components/Waveform';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
@@ -211,9 +212,12 @@ export default function Home() {
     setMood('idle');
     setPhase('idle');
     setHeard('');
+    setTyped('');
     setPanel(false);
     silent.current = 0;
   };
+  // Five minutes with no tap and no answer: everything is wiped and the welcome screen returns (lib/thresholds.ts).
+  useIdleWipe(started, restart, s);
 
   const onMic = () => {
     if (!started) return void start();

@@ -15,3 +15,6 @@ export type LlmIntent = (typeof LLM_INTENTS)[number];
 export function isLlmIntent(v: unknown): v is LlmIntent {
   return typeof v === 'string' && (LLM_INTENTS as readonly string[]).includes(v);
 }
+
+/** After this long with no tap, key press or spoken answer, the session is wiped and the welcome screen returns. */
+export const IDLE_WIPE_MS = 5 * 60 * 1000;
