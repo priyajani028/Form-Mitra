@@ -31,17 +31,15 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .notice { background: var(--cream); border-radius: 14px; padding: 8px 12px; font-size: 13px; color: var(--muted); flex: none; }
 
 /* welcome */
-.welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; position: relative; }
+.welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; position: relative; padding-top: 8px; }
 .halo { width: 230px; height: 230px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: var(--shadow); position: relative; }
-.halo .mitra { width: 170px; height: 184px; }
 .hello { position: absolute; top: 8px; left: -8px; background: var(--brand); color: #fff; font-weight: 800; padding: 8px 16px; border-radius: 18px 18px 18px 4px; font-size: 17px; }
-.heart { position: absolute; color: #f58ab0; font-size: 20px; }
 .sub { color: var(--muted); font-weight: 700; font-size: 15px; text-align: center; }
+
 
 /* conversation header: mitra + bubble (and what was heard). The cards scroll below it in .main */
 .talk { display: flex; flex-direction: column; gap: 12px; flex: none; max-height: 45dvh; overflow-y: auto; padding: 2px 4px 10px; margin: 0 -4px -10px; }
 .stage { display: flex; gap: 10px; align-items: center; flex: none; }
-.mitra { width: 76px; height: 88px; flex: none; }
 .bubble { flex: 1; background: #fff; border-radius: 18px; padding: 10px 12px; box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; font-size: 19px; line-height: 1.3; font-weight: 800; }
 .spk { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--cream); color: var(--brand); display: grid; place-items: center; }
 .bubble.talking .spk { animation: speak 1s ease-in-out infinite; }
@@ -145,7 +143,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .wave.speaking i { animation-duration: 1.5s; opacity: .85; }
 .wave.idle i { animation: none; }
 @keyframes wv { 0%, 100% { height: 8px; } 50% { height: 30px; } }
-@media (prefers-reduced-motion: reduce) { .wave i, .mitra, .micring { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .wave i, .micring { animation: none !important; } }
 
 /* ---- motion: enter, scene cross-fade, view transition ---- */
 /* Any element that appears can take class="enter" (rise in) or "enter-pop" (pop in). Stagger with style="--i: 2". */
@@ -220,59 +218,79 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .slot .round, .topr .iconbtn { animation: pop .24s var(--ease-spring) both; }
 .controls, .printrow { animation: rise var(--dur-in) var(--ease-out) both; }
 
-/* ---- Mitra: each mood is a pose, and poses flow into each other ---- */
-@keyframes mi-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
-@keyframes mi-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-@keyframes mi-talk { from { transform: scaleY(.6); } to { transform: scaleY(1.08); } }
-@keyframes mi-wave { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
-@keyframes mi-nudge { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
-@keyframes mi-pump-r { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-8deg); } }
-@keyframes mi-pump-l { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(8deg); } }
-@keyframes mi-gesture { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(9deg); } }
+/* ---- Mitra: the rendered character, animated as one piece; each mood is body language plus a sign beside her ---- */
+@keyframes mi-breathe { 0%, 100% { transform: none; } 50% { transform: translateY(-.7%); } }
+@keyframes mi-blink { 0%, 44%, 47.5%, 88%, 90.5%, 92%, 94.5%, 100% { opacity: 0; } 45%, 47%, 89%, 90%, 92.5%, 94% { opacity: 1; } }
+@keyframes mi-hop { 0%, 100% { transform: none; } 35% { transform: translateY(-1.5%); } }
+@keyframes mi-nod { 0%, 100% { transform: none; } 50% { transform: translateY(1.2%) rotate(.8deg); } }
+@keyframes mi-rock { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes mi-in { from { opacity: 0; transform: translateY(8%) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes mi-ring { from { box-shadow: 0 0 0 0 rgba(245, 167, 33, .55), var(--shadow); } to { box-shadow: 0 0 0 10px rgba(245, 167, 33, 0), var(--shadow); } }
 @keyframes mi-wavein { 0% { opacity: 0; transform: translateX(-4px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateX(4px); } }
 @keyframes mi-dot { 0%, 70%, 100% { transform: translateY(0); opacity: .35; } 35% { transform: translateY(-3px); opacity: 1; } }
 @keyframes mi-tilt { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
 @keyframes mi-draw { to { stroke-dashoffset: 0; } }
-@keyframes mi-twinkle { 0%, 100% { transform: scale(.5) rotate(0); opacity: .5; } 50% { transform: scale(1.1) rotate(20deg); opacity: 1; } }
-@keyframes mi-heart { 0% { transform: translateY(6px) scale(.6); opacity: 0; } 25% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-20px); opacity: 0; } }
-.mitra { overflow: visible; --mi-point: -52deg; animation: mi-breathe 3.6s ease-in-out infinite; }
-.mitra.m-hello, .mitra.m-thumbs, .mitra.m-happy { animation: bob .8s ease-in-out infinite; }
-/* arms turn at the shoulder (the origins are the shoulder points in the 108 x 124 drawing) */
-.mi-arm, .mi-anim { transform-box: view-box; }
-.mi-arm { transition: transform .38s cubic-bezier(.3, 1.2, .4, 1); }
-.mi-arm-l, .mi-arm-l .mi-anim { transform-origin: 24px 76px; }
-.mi-arm-r, .mi-arm-r .mi-anim { transform-origin: 88px 76px; }
-.mi-limb { stroke: var(--brand); stroke-width: 5; stroke-linecap: round; fill: none; }
-.mi-hand { fill: var(--amber); }
-.mi-palm, .mi-finger, .mi-thumb { stroke: var(--amber); stroke-linecap: round; fill: none; opacity: 0; transition: opacity var(--dur-fast); }
-.mi-palm { stroke-width: 2.6; } .mi-finger { stroke-width: 3.6; } .mi-thumb { stroke-width: 5; }
-.h-palm .mi-palm, .h-point .mi-finger, .h-thumb .mi-thumb { opacity: 1; }
-.m-hello .mi-arm-r .mi-anim { animation: mi-wave .45s ease-in-out .3s infinite alternate; }
-.m-pointing .mi-arm-r .mi-anim { animation: mi-nudge 1.3s ease-in-out .4s infinite; }
-.m-thumbs .mi-arm-r .mi-anim, .m-happy .mi-arm-r .mi-anim { animation: mi-pump-r 1.4s ease-in-out .4s infinite; }
-.m-thumbs .mi-arm-l .mi-anim, .m-happy .mi-arm-l .mi-anim { animation: mi-pump-l 1.4s ease-in-out .4s infinite; }
-.talking.m-asking .mi-arm-r .mi-anim, .talking.m-speaking .mi-arm-r .mi-anim { animation: mi-gesture 1.8s ease-in-out infinite; }
-/* face */
-.mi-eyes { transition: transform .3s var(--ease-out); }
-.mi-open, .mi-glad { transition: opacity var(--dur-fast); }
-.mi-blink { transform-box: fill-box; transform-origin: center; animation: mi-blink 4.6s infinite; }
-.mi-brows, .mi-mouth { transition: d .3s var(--ease-out), opacity var(--dur-fast); }
-.mi-mouth { transform-box: fill-box; transform-origin: 50% 15%; }
-.mitra.talking .mi-mouth { animation: mi-talk .28s ease-in-out infinite alternate; }
-/* extras */
-.mi-x { opacity: 0; transition: opacity .25s; }
-.m-listening .mi-sound, .m-thinking .mi-dots, .m-confused .mi-q, .m-thumbs .mi-sparks, .m-happy .mi-sparks,
-.m-thumbs .mi-check, .m-happy .mi-check, .m-hello .mi-hearts { opacity: 1; }
-.mi-sound path { animation: mi-wavein 1.6s ease-in-out infinite both; }
+.mitra { position: relative; flex: none; user-select: none; pointer-events: none; }
+.mi-frame { position: absolute; inset: 0; }
+.mi-pose, .mi-move { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.mi-pose { transition: transform .6s var(--ease-spring); }
+.mi-fig { position: absolute; aspect-ratio: 1149 / 1215; transform-origin: 50% 100%; animation: mi-breathe 4s ease-in-out infinite; }
+.mi-fig > img { position: absolute; display: block; }
+.mi-fig > img:first-child { inset: 0; width: 100%; height: 100%; }
+/* face parts: patches of the same picture, placed exactly over it (percentages of the 1149 x 1215 picture) */
+.mi-part { height: auto; opacity: 0; }
+.mi-blink { left: 29.939%; top: 14.897%; width: 22.541%; animation: mi-blink 5s linear 1.2s infinite; }
+.mi-brows-up { left: 28.547%; top: 6.008%; width: 25.762%; transition: opacity .2s var(--ease-out); }
+.mi-mouth-half, .mi-mouth-closed { left: 36.379%; top: 25.185%; width: 15.579%; transition: opacity 60ms linear; }
+/* lips while her voice sounds (the component sets data-mouth from the voice's loudness; "open" is the picture itself) */
+.mitra[data-mouth="half"] .mi-mouth-half, .mitra[data-mouth="closed"] .mi-mouth-closed { opacity: 1; }
+.mitra[data-brow="up"] .mi-brows-up { opacity: 1; }
+/* when she is quiet, the mood sets the face: attentive with lips closed and brows up while listening or thinking */
+.mitra:not([data-speaking]):is(.m-listening, .m-thinking) .mi-mouth-closed,
+.mitra:not([data-speaking]):is(.m-listening, .m-thinking, .m-confused) .mi-brows-up { opacity: 1; }
+/* conversation: a head-and-shoulders portrait in a round frame */
+.mitra .mi-frame { border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #fff 0 55%, #e9edf9 100%); box-shadow: var(--shadow); }
+.mitra .mi-fig { width: 190%; left: -29%; top: 4%; }
+.stage .mitra { width: 76px; height: 76px; margin-left: 6px; }
+.mitra[data-speaking] .mi-frame { animation: mi-ring 1.2s ease-out infinite; }
+.halo .mitra[data-speaking] .mi-frame { animation: none; }
+.wipebox .mitra { width: 88px; height: 88px; align-self: center; }
+.vsheet-head .mitra { width: 52px; height: 52px; }
+.vsheet-head .mitra + h2 { flex: 1; }
+.gfhead .mitra { width: 84px; height: 84px; margin: 4px 10px 4px 4px; }
+/* welcome: she stands in front of the halo, head above it, fading out at the bottom */
+.halo { --d: 230px; flex: none; margin-top: calc(var(--d) * .22); }
+.halo .mitra { position: absolute; left: 50%; bottom: 0; width: 112%; aspect-ratio: 1149 / 1215; translate: -50% 0; animation: mi-in .7s var(--ease-out) both; }
+/* the fade is finished before the box's bottom edge, so the image's own straight bottom never shows, even mid-nod */
+/* the mask only paints inside its own box, so the frame reaches 15% past her head and sides (where she moves),
+   and the figure sits back in place inside it: width 1/1.3, left .15/1.3, top .15/1.15 */
+.halo .mi-frame { inset: -15% -15% 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; -webkit-mask: linear-gradient(#000 65%, transparent 91%); mask: linear-gradient(#000 65%, transparent 91%); }
+.halo .mi-fig { width: 76.923%; left: 11.538%; top: 13.043%; }
+/* the greeting sits in the empty space right of her head, inside the column so nothing clips it */
+.halo .hello { top: -2%; left: auto; right: -8%; z-index: 2; border-radius: 18px 18px 18px 4px; }
+/* moods: calm, official body language */
+.m-thumbs .mi-move, .m-happy .mi-move { animation: mi-hop 1.4s ease-in-out 2; }
+.m-confused .mi-move { animation: mi-rock 1.8s ease-in-out infinite; }
+.mitra[data-speaking] .mi-move { animation: mi-nod .9s ease-in-out infinite; }
+.m-listening .mi-pose { transform: rotate(2deg) translateX(2%); }
+.m-thinking .mi-pose { transform: rotate(-2.5deg); }
+.m-pointing .mi-pose { transform: rotate(2.5deg) translateX(3%); }
+/* signs beside her */
+.mi-x { position: absolute; width: 36%; top: -8%; right: -18%; opacity: 0; transition: opacity .25s; overflow: visible; }
+.halo .mi-x { width: 18%; top: 4%; right: 14%; }
+.m-listening .mi-sound, .m-thinking .mi-dots, .m-confused .mi-q, .m-thumbs .mi-check, .m-happy .mi-check { opacity: 1; }
+.mi-sound { top: 22%; right: -30%; }
+.mi-sound path { stroke: var(--amber); stroke-width: 4; stroke-linecap: round; fill: none; animation: mi-wavein 1.6s ease-in-out infinite both; }
 .mi-sound path:nth-child(2) { animation-delay: .35s; }
-.mi-dots circle { transform-box: fill-box; transform-origin: center; animation: mi-dot 1.2s ease-in-out infinite; }
+.mi-dots circle { fill: var(--brand); transform-box: fill-box; transform-origin: center; animation: mi-dot 1.2s ease-in-out infinite; }
 .mi-dots circle:nth-child(2) { animation-delay: .15s; } .mi-dots circle:nth-child(3) { animation-delay: .3s; }
-.mi-q { transform-box: fill-box; transform-origin: 50% 100%; animation: mi-tilt 1.6s ease-in-out infinite; }
-.mi-check { stroke-dasharray: 40; stroke-dashoffset: 40; }
-.m-thumbs .mi-check, .m-happy .mi-check { animation: mi-draw .5s var(--ease-out) .2s forwards; }
-.mi-star { transform-box: fill-box; transform-origin: center; animation: mi-twinkle 1.6s ease-in-out infinite; }
-.mi-heart { transform-box: fill-box; transform-origin: center; animation: mi-heart 2.4s ease-out infinite both; }
-.stage .mitra { margin-left: 6px; }
+.mi-q path { stroke: var(--brand); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.mi-q { transform-origin: 50% 100%; animation: mi-tilt 1.6s ease-in-out infinite; }
+.mi-check { top: auto; bottom: -4%; right: -10%; width: 32%; }
+.mi-check circle { fill: var(--green); }
+.mi-check path { stroke: #fff; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 30; stroke-dashoffset: 30; }
+.m-thumbs .mi-check path, .m-happy .mi-check path { animation: mi-draw .5s var(--ease-out) .2s forwards; }
+@media (prefers-reduced-motion: reduce) { .mitra *, .halo .mitra { animation: none !important; transition: none !important; } .mi-blink { opacity: 0 !important; } }
 
 /* ---- "Your form" strip: every field, ticked as it is confirmed ---- */
 .fstrip { background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 10px 8px 8px; flex: none; }
@@ -314,7 +332,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
   .app.live > .sheetpanel { grid-area: 6 / 1 / 7 / 2; margin-top: 12px; }
   .app.live > .dock { grid-area: 7 / 1 / 8 / 2; margin-top: 14px; }
   .app.live .stage { flex-direction: column; gap: 18px; }
-  .app.live .stage .mitra { --mi-point: -96deg; width: 200px; height: 200px; padding: 14px 20px 10px; margin: 0; border-radius: 50%; background: #fff; box-shadow: var(--shadow); }
+  .app.live .stage .mitra { width: 200px; height: 200px; margin: 0; }
   .app.live .bubble { width: 100%; position: relative; padding: 14px 16px; font-size: 23px; }
   .app.live .bubble::before { content: ''; position: absolute; top: -7px; left: 50%; margin-left: -8px; width: 16px; height: 16px; border-radius: 3px; background: #fff; transform: rotate(45deg); }
   .app.live .heardchip { font-size: 19px; }
@@ -324,8 +342,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
   .app.live .fs-tx b { font-size: 15px; }
   .app.live .fieldcard .where-frame { --pic-h: clamp(200px, 38dvh, 360px); }
   .app.intro .welcome { width: 100%; max-width: 560px; margin: 0 auto; }
-  .app.intro .halo { width: 300px; height: 300px; }
-  .app.intro .halo .mitra { width: 220px; height: 238px; }
+  .app.intro .halo { width: 300px; height: 300px; --d: 300px; }
   .app.intro > .dock { width: 100%; max-width: 560px; margin: 0 auto; }
 }
 
@@ -382,7 +399,6 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .helperbanner button { flex: none; min-height: 44px; padding: 0 12px; border-radius: 14px; background: #fff; color: var(--brand); font-weight: 800; font-size: 14px; box-shadow: 0 2px 8px rgba(41,46,127,.08); }
 .hcard { display: flex; flex-direction: column; gap: 10px; flex: none; }
 .gfhead { display: flex; gap: 10px; align-items: center; }
-.hart { width: 116px; height: auto; flex: none; }
 .gatefail h3 { margin: 0 0 4px; font-size: 17px; }
 .gatefail p { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 700; }
 .hbtns { display: flex; flex-direction: column; gap: 8px; flex: none; }
