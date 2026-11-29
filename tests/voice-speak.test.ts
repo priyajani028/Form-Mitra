@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SAY_TIMEOUT_MS, clearSpeechCache, combineConfidence, getVoicePrefs, loadHealth, prefetchSpeech, previewVoice, setVoicePrefs, speakAll, speakHold, stopSpeaking } from '../lib/voice';
+import { SAY_TIMEOUT_MS, clearSpeechCache, combineConfidence, getVoicePrefs, isSpeaking, loadHealth, prefetchSpeech, previewVoice, setVoicePrefs, speakAll, speakHold, speechLevel, stopSpeaking } from '../lib/voice';
 import { turnLog } from '../lib/turnlog';
 import type { Say } from '../lib/types';
 
@@ -318,6 +318,65 @@ describe('the holding line', () => {
     stopSpeaking();
     await p;
     expect(Date.now() - t0).toBeLessThan(400);
+  });
+});
+
+describe('Mitra\'s lips follow every line that sounds', () => {
+  it('a reply line, a prefetched line and the holding line each count as speaking while they play, and not after', async () => {
+    const during: boolean[] = [];
+    await speakAll(lines('lips server line'), 'en', { onItem: () => during.push(isSpeaking()) });
+    prefetchSpeech([{ say: lines('lips prefetched'), lang: 'en' }]);
+    await sleep(30);
+    await speakAll(lines('lips prefetched'), 'en', { onItem: () => during.push(isSpeaking()) });
+    expect(during).toEqual([true, true]);
+    expect(isSpeaking()).toBe(false);
+    const hold: Say = { key: 'hold.ok', text: 'lips holding line', fixed: true };
+    prefetchSpeech([{ say: [hold], lang: 'en' }]);
+    await sleep(30);
+    const p = speakHold(hold, 'en');
+    await sleep(8);
+    expect(isSpeaking()).toBe(true);
+    expect(speechLevel()).toBeGreaterThanOrEqual(0);
+    await p;
+    expect(isSpeaking()).toBe(false);
+    expect(speechLevel()).toBe(0);
+  });
+  it('the browser voice counts as speaking too, and an interruption ends it', async () => {
+    const g = globalThis as Record<string, unknown>;
+    g.SpeechSynthesisUtterance = class {
+      onstart: (() => void) | null = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onboundary: (() => void) | null = null;
+      lang = '';
+      rate = 1;
+      constructor(public text: string) {}
+      addEventListener() {}
+    };
+    g.speechSynthesis = {
+      speak: (u: { onstart?: () => void; onend?: () => void }) => {
+        setTimeout(() => u.onstart?.(), 1);
+        setTimeout(() => u.onend?.(), 40);
+      },
+      cancel() {},
+      getVoices: () => [],
+    };
+    try {
+      // A line the server voice cannot make falls back to the browser voice.
+      const p = speakAll(lines('broken browser line'), 'gu');
+      await sleep(25);
+      expect(isSpeaking()).toBe(true);
+      await p;
+      expect(isSpeaking()).toBe(false);
+      const q = speakAll(lines('broken again'), 'gu');
+      await sleep(25);
+      stopSpeaking();
+      await q;
+      expect(isSpeaking()).toBe(false);
+    } finally {
+      delete g.speechSynthesis;
+      delete g.SpeechSynthesisUtterance;
+    }
   });
 });
 
