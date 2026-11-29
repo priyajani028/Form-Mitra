@@ -124,7 +124,8 @@ Nothing is required. To turn on the optional upgrades, copy `.env.example` to `.
 | Variable | Needed for | Default |
 |---|---|---|
 | `SARVAM_API_KEY` | Better Gujarati and Hindi listening, and a better voice | none: browser speech |
-| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER` | Choosing the vendor's model and the default voice (people can pick another listed voice in the app) | built-in defaults; check the vendor's current docs |
+| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL` | Choosing the vendor's models | built-in defaults; check the vendor's current docs |
+| `SARVAM_TTS_SPEAKER`, `SARVAM_TTS_SPEAKER_GU`, `SARVAM_TTS_SPEAKER_HI`, `SARVAM_TTS_SPEAKER_EN` | The voice used when none was picked in the app's voice sheet. `SARVAM_TTS_SPEAKER` sets one voice for every language; a per-language setting must be a voice listed in `lib/voices.json` and wins over it | one per language from `lib/voices.json`: `pooja_gu_conversational`, `aparna_hi_customer`, `aparna_en_companion` |
 | `SARVAM_TTS_TEMPERATURE` | How expressive the Sarvam voice is, 0.01 to 1 | the vendor's default (0.6) |
 | `LLM_PROVIDER` | `none`, `gemini`, `groq` or `anthropic` | `none` |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude understanding of every sentence but the fast path, with prompt caching. The model must accept `effort` and a JSON schema (structured outputs) | `claude-haiku-5-5` |

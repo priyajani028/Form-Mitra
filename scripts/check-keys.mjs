@@ -26,7 +26,8 @@ const env = loadEnv();
 const cfg = {
   sarvamKey: env.SARVAM_API_KEY || '',
   ttsModel: env.SARVAM_TTS_MODEL || 'bulbul:v4-flash',
-  ttsSpeaker: env.SARVAM_TTS_SPEAKER || 'shubh_enhi_companion',
+  // The Gujarati voice the app uses when none was picked: SARVAM_TTS_SPEAKER_GU, else SARVAM_TTS_SPEAKER, else the default in lib/voices.json.
+  ttsSpeaker: env.SARVAM_TTS_SPEAKER_GU || env.SARVAM_TTS_SPEAKER || 'pooja_gu_conversational',
   provider: (env.LLM_PROVIDER || 'none').toLowerCase(),
   geminiKey: env.GEMINI_API_KEY || '',
   geminiModel: env.GEMINI_MODEL || 'gemini-flash-lite-latest',
@@ -53,13 +54,16 @@ async function vendorMessage(res) {
 }
 
 async function checkSarvam() {
-  console.log(`Sarvam text to speech (model ${cfg.ttsModel}, voice ${cfg.ttsSpeaker})`);
+  // A listed voice is sent with its own model, as the app does (app/api/say/route.ts); any other with SARVAM_TTS_MODEL.
+  const { voices } = JSON.parse(readFileSync(new URL('../lib/voices.json', import.meta.url), 'utf8'));
+  const model = voices.find((v) => v.id === cfg.ttsSpeaker)?.model ?? cfg.ttsModel;
+  console.log(`Sarvam text to speech (model ${model}, Gujarati voice ${cfg.ttsSpeaker})`);
   if (!cfg.sarvamKey) return note('SARVAM_API_KEY is empty: skipped (the app will use the browser voice).');
   try {
     const res = await fetch('https://api.sarvam.ai/text-to-speech', {
       method: 'POST',
       headers: { 'api-subscription-key': cfg.sarvamKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: 'નમસ્તે', language_code: 'gu-IN', model: cfg.ttsModel, speaker: cfg.ttsSpeaker, ...TTS_OUTPUT }),
+      body: JSON.stringify({ text: 'નમસ્તે', language_code: 'gu-IN', model, speaker: cfg.ttsSpeaker, ...TTS_OUTPUT }),
       signal: AbortSignal.timeout(15000),
     });
     if (res.ok) return ok(`answered ${res.status}. Gujarati text was accepted with this voice.`);
