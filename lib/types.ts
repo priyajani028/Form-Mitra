@@ -13,12 +13,13 @@ export interface SkillField {
   labelKey: string;
   askKey: string;
   pattern?: string;
-  visual?: string;
   spell?: boolean;
   whyKey: string;
   whatKey: string;
   /** "Where do I find this?" Falls back to whatKey when a skill has none. */
   whereKey?: string;
+  /** "Show where it is": one of this skill's documents, and a box [left, top, width, height] in percent of its picture. */
+  where?: { doc: string; box: [number, number, number, number] };
 }
 
 export interface SkillDoc {
@@ -27,6 +28,8 @@ export interface SkillDoc {
   required: boolean;
   /** Words people use for this paper, in every language. Used to understand "I don't have the Aadhaar". */
   aliases: string[];
+  /** Picture id in public/docs/index.json. Defaults to the document id, so papers can share one picture. */
+  picture?: string;
 }
 
 export interface Skill {

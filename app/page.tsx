@@ -376,7 +376,7 @@ export default function Home() {
                   </div>
                 )
               ) : null}
-              <FieldVisual variant={f.type === 'person_name' ? 'aadhaar' : 'cert'} />
+              <FieldVisual lang={lang} field={f} documents={sk?.documents ?? []} />
               <FieldBox key={s.awaiting === 'confirm' && fieldView ? `v:${fieldView.display}` : 'ask'} lang={lang} field={f} view={s.awaiting === 'confirm' ? fieldView : null} boxes={boxes} />
               {s.awaiting === 'confirm' && fieldView?.names && (
                 <NameEdit key={`${fieldView.names.local}|${fieldView.names.latin}`} lang={lang} local={fieldView.names.local} latin={fieldView.names.latin} onSave={onSaveName} />
