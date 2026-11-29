@@ -2,7 +2,8 @@
 /**
  * Checks the keys in .env against the real services, without starting the app.
  * Run: npm run doctor            (or -- --models to time Gemini models, -- --voices to try every listed voice,
- *      -- --turns to send dummy sentences through the app's own model adapter; add --show-text to see its answers)
+ *      -- --turns to send dummy sentences through the app's own model adapter; add --show-text to see its answers,
+ *      -- --routing to show, offline and with no key, which sentences the app answers in code and which go to the model)
  * Prints the status and the vendor's own error message. It never prints a key.
  */
 import { readFileSync, existsSync } from 'node:fs';
@@ -226,6 +227,21 @@ async function checkAnthropic() {
   }
 }
 
+async function loadTs(file) {
+  // Runs a TypeScript file of the app through Vite (installed with the test tools).
+  const vite = await import('vite').catch(() => null);
+  if (!vite?.runnerImport) {
+    bad('This check needs the dev dependencies. Run: npm install');
+    process.exit(1);
+  }
+  return (await vite.runnerImport(fileURLToPath(new URL(file, import.meta.url)))).module;
+}
+
+if (process.argv.includes('--routing')) {
+  // Offline: no key and no network. Exits 1 when an utterance took a path other than the expected one.
+  const module = await loadTs('./doctor-routing.ts');
+  process.exit(module.runRouting() ? 1 : 0);
+}
 console.log('Form Mitra key check (keys are never printed)\n');
 if (process.argv.includes('--voices')) {
   // Exits 1 when the voices could not be checked or any of them failed, so a script can rely on it.
@@ -242,12 +258,7 @@ if (process.argv.includes('--turns')) {
     bad(cfg.provider === 'none' ? 'LLM_PROVIDER is none: set it to anthropic, gemini or groq, with its key, in .env.' : `LLM_PROVIDER=${cfg.provider} but its API key is empty.`);
     process.exit(1);
   }
-  const vite = await import('vite').catch(() => null);
-  if (!vite?.runnerImport) {
-    bad('This check needs the dev dependencies. Run: npm install');
-    process.exit(1);
-  }
-  const { module } = await vite.runnerImport(fileURLToPath(new URL('./doctor-turns.ts', import.meta.url)));
+  const module = await loadTs('./doctor-turns.ts');
   process.exit((await module.runTurns(env, { showText: process.argv.includes('--show-text') })) ? 1 : 0);
 }
 if (process.argv.includes('--models')) {
