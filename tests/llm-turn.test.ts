@@ -255,10 +255,10 @@ describe('answers to questions reword prepared texts, and the question is asked 
     expect(keys(r.out).slice(1)).toEqual(['field.reg_no.ask']);
     expect(r.out.session).toEqual(atRegNo());
   });
-  it('answers a question at the start without asking anything after it', async () => {
+  it('answers a question at the start, then asks which form again', async () => {
     const answer = 'A certificate saying that a birth or death record was not found.';
     const r = await turn(newSession('en'), 'what is a non-availability certificate?', server({ intent: 'what', answer, sources: ['svc.non_availability.desc'], confidence: 0.9 }));
-    expect(r.out.say).toEqual([{ key: 'answer', text: answer, fixed: false }]);
+    expect(r.out.say).toEqual([{ key: 'answer', text: answer, fixed: false }, { key: 'faq.ask_form', text: t('en', 'faq.ask_form'), fixed: true }]);
   });
   it('uses the prepared text when the model wrote none, and "ask the employee" for a question no text answers', async () => {
     const plain = await turn(atDocs(), 'is my data safe?', server({ intent: 'question', faq: 'privacy', confidence: 0.9 }));
