@@ -30,6 +30,8 @@ const cfg = {
   geminiThinking: env.GEMINI_THINKING || '',
   groqKey: env.GROQ_API_KEY || '',
   groqModel: env.GROQ_MODEL || 'llama-3.1-8b-instant',
+  anthropicKey: env.ANTHROPIC_API_KEY || '',
+  anthropicModel: env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
 };
 
 const ok = (m) => console.log(`  OK    ${m}`);
@@ -135,6 +137,40 @@ async function checkGroq() {
   }
 }
 
+/** One tiny labelling request with the app's settings (low effort, a JSON schema). Prints status, model and time only. */
+async function checkAnthropic() {
+  const timeout = Number(env.LLM_TIMEOUT_MS || 6000);
+  console.log(`Claude (model ${cfg.anthropicModel}; the app waits ${timeout} ms)`);
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const client = new Anthropic({ apiKey: cfg.anthropicKey, baseURL: 'https://api.anthropic.com', maxRetries: 0, timeout: 30000, logLevel: 'off', openTelemetry: { traces: false, propagation: false } });
+  const schema = { type: 'object', additionalProperties: false, required: ['intent', 'confidence'], properties: { intent: { type: 'string', enum: ['yes', 'no', 'unknown'] }, confidence: { type: 'number' } } };
+  const t0 = Date.now();
+  try {
+    const { data, response } = await client.messages
+      .create({
+        model: cfg.anthropicModel,
+        max_tokens: 1024,
+        system: 'You label one short sentence from a person answering a yes-or-no question.',
+        messages: [{ role: 'user', content: 'Person said: haan ji' }],
+        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+      })
+      .withResponse();
+    const ms = Date.now() - t0;
+    ok(`answered ${response.status} in ${ms} ms (model ${cfg.anthropicModel}).`);
+    if (data.stop_reason !== 'end_turn') note(`The answer stopped early (${data.stop_reason}); the app treats that as no answer.`);
+    if (ms > timeout) note(`That is slower than the ${timeout} ms the app waits. The first request with a new answer format is slower: run the doctor again before changing anything.`);
+  } catch (e) {
+    const ms = Date.now() - t0;
+    if (e instanceof Anthropic.APIConnectionTimeoutError) return bad(`no answer in 30 s (model ${cfg.anthropicModel}).`);
+    if (!(e instanceof Anthropic.APIError) || !e.status) return bad(`could not reach api.anthropic.com (${e.name}).`);
+    bad(`${e.status}${e.type ? ` ${e.type}` : ''} after ${ms} ms (model ${cfg.anthropicModel}).`);
+    if (e.status === 401 || e.status === 403) note('The key was refused. Check ANTHROPIC_API_KEY.');
+    if (e.status === 404) note('The model name is probably wrong, or not available to this key. Check ANTHROPIC_MODEL.');
+    if (e.status === 400) note('The model may not accept effort or a JSON schema. Leave ANTHROPIC_MODEL empty to use claude-haiku-5-5.');
+    if (e.status === 429) note('Rate limit or spend limit reached.');
+  }
+}
+
 console.log('Form Mitra key check (keys are never printed)\n');
 if (process.argv.includes('--models')) {
   if (!cfg.geminiKey) bad('GEMINI_API_KEY is empty.');
@@ -149,7 +185,10 @@ if (cfg.provider === 'gemini') {
 } else if (cfg.provider === 'groq') {
   if (cfg.groqKey) await checkGroq();
   else bad('LLM_PROVIDER=groq but GROQ_API_KEY is empty.');
+} else if (cfg.provider === 'anthropic') {
+  if (cfg.anthropicKey) await checkAnthropic();
+  else bad('LLM_PROVIDER=anthropic but ANTHROPIC_API_KEY is empty. Set it in .env, or set LLM_PROVIDER=none to use the offline rules only.');
 } else {
   console.log('Language model: LLM_PROVIDER is none, so the app understands speech with its offline rules only.');
-  note('Set LLM_PROVIDER=gemini and GEMINI_API_KEY to let people ask free-form questions in any wording.');
+  note('Set LLM_PROVIDER=anthropic and ANTHROPIC_API_KEY (or gemini, groq) to let people ask free-form questions in any wording.');
 }
