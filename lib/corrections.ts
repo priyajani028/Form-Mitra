@@ -166,7 +166,9 @@ const FILLERS = new Set([
   'गलत', 'ग़लत', 'गलती', 'छूट', 'छूटा', 'गया', 'गई',
   // chatter: "arre", "umm", "woh ... likho"
   'arre', 'arey', 'umm', 'um', 'uh', 'hmm', 'achha', 'acha', 'accha', 'ji', 'woh', 'wo', 'yeh', 'ye', 'likho', 'likh', 'lakho', 'lakh', 'karo', 'kar', 'kardo',
-  'theek', 'thik', 'sahi', 'mat', 'very', 'bit', 'part', 'thing', 'word', 'actually', 'basically', 'sir', 'madam',
+  'theek', 'thik', 'sahi', 'mat', 'very', 'bit', 'part', 'thing', 'word', 'actually', 'basically', 'sir', 'madam', "that's", 'thats',
+  // "change it", "badlo", "સુધારો", "बदलो"
+  'edit', 'correction', 'badlo', 'badal', 'badli', 'sudharo', 'sudhar', 'sudharvo', 'બદલો', 'બદલ', 'બદલી', 'સુધારો', 'સુધાર', 'સુધારી', 'बदलो', 'बदल', 'बदलें', 'बदलिए', 'सुधारो', 'सुधार', 'सुधारें', 'सुधारिए',
   'અરે', 'હં', 'લખો', 'લખજો', 'કરો', 'अरे', 'हम्म', 'वो', 'यह', 'ये', 'लिखिए', 'लिखना',
 ]);
 
@@ -490,7 +492,17 @@ export function correctName(cur: NameValue, text: string, opts: CorrectOpts = {}
     if (values.length > 3) return { kind: 'unclear' };
     return done(replaceAt(spoken, values.map((c, k) => wordFromSaid(c.raw, script, k === 0 ? old : undefined))));
   }
-  if (opts.strict) return { kind: 'unclear' };
+  // Only the words that are clearly a respelling of a word of the name ("arre woh Rudraa likho" changes Rudra).
+  const respell = (said: Cand[]): NameCorrection => {
+    const next = words.map((w) => ({ ...w }));
+    for (const c of said) {
+      const m = matchWord(c.raw, words);
+      if (m && !m.exact) next[m.idx] = wordFromSaid(c.raw, script, words[m.idx]);
+    }
+    return done(next);
+  };
+  // With a yes in the same sentence, only a clear respelling counts: "yes, the correct spelling is Rudraa".
+  if (opts.strict) return respell(cands());
 
   const said = cands();
   if (!said.length) return { kind: 'unclear' };
@@ -539,13 +551,8 @@ export function correctName(cur: NameValue, text: string, opts: CorrectOpts = {}
   const unmatched = maps.filter((m) => !m).length;
   if (said.length >= Math.max(2, n - 1) && (said.length <= n || (said.length === n + 1 && unmatched === 1))) return whole();
 
-  // 9. Otherwise only the words that are clearly a respelling of a word of the name ("arre woh Rudraa likho").
-  const fixed = words.map((w) => ({ ...w }));
-  said.forEach((c, k) => {
-    const m = maps[k];
-    if (m && !m.exact) fixed[m.idx] = wordFromSaid(c.raw, script, words[m.idx]);
-  });
-  return done(fixed);
+  // 9. Otherwise only the words that are clearly a respelling of a word of the name.
+  return respell(said);
 }
 
 interface Cand {

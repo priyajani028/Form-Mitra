@@ -120,11 +120,16 @@ describe('corrections: one word, a named part, a whole name', () => {
     expect(got(RMP, 'no, the first name', { focus: { at: 2 } })).toBe('point 0');
   });
 
-  it('with a yes in the same sentence, accepts only an explicit fix', () => {
+  it('with a yes in the same sentence, accepts only an explicit fix or a clear respelling', () => {
     expect(got(RMP, 'yes, but the surname is Shah', { strict: true })).toBe('RUDRA MAHENDRABHAI SHAH');
     expect(got(RMP, 'haan, surname Patel hai', { strict: true })).toBe('unclear');
     expect(got(RMP, "yes that's right Rudra", { strict: true })).toBe('unclear');
     expect(got(RMP, 'yes it is correct', { strict: true })).toBe('unclear');
+    expect(got(RMP, 'haan sahi hai', { strict: true })).toBe('unclear');
+    expect(got(RMP, 'yes, Rudra Mahendrabhai Patel', { strict: true })).toBe('unclear');
+    // ...or a clear respelling of one word: "yes, the correct spelling is Rudraa".
+    expect(got(RMP, 'yes, the correct spelling is Rudraa', { strict: true })).toBe('RUDRAA MAHENDRABHAI PATEL');
+    expect(got(RMP, 'हाँ, पर रुद्रा', { strict: true })).toBe('RUDRAA MAHENDRABHAI PATEL');
   });
 
   it('spells a word with dashes', () => {

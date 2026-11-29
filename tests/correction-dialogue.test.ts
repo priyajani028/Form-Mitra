@@ -156,6 +156,53 @@ describe('conversation: correcting a name at the read-back', () => {
   });
 });
 
+describe('conversation: "change ..." while a value is read back', () => {
+  it('corrects the value being read back instead of asking for it again', () => {
+    const at = say(atName('en'), RMP).session;
+    const o = say(at, 'change the surname to Shah');
+    expect(texts(o)).toBe('Got it, S-H-A-H. Let me read it once more. Rudra Mahendrabhai Shah. Correct?');
+    expect(o.session).toMatchObject({ awaiting: 'confirm', pendingLatin: 'RUDRA MAHENDRABHAI SHAH', editing: false });
+    expect(o.session.answers.correct_name).toBeUndefined();
+    expect(say(at, 'fix the spelling to Rudraa').session.pendingLatin).toBe('RUDRAA MAHENDRABHAI PATEL');
+    expect(texts(say(at, 'change the name'))).toBe('Which part is wrong? Say it or tap it.');
+  });
+
+  it('hears "the correct spelling is Rudraa" as a correction, though "correct" is also a yes word', () => {
+    const at = say(atName('en'), RMP).session;
+    const o = say(at, 'the correct spelling is Rudraa');
+    expect(o.session.pendingLatin).toBe('RUDRAA MAHENDRABHAI PATEL');
+    expect(o.session.answers.correct_name).toBeUndefined();
+    // A plain "correct" still keeps the name.
+    expect(say(at, 'correct').session.answers.correct_name?.confirmed).toBe(true);
+  });
+
+  it('does the same in Gujarati and Hindi', () => {
+    expect(say(say(atName('gu'), 'રુદ્ર મહેન્દ્રભાઈ પટેલ').session, 'અટક બદલો, શાહ').session.pending).toBe('રુદ્ર મહેન્દ્રભાઈ શાહ');
+    expect(say(say(atName('hi'), 'रुद्र महेंद्रभाई पटेल').session, 'नाम बदलो, रुद्रा').session.pendingLatin).toBe('RUDRAA MAHENDRABHAI PATEL');
+  });
+
+  it('takes a model\'s change with no field as a correction too', () => {
+    const at = say(atName('en'), RMP).session;
+    expect(step(at, { intent: 'change', text: 'make the surname Shah' }).session.pendingLatin).toBe('RUDRA MAHENDRABHAI SHAH');
+  });
+
+  it('still jumps to another field when the change names it', () => {
+    const at = say(atName('en'), RMP).session;
+    const o = say(at, 'change the date of birth');
+    const dob = skillOf(at)!.fields.findIndex((f) => f.type === 'date');
+    expect(o.session).toMatchObject({ fieldIdx: dob, awaiting: 'value', pending: null, editing: true });
+    expect(step(at, { intent: 'change', text: '', field: 'dob' }).session.fieldIdx).toBe(dob);
+  });
+
+  it('corrects other kinds of value the same way', () => {
+    const date = say(atField('en', 'date'), '15 August 2019').session;
+    expect(say(date, 'change it to the 16th').session.pending).toBe('2019-08-16');
+    expect(say(date, 'change the date to 16 September 2019').session).toMatchObject({ pending: '2019-09-16', awaiting: 'confirm', editing: false });
+    const regno = say(atField('en', 'regno'), 'B 2019 04821').session;
+    expect(say(regno, 'change it to B 2019 04812').session.pending).toBe('B/2019/04812');
+  });
+});
+
 describe('conversation: correcting a date at the read-back', () => {
   it('changes only the day or the month, and still needs a yes', () => {
     const at = say(atField('en', 'date'), '15 August 2019').session;

@@ -373,7 +373,7 @@ export function step(s0: Session, i0: Interp): Out {
   if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') {
     return mk(s, [...helpFor(s, i.intent, i), ...promptFor(s)]);
   }
-  if (i.intent === 'change' && (s.step === 'REVIEW' || s.step === 'FIELDS')) {
+  if (i.intent === 'change' && (s.step === 'REVIEW' || s.step === 'FIELDS') && !correctsReadback(s, i)) {
     const idx = i.field ? sk.fields.findIndex((f) => f.id === i.field) : -1;
     if (idx >= 0) {
       s.step = 'FIELDS';
@@ -499,8 +499,15 @@ function parseValue(f: SkillField, i: Interp): Parsed | null {
   return null;
 }
 
-function confirmStep(s: Session, f: SkillField, i: Interp): Out {
+/** "Change the surname to Shah" while that value is read back corrects it; a change naming another field still jumps there. */
+function correctsReadback(s: Session, i: Interp): boolean {
+  return s.step === 'FIELDS' && s.awaiting === 'confirm' && (!i.field || i.field === currentField(s)?.id);
+}
+
+function confirmStep(s: Session, f: SkillField, i0: Interp): Out {
   const lang = s.lang;
+  // A change aimed at this value is a correction of it, handled like "no, ...".
+  const i: Interp = i0.intent === 'change' ? { ...i0, intent: 'no' } : i0;
   if (i.intent === 'spell' && f.type === 'person_name') {
     const latin = s.pendingLatin ?? toLatin(s.pending ?? '');
     const spelled = latin.split(/\s+/).map((w) => spellLetters(w).join(', ')).join(' . ');
