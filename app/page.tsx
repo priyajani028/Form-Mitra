@@ -349,7 +349,7 @@ export default function Home() {
                   </div>
                 )
               ) : null}
-              <FieldVisual variant={f.type === 'person_name' ? 'aadhaar' : 'cert'} />
+              <FieldVisual lang={lang} field={f} documents={sk?.documents ?? []} />
               <FieldBox lang={lang} field={f} view={s.awaiting === 'confirm' ? fieldView : null} boxes={boxes} />
               {partsView && <NameParts lang={lang} words={partsView.words} chosen={partsView.chosen} onPick={onPickPart} />}
               {s.awaiting === 'confirm' && fieldView?.names && (
