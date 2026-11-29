@@ -130,7 +130,7 @@ describe('where to look, in every skill', () => {
         for (const [W, H] of frames) {
           const z = whereZoom(f.where.box, ratio, W, H);
           expect(z.scale).toBeGreaterThanOrEqual(1);
-          expect(z.scale).toBeLessThanOrEqual(2.2);
+          expect(z.scale).toBeLessThanOrEqual(3);
           // Where the box lands in the frame (0..1 on each side), after the picture is fitted and zoomed.
           const sw = Math.min(1, (H * ratio) / W);
           const sh = Math.min(1, W / ratio / H);

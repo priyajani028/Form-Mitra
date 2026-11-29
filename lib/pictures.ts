@@ -69,7 +69,7 @@ export const NO_ZOOM: Zoom = { scale: 1, originX: 50, originY: 50, shiftX: 0, sh
  * A gentle zoom that brings the box to the middle of a frame of frameW x frameH, where the picture
  * (width / height = ratio) is fitted whole and centred. The picture never leaves a gap on a side it covers.
  */
-export function whereZoom(box: readonly number[], ratio: number, frameW: number, frameH: number, maxScale = 2.2): Zoom {
+export function whereZoom(box: readonly number[], ratio: number, frameW: number, frameH: number, maxScale = 3): Zoom {
   if (!(frameW > 0 && frameH > 0 && ratio > 0)) return NO_ZOOM;
   const [bx, by, bw, bh] = cleanBox(box).map((v) => v / 100);
   // The picture's share of the frame, after fitting it whole.
