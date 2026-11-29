@@ -974,10 +974,14 @@ export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {
 /**
  * "Go back to edit" on the print page: the same answers return to the review, which asks what to change.
  * Only a session at the print step moves; any other comes back as it was, with nothing to say.
+ * Any edit in progress from before the print (an `edit` return point, should the session carry one) is dropped, so a
+ * stale return cannot carry over into the reopened review.
  */
 export function reopenReview(s0: Session): Out {
   const s = clone(s0);
   if (s.step !== 'PRINT' || !skillOf(s)) return mk(s, [], 'idle');
   s.step = 'REVIEW';
+  s.editing = false;
+  delete (s as Session & { edit?: unknown }).edit;
   return mk(s, [sayK(s.lang, 'review.change')]);
 }

@@ -257,6 +257,16 @@ describe('go back to edit', () => {
     expect(same.say).toEqual([]);
   });
 
+  it('drops any edit in progress from before the print, so a stale return cannot survive into the review', () => {
+    const stale = { ...printed(), editing: true, edit: { field: 'dob', back: 'REVIEW' } } as Session;
+    const out = reopenReview(stale);
+    expect(out.session.step).toBe('REVIEW');
+    expect(out.session.editing).toBe(false);
+    expect('edit' in out.session).toBe(false);
+    // the original is untouched
+    expect((stale as Session & { edit?: unknown }).edit).toBeDefined();
+  });
+
   it('from the reopened review, a change and printing again work as before', () => {
     const back = reopenReview(printed()).session;
     const change = step(back, { intent: 'change', text: '', field: 'dob' });
