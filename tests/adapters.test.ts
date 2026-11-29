@@ -164,7 +164,7 @@ describe('interpretation (model output is untrusted)', () => {
 describe('rate limit', () => {
   it('blocks the call after the limit within a minute', () => {
     const ip = `test-${Math.random()}`;
-    for (let i = 0; i < 3; i++) expect(rateLimited(ip, 3)).toBe(false);
-    expect(rateLimited(ip, 3)).toBe(true);
+    for (let i = 0; i < 3; i++) expect(rateLimited('say', ip, 3)).toBe(false);
+    expect(rateLimited('say', ip, 3)).toBe(true);
   });
 });

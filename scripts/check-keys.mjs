@@ -274,3 +274,7 @@ if (cfg.provider !== 'none') {
   console.log('');
   note('To try the app\'s own prompt on dummy sentences (timings and cache reads): npm run doctor -- --turns');
 }
+if (env.RATE_LIMIT_PER_MIN) {
+  console.log('');
+  note('RATE_LIMIT_PER_MIN is no longer read. Each route has its own limit: RATE_LIMIT_STT_PER_MIN (60), RATE_LIMIT_SAY_PER_MIN (240), RATE_LIMIT_INTERPRET_PER_MIN (120).');
+}

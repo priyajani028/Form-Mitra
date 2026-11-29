@@ -15,7 +15,7 @@ function logUsage(u: ModelUsage | undefined): void {
 }
 
 async function post(req: Request) {
-  if (rateLimited(clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
+  if (rateLimited('interpret', clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
   try {
     const body = (await req.json()) as { text?: string; ctx?: Record<string, unknown> };
     if (typeof body.text !== 'string' || body.text.length === 0 || body.text.length > 300) return Response.json({ error: 'bad_text' }, { status: 400 });
