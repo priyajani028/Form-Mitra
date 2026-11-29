@@ -490,6 +490,8 @@ export function step(s0: Session, i0: Interp): Out {
   if (s.step === 'FIELDS') {
     const f = currentField(s)!;
 
+    // At a read-back, "नहीं है" or "નથી" turns the value down; it never skips the field.
+    if (s.awaiting === 'confirm' && i.intent === 'dont_have') i = { ...i, intent: 'no' };
     if (i.intent === 'dont_have' || i.intent === 'skip') {
       s.answers[f.id] = { value: '', confirmed: false, skipped: true };
       const say = afterField(s);

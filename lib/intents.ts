@@ -24,6 +24,11 @@ const NO = new Set([
   'ना', 'नहीं', 'नही', 'गलत', 'नहीं है',
   'no', 'nope', 'wrong', 'nahi', 'nahin', 'na',
 ]);
+/** Yes words that a no-word turns around: "ठीक नहीं", "ઠીક નથી", "सही नहीं है", "not correct" are a no. */
+const TURNED_BY_NO = new Set(['ठीक', 'ઠીક', 'सही', 'સાચું', 'સાચુ', 'બરાબર', 'बिल्कुल', 'correct', 'right']);
+/** The words that turn them: the no-words, and "not", "isn't", "don't", "nathi", "never". */
+const TURNERS = new Set([...Array.from(NO), 'not', "isn't", 'isnt', "don't", 'dont', 'nathi', 'never']);
+
 /**
  * Softer ways of saying yes: "theek hai", "હો", "બરોબર", "yup". They count only in a short reply with no no-word,
  * so "theek nahi hai" stays a no and "bilkul theek nahi" is never read as yes.
@@ -233,9 +238,13 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
     }
   }
 
-  const tokNo = toks.some((tk) => NO.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+  const negated = toks.some((tk) => TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+  // "ठीक नहीं" is a no. A plain yes word with a no-word ("haan, nahi") stays undecided, as before.
+  const plainYes = toks.some((tk) => YES.has(tk) && !TURNED_BY_NO.has(tk));
+  const turned = negated && !plainYes && toks.some((tk) => TURNED_BY_NO.has(tk) || SOFT_YES.has(tk));
+  const tokNo = toks.some((tk) => NO.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']) || turned;
   const softYes = toks.length <= 4 && toks.some((tk) => SOFT_YES.has(tk)) && !toks.some((tk) => NO.has(tk) || NEG.has(tk));
-  const tokYes = toks.some((tk) => YES.has(tk)) || softYes;
+  const tokYes = !turned && (toks.some((tk) => YES.has(tk)) || softYes);
 
   if (ctx.step === 'WELCOME' || ctx.step === 'REQUEST') {
     if (ctx.step === 'REQUEST') {

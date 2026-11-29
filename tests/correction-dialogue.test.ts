@@ -175,6 +175,43 @@ describe('conversation: everyday ways of saying yes at a read-back', () => {
   });
 });
 
+describe('conversation: a no-word turns "ठीक" and "ઠીક" into a no', () => {
+  it('does not start the form on "ठीक नहीं है" or "ઠીક નથી"', () => {
+    for (const [lang, no, plain] of [['hi', 'ठीक नहीं है', 'नहीं'], ['hi', 'ठीक नहीं', 'नहीं'], ['gu', 'ઠીક નથી', 'ના']] as const) {
+      const req = run(newSession(lang), BIRTH);
+      expect(req.step, no).toBe('REQUEST');
+      const o = say(req, no).session;
+      expect(o.step, no).not.toBe('GATES');
+      expect(o, no).toEqual(say(req, plain).session);
+    }
+  });
+
+  it('turns the read-back down, and never skips the field', () => {
+    const hi = say(say(atName('hi'), 'रुद्र महेंद्रभाई पटेल').session, 'ठीक नहीं है');
+    expect(hi.session.answers.correct_name).toBeUndefined();
+    expect(hi.session.awaiting).toBe('confirm');
+    expect(texts(hi)).toBe('कौन सा हिस्सा गलत है? बोलिए या दबाइए।');
+    const gu = say(say(atName('gu'), 'રુદ્ર મહેન્દ્રભાઈ પટેલ').session, 'ઠીક નથી');
+    expect(gu.session.answers.correct_name).toBeUndefined();
+    expect(texts(gu)).toBe('કયો ભાગ ખોટો છે? બોલો અથવા દબાવો.');
+    const date = say(say(atField('gu', 'date'), '15 August 2019').session, 'ઠીક નથી').session;
+    expect(date.answers.dob).toBeUndefined();
+    expect(date.awaiting).toBe('value');
+    // However the sentence was labelled.
+    const at = say(atName('en'), RMP).session;
+    const o = step(at, { intent: 'dont_have', text: "I don't have it" });
+    expect(o.session.answers.correct_name).toBeUndefined();
+    expect(o.session.fieldIdx).toBe(at.fieldIdx);
+  });
+
+  it('leaves a plain yes word with a no-word undecided, as before', () => {
+    const ctx = { step: 'FIELDS' as const, expectYesNo: true, inField: false };
+    expect(localInterpret('not correct', ctx).intent).toBe('no');
+    expect(localInterpret('yes no problem', ctx).intent).toBe('unknown');
+    expect(localInterpret('हाँ, नहीं', ctx).intent).toBe('unknown');
+  });
+});
+
 describe('conversation: a reply that says nothing about the name', () => {
   it('asks for a yes or no again with the read-back, not "which part"', () => {
     const at = say(atName('en'), RMP).session;

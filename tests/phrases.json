@@ -1840,6 +1840,84 @@
   }
  },
  {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ठीक नहीं",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ઠીક નથી",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ठीक नहीं है",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "सही नहीं है",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ઠીક નથી",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "not correct",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
   "kind": "field",
   "lang": "en",
   "type": "person_name",
