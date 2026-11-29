@@ -1379,6 +1379,611 @@
   }
  },
  {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "No, Rudra with two As",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "no, double A in Rudra",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "Rudra with an extra A",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Aarav Pattel",
+  "say": "No, one T not two",
+  "expect": {
+   "latin": "AARAV PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "No, Rudraa",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "No, R-U-D-R-A-A",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "surname is Shah",
+  "expect": {
+   "latin": "RUDRA MAHENDRABHAI SHAH"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "the last name should be Shah, not Patel",
+  "expect": {
+   "latin": "RUDRA MAHENDRABHAI SHAH"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "father's name is Mahesh",
+  "expect": {
+   "latin": "RUDRA MAHESH PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "first name is Rudraa",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Arav Patel",
+  "say": "no, it is Aarav Patel",
+  "expect": {
+   "latin": "AARAV PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "No, it is Aarav Shah",
+  "expect": {
+   "latin": "AARAV SHAH"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "No, Shah",
+  "expect": {
+   "unclear": true
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "the surname is wrong",
+  "expect": {
+   "part": 2
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "the second one",
+  "expect": {
+   "part": 1
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "date",
+  "pending": "2019-08-15",
+  "say": "No, the 16th",
+  "expect": {
+   "value": "2019-08-16"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "date",
+  "pending": "2019-08-15",
+  "say": "No, September",
+  "expect": {
+   "value": "2019-09-15"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "person_name",
+  "pending": "રુદ્ર મહેન્દ્રભાઈ પટેલ",
+  "say": "ના, રુદ્રમાં બે A",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "person_name",
+  "pending": "રુદ્ર મહેન્દ્રભાઈ પટેલ",
+  "say": "ના, રુદ્ર માં બે એ",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "person_name",
+  "pending": "રુદ્ર મહેન્દ્રભાઈ પટેલ",
+  "say": "ના, રુદ્રા",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "person_name",
+  "pending": "રુદ્ર મહેન્દ્રભાઈ પટેલ",
+  "say": "અટક શાહ છે",
+  "expect": {
+   "latin": "RUDRA MAHENDRABHAI SHAH"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "person_name",
+  "pending": "રુદ્ર મહેન્દ્રભાઈ પટેલ",
+  "say": "પિતાનું નામ મહેશ છે",
+  "expect": {
+   "latin": "RUDRA MAHESH PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "person_name",
+  "pending": "રુદ્ર મહેન્દ્રભાઈ પટેલ",
+  "say": "અટક ખોટી છે",
+  "expect": {
+   "part": 2
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "date",
+  "pending": "2019-08-15",
+  "say": "ના, ૧૬ તારીખ",
+  "expect": {
+   "value": "2019-08-16"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "रुद्र महेंद्रभाई पटेल",
+  "say": "नहीं, रुद्र में दो ए",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "nahi, Rudra mein do A",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "Aarav Pattel",
+  "say": "दो T नहीं, एक T",
+  "expect": {
+   "latin": "AARAV PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "रुद्र महेंद्रभाई पटेल",
+  "say": "उपनाम शाह है",
+  "expect": {
+   "latin": "RUDRA MAHENDRABHAI SHAH"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "रुद्र महेंद्रभाई पटेल",
+  "say": "पहला नाम गलत है",
+  "expect": {
+   "part": 0
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "date",
+  "pending": "2019-08-15",
+  "say": "नहीं, सितंबर",
+  "expect": {
+   "value": "2019-09-15"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "રમેશભાઈ પટેલ",
+  "expect": {
+   "value": "રમેશભાઈ પટેલ",
+   "latin": "RAMESHBHAI PATEL"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "કિરણબેન શાહ",
+  "expect": {
+   "value": "કિરણબેન શાહ",
+   "latin": "KIRANBEN SHAH"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "person_name",
+  "say": "रमेशभाई पटेल",
+  "expect": {
+   "value": "रमेशभाई पटेल",
+   "latin": "RAMESHBHAI PATEL"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "person_name",
+  "say": "हीराबेन",
+  "expect": {
+   "value": "हीराबेन",
+   "latin": "HIRABEN"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "theek hai",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "bilkul sahi hai",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "theek nahi hai",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "હો",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "બરોબર છે",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "બરોબર નથી",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "yup",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "one second",
+  "expect": {
+   "unclear": true
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "en",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "go ahead",
+  "expect": {
+   "unclear": true
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "रुद्र महेंद्रभाई पटेल",
+  "say": "दूसरा वाला",
+  "expect": {
+   "part": 1
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ठीक नहीं",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ઠીક નથી",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ठीक नहीं है",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "सही नहीं है",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ઠીક નથી",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "not correct",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "theek hai",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "हाँ",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "theek hai par surname galat hai",
+  "expect": {
+   "part": 2
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "Rudra Mahendrabhai Patel",
+  "say": "Rudraa magar surname sahi hai",
+  "expect": {
+   "latin": "RUDRAA MAHENDRABHAI PATEL"
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "रुद्र महेंद्रभाई पटेल",
+  "say": "बीच वाला गलत है",
+  "expect": {
+   "part": 1
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "person_name",
+  "pending": "રુદ્ર મહેન્દ્રભાઈ પટેલ",
+  "say": "વચ્ચેનું ખોટું છે",
+  "expect": {
+   "part": 1
+  }
+ },
+ {
   "kind": "field",
   "lang": "en",
   "type": "person_name",

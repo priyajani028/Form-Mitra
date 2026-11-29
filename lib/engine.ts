@@ -6,6 +6,8 @@ import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
 import { saysWrong, stripPolarity } from './intents';
 import { ASK_BELOW, FLAG_BELOW } from './thresholds';
+import { correctDate, correctName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
+import type { NameSpot } from './types';
 
 export function newSession(lang: Lang): Session {
   return {
@@ -229,9 +231,33 @@ export function promptFor(s: Session): Say[] {
   }
 }
 
-function readback(s: Session, f: SkillField): Say[] {
+/** Reads the pending value back. A name spells its first word letter by letter, then says the whole name. */
+function readback(s: Session, f: SkillField, plain = false): Say[] {
+  const fix = activeFix(s, f);
+  if (fix) return fixPrompt(s, fix);
   const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
+  if (f.type === 'person_name') {
+    const spelled = plain ? '' : spellWord(d.names?.latin ?? '');
+    return [spelled ? sayK(s.lang, 'readback.person_name', { spelled, value: d.spoken }) : sayK(s.lang, 'readback.person_name.plain', { value: d.spoken })];
+  }
   return [sayK(s.lang, `readback.${f.type}`, { value: d.spoken })];
+}
+
+const pendingName = (s: Session): NameValue => ({ value: s.pending ?? '', latin: s.pendingLatin ?? toLatin(s.pending ?? ''), local: s.pendingLocal ?? toGujarati(s.pending ?? '') });
+
+/** The name correction in progress, if it still belongs to this field and this pending value. */
+function activeFix(s: Session, f: SkillField): 'which' | NameSpot | null {
+  const x = s.fixing;
+  if (!x || f.type !== 'person_name' || s.step !== 'FIELDS' || s.awaiting !== 'confirm' || x.field !== f.id || x.pending !== s.pending) return null;
+  return x.part;
+}
+
+/** "Which part is wrong?", or "What should Patel be?" for the part chosen, or "Please say the surname" for a missing one. */
+function fixPrompt(s: Session, part: 'which' | NameSpot): Say[] {
+  if (part === 'which') return [sayK(s.lang, 'fix.which')];
+  const w = nameWords(pendingName(s))[part.at];
+  if (part.insert || !w) return [sayK(s.lang, 'fix.add', { part: t(s.lang, `part.${part.part ?? 'last'}`) })];
+  return [sayK(s.lang, 'fix.part', { word: w.value })];
 }
 
 function mk(s: Session, say: Say[], mood: Mood = 'speaking', extra: Partial<Out> = {}): Out {
@@ -271,6 +297,7 @@ function afterField(s: Session): Say[] {
   s.pending = null;
   s.pendingLatin = null;
   s.pendingLocal = null;
+  s.fixing = null;
   s.retries = 0;
   if (s.editing || s.fieldIdx + 1 >= sk.fields.length) {
     s.editing = false;
@@ -408,7 +435,7 @@ export function step(s0: Session, i0: Interp): Out {
   if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') {
     return mk(s, [...helpFor(s, i.intent, i), ...promptFor(s)]);
   }
-  if (i.intent === 'change' && (s.step === 'REVIEW' || s.step === 'FIELDS')) {
+  if (i.intent === 'change' && (s.step === 'REVIEW' || s.step === 'FIELDS') && !correctsReadback(s, i)) {
     const idx = i.field ? sk.fields.findIndex((f) => f.id === i.field) : -1;
     if (idx >= 0) {
       s.step = 'FIELDS';
@@ -477,6 +504,8 @@ export function step(s0: Session, i0: Interp): Out {
   if (s.step === 'FIELDS') {
     const f = currentField(s)!;
 
+    // At a read-back, "नहीं है" or "નથી" turns the value down; it never skips the field.
+    if (s.awaiting === 'confirm' && i.intent === 'dont_have') i = { ...i, intent: 'no' };
     if (i.intent === 'dont_have' || i.intent === 'skip') {
       s.answers[f.id] = { value: '', confirmed: false, skipped: true };
       const say = afterField(s);
@@ -484,6 +513,7 @@ export function step(s0: Session, i0: Interp): Out {
     }
 
     if (s.awaiting === 'confirm') return confirmUnsure(s, f, i);
+    s.fixing = null; // a name correction never outlives its read-back
 
     // awaiting a value
     if (i.intent === 'value' || i.intent === 'unknown' || i.intent === 'yes' || i.intent === 'no' || i.intent === 'set') {
@@ -549,10 +579,32 @@ function readbackHeard(s: Session, f: SkillField, i: Interp): Say[] {
 /** The second failure: offer the input this field has (the keypad for a registration number, else typing) and the desk helper. */
 const retryLine = (s: Session, f: SkillField): Say => sayK(s.lang, f.type === 'regno' ? 'retry.keypad' : 'retry.type');
 
-/** "Did you say …?" for the value waiting for a yes. */
+/** "Did you say …?" for the value waiting for a yes. A name still spells its first word; a name correction asks its own question. */
 function doubtReadback(s: Session, f: SkillField): Say[] {
+  const fix = activeFix(s, f);
+  if (fix) return fixPrompt(s, fix);
   const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
-  return [sayK(s.lang, 'readback.unsure', { value: d.spoken })];
+  const spelled = f.type === 'person_name' ? spellWord(d.names?.latin ?? '') : '';
+  return [spelled ? sayK(s.lang, 'readback.unsure.person_name', { spelled, value: d.spoken }) : sayK(s.lang, 'readback.unsure', { value: d.spoken })];
+}
+
+/** The same turn with its read-back asked as "Did you say …?", for a value heard unsurely. "Got it" is dropped: it was not sure. */
+function asDoubt(out: Out, f: SkillField): Out {
+  const isReadback = (x: Say) => x.key.startsWith('readback.') && !x.key.startsWith('readback.unsure');
+  if (!out.say.some(isReadback)) return out;
+  return { ...out, say: [...out.say.filter((x) => !isReadback(x) && x.key !== 'fix.got'), ...doubtReadback(out.session, f)] };
+}
+
+/** "No" with nothing new in it ("no", "no, that's wrong"). For a name, anything that says nothing about the name. */
+function plainNoTo(s: Session, f: SkillField, i: Interp): boolean {
+  if (i.intent !== 'no') return false;
+  if (f.type === 'person_name') {
+    const r = correctName(pendingName(s), i.text || i.value || '');
+    return r.kind === 'unclear' && !!r.nothing;
+  }
+  const rest = stripPolarity(i.text);
+  if (f.type === 'date' && s.pending && correctDate(s.pending, rest)) return false; // "no, the 16th"
+  return !parseValue(f, { ...i, intent: 'value', text: rest, value: undefined });
 }
 
 /**
@@ -562,7 +614,7 @@ function doubtReadback(s: Session, f: SkillField): Say[] {
 function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
   const doubt = s.unsure?.field === f.id ? s.unsure : undefined;
   // "No" with no new value in it ("no", "no, that's wrong") is a miss; "no, it is Aarav" is a correction.
-  const plainNo = i.intent === 'no' && !parseValue(f, { ...i, intent: 'value', text: stripPolarity(i.text), value: undefined });
+  const plainNo = plainNoTo(s, f, i);
   // A yes or no heard too unsurely to act on (below ASK_BELOW) is asked again; the value keeps waiting.
   if ((i.intent === 'yes' || plainNo) && i.confidence !== undefined && i.confidence < ASK_BELOW) {
     return mk(s, [sayK(s.lang, 'confirm.unsure'), ...(doubt?.pending ? doubtReadback(s, f) : readback(s, f))], 'confused');
@@ -576,19 +628,24 @@ function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
     if (s.unsure.misses < 2) return mk(s, [sayK(s.lang, 'unsure.slow'), sayK(s.lang, f.askKey)], 'speaking', { slow: true });
     return mk(s, [retryLine(s, f)], 'confused');
   }
-  if (i.intent === 'yes') {
-    delete s.unsure;
-    return confirmStep(s, f, i);
-  }
+  // A plain "no" to a sure read-back goes on to confirmStep: for a name of two or more words it asks which part is wrong.
+  const beforeIdx = s.fieldIdx;
   const before = s.pending;
   const out = confirmStep(s, f, i);
   const n = out.session;
-  if (n.awaiting === 'confirm' && n.pending !== before) {
+  // The value was kept, and its doubt with it. A yes to "which part is wrong?" keeps nothing, so the doubt stays.
+  if (n.step !== 'FIELDS' || n.fieldIdx !== beforeIdx) {
+    delete n.unsure;
+    return out;
+  }
+  if (n.awaiting !== 'confirm') return out;
+  if (n.pending !== before) {
     // A spoken correction is judged like any other value: heard unsurely, the ladder carries on from here.
     if (heardUnsurely(i)) n.unsure = { field: f.id, pending: true, misses: doubt?.misses ?? 0 };
     else if (doubt) doubt.pending = false;
   }
-  return out;
+  // Whatever is read back while the value is in doubt is asked as "Did you say …?".
+  return n.unsure?.field === f.id && n.unsure.pending ? asDoubt(out, f) : out;
 }
 
 /**
@@ -639,19 +696,29 @@ function parseValue(f: SkillField, i: Interp): Parsed | null {
   return null;
 }
 
-function confirmStep(s: Session, f: SkillField, i: Interp): Out {
+/** "Change the surname to Shah" while that value is read back corrects it; a change naming another field still jumps there. */
+function correctsReadback(s: Session, i: Interp): boolean {
+  return s.step === 'FIELDS' && s.awaiting === 'confirm' && (!i.field || i.field === currentField(s)?.id);
+}
+
+function confirmStep(s: Session, f: SkillField, i0: Interp): Out {
   const lang = s.lang;
+  // A change aimed at this value is a correction of it, handled like "no, ...".
+  const i: Interp = i0.intent === 'change' ? { ...i0, intent: 'no' } : i0;
   if (i.intent === 'spell' && f.type === 'person_name') {
     const latin = s.pendingLatin ?? toLatin(s.pending ?? '');
     const spelled = latin.split(/\s+/).map((w) => spellLetters(w).join(', ')).join(' . ');
     return mk(s, [sayK(lang, 'name.spell', { spelled }), ...readback(s, f)]);
   }
+  // Names: "no, Rudra with two As", "the surname is Shah". The words decide, whatever label the sentence got.
+  const named = f.type === 'person_name' && i.intent !== 'set' ? nameStep(s, f, i) : null;
+  if (named) return named;
   if (i.intent === 'yes') {
     s.answers[f.id] = { value: s.pending ?? '', confirmed: true, latin: s.pendingLatin ?? undefined, local: s.pendingLocal ?? undefined };
     const say = afterField(s);
     return mk(s, say, (s.step as string) === 'REVIEW' ? 'happy' : 'speaking');
   }
-  // "no, it is Aarav", a bare new value, or two typed spellings: all count as a correction, never as a dead end.
+  // "no, it is B 2019 04821", a bare new value, or two typed spellings: all count as a correction, never as a dead end.
   let candidate: Interp = i;
   if (i.intent === 'no') {
     const rest = stripPolarity(i.text);
@@ -661,19 +728,106 @@ function confirmStep(s: Session, f: SkillField, i: Interp): Out {
       s.pending = null;
       s.pendingLatin = null;
       s.pendingLocal = null;
+      s.fixing = null;
       return mk(s, [sayK(lang, f.askKey)]);
     }
   }
-  if (candidate.intent === 'value' || candidate.intent === 'unknown' || candidate.intent === 'set') {
+  const valueLike = candidate.intent === 'value' || candidate.intent === 'unknown' || candidate.intent === 'set';
+  if (valueLike && (f.type !== 'person_name' || candidate.intent === 'set')) {
     const parsed = parseValue(f, candidate);
     if (parsed) {
       s.pending = parsed.value;
       s.pendingLatin = parsed.latin ?? null;
       s.pendingLocal = parsed.local ?? null;
+      s.fixing = null;
+      return mk(s, readback(s, f));
+    }
+    // "No, the 16th" or "No, September": only that part of the date changes.
+    const date = f.type === 'date' && s.pending ? correctDate(s.pending, candidate.text) : null;
+    if (date) {
+      s.pending = date;
       return mk(s, readback(s, f));
     }
   }
   return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+}
+
+/**
+ * A spoken correction of a name at its read-back. It applies to the person's own words whether the sentence was
+ * labelled no, value or unknown, and never confirms: the corrected name is read back and still needs a yes.
+ * Returns null when this turn is not a correction (a plain yes, a bare no to a one-word name, another intent).
+ */
+function nameStep(s: Session, f: SkillField, i: Interp): Out | null {
+  const lang = s.lang;
+  const fix = activeFix(s, f);
+  const focus = fix && fix !== 'which' ? fix : undefined;
+  const cur = pendingName(s);
+  const words = nameWords(cur);
+  const text = i.text || i.value || '';
+  const rest = stripPolarity(text);
+  const ask = (part: 'which' | NameSpot) => {
+    s.fixing = { field: f.id, pending: s.pending ?? '', part };
+    return fixPrompt(s, part);
+  };
+  let r: NameCorrection;
+  if (i.intent === 'yes') {
+    // "Yes, but the surname is Shah" still corrects; a plain yes keeps the value.
+    r = rest ? correctName(cur, text, { focus, strict: true, choosing: fix === 'which' }) : { kind: 'unclear' };
+    if (r.kind === 'unclear') {
+      if (!fix) return null;
+      // A yes to "which part is wrong?" is not a yes to the name: read it back again.
+      s.fixing = null;
+      return mk(s, readback(s, f));
+    }
+  } else if (i.intent === 'no' || i.intent === 'value' || i.intent === 'unknown') {
+    if (!rest) {
+      // A bare no: ask which part is wrong, so the rest of the name is not lost. A second bare no asks for the whole name.
+      if (fix || words.length < 2) return null;
+      s.retries = 0;
+      return mk(s, ask('which'));
+    }
+    const opts = { focus, choosing: fix === 'which' };
+    r = correctName(cur, text, opts);
+    if (r.kind === 'unclear' && i.value && i.value !== text) r = correctName(cur, i.value, opts);
+  } else return null;
+
+  if (r.kind === 'changed') {
+    s.pending = r.name.value;
+    s.pendingLatin = r.name.latin;
+    s.pendingLocal = r.name.local;
+    s.fixing = null;
+    s.retries = 0;
+    // Spell what changed. A change only in the Gujarati or Hindi spelling has no new letters to spell, so it is said as is.
+    const old = new Set(words.map((w) => w.latin));
+    const spelled = r.changed.map((w) => (old.has(w.latin) ? w.value : spellWord(w.latin) || w.value)).join(', ');
+    return mk(s, [sayK(lang, 'fix.got', { spelled }), ...readback(s, f, true)]);
+  }
+  // A reply that says nothing about the name ("next", "go ahead") is not a correction: ask for a yes or no, as at any read-back.
+  if (r.kind === 'unclear' && r.nothing && !fix && i.intent !== 'no') return mk(s, [sayK(lang, 'yesno.unclear'), ...readback(s, f)], 'confused');
+  s.retries = r.kind === 'point' ? 0 : s.retries + 1;
+  if (r.kind === 'point') return mk(s, ask(r.spot));
+  if (words.length < 2) return mk(s, [sayK(lang, 'invalid.person_name')], 'confused');
+  const say = ask(focus ?? 'which');
+  if (s.retries >= 2) say.push(sayK(lang, 'noheard2'));
+  return mk(s, say, 'confused');
+}
+
+/** While a name is being corrected: its words as tap targets, and the one being asked about. Null otherwise. */
+export function nameFix(s: Session): { words: { local: string; latin: string }[]; chosen: number | null } | null {
+  const f = currentField(s);
+  const fix = f ? activeFix(s, f) : null;
+  if (!fix) return null;
+  return { words: nameWords(pendingName(s)).map((w) => ({ local: w.local, latin: w.latin })), chosen: fix === 'which' || fix.insert ? null : fix.at };
+}
+
+/** A tap on one word of the name at its read-back: Mitra asks for that word again. */
+export function pickNamePart(s0: Session, idx: number): Out {
+  const s = clone(s0);
+  const f = currentField(s);
+  if (!f || f.type !== 'person_name' || s.step !== 'FIELDS' || s.awaiting !== 'confirm' || !s.pending || !nameWords(pendingName(s))[idx]) return mk(s, promptFor(s));
+  s.fixing = { field: f.id, pending: s.pending, part: { at: idx } };
+  s.retries = 0;
+  return mk(s, fixPrompt(s, { at: idx }));
 }
 
 function docsStep(s: Session, sk: Skill, i: Interp): Out {

@@ -266,3 +266,10 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .wipebtns { display: flex; justify-content: space-around; gap: 16px; }
 .wipeopt { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 45%; font-size: 16px; font-weight: 800; color: var(--ink); }
 .wipe .round { width: 84px; height: 84px; }
+/* ---- name corrections ---- */
+.nameparts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.namepart { flex: 1 1 30%; min-width: 96px; min-height: 64px; border-radius: 16px; background: #fff; border: 3px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 10px; }
+.namepart b { font-size: 22px; font-weight: 800; color: var(--ink); }
+.namepart small { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
+.namepart.on { border-color: var(--amber); background: var(--cream); }
+.namepart:active { transform: scale(.97); }

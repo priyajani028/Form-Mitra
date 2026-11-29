@@ -24,6 +24,19 @@ const NO = new Set([
   'ना', 'नहीं', 'नही', 'गलत', 'नहीं है',
   'no', 'nope', 'wrong', 'nahi', 'nahin', 'na',
 ]);
+/** Yes words that a no-word turns around: "ठीक नहीं", "ઠીક નથી", "सही नहीं है", "not correct" are a no. */
+const TURNED_BY_NO = new Set(['ठीक', 'ઠીક', 'सही', 'સાચું', 'સાચુ', 'બરાબર', 'बिल्कुल', 'correct', 'right']);
+/** The words that turn them: the no-words, and "not", "isn't", "don't", "nathi", "never". */
+const TURNERS = new Set([...Array.from(NO), 'not', "isn't", 'isnt', "don't", 'dont', 'nathi', 'never']);
+
+/**
+ * Softer ways of saying yes: "theek hai", "હો", "બરોબર", "yup". They count only in a short reply with no no-word,
+ * so "theek nahi hai" stays a no and "bilkul theek nahi" is never read as yes, and never at a rule check.
+ */
+const SOFT_YES = new Set([
+  'theek', 'thik', 'thek', 'barobar', 'barabar', 'yup', 'sahi', 'bilkul', 'sachu', 'saachu', 'perfect', 'alright', 'fine', 'chalega', 'chalse',
+  'હો', 'બરોબર', 'ચાલશે', 'चलेगा',
+]);
 
 const has = (low: string, words: string[]) => words.some((w) => low.includes(w));
 
@@ -225,8 +238,14 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
     }
   }
 
-  const tokYes = toks.some((tk) => YES.has(tk));
-  const tokNo = toks.some((tk) => NO.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+  const negated = toks.some((tk) => TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+  // "ठीक नहीं" is a no. A plain yes word with a no-word ("haan, nahi") stays undecided, as before.
+  const plainYes = toks.some((tk) => YES.has(tk) && !TURNED_BY_NO.has(tk));
+  const turned = negated && !plainYes && toks.some((tk) => TURNED_BY_NO.has(tk) || SOFT_YES.has(tk));
+  const tokNo = toks.some((tk) => NO.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']) || turned;
+  // Not at a rule check: a factual question ("is the child under 15?") takes only a plain yes or no.
+  const softYes = ctx.step !== 'GATES' && toks.length <= 4 && toks.some((tk) => SOFT_YES.has(tk)) && !toks.some((tk) => NO.has(tk) || NEG.has(tk));
+  const tokYes = !turned && (toks.some((tk) => YES.has(tk)) || softYes);
 
   if (ctx.step === 'WELCOME' || ctx.step === 'REQUEST') {
     if (ctx.step === 'REQUEST') {
@@ -310,12 +329,15 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
 }
 
 
-/** The sentence without its yes/no words: "no, it is Aarav" -> "it is Aarav". Used to hear a correction. */
+/**
+ * The sentence without its yes/no words: "no, it is Aarav" -> "it is Aarav". Used to hear a correction.
+ * Numbers stay whole, with their slashes: "no, B 2019 04812" -> "B 2019 04812".
+ */
 export function stripPolarity(text: string): string {
   return text
     .split(/\s+/)
     .filter((w) => {
-      const tk = w.toLowerCase().replace(/[^\p{L}\p{M}']/gu, '');
+      const tk = w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}']/gu, '');
       return tk && !YES.has(tk) && !NO.has(tk) && !NEG.has(tk);
     })
     .join(' ');

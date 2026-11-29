@@ -95,6 +95,18 @@ export interface Session {
   helper?: boolean;
   /** The low-confidence ladder for one field: whether the value read back was heard unsurely, and how many tries failed after that. */
   unsure?: { field: string; pending: boolean; misses: number };
+  /**
+   * Names only, while a read-back is being corrected: "which part is wrong?" was asked, or one word is being asked again.
+   * It belongs to one field and one pending value, and means nothing once either changes.
+   */
+  fixing?: { field: string; pending: string; part: 'which' | NameSpot } | null;
+}
+
+/** One word of a name: an existing word ("at"), or a new word to put in at that position (a missing surname, say). */
+export interface NameSpot {
+  at: number;
+  insert?: boolean;
+  part?: 'first' | 'middle' | 'last';
 }
 
 export type IntentName =

@@ -78,8 +78,9 @@ describe('names: just say the name', () => {
     expect(gu.pendingLocal).toBe('આરવ પટેલ');
   });
 
-  it('does not spell the name letter by letter unless asked', () => {
+  it('spells only the first name in the read-back, and every word when asked', () => {
     const o = say(run(birthFields(), 'B 2019 04821', 'yes'), 'Aarav Patel');
+    expect(texts(o)).toBe('I heard A-A-R-A-V, Aarav Patel. Correct?');
     expect(texts(o)).not.toMatch(/A, A, R/);
     const o2 = say(o.session, 'spell it');
     expect(texts(o2)).toMatch(/A, A, R, A, V/);
@@ -90,7 +91,8 @@ describe('names: just say the name', () => {
     const at = run(birthFields(), 'B 2019 04821', 'yes', 'Arav Patel');
     expect(say(at, 'no, it is Aarav Patel').session.pending).toBe('it is Aarav Patel'.replace('it is ', ''));
     expect(say(at, 'Aarav Patel').session.pending).toBe('Aarav Patel');
-    expect(say(at, 'no').session.awaiting).toBe('value');
+    expect(say(at, 'no').session.awaiting).toBe('confirm'); // "Which part is wrong?": the name is kept
+    expect(run(at, 'no', 'no').awaiting).toBe('value'); // a second no asks for the whole name again
     const set = step(at, { intent: 'set', text: '', local: 'આરવ પટેલ', latin: 'AARAV PATEL' } as Interp).session;
     expect(set.awaiting).toBe('confirm');
     expect(set.pendingLocal).toBe('આરવ પટેલ');

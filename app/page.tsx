@@ -6,13 +6,14 @@ import { t } from '@/lib/i18n';
 import { ASK_BELOW, clientAbortMs, isLlmIntent, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
 import { localInterpret } from '@/lib/intents';
-import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
+import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import Mitra from '@/components/Mitra';
 import { useIdleWipe } from '@/components/useIdleWipe';
 import ConfirmWipe from '@/components/ConfirmWipe';
 import Catalogue from '@/components/Catalogue';
+import NameParts from '@/components/NameParts';
 import Waveform from '@/components/Waveform';
 import TurnTimings from '@/components/TurnTimings';
 import VoiceSheet, { VoiceButton } from '@/components/VoiceSheet';
@@ -306,6 +307,12 @@ export default function Home() {
     void apply(step(sRef.current, { intent: 'set', text: '', local, latin }));
   };
 
+  const onPickPart = (idx: number) => {
+    stopSpeaking();
+    stopListening();
+    void apply(pickNamePart(sRef.current, idx));
+  };
+
   const chooseService = (id: string) => {
     stopSpeaking();
     stopListening();
@@ -335,6 +342,7 @@ export default function Home() {
     : yn ? t(lang, 'mic.yesno')
     : t(lang, 'mic.press');
   const fieldView = f && s.pending ? describeValue(s, f, { value: s.pending, latin: s.pendingLatin, local: s.pendingLocal }) : null;
+  const partsView = nameFix(s);
   const isReview = s.step === 'REVIEW';
   const inFields = s.step === 'FIELDS' && !!f;
   const boxes = f?.type === 'regno' ? 11 : f?.type === 'date' ? 8 : f?.type === 'amount' ? 7 : 10;
@@ -409,6 +417,7 @@ export default function Home() {
               ) : null}
               <FieldVisual lang={lang} field={f} documents={sk?.documents ?? []} />
               <FieldBox lang={lang} field={f} view={s.awaiting === 'confirm' ? fieldView : null} boxes={boxes} />
+              {partsView && <NameParts lang={lang} words={partsView.words} chosen={partsView.chosen} onPick={onPickPart} />}
               {s.awaiting === 'confirm' && fieldView?.names && (
                 <NameEdit key={`${fieldView.names.local}|${fieldView.names.latin}`} lang={lang} local={fieldView.names.local} latin={fieldView.names.latin} onSave={onSaveName} />
               )}
