@@ -1,4 +1,4 @@
-import type { FaqId, Lang } from '../types';
+import type { AckId, FaqId, Interp, Lang } from '../types';
 import type { Pace } from '../voices';
 
 /** Thrown when a feature needs an API key that is not set. The app falls back to the browser. */
@@ -98,6 +98,8 @@ export interface ModelUsage {
   output: number;
   cacheRead: number;
   cacheWrite: number;
+  /** The model that answered, when the provider has more than one in use (Claude's fast and smart tiers). */
+  model?: string;
 }
 
 /**
@@ -117,14 +119,21 @@ export interface InterpretResult {
   answer: string;
   /** The keys of the prepared texts the answer rewords. Every one was supplied in the request. Empty without an answer. */
   sources: string[];
-  /** A short acknowledgement ("Got it.") for an understood answer, or ''. Never holds a name, number or value. */
-  ack: string;
+  /** For an understood answer, the id of a fixed acknowledgement said from i18n `ack.<id>` (contract C3), or ''. */
+  ack: AckId | '';
+  /** A question asked in the same sentence as an answer (contract C6), checked like a question's answer. Absent otherwise. */
+  extra?: Interp['extra'];
   confidence: number;
   usage?: ModelUsage;
 }
 
 export interface InterpretAdapter {
   interpret(text: string, ctx: InterpretContext): Promise<InterpretResult | null>;
+  /**
+   * Optional: loads the instruction for this form and language into the vendor's prompt cache, so the next real turn reads
+   * it warm. Resolves to the token counts, or null when there was nothing to do. Never sees a sentence.
+   */
+  warm?(ctx: Pick<InterpretContext, 'lang' | 'skillId'>): Promise<ModelUsage | null>;
 }
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;

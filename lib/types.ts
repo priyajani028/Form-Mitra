@@ -122,6 +122,12 @@ export type IntentName =
 
 export type FaqId = 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | 'services' | 'capability' | 'unknown';
 
+/**
+ * The model's acknowledgement, chosen by id from a fixed list (contract C3) and said from i18n `ack.<id>`: never the
+ * model's own words, so it can carry no name, value, fee or verdict, and its audio can be cached. See ACK_IDS in lib/llm.ts.
+ */
+export type AckId = 'ok' | 'thanks' | 'got_it' | 'noted' | 'good';
+
 export interface Interp {
   intent: IntentName;
   text: string;
@@ -145,8 +151,17 @@ export interface Interp {
   answer?: string;
   /** The keys of the prepared texts the answer rewords. */
   sources?: string[];
-  /** A short acknowledgement from the model ("Got it."), said before the next question after an understood answer. */
+  /**
+   * The model's acknowledgement before the next question, after an understood answer: an AckId (contract C3), said from
+   * i18n `ack.<id>`. Typed as a string because it arrives from the network; the engine says it only if isAckId() holds.
+   */
   ack?: string;
+  /**
+   * A question asked in the same sentence as an answer ("my name is Aarav Patel, why do you need it?"; contract C6). The
+   * answer is the primary intent; this is the question, with the model's answer and its sources when they passed the same
+   * guards as a question's (lib/adapters/guards.ts), and the prepared answer's id.
+   */
+  extra?: { intent: 'question' | 'why' | 'what' | 'where'; faq?: FaqId; sources?: string[]; answer?: string };
   /** For intent 'service': two or three forms the request fits equally, to ask which one. Catalogue ids. */
   choices?: string[];
   /** For intent 'set': a name typed in the two edit boxes. */

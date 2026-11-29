@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sourcesFor } from '../lib/adapters/sources';
-import { ACK_MAX_WORDS, ANSWER_MAX_WORDS, guardAck, guardAnswer, inScript } from '../lib/adapters/guards';
+import { ANSWER_MAX_WORDS, answerProblem, blockedStem, guardAck, guardAnswer, inScript } from '../lib/adapters/guards';
+import { ACK_IDS } from '../lib/llm';
 import { t } from '../lib/i18n';
 
 /** The free text a model may write: an answer that rewords prepared texts, and a short acknowledgement (design D7, §6). */
@@ -95,21 +96,85 @@ describe('answer guard: no fee, time or verdict, and mostly the cited texts\' ow
   });
 });
 
-describe('acknowledgement guard', () => {
-  it('keeps a few words in the session language', () => {
-    expect(guardAck('Got it.', 'en')).toBe('Got it.');
-    expect(guardAck('સમજાઈ ગયું.', 'gu')).toBe('સમજાઈ ગયું.');
-    expect(guardAck('ठीक है।', 'hi')).toBe('ठीक है।');
+describe('answer guard: money, today and tomorrow, loanwords and stems (audit Tier 1 #7)', () => {
+  const en = sourcesFor('birth-cert-name-correction', 'en');
+  const hi = sourcesFor('birth-cert-name-correction', 'hi');
+  const gu = sourcesFor('birth-cert-name-correction', 'gu');
+  it('drops the audit\'s examples, which passed before', () => {
+    expect(guardAnswer('No money is needed.', ['faq.docs'], en, 'en')).toBeNull();
+    expect(guardAnswer('You will get it tomorrow.', ['faq.next'], en, 'en')).toBeNull();
+    expect(guardAnswer('यह फ्री है।', ['gate.corrected_before.fail'], hi, 'hi')).toBeNull();
+    expect(guardAnswer('કોઈ ફીમાં નથી.', ['gate.corrected_before.fail'], gu, 'gu')).toBeNull();
+    expect(guardAnswer('તમે લાયકાત ધરાવો છો.', ['gate.registered.fail'], gu, 'gu')).toBeNull();
   });
-  it('drops digits, questions, long text, other scripts, and any word the person said or the value read back', () => {
-    expect(guardAck('Got 2 of them.', 'en')).toBe('');
-    expect(guardAck('૧ મિનિટ', 'gu')).toBe('');
-    expect(guardAck('Got it?', 'en')).toBe('');
-    expect(guardAck(Array.from({ length: ACK_MAX_WORDS + 1 }, () => 'ok').join(' '), 'en')).toBe('');
-    expect(guardAck('Got it.', 'gu')).toBe('');
-    expect(guardAck('Thank you, Aarav.', 'en', ['my son is aarav patel'])).toBe('');
-    expect(guardAck('Noted, Patel.', 'en', ['', 'Aarav Patel'])).toBe('');
-    expect(guardAck('Thank you.', 'en', ['my son is aarav patel'])).toBe('Thank you.');
-    expect(guardAck(42, 'en')).toBe('');
+  it('drops dates, delays and money said with other words or endings, in every language', () => {
+    expect(guardAnswer('The employee needs this number today.', ['help.why.reg_no'], en, 'en')).toBeNull();
+    expect(guardAnswer('Payment is at the counter.', ['faq.next'], en, 'en')).toBeNull();
+    expect(guardAnswer('आज ही काउंटर पर जाइए।', ['faq.next'], hi, 'hi')).toBeNull();
+    expect(guardAnswer('कल प्रमाणपत्र मिलेगा।', ['faq.next'], hi, 'hi')).toBeNull();
+    expect(guardAnswer('इसके लिए पैसे नहीं लगते।', ['faq.docs'], hi, 'hi')).toBeNull();
+    expect(guardAnswer('आप इसके लायक हैं।', ['gate.registered.fail'], hi, 'hi')).toBeNull();
+    expect(guardAnswer('તમને આજે દાખલો મળશે.', ['faq.next'], gu, 'gu')).toBeNull();
+    expect(guardAnswer('કાલે કાઉન્ટર પર આવો.', ['faq.next'], gu, 'gu')).toBeNull();
+    expect(guardAnswer('આ માટે ફ્રી છે.', ['faq.next'], gu, 'gu')).toBeNull();
+    expect(guardAnswer('થોડા દિવસમાં મળશે.', ['faq.next'], gu, 'gu')).toBeNull();
+  });
+  it('matches stems with their endings, not other words that start the same', () => {
+    expect(blockedStem('fees')).toBe('fee');
+    expect(blockedStem('feel')).toBeNull();
+    expect(blockedStem('payment')).toBe('pay');
+    expect(blockedStem('eligibility')).toBe('eligib');
+    expect(blockedStem('ફીમાં')).toBe('ફી');
+    expect(blockedStem('લાયકાત')).toBe('લાયક');
+    expect(blockedStem('આજે')).toBe('આજ');
+    expect(blockedStem('पैसे')).toBe('पैस');
+    expect(blockedStem('दिनों')).toBe('दिन');
+    expect(blockedStem('दिनांक')).toBeNull();
+    expect(blockedStem('कल')).toBe('कल');
+    expect(blockedStem('कला')).toBeNull();
+    for (const w of ['money', 'free', 'today', 'tomorrow', 'फ्री', 'पैसा', 'आज', 'ફ્રી', 'કાલે', 'લાયક']) expect(blockedStem(w), w).not.toBeNull();
+  });
+  it('allows at most two content words that the cited texts lack', () => {
+    const base = 'The employee needs this number to find the old record';
+    expect(guardAnswer(`${base}.`, ['help.why.reg_no'], en, 'en')).not.toBeNull();
+    expect(guardAnswer(`${base} quickly.`, ['help.why.reg_no'], en, 'en')).not.toBeNull();
+    expect(guardAnswer(`${base} quickly and carefully.`, ['help.why.reg_no'], en, 'en')).not.toBeNull();
+    expect(guardAnswer(`${base} quickly, carefully and politely.`, ['help.why.reg_no'], en, 'en')).toBeNull();
+  });
+  it('still lets a cited text\'s own word through, in any of its forms', () => {
+    expect(guardAnswer('Say the day, month and year of birth.', ['help.what.dob'], en, 'en')).not.toBeNull();
+  });
+});
+
+describe('answerProblem: why the guard dropped an answer (for the doctor\'s report)', () => {
+  const en = sourcesFor('birth-cert-name-correction', 'en');
+  it('names the first guard that fails, and null for an answer that passes', () => {
+    expect(answerProblem('The employee needs this number to find the old record.', ['help.why.reg_no'], en, 'en')).toBeNull();
+    expect(answerProblem('', ['faq.docs'], en, 'en')).toBe('empty');
+    expect(answerProblem('Bring your papers.', [], en, 'en')).toBe('no_sources');
+    expect(answerProblem('Bring your papers.', ['help.why.made_up'], en, 'en')).toBe('unknown_source');
+    expect(answerProblem('See uidai.gov.in for it.', ['doc.where.child_aadhaar'], en, 'en')).toBe('url');
+    expect(answerProblem('It takes 7 days.', ['faq.next'], en, 'en')).toBe('number');
+    expect(answerProblem('Yes, it is free.', ['faq.docs'], en, 'en')).toBe('blocked:free');
+    expect(answerProblem('Bring a passport photo and a stamped envelope.', ['faq.docs'], en, 'en')).toBe('novel_words');
+  });
+});
+
+describe('acknowledgement guard (contract C3): an id from the fixed list, never words', () => {
+  it('keeps a known id', () => {
+    for (const id of ACK_IDS) expect(guardAck(id)).toBe(id);
+  });
+  it('drops anything else: words in any language, a holding line, a key, or a non-string', () => {
+    for (const bad of ['Got it.', 'સમજાઈ ગયું.', 'ठीक है।', 'Great, you qualify!', 'one_moment', 'ack.ok', 'OK', '', 42, null, ['ok']]) expect(guardAck(bad), String(bad)).toBe('');
+  });
+  it('has a short text for every id, and the holding line, in all three languages', () => {
+    for (const lang of ['gu', 'hi', 'en'] as const) {
+      for (const id of [...ACK_IDS, 'one_moment']) {
+        const text = t(lang, `ack.${id}`);
+        expect(text, `${lang}:${id}`).not.toBe(`ack.${id}`);
+        expect(text.split(/\s+/).length, `${lang}:${id}`).toBeLessThanOrEqual(4);
+        expect(inScript(text, lang), `${lang}:${id}`).toBe(true);
+      }
+    }
   });
 });

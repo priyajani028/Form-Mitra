@@ -7,8 +7,8 @@ const { newSession, step } = await import('../lib/engine');
 
 describe('the acknowledgement switch', () => {
   it('drops the acknowledgement when LLM_ACK is false', () => {
-    const on = step(newSession('en'), { intent: 'service', text: 'income certificate', value: 'income-certificate', ack: 'Sure.' });
+    const on = step(newSession('en'), { intent: 'service', text: 'income certificate', value: 'income-certificate', ack: 'good' });
     expect(on.session.step).toBe('REQUEST');
-    expect(on.say.map((x) => x.key)).not.toContain('ack');
+    expect(on.say.map((x) => x.key).filter((k) => k.startsWith('ack'))).toEqual([]);
   });
 });
