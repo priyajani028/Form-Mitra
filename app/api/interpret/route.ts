@@ -29,8 +29,12 @@ async function post(req: Request) {
     // Ids only reach the instruction once they are checked against the packs; free text never does.
     const gateId = typeof c.gateId === 'string' && skill?.gates.some((g) => g.id === c.gateId) ? c.gateId : null;
     const choices = Array.isArray(c.choices) ? c.choices.filter((x): x is string => typeof x === 'string' && !!catalogueEntry(x)).slice(0, 3) : [];
-    // The value read back is data for the turn, like the sentence: masked here too, and never a keypad-only number.
-    const readback = awaiting === 'confirm' && typeof c.readback === 'string' && c.readback && !keypadOnly(field) ? maskPrivateNumbers(c.readback.slice(0, 80)).text : undefined;
+    // The value read back is data for the turn, like the sentence: masked here too, and never a keypad-only number. A field
+    // that takes long numbers (a tenement number) keeps them, as in the browser; Aadhaar- and mobile-shaped ones are still hidden.
+    const readback =
+      awaiting === 'confirm' && typeof c.readback === 'string' && c.readback && !keypadOnly(field)
+        ? maskPrivateNumbers(c.readback.slice(0, 80), { allowLong: longNumbersAllowed(skillId, fieldId) }).text
+        : undefined;
     const ctx: InterpretContext = { lang, step: short(c.step), awaiting, skillId, fieldId, gateId, readback, choices };
     // The browser already hides Aadhaar- and mobile-shaped numbers; hiding them again here means a model never sees one (D9).
     // Whether the asked field takes long numbers comes from the skill pack, never from a flag in the request.
