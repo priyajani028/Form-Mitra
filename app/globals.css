@@ -48,10 +48,12 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 /* cards */
 .card { background: #fff; border-radius: 22px; box-shadow: var(--shadow); padding: 14px; }
 .docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.doc { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; text-align: center; padding: 8px 2px; border-radius: 16px; background: #f4f6fc; }
+.doc { position: relative; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; text-align: center; padding: 10px 6px; border-radius: 16px; background: #f4f6fc; }
 .doc.focus { background: var(--cream); outline: 3px solid var(--amber); }
-.docbox { position: relative; width: 56px; height: 70px; }
-.badge { position: absolute; right: -6px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+/* paper tiles: the picture fills the tile (about 100 px on a phone, up to 150 px on a wide screen); the tick sits on the tile's corner */
+.doc .docbox { width: 100%; height: var(--pic-h); --pic-h: 90px; }
+@supports (width: 1cqw) { .doc .docbox { --pic-h: min(88cqw, 150px); } }
+.badge { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: 0 2px 6px rgba(29, 32, 86, .25); z-index: 1; }
 .badge.ok { background: var(--green); } .badge.no { background: var(--red); }
 
 .fieldcard { padding: 12px; }
