@@ -304,6 +304,32 @@ describe('the model labels; the engine still validates, reads back and waits for
   });
 });
 
+describe('a change names its target field, even with no new value (contract C1)', () => {
+  const review = () => run(atDob(), '15 August 2019', 'yes');
+  it('keeps a field named with an empty value as the target, and in `field`', async () => {
+    const r = await turn(review(), 'I want to change the date', server({ intent: 'change', value: '', fields: { dob: '' }, confidence: 0.9 }));
+    expect(r.via).toBe('llm');
+    expect(r.interp).toMatchObject({ intent: 'change', fields: { dob: '' }, field: 'dob' });
+    expect(r.out.session).toMatchObject({ step: 'FIELDS', fieldIdx: 2, awaiting: 'value' });
+  });
+  it('still grounds a value that is there, and keeps a grounded one with the target', async () => {
+    const made = await turn(review(), 'change the name', server({ intent: 'change', fields: { correct_name: 'Rohan Shah' }, confidence: 0.9 }));
+    expect(made.interp.fields).toBeUndefined();
+    const said = await turn(review(), 'change the date to 16 August 2019', server({ intent: 'change', fields: { dob: '16 August 2019' }, confidence: 0.9 }));
+    expect(said.interp.fields).toEqual({ dob: '16 August 2019' });
+  });
+  it('drops an empty value for any other label, and an id the form does not have', async () => {
+    const value = await turn(atName(), 'Aarav Patel', server({ intent: 'value', value: 'Aarav Patel', fields: { dob: '' }, confidence: 0.95 }));
+    expect(value.interp.fields).toBeUndefined();
+    const odd = await turn(review(), 'change the address', server({ intent: 'change', fields: { address: '' }, confidence: 0.9 }));
+    expect(odd.interp.fields).toBeUndefined();
+  });
+  it('lets a target named in "value" win over one in "fields"', async () => {
+    const r = await turn(review(), 'change the name, not the date', server({ intent: 'change', value: 'correct_name', fields: { dob: '' }, confidence: 0.9 }));
+    expect(r.interp.field).toBe('correct_name');
+  });
+});
+
 describe('rule questions take a model\'s yes or no only with a yes or no word in the sentence', () => {
   it('does not pass a rule on a sentence with no yes or no in it, whatever the model says', async () => {
     const at = atGate();

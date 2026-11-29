@@ -378,6 +378,8 @@ const nonEmpty = <T>(r: Record<string, T>): Record<string, T> | undefined => (Ob
 /**
  * The model's values, kept only where they are grounded in the sentence (lib/grounding.ts): the value for the current field,
  * and each value for another field. An invented one is dropped, and the engine parses the sentence itself.
+ * For a change (contract C1), a field named with no value ("change the date") is the field to change: it is kept with an
+ * empty value as a target. Only a value that is there must be grounded.
  */
 function groundedValues(s: Session, p: PreparedTurn, j: ModelReply): { value: string; fields: Record<string, string> } {
   const fieldsOf = skillOf(s)?.fields ?? [];
@@ -386,7 +388,10 @@ function groundedValues(s: Session, p: PreparedTurn, j: ModelReply): { value: st
   const fields: Record<string, string> = {};
   for (const [id, v] of Object.entries(j.fields)) {
     const def = fieldsOf.find((x) => x.id === id);
-    if (def && groundedIn(def.type, v, p.text)) fields[id] = v;
+    if (!def) continue;
+    if (!v.trim()) {
+      if (j.intent === 'change') fields[id] = '';
+    } else if (groundedIn(def.type, v, p.text)) fields[id] = v;
   }
   return { value, fields };
 }
@@ -405,10 +410,12 @@ export function mergeReply(s: Session, p: PreparedTurn, j: ModelReply | null): I
     const fieldIds = (skillOf(s)?.fields ?? []).map((f) => f.id);
     const ask = TARGETED.has(j.intent);
     // For change / why / what / where the model names its target: a field id in "value", or a paper in "docs".
-    const named = ask && fieldIds.includes(j.value) ? j.value : undefined;
+    const said = groundedValues(s, p, j);
+    // A change names its target in "value", or as a field with no value (contract C1); the first is also kept in `field`.
+    const target = j.intent === 'change' ? Object.keys(said.fields).find((id) => said.fields[id] === '') : undefined;
+    const named = ask && fieldIds.includes(j.value) ? j.value : target;
     const paper = ask && !named ? Object.keys(j.docs)[0] : undefined;
     const choices = j.choices.length >= 2 ? j.choices : undefined;
-    const said = groundedValues(s, p, j);
     i = {
       ...i,
       intent: j.intent,
