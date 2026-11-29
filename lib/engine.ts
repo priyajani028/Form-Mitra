@@ -291,6 +291,13 @@ export function step(s0: Session, i0: Interp): Out {
   const s = clone(s0);
   const lang = s.lang;
   const sk = skillOf(s);
+  // ---- a private number was heard and hidden before it reached here (D9) ----
+  // Nothing in that sentence is used. Once per session Mitra asks not to say such numbers aloud; then it asks again.
+  if (i0.masked && s.step !== 'PRINT') {
+    const warn = s.privacyWarned ? [] : [sayK(lang, 'privacy.masked')];
+    s.privacyWarned = true;
+    return mk(s, [...warn, ...promptFor(s)]);
+  }
   let i = i0;
   if (i.intent === 'service' && s.step !== 'WELCOME' && s.step !== 'REQUEST') i = { ...i, intent: 'unknown' };
 

@@ -77,6 +77,8 @@ export interface Session {
   pendingLocal: string | null;
   prefill: Record<string, Prefill>;
   answers: Record<string, Answer>;
+  /** Mitra has already asked, this session, not to say Aadhaar or mobile numbers aloud. */
+  privacyWarned?: boolean;
   editing: boolean;
   retries: number;
 }
@@ -92,6 +94,8 @@ export type FaqId = 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | '
 export interface Interp {
   intent: IntentName;
   text: string;
+  /** A number shaped like an Aadhaar or mobile was hidden from `text` (lib/privacy.ts). Nothing in this sentence is used. */
+  masked?: boolean;
   value?: string;
   field?: string;
   lang?: Lang;

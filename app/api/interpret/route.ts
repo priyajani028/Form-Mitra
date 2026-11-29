@@ -1,6 +1,7 @@
 import { getAdapters } from '@/lib/adapters';
 import type { InterpretContext } from '@/lib/adapters/types';
 import { clientIp, errorResponse, rateLimited } from '@/lib/server';
+import { maskPrivateNumbers } from '@/lib/privacy';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,8 @@ export async function POST(req: Request) {
       skillId: c.skillId ? short(c.skillId, 60) : null,
       fieldId: c.fieldId ? short(c.fieldId, 60) : null,
     };
-    const out = await getAdapters().interpret.interpret(body.text, ctx);
+    // The browser already hides Aadhaar- and mobile-shaped numbers; hiding them again here means a model never sees one (D9).
+    const out = await getAdapters().interpret.interpret(maskPrivateNumbers(body.text).text, ctx);
     if (!out) return Response.json({ error: 'vendor' }, { status: 502 });
     return Response.json(out);
   } catch (e) {

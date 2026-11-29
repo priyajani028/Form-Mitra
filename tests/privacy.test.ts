@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../lib/skills';
-import { newSession, qrPayload } from '../lib/engine';
-import type { Session, Skill } from '../lib/types';
+import { expectsYesNo, newSession, qrPayload, skillOf, step } from '../lib/engine';
+import { localInterpret } from '../lib/intents';
+import { parseAmount, parseDate, parseRegNo } from '../lib/parsers';
+import { MASK, keypadOnly, maskPrivateNumbers } from '../lib/privacy';
+import type { Out, Session, Skill } from '../lib/types';
 
 /** A session for this pack with every field answered and confirmed. */
 function filled(sk: Skill): Session {
@@ -49,5 +52,113 @@ describe('private numbers are keypad-only (D9)', () => {
         if (f.sensitive) expect(f.input, `${sk.id}: ${f.id} is sensitive, so it must be keypad-only`).toBe('keypad');
       }
     }
+  });
+});
+
+describe('spoken or typed Aadhaar and mobile numbers are hidden (D9)', () => {
+  const hidden = (text: string) => {
+    const m = maskPrivateNumbers(text);
+    expect(m.masked, text).toBe(true);
+    expect(m.text, text).not.toMatch(/[0-9૦-૯०-९]/);
+    return m.text;
+  };
+  const kept = (text: string) => {
+    const m = maskPrivateNumbers(text);
+    expect(m, text).toEqual({ text: text.normalize('NFC'), masked: false });
+  };
+
+  it('hides 10 to 12 digit numbers, typed or spoken, in any of the three scripts', () => {
+    expect(hidden('9876543210')).toBe(MASK);
+    expect(hidden('my mobile is 98765 43210')).toBe(`my mobile is ${MASK}`);
+    expect(hidden('+91 98765-43210')).toBe(`+${MASK}`);
+    expect(hidden('aadhaar 1234 5678 9012 che')).toBe(`aadhaar ${MASK} che`);
+    expect(hidden('mobile9876543210')).toBe(`mobile${MASK}`);
+    hidden('૯૮૭૬૫ ૪૩૨૧૦');
+    hidden('मेरा नंबर ९८७६५४३२१० है');
+  });
+
+  it('hides numbers said digit by digit, with digit words in Gujarati, Hindi and English', () => {
+    expect(hidden('nine eight seven six five four three two one zero')).toBe(MASK);
+    expect(hidden('નવ આઠ સાત છ પાંચ ચાર ત્રણ બે એક શૂન્ય')).toBe(MASK);
+    expect(hidden('नौ आठ सात छह पांच चार तीन दो एक शून्य')).toBe(MASK);
+    expect(hidden('98765 four three two one zero')).toBe(MASK);
+    expect(hidden('nine, eight, seven, six, five, four, three, two, one, zero')).toBe(MASK);
+    expect(hidden('nine eight double seven six five four three two one')).toBe(MASK);
+  });
+
+  it('hides every number in a sentence that has two', () => {
+    expect(hidden('mobile 9876543210 and aadhaar 1234-5678-9012')).toBe(`mobile ${MASK} and aadhaar ${MASK}`);
+  });
+
+  it('keeps registration numbers, amounts and dates, so the form still works', () => {
+    for (const t of ['B/2019/04821', 'B 2019 04821', 'B201904821', 'બી ૨૦૧૯ ૦૪૮૨૧', 'two zero one nine zero four eight two one', 'B/2019/04821. Two copies']) kept(t);
+    for (const t of ['1,20,000', '120000', '1.2 lakh', 'બે લાખ', '50 hazaar', 'one lakh twenty thousand', 'मेरी आय 2,50,000 है']) kept(t);
+    for (const t of ['15/08/2019', '2019-08-15', '15 August 2019', 'હા', 'Aarav Patel']) kept(t);
+    expect(parseRegNo(maskPrivateNumbers('B 2019 04821').text)).toBe('B/2019/04821');
+    expect(parseAmount(maskPrivateNumbers('my income is 1,20,000').text)).toBe('120000');
+    expect(parseDate(maskPrivateNumbers('15/08/2019').text)).toBe('2019-08-15');
+  });
+
+  it('reports a number hidden earlier, for example by the server speech route', () => {
+    expect(maskPrivateNumbers(`my number is ${MASK}`)).toEqual({ text: `my number is ${MASK}`, masked: true });
+  });
+
+  it('treats a sensitive or keypad field as keypad-only', () => {
+    const f = SKILLS[0].fields[0];
+    expect(keypadOnly(f)).toBe(false);
+    expect(keypadOnly({ ...f, sensitive: true, input: 'keypad' })).toBe(true);
+    expect(keypadOnly({ ...f, input: 'keypad' })).toBe(true);
+    expect(keypadOnly(null)).toBe(false);
+  });
+});
+
+/** What the screen does with a sentence: hide private numbers, label it offline, flag the masking, then step. */
+function hear(s: Session, said: string): Out {
+  const { text, masked } = maskPrivateNumbers(said);
+  const i = localInterpret(text, { step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
+  return step(s, masked ? { ...i, masked: true } : i);
+}
+const run = (s: Session, ...lines: string[]) => lines.reduce((acc, l) => hear(acc, l).session, s);
+const birthFields = () => run(newSession('en'), 'birth certificate name change', 'yes', 'yes', 'yes', 'yes');
+
+describe('the engine with a hidden number', () => {
+  it('uses nothing from the sentence, asks once not to say such numbers aloud, and asks again', () => {
+    const s = birthFields();
+    expect(s.step).toBe('FIELDS');
+    const o = hear(s, 'my mobile is 98765 43210');
+    expect(o.say.map((x) => x.key)).toEqual(['privacy.masked', 'field.reg_no.ask']);
+    expect(o.say.filter((x) => x.key === 'privacy.masked')).toHaveLength(1);
+    expect({ ...o.session, privacyWarned: undefined }).toEqual({ ...s, privacyWarned: undefined });
+    expect(o.session.privacyWarned).toBe(true);
+    const again = hear(o.session, '1234 5678 9012');
+    expect(again.say.map((x) => x.key)).toEqual(['field.reg_no.ask']);
+    expect(again.session).toEqual(o.session);
+  });
+
+  it('never fills any field of any pack from a spoken private number', () => {
+    for (const sk of SKILLS) {
+      sk.fields.forEach((f, idx) => {
+        const s = { ...newSession('en'), skillId: sk.id, step: 'FIELDS' as const, fieldIdx: idx };
+        for (const said of ['9876543210', `my ${f.id} is nine eight seven six five four three two one zero`, '૧૨૩૪ ૫૬૭૮ ૯૦૧૨']) {
+          const o = hear(s, said).session;
+          expect(o.pending, `${sk.id}.${f.id}: ${said}`).toBeNull();
+          expect(o.answers, `${sk.id}.${f.id}: ${said}`).toEqual({});
+          expect(o.prefill, `${sk.id}.${f.id}: ${said}`).toEqual({});
+        }
+      });
+    }
+  });
+
+  it('keeps the normal flow for registration numbers and amounts', () => {
+    expect(hear(birthFields(), 'B 2019 04821').session.pending).toBe('B/2019/04821');
+    const income = run(newSession('en'), 'income certificate', 'yes', 'yes', 'yes', 'Rudra Shah', 'yes');
+    expect(income.step).toBe('FIELDS');
+    expect(hear(income, 'my income is 1,20,000').session.pending).toBe('120000');
+    expect(hear(income, 'two lakh fifty thousand').session.pending).toBe('250000');
+  });
+
+  it('changes nothing on the print step', () => {
+    const s = { ...birthFields(), step: 'PRINT' as const };
+    expect(step(s, { intent: 'unknown', text: MASK, masked: true }).say).toEqual([]);
   });
 });

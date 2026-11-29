@@ -8,6 +8,7 @@ import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, progress, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
+import { MASK, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import Mitra from '@/components/Mitra';
 import Waveform from '@/components/Waveform';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
@@ -71,7 +72,7 @@ export default function Home() {
     setPhase('listening');
     setMood('listening');
     setHeard('');
-    const r = await listen(cur.lang, { longPause: currentField(cur)?.type === 'person_name', onPartial: setHeard });
+    const r = await listen(cur.lang, { longPause: currentField(cur)?.type === 'person_name', onPartial: (p) => setHeard(maskPrivateNumbers(p).text) });
     if (my !== runId.current) return;
     if (r.error === 'unsupported' || r.error === 'denied') {
       setPhase('idle');
@@ -116,31 +117,37 @@ export default function Home() {
         router.push('/print');
         return;
       }
-      if (done && expectsInput(out.session)) void doListen();
+      // A private number is typed, never listened for: the keypad opens instead of the microphone.
+      if (done && out.session.step === 'FIELDS' && out.session.awaiting === 'value' && keypadOnly(currentField(out.session))) setPanel(true);
+      else if (done && expectsInput(out.session)) void doListen();
     },
     [commit, doListen, router],
   );
 
   const handleText = useCallback(
-    async (text: string) => {
+    async (said: string, opts: { keypad?: boolean } = {}) => {
       stopSpeaking();
       stopListening();
       runId.current++;
       setPanel(false);
       const cur = sRef.current;
+      // Aadhaar- or mobile-shaped numbers are hidden before they are shown, sent or kept. Only the keypad on a keypad-only field skips this.
+      const privateEntry = !!opts.keypad && keypadOnly(currentField(cur));
+      const { text, masked } = privateEntry ? { text: said, masked: false } : maskPrivateNumbers(said);
       setPhase('processing');
       setMood('thinking');
-      setHeard(text);
+      setHeard(privateEntry ? MASK : text);
       let i: Interp = localInterpret(text, {
         step: cur.step,
         expectYesNo: expectsYesNo(cur),
         inField: cur.step === 'FIELDS' && cur.awaiting === 'value',
         skill: skillOf(cur),
       });
+      if (masked) i = { ...i, masked: true };
       // Optional AI upgrade for sentences the offline rules cannot place. It only labels; the engine decides.
       const words = text.trim().split(/\s+/).length;
       const unsure = i.intent === 'unknown' || (i.intent === 'value' && words >= 5) || (cur.step === 'WELCOME' && i.intent === 'service' && !i.value) || (cur.step === 'DOCS' && i.intent !== 'doc' && words >= 3);
-      if (unsure && getHealth().llm) {
+      if (unsure && !masked && !privateEntry && getHealth().llm) {
         try {
           const ctl = new AbortController();
           const timer = setTimeout(() => ctl.abort(), 7000);
@@ -394,8 +401,8 @@ export default function Home() {
       )}
 
       {panel && started && !isReview && (
-        f?.type === 'regno' && s.awaiting === 'value' ? (
-          <Keypad lang={lang} onDone={(d) => void handleText(d)} />
+        (f?.type === 'regno' || keypadOnly(f)) && s.awaiting === 'value' ? (
+          <Keypad lang={lang} onDone={(d) => void handleText(d, { keypad: true })} />
         ) : (
           <form className="sheetpanel" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { const v = typed; setTyped(''); void handleText(v); } }}>
             <div className="typed">
