@@ -5,6 +5,7 @@ import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
 import { stripPolarity } from './intents';
+import { spellWord } from './corrections';
 
 export function newSession(lang: Lang): Session {
   return {
@@ -182,8 +183,13 @@ export function promptFor(s: Session): Say[] {
   }
 }
 
+/** Reads the pending value back. A name spells its first word letter by letter, then says the whole name. */
 function readback(s: Session, f: SkillField): Say[] {
   const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
+  if (f.type === 'person_name') {
+    const spelled = spellWord(d.names?.latin ?? '');
+    return [spelled ? sayK(s.lang, 'readback.person_name', { spelled, value: d.spoken }) : sayK(s.lang, 'readback.person_name.plain', { value: d.spoken })];
+  }
   return [sayK(s.lang, `readback.${f.type}`, { value: d.spoken })];
 }
 

@@ -78,8 +78,9 @@ describe('names: just say the name', () => {
     expect(gu.pendingLocal).toBe('આરવ પટેલ');
   });
 
-  it('does not spell the name letter by letter unless asked', () => {
+  it('spells only the first name in the read-back, and every word when asked', () => {
     const o = say(run(birthFields(), 'B 2019 04821', 'yes'), 'Aarav Patel');
+    expect(texts(o)).toBe('I heard A-A-R-A-V, Aarav Patel. Correct?');
     expect(texts(o)).not.toMatch(/A, A, R/);
     const o2 = say(o.session, 'spell it');
     expect(texts(o2)).toMatch(/A, A, R, A, V/);
