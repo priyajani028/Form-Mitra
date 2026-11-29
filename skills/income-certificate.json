@@ -87,6 +87,7 @@
       "id": "applicant_name",
       "type": "person_name",
       "labelKey": "field.applicant_name.label",
+      "aliases": ["applicant", "my name", "અરજદાર", "મારું નામ", "आवेदक", "मेरा नाम", "arjdar", "avedak"],
       "askKey": "field.applicant_name.ask",
       "spell": true,
       "where": {
@@ -101,6 +102,7 @@
       "id": "annual_income",
       "type": "amount",
       "labelKey": "field.income.label",
+      "aliases": ["income", "earning", "earnings", "yearly", "વાર્ષિક", "કમાણી", "वार्षिक", "वेतन", "तनख्वाह", "kamani"],
       "askKey": "field.income.ask",
       "whyKey": "help.why.income",
       "whatKey": "help.what.income",
@@ -110,6 +112,7 @@
       "id": "purpose",
       "type": "text",
       "labelKey": "field.purpose.label",
+      "aliases": ["hetu", "karan", "kaaran", "uddeshya", "हेतु"],
       "askKey": "field.purpose.ask",
       "whyKey": "help.why.purpose",
       "whatKey": "help.what.purpose",

@@ -117,6 +117,7 @@
       "id": "reg_no",
       "type": "regno",
       "labelKey": "field.reg_no.label",
+      "aliases": ["registration", "reg no", "રજીસ્ટ્રેશન", "રજિસ્ટ્રેશન", "રજિસ્ટ્રેશન નંબર", "रजिस्ट्रेशन", "nondhani", "panjikaran"],
       "askKey": "field.reg_no.ask",
       "exampleKey": "field.reg_no.example",
       "pattern": "^[A-Z]/\\d{4}/\\d{5}$",
@@ -132,6 +133,7 @@
       "id": "correct_name",
       "type": "person_name",
       "labelKey": "field.correct_name.label",
+      "aliases": ["child", "baby", "son", "daughter", "બાળક", "દીકરો", "દીકરી", "બાબો", "બેબી", "बच्चा", "बच्चे", "बेटा", "बेटी", "bachcha", "bachche", "balak"],
       "askKey": "field.correct_name.ask",
       "spell": true,
       "where": {
@@ -146,6 +148,7 @@
       "id": "dob",
       "type": "date",
       "labelKey": "field.dob.label",
+      "aliases": ["birthday", "born", "date of birth", "જન્મદિવસ", "जन्मदिन", "janam tarikh", "janmtarikh"],
       "askKey": "field.dob.ask",
       "where": {
         "doc": "old_certificate",

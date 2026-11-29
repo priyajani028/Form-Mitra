@@ -32,6 +32,8 @@ export interface SkillField {
   input?: 'voice' | 'keypad' | 'voice_or_keypad';
   /** Text key of an example value, shown on the keypad (for example "B/2019/04821"). Its letters become keys. */
   exampleKey?: string;
+  /** Words people use for this field beyond its label, in every language ("buyer", "ખરીદનાર"): to understand "change the buyer's name". */
+  aliases?: string[];
 }
 
 export interface SkillDoc {
