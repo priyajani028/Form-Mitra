@@ -2,6 +2,9 @@
   --bg: #ecf0f9; --card: #fff; --ink: #1d2056; --muted: #646a93; --brand: #292e7f; --brand-d: #171a55;
   --amber: #f5a721; --cream: #fff6df; --green: #2f9e63; --red: #d6453d; --line: #dbe1f2;
   --shadow: 0 8px 24px rgba(41, 46, 127, .09);
+  /* motion: calm and quick; everything below honours prefers-reduced-motion */
+  --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in: cubic-bezier(.4, 0, 1, 1); --ease-spring: cubic-bezier(.3, 1.35, .5, 1);
+  --dur-in: .3s; --dur-out: .16s; --dur-fast: .2s;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans Gujarati', 'Noto Sans Devanagari', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -147,6 +150,40 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .wave.idle i { animation: none; }
 @keyframes wv { 0%, 100% { height: 8px; } 50% { height: 30px; } }
 @media (prefers-reduced-motion: reduce) { .wave i, .mitra, .micring { animation: none !important; } }
+
+/* ---- motion: enter, scene cross-fade, view transition ---- */
+/* Any element that appears can take class="enter" (rise in) or "enter-pop" (pop in). Stagger with style="--i: 2". */
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(3px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes ghost-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes tick-in { 0% { opacity: 0; transform: scale(.2) rotate(-35deg); } 70% { opacity: 1; transform: scale(1.18) rotate(6deg); } 100% { transform: none; } }
+@keyframes land { 0% { opacity: 0; transform: translateY(-16px) scale(.55) rotate(-6deg); } 65% { opacity: 1; transform: translateY(2px) scale(1.08) rotate(2deg); } 100% { transform: none; } }
+@keyframes chip-in { from { opacity: 0; transform: translateY(8px) scale(.94); } }
+@keyframes speak { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.enter { animation: rise var(--dur-in) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.enter-pop { animation: pop var(--dur-fast) var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 40ms); }
+/* <Scene>: the old content is a static copy on top that fades out; the new content rises in underneath. */
+.scene { position: relative; min-width: 0; }
+.scene-ghosts { position: absolute; inset: -12px -12px 0; padding: 12px 12px 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.scene-ghost { animation: ghost-out var(--dur-out) var(--ease-in) both; }
+.scene-ghost * { animation: none !important; transition: none !important; }
+.scene.cards .scene-live, .scene.cards .scene-ghost { display: flex; flex-direction: column; gap: 12px; }
+.scene.cards .scene-live > * { animation: rise var(--dur-in) var(--ease-out) .08s both; }
+.scene.cards .scene-live > :nth-child(2) { animation-delay: .14s; }
+.scene.cards .scene-live > :nth-child(n+3) { animation-delay: .2s; }
+.scene.text { flex: 1; }
+.scene.text .scene-ghosts { inset: 0; padding: 0; }
+.scene.text .scene-live { animation: fade-in .24s var(--ease-out) .06s both; }
+/* the move to the print page (View Transitions API where the browser has it) */
+@keyframes vt-out { to { opacity: 0; transform: scale(.98); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(24px); } }
+::view-transition-old(root) { animation: vt-out .2s var(--ease-in) both; }
+::view-transition-new(root) { animation: vt-in .34s var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
 
 /* ---- services, tappable papers, two-spelling names ---- */
 .svcs { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 14px; }
