@@ -53,8 +53,9 @@ export function parseRegNo(text: string): string | null {
 
 /**
  * A number read out digit by digit, such as a tenement or connection number: 4 to 16 digits, typed, spoken as digit words,
- * or in Gujarati or Devanagari digits. Digits count together only when joined by spaces or dashes, and the longest such run
- * wins, so "my tenement is 0614 0712 3456 since 2015" gives 061407123456. Returns the digits, or null.
+ * or in Gujarati or Devanagari digits. Digits count together only when joined by spaces, dashes or commas (speech recognition
+ * often writes "0614, 0712, 3456"), and the longest such run wins, so "my tenement is 0614 0712 3456 since 2015" gives
+ * 061407123456. Returns the digits, or null.
  */
 export function parseDigits(text: string): string | null {
   const spaced = normalizeDigits(text)
@@ -68,7 +69,8 @@ export function parseDigits(text: string): string | null {
     run = '';
   };
   for (const word of spaced.split(/\s+/).filter(Boolean)) {
-    // A number or a word, perhaps with punctuation after it ("3456," or "four."): the punctuation ends the run.
+    // A number or a word, perhaps with punctuation after it ("3456," or "four."). A comma joins digit groups; other
+    // punctuation ends the run, and so does any word that is not a digit.
     const m = word.match(/^(\d+|[\p{L}\p{M}]+)(\p{P}*)$/u);
     const digit = m && (/^\d+$/.test(m[1]) ? m[1] : WORD_DIGITS[m[1].toLowerCase()] ?? WORD_DIGITS[m[1]]);
     if (!m || digit === undefined) {
@@ -76,7 +78,7 @@ export function parseDigits(text: string): string | null {
       continue;
     }
     run += digit;
-    if (m[2]) end();
+    if (m[2] && !/^[,\uFF0C\u060C]+$/.test(m[2])) end();
   }
   end();
   return best.length >= 4 && best.length <= 16 ? best : null;

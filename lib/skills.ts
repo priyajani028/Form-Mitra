@@ -33,6 +33,10 @@ export interface CatalogueEntry {
   descriptionKey: string;
   /** Words people use for this service, per language. Route planned services; add weight for ready ones. */
   triggers: Record<Lang, string[]>;
+  /** Words that mean the request is something else: any of them rules this entry out ("transfer certificate" is a school paper). */
+  exclude?: Record<Lang, string[]>;
+  /** Words of which at least one must be heard before the triggers count ("pay" counts for property tax only next to "tax"). */
+  needs?: Record<Lang, string[]>;
 }
 
 interface CatalogueFile {
@@ -65,7 +69,8 @@ function mentions(low: string, toks: string[], word: string): boolean {
   return low.includes(w);
 }
 
-const allTriggers = (e: CatalogueEntry | null): string[] => (e ? [...e.triggers.gu, ...e.triggers.hi, ...e.triggers.en] : []);
+const words = (w: Record<Lang, string[]> | undefined): string[] => (w ? [...w.gu, ...w.hi, ...w.en] : []);
+const allTriggers = (e: CatalogueEntry | null): string[] => words(e?.triggers);
 
 interface Scored {
   id: string;
@@ -76,6 +81,8 @@ interface Scored {
 
 function score(id: string, low: string, toks: string[]): Scored | null {
   const entry = catalogueEntry(id);
+  if (words(entry?.exclude).some((w) => mentions(low, toks, w))) return null;
+  if (entry?.needs && !words(entry.needs).some((w) => mentions(low, toks, w))) return null;
   const extra = allTriggers(entry).filter((w) => mentions(low, toks, w)).length;
   const sk = getSkill(id);
   if (sk && sk.status === 'ready') {

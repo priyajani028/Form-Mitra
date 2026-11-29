@@ -23,6 +23,15 @@ describe('digits: a number read out digit by digit', () => {
     expect(parseDigits('bill 2025 and the number is zero six one four seven two')).toBe('061472');
   });
 
+  it('joins digit groups that speech recognition separates with commas, but not unrelated numbers', () => {
+    expect(parseDigits('tenement number 0614, 0712, 3456')).toBe('061407123456');
+    expect(parseDigits('0614, 0712, 3456.')).toBe('061407123456');
+    expect(parseDigits('zero, six, one, four')).toBe('0614');
+    expect(parseDigits('ટેનામેન્ટ નંબર ૦૬૧૪, ૦૭૧૨, ૩૪૫૬')).toBe('061407123456');
+    expect(parseDigits('my tenement is 0614, 0712, 3456, since 2015')).toBe('061407123456');
+    expect(parseDigits('0614. 0712 3456')).toBe('07123456');
+  });
+
   it('refuses too few or too many digits, and text with none', () => {
     expect(parseDigits('12')).toBeNull();
     expect(parseDigits('1'.repeat(17))).toBeNull();

@@ -179,6 +179,8 @@
   "svc.marriage.desc": "લગ્નની નોંધણી અને તેનો દાખલો.",
   "svc.welfare.title": "કલ્યાણ યોજનાનાં ફોર્મ",
   "svc.welfare.desc": "વૃદ્ધ પેન્શન, વિધવા સહાય કે પીએમ સ્વનિધિ જેવી યોજનાઓનાં ફોર્મ.",
+  "svc.tax_payment.title": "મિલકત વેરાની ચુકવણી",
+  "svc.tax_payment.desc": "મિલકત વેરાનું બિલ ભરો.",
   "service.birth_copy": "જન્મ દાખલાની નકલ",
   "request.confirm.birth_copy": "તમારે જન્મ દાખલાની નકલ જોઈએ છે. બરાબર?",
   "gate.copy.registered": "શું આ જન્મ અમદાવાદમાં નોંધાયેલો છે?",
