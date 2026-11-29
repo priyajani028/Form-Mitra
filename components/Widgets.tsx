@@ -1,9 +1,10 @@
 'use client';
-import { useState } from 'react';
-import type { Lang, Session, Skill, SkillField } from '@/lib/types';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Lang, Session, Skill, SkillDoc, SkillField } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
 import type { ValueView } from '@/lib/engine';
-import { CheckIcon, SearchIcon, XIcon } from './Icons';
+import { GENERIC_PICTURE, NO_ZOOM, cleanBox, getPicture, pictureOf, whereZoom, type Box, type Picture } from '@/lib/pictures';
+import { CheckIcon, DocIcon, SearchIcon, XIcon } from './Icons';
 
 export function LangChips({ lang, onPick }: { lang: Lang; onPick: (l: Lang) => void }) {
   return (
@@ -89,30 +90,94 @@ export function NameEdit({ lang, local, latin, onSave }: { lang: Lang; local: st
   );
 }
 
-/* ---------- document illustration with the asked part highlighted ---------- */
-export function FieldVisual({ variant }: { variant: 'cert' | 'aadhaar' }) {
-  if (variant === 'aadhaar') {
+/* ---------- a paper's picture: a photo or a drawing from public/docs, always stamped SAMPLE ---------- */
+/** Draws the picture at its own shape. Children are placed in percent of the picture. */
+function DocPicture({ pic, style, children }: { pic: Picture; style?: CSSProperties; children?: ReactNode }) {
+  const [broken, setBroken] = useState(false);
+  const p = broken ? getPicture(GENERIC_PICTURE) : pic;
+  const diag = Math.hypot(p.width, p.height);
+  const len = diag * 0.55;
+  const fs = len / 4.6;
+  const turn = `rotate(${(-Math.atan2(p.height, p.width) * 180) / Math.PI} ${p.width / 2} ${p.height / 2})`;
+  return (
+    <div className="docpic" style={{ aspectRatio: `${p.width} / ${p.height}`, '--r': p.width / p.height, ...style } as CSSProperties}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- small same-origin files; the box needs the plain image at its own shape */}
+      <img src={p.src} alt="" draggable={false} onError={() => setBroken(true)} />
+      <svg className="docpic-wm" viewBox={`0 0 ${p.width} ${p.height}`} aria-hidden="true">
+        <g transform={turn}>
+          <rect x={(p.width - len) / 2 - fs * 0.3} y={p.height / 2 - fs * 0.62} width={len + fs * 0.6} height={fs * 1.24} rx={fs * 0.14} strokeWidth={fs * 0.06} />
+          <text x={p.width / 2} y={p.height / 2} fontSize={fs} textLength={len} lengthAdjust="spacingAndGlyphs" dominantBaseline="central" textAnchor="middle">SAMPLE</text>
+        </g>
+      </svg>
+      {children}
+    </div>
+  );
+}
+
+/* ---------- this step's picture: the paper to look at, with the asked part highlighted ---------- */
+export function FieldVisual({ lang, field, documents }: { lang: Lang; field: SkillField; documents: SkillDoc[] }) {
+  const where = field.where;
+  if (!where) {
     return (
-      <div className="visual aadhaar" aria-hidden="true">
-        <div className="vbar" />
-        <div className="vrow">
-          <div className="photo"><svg viewBox="0 0 40 40"><circle cx="20" cy="15" r="7" fill="#b9c0de" /><path d="M6 38a14 12 0 0 1 28 0z" fill="#b9c0de" /></svg></div>
-          <div className="vlines">
-            <div className="hl"><i /></div>
-            <div className="ln" style={{ width: '60%' }} />
-          </div>
-        </div>
+      <div className="where none">
+        <SearchIcon size={20} />
+        <span>{t(lang, 'where.none')}</span>
       </div>
     );
   }
+  const doc = documents.find((d) => d.id === where.doc);
+  const docName = doc ? t(lang, doc.labelKey) : '';
+  const fieldName = t(lang, field.labelKey);
+  const pic = pictureOf(documents, where.doc);
+  const box = cleanBox(where.box);
   return (
-    <div className="visual cert" aria-hidden="true">
-      <div className="seal" />
-      <div className="ln" style={{ width: '70%' }} />
-      <div className="hl"><b /><i /></div>
-      <div className="ln" style={{ width: '88%' }} />
-      <div className="ln" style={{ width: '64%' }} />
-      <div className="ln" style={{ width: '78%' }} />
+    <div className="where">
+      <div className="where-cap" aria-hidden="true">
+        <span><DocIcon size={16} /> {docName}</span>
+        <b>{t(lang, 'where.sample')}</b>
+      </div>
+      <WherePicture
+        key={`${field.id}|${pic.id}|${box.join(',')}`}
+        pic={pic}
+        box={box}
+        label={docName ? t(lang, 'where.alt', { field: fieldName, doc: docName }) : t(lang, 'where.alt_any', { field: fieldName })}
+      />
+    </div>
+  );
+}
+
+/** Shows the whole paper, then zooms gently towards the box. */
+function WherePicture({ pic, box, label }: { pic: Picture; box: Box; label: string }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<[number, number] | null>(null);
+  const [zoomed, setZoomed] = useState(false);
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const measure = () => setSize([el.clientWidth, el.clientHeight]);
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (ro) ro.observe(el);
+    else window.addEventListener('resize', measure);
+    const timer = window.setTimeout(() => setZoomed(true), 700);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.clearTimeout(timer);
+    };
+  }, []);
+  const z = zoomed && size ? whereZoom(box, pic.width / pic.height, size[0], size[1]) : NO_ZOOM;
+  const [x, y, w, h] = box;
+  const style = {
+    transformOrigin: `${x + w / 2}% ${y + h / 2}%`,
+    transform: `translate(${z.shiftX}%, ${z.shiftY}%) scale(${z.scale})`,
+    '--z': z.scale,
+  } as CSSProperties;
+  return (
+    <div className="where-frame" ref={frame} role="img" aria-label={label}>
+      <DocPicture key={pic.id} pic={pic} style={style}>
+        <span className="where-box" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }} />
+      </DocPicture>
     </div>
   );
 }
