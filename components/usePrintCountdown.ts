@@ -7,7 +7,8 @@ import {
 
 /**
  * The print page's countdown (rules in lib/printpage.ts). Runs while `active`; calls `onDone` once when the time is up.
- * It pauses while the print dialog is open and starts again from the full time when the dialog closes. Every change is kept in
+ * It pauses while the print dialog is open (and starts again from the full time when it closes) and while the page is
+ * hidden (and carries on when it is shown), never longer than the countdown's own length. Every change is kept in
  * sessionStorage, so a reload carries on with the time that was left rather than starting again.
  * Returns the whole seconds left and whether it is paused; it re-renders only when one of them changes.
  */
@@ -50,12 +51,14 @@ export function usePrintCountdown(active: boolean, onDone: () => void, totalMs: 
     const after = on('afterprint');
     const touch = on('touch');
     const tick = on('tick');
+    const hide = on('hide');
+    const show = on('show');
+    const visibility = () => (document.visibilityState === 'hidden' ? hide() : show());
     window.addEventListener('beforeprint', before);
     window.addEventListener('afterprint', after);
     window.addEventListener('pointerdown', touch, { passive: true });
     window.addEventListener('keydown', touch);
-    // Back in a hidden tab: catch up at once rather than at the next (possibly slowed) tick.
-    document.addEventListener('visibilitychange', tick);
+    document.addEventListener('visibilitychange', visibility);
     const timer = window.setInterval(tick, 250);
     sync();
     return () => {
@@ -63,7 +66,7 @@ export function usePrintCountdown(active: boolean, onDone: () => void, totalMs: 
       window.removeEventListener('afterprint', after);
       window.removeEventListener('pointerdown', touch);
       window.removeEventListener('keydown', touch);
-      document.removeEventListener('visibilitychange', tick);
+      document.removeEventListener('visibilitychange', visibility);
       window.clearInterval(timer);
     };
   }, [active, totalMs]);

@@ -106,6 +106,38 @@ describe('print page countdown', () => {
     expect(remainingMs(c, 2 * PRINT_RETURN_MS)).toBe(0);
   });
 
+  it('pauses while the page is hidden and carries on with the time left when it is shown', () => {
+    let c: Countdown = startCountdown(PRINT_RETURN_MS, 0);
+    c = nextCountdown(c, 'hide', 20_000, opts);
+    expect(remainingMs(c, 80_000)).toBe(100_000);
+    c = nextCountdown(c, 'show', 80_000, opts);
+    expect(c.pausedAt).toBeNull();
+    expect(remainingMs(c, 80_000)).toBe(100_000);
+    // shown while running: nothing changes
+    expect(nextCountdown(c, 'show', 90_000, opts)).toBe(c);
+  });
+
+  it('Android: print() returns at once, then its print screen hides the page; the full time is still there on return', () => {
+    let c: Countdown = startCountdown(PRINT_RETURN_MS, 0);
+    c = nextCountdown(c, 'beforeprint', 50_000, opts);
+    c = nextCountdown(c, 'afterprint', 50_100, opts);
+    c = nextCountdown(c, 'hide', 50_200, opts);
+    c = nextCountdown(c, 'show', 110_000, opts);
+    expect(remainingMs(c, 110_000)).toBe(PRINT_RETURN_MS - 100);
+  });
+
+  it('a hidden page is capped like a print dialog, even if no timer ran while it was hidden', () => {
+    const hidden = nextCountdown(startCountdown(PRINT_RETURN_MS, 0), 'hide', 0, opts);
+    // A late tick (throttled or frozen timers) restarts from when the cap ran out, not from when the tick came.
+    const late = nextCountdown(hidden, 'tick', PRINT_RETURN_MS + 60_000, opts);
+    expect(remainingMs(late, PRINT_RETURN_MS + 60_000)).toBe(PRINT_RETURN_MS - 60_000);
+    // Shown again long after: the sheet is already due to go.
+    expect(countdownUp(nextCountdown(hidden, 'show', 10 * 60_000, opts), 10 * 60_000)).toBe(true);
+    // A print dialog left open is capped the same way.
+    const printing = nextCountdown(startCountdown(PRINT_RETURN_MS, 0), 'beforeprint', 0, opts);
+    expect(countdownUp(nextCountdown(printing, 'tick', 2 * PRINT_RETURN_MS, opts), 2 * PRINT_RETURN_MS)).toBe(true);
+  });
+
   it('shows whole seconds rounded up, as mm:ss', () => {
     expect(secondsLeft(120_000)).toBe(120);
     expect(secondsLeft(119_001)).toBe(120);
@@ -167,9 +199,11 @@ describe('print countdown across a reload', () => {
 
   it('a reload while paused resumes with the time left, since no print dialog survives a reload', () => {
     const paused = nextCountdown(startCountdown(PRINT_RETURN_MS, 0), 'beforeprint', 30_000, opts);
-    const c = restoreCountdown(paused, 500_000, PRINT_RETURN_MS);
+    const c = restoreCountdown(paused, 100_000, PRINT_RETURN_MS);
     expect(c.pausedAt).toBeNull();
-    expect(remainingMs(c, 500_000)).toBe(90_000);
+    expect(remainingMs(c, 100_000)).toBe(90_000);
+    // A pause stored long ago (a phone reloading a tab it dropped) ended at the cap: the time is up by now.
+    expect(countdownUp(restoreCountdown(paused, 500_000, PRINT_RETURN_MS), 500_000)).toBe(true);
   });
 
   it('a reload after the time ran out finds it up, so the page wipes the session and goes home', () => {
