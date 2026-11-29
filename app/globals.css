@@ -50,7 +50,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 /* cards */
 .card { background: #fff; border-radius: 22px; box-shadow: var(--shadow); padding: 14px; }
 .docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.doc { position: relative; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; text-align: center; padding: 10px 6px; border-radius: 16px; background: #f4f6fc; }
+:where(.docs) .doc { position: relative; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; text-align: center; padding: 10px 6px; border-radius: 16px; background: #f4f6fc; }
 .doc.focus { background: var(--cream); outline: 3px solid var(--amber); }
 /* paper tiles: the picture fills the tile (about 100 px on a phone, up to 150 px on a wide screen); the tick sits on the tile's corner */
 .doc .docbox { width: 100%; height: var(--pic-h); --pic-h: 90px; }
@@ -126,19 +126,6 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .btn { flex: 1; min-height: 54px; padding: 0 18px; border-radius: 18px; font-size: 20px; font-weight: 800; background: #fff; color: var(--ink); box-shadow: var(--shadow); }
 .btn.brand { background: var(--brand); color: #fff; }
 
-/* print page */
-.sheet { background: #fff; color: #000; max-width: 794px; margin: 0 auto; padding: 28px; position: relative; border: 1px solid #ccc; }
-.sheet h1 { font-size: 22px; margin: 0 0 4px; }
-.sheet .wm { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 110px; font-weight: 900; color: rgba(200, 0, 0, .09); transform: rotate(-24deg); }
-.sheet table { width: 100%; border-collapse: collapse; margin: 14px 0; }
-.sheet td { border: 1px solid #555; padding: 10px; font-size: 17px; }
-.sheet td:first-child { width: 38%; font-weight: 700; background: #f6f6f6; }
-.sheet .qr { float: right; margin-left: 16px; text-align: center; font-size: 12px; }
-.sheet ul { padding-left: 22px; line-height: 1.8; font-size: 17px; }
-.sheet .note { font-size: 13px; color: #444; margin-top: 12px; }
-@media print { body { background: #fff; } .noprint { display: none !important; } .sheet { border: 0; } }
-.app.doc { height: auto; min-height: 100dvh; overflow: visible; max-width: 860px; }
-
 /* waveform inside the mic */
 .wave { display: inline-flex; gap: 4px; align-items: center; height: 34px; }
 .wave i { display: block; width: 5px; height: 10px; border-radius: 3px; background: currentColor; animation: wv .9s ease-in-out infinite; }
@@ -175,7 +162,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 @keyframes vt-in { from { opacity: 0; transform: translateY(24px); } }
 ::view-transition-old(root) { animation: vt-out .2s var(--ease-in) both; }
 ::view-transition-new(root) { animation: vt-in .34s var(--ease-out) both; }
-@supports not (view-transition-name: none) { .app.doc .sheet { animation: rise var(--dur-in) var(--ease-out) both; } }
+@supports not (view-transition-name: none) { .app.sheetpage .sheet { animation: rise var(--dur-in) var(--ease-out) both; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
@@ -454,3 +441,36 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .namepart small { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
 .namepart.on { border-color: var(--amber); background: var(--cream); }
 .namepart:active { transform: scale(.97); }
+
+/* ---- print page ---- */
+/* Only the sheet prints. */
+.app.sheetpage { height: auto; min-height: 100dvh; overflow: visible; max-width: 860px; }
+/* the sheet: an A4-wide page; the rotated watermark is clipped to it (no sideways scroll on a phone) and sized to it */
+.sheet { position: relative; overflow: hidden; container-type: inline-size; width: 100%; max-width: 794px; margin: 0 auto; padding: 28px; background: #fff; color: #000; border: 1px solid #ccc; }
+.sheet h1 { font-size: 22px; margin: 0 0 4px; }
+.sheet .wm { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 110px; font-size: 19cqw; font-weight: 900; letter-spacing: .04em; color: rgba(200, 0, 0, .07); -webkit-text-stroke: 2px rgba(200, 0, 0, .28); transform: rotate(-24deg); }
+.sheet table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+.sheet td { border: 1px solid #555; padding: 10px; font-size: 17px; vertical-align: top; }
+.sheet td:last-child { overflow-wrap: anywhere; }
+.sheet td:first-child { width: 38%; font-weight: 700; background: #f6f6f6; }
+.sheet .qr { float: right; margin: 0 0 8px 16px; text-align: center; font-size: 12px; }
+.sheet .qr img { display: block; margin: 0 auto 4px; }
+.sheet h3 { margin: 16px 0 4px; font-size: 18px; }
+.sheet ul { margin: 0; padding: 0; list-style: none; line-height: 1.8; font-size: 17px; }
+.sheet .note { font-size: 13px; color: #444; margin-top: 12px; }
+@media (max-width: 519.98px) {
+  .sheet { padding: 18px 16px; }
+  .sheet .qr img { width: 96px; height: 96px; }
+  .sheet td { padding: 8px; font-size: 16px; }
+}
+@page { margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; }
+  .noprint, .sheetpage > :not(.sheet) { display: none !important; }
+  .app.sheetpage { display: block; max-width: none; min-height: 0; height: auto; margin: 0; padding: 0; overflow: visible; }
+  .sheet { max-width: none; margin: 0; padding: 0; border: 0; animation: none !important; }
+  /* a grey outline and a light fill: still plain on a black-and-white laser printer, and the values stay readable */
+  .sheet .wm { color: rgba(0, 0, 0, .06); -webkit-text-stroke: 1.6px rgba(0, 0, 0, .38); }
+  .sheet .qr img { width: 150px; height: 150px; }
+  .sheet table, .sheet li { break-inside: avoid; }
+}

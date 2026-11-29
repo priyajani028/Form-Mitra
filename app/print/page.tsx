@@ -64,7 +64,7 @@ export default function PrintPage() {
   };
 
   return (
-    <main className="app doc">
+    <main className="app sheetpage">
       <div className="sheet">
         <div className="wm">{sk.print.watermark}</div>
         <div className="qr">
