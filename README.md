@@ -134,6 +134,7 @@ Keys stay on the server. Nothing here starts with `NEXT_PUBLIC_`.
 
 ```bash
 npm run doctor     # tests the keys in .env against the real services
+npm run doctor -- --voices   # asks Sarvam to speak with every voice listed in lib/voices.json
 npm run typecheck
 npm run lint
 npm test
