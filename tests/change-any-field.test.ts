@@ -358,7 +358,7 @@ describe('names that sound like "change": Badal, Sudhar', () => {
 
 describe('keep it as it was: nothing confirmed is ever wiped', () => {
   for (const [lang, line] of [
-    ['en', "I don't know"], ['en', 'keep it'], ['en', "it's fine"], ['en', 'leave it'], ['en', 'never mind'], ['en', 'back'], ['en', 'skip'],
+    ['en', "I don't know"], ['en', 'no'], ['en', 'no, no'], ['gu', 'ના'], ['hi', 'नहीं'], ['en', 'keep it'], ['en', "it's fine"], ['en', 'leave it'], ['en', 'never mind'], ['en', 'back'], ['en', 'skip'],
     ['gu', 'રહેવા દો'], ['gu', 'ખબર નથી'], ['gu', 'જેમ હતું તેમ રાખો'], ['gu', 'ચાલશે'],
     ['hi', 'रहने दो'], ['hi', 'पता नहीं है'], ['hi', 'ठीक है'], ['hi', 'जैसा था वैसा रखो'],
   ] as const) {

@@ -966,11 +966,12 @@ function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Inte
   const edit = s.edit ?? null;
   const choosing = !!edit && edit.field === null;
   // While a change is under way, "leave it", "never mind" or "back" goes back with nothing changed. At the question of the
-  // detail being changed (or "Which detail?"), so do "keep it", "it's fine", a yes, "I don't know" and "skip": a confirmed
-  // value is never wiped by them.
+  // detail being changed (or "Which detail?"), so do "keep it", "it's fine", a yes, a plain no, "I don't know" and "skip":
+  // a confirmed value is never wiped by them.
   if (edit) {
     const atQuestion = choosing || (s.awaiting === 'value' && cur?.id === edit.field);
-    const keep = i.intent === 'yes' || i.intent === 'dont_have' || i.intent === 'skip' || keepsAsIs(i.text, true);
+    // A plain "no" there is "no, don't change it", not a value.
+    const keep = i.intent === 'yes' || i.intent === 'no' || i.intent === 'dont_have' || i.intent === 'skip' || saysOnlyNo(i.text) || keepsAsIs(i.text, true);
     if (i.intent === 'back' || i.intent === 'skip' || keepsAsIs(i.text) || (atQuestion && keep)) return { out: mk(s, endEdit(s, 'kept')) };
   }
   const target = changeTarget(s, sk, i);
