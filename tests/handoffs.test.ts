@@ -295,6 +295,27 @@ describe('low recognition confidence: "Did you say …?", then "slowly", then ty
     expect(keys(o)).toEqual(['field.reg_no.ask']);
   });
 
+  it('a yes or no heard too unsurely to act on is asked again, and the value keeps waiting', () => {
+    for (const c of [0.3, 0.59]) {
+      for (const pending of [heard(birthFields(), 'B 2019 04821', 0.95).session, heard(birthFields(), 'B 2019 04821', 0.5).session]) {
+        for (const line of ['yes', 'no']) {
+          const o = heard(pending, line, c);
+          expect(o.say[0].key, `${line}@${c}`).toBe('confirm.unsure');
+          expect(o.session.awaiting).toBe('confirm');
+          expect(o.session.pending).toBe('B/2019/04821');
+          expect(o.session.answers.reg_no).toBeUndefined();
+          expect(o.slow).toBeUndefined();
+        }
+      }
+    }
+    // The question is asked the way it was: "Did you say …?" for a value heard unsurely.
+    expect(keys(heard(heard(birthFields(), 'B 2019 04821', 0.5).session, 'yes', 0.4))).toEqual(['confirm.unsure', 'readback.unsure']);
+    expect(keys(heard(heard(birthFields(), 'B 2019 04821', 0.95).session, 'yes', 0.4))).toEqual(['confirm.unsure', 'readback.regno']);
+    // At ASK_BELOW or above, or with no confidence (typed or tapped), the yes counts.
+    expect(heard(heard(birthFields(), 'B 2019 04821', 0.95).session, 'yes', 0.6).session.answers.reg_no?.confirmed).toBe(true);
+    expect(heard(heard(birthFields(), 'B 2019 04821', 0.95).session, 'yes').session.answers.reg_no?.confirmed).toBe(true);
+  });
+
   it('typed edits carry no confidence and are never questioned', () => {
     const at = run(birthFields(), 'B 2019 04821', 'yes', 'Arav Patel');
     const o = step(at, { intent: 'set', text: '', local: 'આરવ પટેલ', latin: 'AARAV PATEL', confidence: 0.1 } as Interp);

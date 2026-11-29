@@ -5,7 +5,7 @@ import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
 import { stripPolarity } from './intents';
-import { FLAG_BELOW } from './thresholds';
+import { ASK_BELOW, FLAG_BELOW } from './thresholds';
 
 export function newSession(lang: Lang): Session {
   return {
@@ -518,6 +518,11 @@ function readbackHeard(s: Session, f: SkillField, i: Interp): Say[] {
     return readback(s, f);
   }
   s.unsure = { field: f.id, pending: true, misses };
+  return doubtReadback(s, f);
+}
+
+/** "Did you say …?" for the value waiting for a yes. */
+function doubtReadback(s: Session, f: SkillField): Say[] {
   const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
   return [sayK(s.lang, 'readback.unsure', { value: d.spoken })];
 }
@@ -530,6 +535,10 @@ function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
   const doubt = s.unsure?.field === f.id ? s.unsure : undefined;
   // "No" with no new value in it ("no", "no, that's wrong") is a miss; "no, it is Aarav" is a correction.
   const plainNo = i.intent === 'no' && !parseValue(f, { ...i, intent: 'value', text: stripPolarity(i.text), value: undefined });
+  // A yes or no heard too unsurely to act on (below ASK_BELOW) is asked again; the value keeps waiting.
+  if ((i.intent === 'yes' || plainNo) && i.confidence !== undefined && i.confidence < ASK_BELOW) {
+    return mk(s, [sayK(s.lang, 'confirm.unsure'), ...(doubt?.pending ? doubtReadback(s, f) : readback(s, f))], 'confused');
+  }
   if (doubt?.pending && plainNo) {
     s.awaiting = 'value';
     s.pending = null;
