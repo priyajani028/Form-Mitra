@@ -47,6 +47,7 @@
     {
       "id": "old_certificate",
       "labelKey": "doc.old_certificate",
+      "kb": {"why": "kb.old_certificate.why_add_name"},
       "required": true,
       "picture": "birth_certificate",
       "aliases": [

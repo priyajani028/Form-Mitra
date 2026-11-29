@@ -47,6 +47,7 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
+      "kb": {"why": "kb.aadhaar.why_copy", "match": "kb.aadhaar.match_copy"},
       "required": true,
       "picture": "aadhaar_card",
       "aliases": [

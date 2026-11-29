@@ -122,6 +122,7 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
+      "kb": {"why": "kb.aadhaar.why_property", "match": "kb.aadhaar.match_property"},
       "required": true,
       "picture": "aadhaar_card",
       "aliases": [

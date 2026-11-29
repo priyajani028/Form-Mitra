@@ -42,7 +42,18 @@ export interface SkillDoc {
   aliases: string[];
   /** Picture id in public/docs/index.json. Defaults to the document id, so papers can share one picture. */
   picture?: string;
+  /**
+   * Knowledge-base texts this form says differently from the paper's usual ones, by topic: the old certificate is needed for
+   * a different reason when a name is corrected than when one is added. See lib/kb.ts.
+   */
+  kb?: Partial<Record<KbTopic, string>>;
 }
+
+/**
+ * What a person may ask about a paper: what it is, why this form needs it, where to get it, what to do if it is lost,
+ * what is accepted instead, original or photocopy, whether names must match, how recent it must be.
+ */
+export type KbTopic = 'what' | 'why' | 'where' | 'lost' | 'alt' | 'copy' | 'match' | 'recent';
 
 export interface Skill {
   id: string;

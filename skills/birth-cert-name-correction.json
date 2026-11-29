@@ -53,6 +53,7 @@
     {
       "id": "old_certificate",
       "labelKey": "doc.old_certificate",
+      "kb": {"why": "kb.old_certificate.why_correction", "match": "kb.old_certificate.match_correction"},
       "picture": "birth_certificate",
       "required": true,
       "aliases": [

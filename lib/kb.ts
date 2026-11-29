@@ -1,8 +1,25 @@
-import type { Skill, SkillDoc } from './types';
+import type { KbTopic, Lang, Skill, SkillDoc } from './types';
+import { t } from './i18n';
+import { getSkill } from './skills';
 
 /**
- * Papers: which of a form's papers a sentence names.
+ * The papers' knowledge base (design D7): everything a person may ask about one of a form's papers, as prepared texts in
+ * i18n/, in Gujarati, Hindi and English (the Gujarati and Hindi are machine-drafted and need a native speaker's review).
  *
+ * - what / why / where: the paper's own texts, doc.<topic>.<paper id>.
+ * - lost, alt (what is accepted instead), copy (original or photocopy, signed or not), match (names across papers) and
+ *   recent (how new it must be): kb.<paper id>.<topic>. These never state a fee, a time or a rule as fact: examples are
+ *   marked as examples, and each text ends with "the counter decides".
+ * - A form that needs a paper for its own reason says so in its skill file: `"kb": { "why": "<key>" }` on the paper.
+ *
+ * The texts are what the model may reword for an answer (kbSources, via lib/adapters/sources.ts), and what the app says
+ * itself when there is no model or its answer fails the guards (kbMatch / kbAnswer: a paper and a topic heard in the words).
+ * tests/kb.test.ts checks that every paper of every ready form has every topic in all three languages.
+ */
+
+/* ---------- papers: which of a form's papers a sentence names ---------- */
+
+/*
  * Every form lists the words people use for each paper (`aliases` in skills/*.json). A Latin word matches a whole word, or
  * the start of one for words over three letters; Gujarati and Devanagari words, and phrases, match anywhere in the sentence.
  */
@@ -32,12 +49,17 @@ function within(long: string, short: string): boolean {
   return isLatinWord(short) ? long.split(/[^a-z]+/).includes(short) : long.includes(short);
 }
 
+/** Words that also mean "documents" in general: a paper named only by one of them is not asked about by name. */
+const GENERIC = new Set(['दस्तावेज', 'દસ્તાવેજ', 'dastavej', 'document', 'documents', 'paper', 'papers']);
+
 export interface PaperHeard {
   doc: SkillDoc;
   /** The longest of the paper's words heard. */
   alias: string;
   /** Where the paper is last mentioned in the sentence. */
   at: number;
+  /** A word of its own was heard, not only one that means "documents" in general. */
+  specific: boolean;
 }
 
 /**
@@ -52,13 +74,171 @@ export function papersHeard(skill: Skill, text: string): PaperHeard[] {
   for (const doc of skill.documents) {
     let alias = '';
     let at = -1;
+    let specific = false;
     for (const a of doc.aliases) {
       const i = aliasAt(low, toks, a);
       if (i < 0) continue;
       at = Math.max(at, i);
       if (norm(a).length > alias.length) alias = norm(a);
+      if (!GENERIC.has(norm(a))) specific = true;
     }
-    if (alias) heard.push({ doc, alias, at });
+    if (alias) heard.push({ doc, alias, at, specific });
   }
   return heard.filter((x) => !heard.some((y) => y !== x && within(y.alias, x.alias)));
+}
+
+/** The sentence with the paper's own words taken out, so "old" in "old copy" is not read as a question about its age. */
+function withoutAliases(low: string, aliases: string[]): string {
+  const words = aliases.map(norm);
+  const latin = words.filter(isLatinWord);
+  let out = low.replace(/[\p{L}\p{N}\p{M}']+/gu, (tk) => (latin.some((a) => tk === a || (a.length > 3 && tk.startsWith(a))) ? ' ' : tk));
+  for (const a of words.filter((w) => !isLatinWord(w)).sort((x, y) => y.length - x.length)) out = out.split(a).join(' ');
+  return out;
+}
+
+/* ---------- topics: what is being asked about the paper ---------- */
+
+/** Every topic, in the order the texts are listed for the model. */
+export const KB_TOPICS: KbTopic[] = ['what', 'why', 'where', 'lost', 'alt', 'copy', 'match', 'recent'];
+/** The topics beyond what, why and where: each text is about this one paper and ends with "the counter decides". */
+export const KB_EXTRA: KbTopic[] = ['lost', 'alt', 'copy', 'match', 'recent'];
+const isExtra = (topic: KbTopic) => KB_EXTRA.includes(topic);
+
+/** The key of the text that answers a topic about a paper: the form's own text if it has one, else the paper's. */
+export function kbKey(doc: SkillDoc, topic: KbTopic): string {
+  const own = doc.kb?.[topic];
+  if (own) return own;
+  return isExtra(topic) ? `kb.${doc.id}.${topic}` : `doc.${topic}.${doc.id}`;
+}
+
+/** The citable texts for the chosen form's papers, every topic, in the session language. Empty before a form is chosen. */
+export function kbSources(skillId: string | null, lang: Lang): { key: string; text: string }[] {
+  const skill = getSkill(skillId);
+  if (!skill) return [];
+  const out: { key: string; text: string }[] = [];
+  const seen = new Set<string>();
+  for (const d of skill.documents) {
+    for (const topic of KB_TOPICS) {
+      const key = kbKey(d, topic);
+      const text = t(lang, key);
+      if (seen.has(key) || !text || text === key) continue;
+      seen.add(key);
+      out.push({ key, text });
+    }
+  }
+  return out;
+}
+
+interface Words {
+  /** Latin words match whole words; Latin phrases and Gujarati and Devanagari words match anywhere. */
+  latin: string[];
+  indic: string[];
+  /** These words ask a question even without "?": "the name on it is different", "a photocopy of the Aadhaar". */
+  sure?: boolean;
+}
+
+/**
+ * Topic words in Gujarati, Hindi, English and Hinglish, most specific first: "can I bring a photocopy instead?" is about
+ * photocopies, "an old bill, will it do?" about how recent. A bare "copy" comes after "where": "where do I get a copy" asks
+ * where. Kept short and plain: a model labels the sentence when one is set, and this is the fallback.
+ */
+const TOPIC_WORDS: [KbTopic, Words][] = [
+  ['copy', {
+    sure: true,
+    latin: ['photocopy', 'photocopies', 'photo copy', 'photostat', 'xerox', 'zerox', 'original', 'originals', 'asli', 'attested', 'attest', 'attestation', 'self attested', 'self-attested', 'signed', 'signature', 'printout', 'print out', 'printed', 'scan', 'scanned', 'soft copy', 'pdf', 'laminated', 'e-aadhaar', 'eaadhaar', 'e aadhaar', 'on my phone', 'on phone', 'in my phone', 'on mobile', 'phone par', 'phone me', 'mobile me', 'mobile par'],
+    indic: ['फोटोकॉपी', 'फ़ोटोकॉपी', 'फोटो कॉपी', 'फोटोस्टेट', 'ज़ेरॉक्स', 'जेरॉक्स', 'ज़ीरॉक्स', 'जीरॉक्स', 'असली', 'ओरिजिनल', 'ओरिजनल', 'सत्यापित', 'अटेस्ट', 'हस्ताक्षर', 'साइन', 'प्रिंट', 'स्कैन', 'ई-आधार', 'ई आधार', 'फोन में', 'फ़ोन में', 'मोबाइल में',
+      'ઝેરોક્ષ', 'ઝેરોક્સ', 'ફોટોકોપી', 'ફોટોકૉપી', 'ફોટો કોપી', 'અસલ', 'ઓરિજિનલ', 'પ્રમાણિત', 'સહી', 'પ્રિન્ટ', 'સ્કેન', 'ઈ-આધાર', 'ઈ આધાર', 'ફોનમાં', 'મોબાઇલમાં', 'મોબાઈલમાં'],
+  }],
+  ['match', {
+    sure: true,
+    latin: ['match', 'matches', 'matching', 'mismatch', 'different', 'differs', 'difference', 'spelling', 'spellings', 'spelled', 'spelt', 'same name', 'in my name', 'in the name', "someone else's", 'someone else', 'whose name', "owner's name", "seller's name", 'landlord', 'update', 'updated', 'alag', 'mel', 'farak', 'fark', 'judu', 'juda', 'sarkhu', 'sarkha', 'naam par', 'ke naam', 'mere naam'],
+    indic: ['मेल', 'मिलान', 'मैच', 'अलग', 'स्पेलिंग', 'एक जैसा', 'एक जैसी', 'एक जैसे', 'समान', 'फर्क', 'फ़र्क', 'मेरे नाम', 'किसी और के नाम', 'किसके नाम', 'के नाम पर', 'मकान मालिक', 'अपडेट',
+      'મેળ', 'મેચ', 'સરખું', 'સરખો', 'સરખી', 'સરખા', 'અલગ', 'જુદું', 'જુદો', 'જુદી', 'જુદા', 'સ્પેલિંગ', 'ફરક', 'મારા નામે', 'કોના નામે', 'બીજાના નામે', 'ના નામે', 'નામે નથી', 'મકાનમાલિક', 'અપડેટ'],
+  }],
+  ['alt', {
+    latin: ['instead', 'alternative', 'alternatives', 'in place of', 'other than', 'what else', 'anything else', 'something else', 'any other', 'another paper', 'another document', 'other paper', 'other document', 'badle', 'bajay', 'vikalp', 'aur kya', 'koi aur', 'koi dusra', 'biju shu', 'bijo koi', 'biju koi'],
+    indic: ['बदले', 'बजाय', 'विकल्प', 'और क्या', 'कोई और', 'कोई दूसरा', 'दूसरा कोई', 'दूसरे कागज', 'दूसरा कागज', 'બદલે', 'વિકલ્પ', 'બીજું શું', 'બીજો કોઈ', 'બીજું કોઈ', 'બીજો કયો', 'બીજા કયા', 'બીજો કાગળ'],
+  }],
+  ['lost', {
+    latin: ['lost', 'lose', 'losing', 'misplaced', 'missing', 'stolen', 'torn', 'damaged', "can't find", 'cannot find', 'cant find', 'not available', "don't have", 'dont have', 'do not have', "haven't", 'no longer', 'without', 'kho', 'khoya', 'khoyi', 'khogaya', 'gum', 'nahi hai', 'nahin hai', 'nahi mila', 'nahi mil', 'bina', 'khovai', 'khovay', 'khovayu', 'nathi', 'vagar', 'fati', 'phat gaya'],
+    indic: ['खो', 'गुम', 'फट', 'नहीं है', 'नहीं हैं', 'नहीं मिल', 'बिना', 'न हो', 'ना हो', 'नहीं हो', 'नहीं बना', 'ખોવાઈ', 'ખોવાય', 'ખોઈ', 'ગુમ', 'ફાટી', 'નથી', 'વગર', 'ન હોય', 'ના હોય', 'નથી બન્યું'],
+  }],
+  ['recent', {
+    latin: ['recent', 'recently', 'latest', 'newest', 'old', 'older', 'oldest', 'how old', 'expired', 'expire', 'expires', 'expiry', 'valid', 'validity', 'invalid', 'current', 'outdated', 'out of date', 'purana', 'purani', 'purane', 'juno', 'junu', 'juni', 'juna'],
+    indic: ['हाल का', 'हाल ही', 'हालिया', 'ताज़ा', 'ताजा', 'पुराना', 'पुरानी', 'पुराने', 'सबसे नया', 'सबसे नई', 'नवीनतम', 'एक्सपायर', 'वैध', 'मान्य', 'वैलिड', 'कितना पुराना',
+      'મુદત', 'તાજેતર', 'તાજું', 'તાજુ', 'છેલ્લું', 'છેલ્લો', 'જૂનું', 'જૂનો', 'જૂની', 'જૂના', 'જુનું', 'માન્ય', 'એક્સપાયર', 'વેલિડ', 'કેટલું જૂનું', 'સૌથી નવું'],
+  }],
+  // "Will it do?": after "old" and "lost", so "an old bill, will it do?" asks how recent.
+  ['alt', {
+    latin: ['accepted', 'acceptable', 'accept', 'allowed', 'will do', 'chalega', 'chalegi', 'chalenge', 'chalse', 'chalshe'],
+    indic: ['चलेगा', 'चलेगी', 'चलेंगे', 'ચાલશે', 'શું ચાલે', 'ચાલે કે'],
+  }],
+  ['where', {
+    latin: ['where', 'kahan', 'kahaan', 'kaha', 'kyan', 'kyathi', 'kyanthi', 'from where', 'get', 'obtain', 'download', 'apply for', 'banwa', 'banwana', 'banva', 'banavu', 'nikalwa', 'kadhav', 'milega', 'milegi', 'malshe', 'male'],
+    indic: ['कहाँ', 'कहां', 'मिलेगा', 'मिलेगी', 'मिलता', 'मिलती', 'बनवा', 'बनेगा', 'बनता', 'निकलवा', 'डाउनलोड', 'ક્યાં', 'ક્યાંથી', 'મળશે', 'મળે', 'કઢાવ', 'બનાવ', 'ડાઉનલોડ'],
+  }],
+  ['copy', { latin: ['copy', 'copies'], indic: ['कॉपी', 'કૉપી', 'કોપી', 'નકલ'] }],
+  ['why', {
+    latin: ['why', 'need', 'needed', 'needs', 'required', 'require', 'necessary', 'compulsory', 'mandatory', 'must', 'zaroori', 'zaruri', 'jaruri', 'jaroori', 'kyun', 'kyu', 'kyon', 'kem', 'shu mate', 'kisliye'],
+    indic: ['क्यों', 'क्यूँ', 'क्यूं', 'ज़रूरी', 'जरूरी', 'आवश्यक', 'अनिवार्य', 'किसलिए', 'કેમ', 'શા માટે', 'શું કામ', 'શાના માટે', 'જરૂરી', 'જરૂર', 'ફરજિયાત'],
+  }],
+  ['what', {
+    latin: ['what', 'meaning', 'matlab', 'which', 'explain', 'kaun sa', 'kaunsa', 'kya hai', 'kya hota', 'shu che', 'shu hoy'],
+    indic: ['क्या है', 'क्या होता', 'क्या होती', 'मतलब', 'कौन सा', 'कौनसा', 'कौन सी', 'कौन से', 'શું છે', 'શું હોય', 'એટલે શું', 'મતલબ', 'કયું', 'કયો', 'કઈ', 'કયા'],
+  }],
+];
+
+/**
+ * Fees, money and time taken: no paper text answers those, so such a question is never answered from the knowledge base;
+ * it gets the prepared "please ask the employee".
+ */
+const NOT_KB: Words = {
+  latin: ['fee', 'fees', 'cost', 'costs', 'price', 'charge', 'charges', 'paisa', 'paise', 'how much', 'how long', 'how many days', 'kitna paisa', 'kitne paise', 'kitne din', 'kitna time', 'kitna samay', 'ketla paisa', 'ketla divas', 'ketlo samay'],
+  indic: ['फीस', 'फ़ीस', 'शुल्क', 'खर्च', 'पैसा', 'पैसे', 'कितने दिन', 'कितना समय', 'कितना टाइम', 'ફી', 'શુલ્ક', 'ખર્ચ', 'પૈસા', 'કેટલા દિવસ', 'કેટલો સમય'],
+};
+
+function heard(low: string, words: Words): boolean {
+  // "landlord's" is "landlord".
+  const toks = new Set(tokensAt(low).flatMap((x) => [x.tk, x.tk.replace(/'s?$/, '')]));
+  return words.latin.some((w) => (isLatinWord(w) ? toks.has(w) : low.includes(w))) || words.indic.some((w) => low.includes(w));
+}
+
+export interface KbMatch {
+  doc: SkillDoc;
+  topic: KbTopic;
+  /** The topic words ask a question by themselves ("a photocopy of the Aadhaar", "the name is different"). */
+  sure: boolean;
+}
+
+/**
+ * The paper and the topic a sentence asks about, or null. The paper is the one named last ("the old Aadhaar", "જૂનું
+ * આધાર": the head word comes last), else `hint` (a paper the model named, or the one the current question is about).
+ * A paper named only by a word that also means "documents" counts for the specific topics, not for what, why or where:
+ * "which documents do I need?" is the papers question, not one about the sale deed.
+ */
+export function kbMatch(skill: Skill, text: string, hint?: string | null): KbMatch | null {
+  const low = norm(text);
+  if (!low.trim() || heard(low, NOT_KB)) return null;
+  const named = papersHeard(skill, text).sort((a, b) => b.at - a.at)[0];
+  // "e-Aadhaar" is about a printed copy, even once the paper's own word is taken out.
+  const said = low.replace(/(^|[^\p{L}\p{M}])(?:e[- ]?aadhaa?r|ई[- ]?आधार|ઈ[- ]?આધાર)/gu, '$1 eaadhaar ');
+  const rest = named ? withoutAliases(said, named.doc.aliases) : said;
+  const found = TOPIC_WORDS.find(([, words]) => heard(rest, words));
+  if (!found) return null;
+  const [topic, words] = found;
+  const byName = named && (named.specific || isExtra(topic)) ? named.doc : null;
+  const doc = byName ?? (hint ? skill.documents.find((d) => d.id === hint) ?? null : null);
+  return doc ? { doc, topic, sure: !!words.sure } : null;
+}
+
+/**
+ * Offline: the key of the knowledge-base text that answers a question about one of the form's papers, from a paper and a
+ * topic heard in the words (Gujarati, Hindi, English or Hinglish), or null when the words name no paper or no topic.
+ */
+export function kbAnswer(skillId: string | null, lang: Lang, text: string): string | null {
+  const skill = getSkill(skillId);
+  const m = skill ? kbMatch(skill, text) : null;
+  if (!m) return null;
+  const key = kbKey(m.doc, m.topic);
+  return t(lang, key) !== key ? key : null;
 }
