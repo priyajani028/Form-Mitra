@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearSpeechCache, combineConfidence, getVoicePrefs, loadHealth, previewVoice, setVoicePrefs, speakAll, stopSpeaking } from '../lib/voice';
+import { SAY_TIMEOUT_MS, clearSpeechCache, combineConfidence, getVoicePrefs, loadHealth, prefetchSpeech, previewVoice, setVoicePrefs, speakAll, speakHold, stopSpeaking } from '../lib/voice';
 import { turnLog } from '../lib/turnlog';
 import type { Say } from '../lib/types';
 
@@ -49,7 +49,7 @@ beforeAll(async () => {
       sayBodies.push(b);
       log.push(`say:${b.text}`);
       maxInFlight = Math.max(maxInFlight, ++inFlight);
-      const wait = b.text.startsWith('slow') ? 300 : b.text.startsWith('mid') ? 40 : 10;
+      const wait = b.text.startsWith('hang') ? 1e9 : b.text.startsWith('slow') ? 300 : b.text.startsWith('mid') ? 40 : 10;
       try {
         // Honours the abort signal like the real fetch does.
         await new Promise<void>((res, rej) => {
@@ -74,6 +74,8 @@ beforeEach(() => {
 });
 
 const lines = (...texts: string[]): Say[] => texts.map((text, i) => ({ key: `k${i}`, text, fixed: false }));
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const asked = () => sayBodies.map((b) => b.text);
 
 describe('speaking with the server voice', () => {
   it('asks for every line at once, then plays them in order at natural speed', async () => {
@@ -178,6 +180,144 @@ describe('speaking with the server voice', () => {
     const p = speakAll(lines('long a', 'long b'), 'gu');
     setTimeout(stopSpeaking, 5);
     expect(await p).toBe(false);
+  });
+});
+
+describe('making the next lines ready (audit Tier 1 #12)', () => {
+  it('keeps fixed lines across applicants, and forgets lines with the applicant\'s words', async () => {
+    const fixed: Say[] = [{ key: 'q', text: 'a fixed question', fixed: true }];
+    await speakAll(fixed, 'en');
+    await speakAll(lines('Your name is Riya Shah'), 'en');
+    clearSpeechCache();
+    await speakAll(fixed, 'en');
+    await speakAll(lines('Your name is Riya Shah'), 'en');
+    expect(asked().filter((t) => t === 'a fixed question')).toHaveLength(1);
+    expect(asked().filter((t) => t === 'Your name is Riya Shah')).toHaveLength(2);
+  });
+  it('asks for prefetched lines without playing them, and the reply then plays them from memory', async () => {
+    prefetchSpeech([{ say: lines('pre one', 'pre two'), lang: 'gu' }]);
+    await sleep(40);
+    expect(asked()).toEqual(['pre one', 'pre two']);
+    expect(log.some((l) => l.startsWith('play:'))).toBe(false);
+    const turn = turnLog.begin();
+    turnLog.markInterpret(turn, 'fast', 'yes_no');
+    await speakAll(lines('pre one'), 'gu');
+    expect(asked()).toHaveLength(2);
+    expect(turnLog.recent().at(-1)).toMatchObject({ audioVia: 'cache' });
+  });
+  it('lets a prefetch in flight finish through an interruption, and the reply uses it', async () => {
+    prefetchSpeech([{ say: lines('mid prefetched'), lang: 'hi' }]);
+    await sleep(5);
+    stopSpeaking();
+    await speakAll(lines('mid prefetched'), 'hi');
+    expect(asked()).toEqual(['mid prefetched']);
+    expect(log).not.toContain('abort:mid prefetched');
+    expect(log).toContain('play:mid prefetched@1');
+  });
+  it('never gives prefetches the last slot, and a newer prefetch drops the ones still waiting', async () => {
+    prefetchSpeech([{ say: lines('slow p1', 'slow p2', 'slow p3', 'slow p4'), lang: 'en' }]);
+    await sleep(5);
+    expect(maxInFlight).toBe(2);
+    const t0 = Date.now();
+    await speakAll(lines('reply now'), 'en');
+    expect(Date.now() - t0).toBeLessThan(200); // did not wait behind the 300 ms prefetches
+    prefetchSpeech([{ say: lines('newer line'), lang: 'en' }]);
+    await sleep(400);
+    expect(asked()).toEqual(['slow p1', 'slow p2', 'reply now', 'newer line']);
+  });
+  it('a reply takes over a line still waiting as a prefetch, so a newer prefetch cannot drop it', async () => {
+    prefetchSpeech([{ say: lines('slow q1', 'slow q2', 'slow q3'), lang: 'gu' }]);
+    await sleep(5);
+    const reply = speakAll(lines('slow q3'), 'gu');
+    await sleep(5);
+    prefetchSpeech([{ say: lines('another line'), lang: 'gu' }]);
+    expect(await reply).toBe(true);
+    expect(log).toContain('play:slow q3@1');
+    expect(asked().filter((t) => t === 'slow q3')).toHaveLength(1);
+    await sleep(350);
+  });
+  it('forgets prefetched lines with the applicant\'s words when a new applicant starts', async () => {
+    prefetchSpeech([{ say: lines('slow Riya read back'), lang: 'en' }]);
+    await sleep(5);
+    clearSpeechCache();
+    expect(log).toContain('abort:slow Riya read back');
+    await speakAll(lines('slow Riya read back'), 'en');
+    expect(asked().filter((t) => t === 'slow Riya read back')).toHaveLength(2);
+  });
+  it('says the next line in the browser voice when the server voice does not answer in time', async () => {
+    const g = globalThis as Record<string, unknown>;
+    const spoken: string[] = [];
+    g.SpeechSynthesisUtterance = class {
+      onstart: (() => void) | null = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      lang = '';
+      rate = 1;
+      constructor(public text: string) {}
+      addEventListener() {}
+    };
+    g.speechSynthesis = {
+      speak: (u: { text: string; onstart?: () => void; onend?: () => void }) => {
+        spoken.push(u.text);
+        setTimeout(() => (u.onstart?.(), u.onend?.()), 5);
+      },
+      cancel() {},
+      getVoices: () => [],
+    };
+    vi.useFakeTimers();
+    try {
+      const items: number[] = [];
+      const done = speakAll(lines('hang forever'), 'en', { onItem: (i) => items.push(i) });
+      await vi.advanceTimersByTimeAsync(SAY_TIMEOUT_MS + 50);
+      expect(await done).toBe(true);
+      expect(log).toContain('abort:hang forever');
+      expect(spoken).toEqual(['hang forever']);
+      expect(items).toEqual([0]);
+    } finally {
+      stopSpeaking();
+      vi.useRealTimers();
+      delete g.speechSynthesis;
+      delete g.SpeechSynthesisUtterance;
+    }
+  });
+});
+
+describe('the holding line', () => {
+  const hold: Say = { key: 'hold.ok', text: 'holding line', fixed: true };
+  it('is said only when its sound is ready, and is not the reply\'s first sound', async () => {
+    const turn = turnLog.begin();
+    await speakHold(hold, 'en'); // nothing ready: skipped, and nothing is asked for
+    expect(log.filter((l) => l.startsWith('play:'))).toEqual([]);
+    expect(asked()).toEqual([]);
+    prefetchSpeech([{ say: [hold], lang: 'en' }]);
+    await sleep(30);
+    await speakHold(hold, 'en');
+    expect(log).toContain('play:holding line@1');
+    turnLog.markInterpret(turn, 'llm', 'name');
+    await speakAll(lines('the reply itself'), 'en');
+    const r = turnLog.recent().at(-1)!;
+    expect(r.holdMs).toBeGreaterThanOrEqual(0);
+    expect(r).toMatchObject({ via: 'llm', reason: 'name', audioVia: 'server' });
+    expect(r.totalMs!).toBeGreaterThanOrEqual(r.holdMs!);
+  });
+  it('is skipped when the reply is ready before it starts to sound', async () => {
+    prefetchSpeech([{ say: [hold], lang: 'en' }]);
+    await sleep(30);
+    const ready = new AbortController();
+    const p = speakHold(hold, 'en', ready.signal);
+    ready.abort();
+    await p;
+    expect(log.filter((l) => l.startsWith('play:'))).toEqual([]);
+  });
+  it('stops when interrupted', async () => {
+    prefetchSpeech([{ say: [hold], lang: 'en' }]);
+    await sleep(30);
+    const t0 = Date.now();
+    const p = speakHold(hold, 'en');
+    await sleep(1);
+    stopSpeaking();
+    await p;
+    expect(Date.now() - t0).toBeLessThan(400);
   });
 });
 
