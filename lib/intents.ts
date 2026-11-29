@@ -578,11 +578,15 @@ const EDIT_WORDS = new Set([
 export function stripChangeWords(text: string, drop: string[] = []): string {
   const gone = new Set(drop.map((w) => w.toLowerCase().normalize('NFC')));
   const typeWords = new Set(Object.values(TYPE_WORDS).flat());
-  return text
-    .split(/\s+/)
-    .filter((w) => {
-      const tk = w.toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}']+$/gu, '');
+  const words = text.split(/\s+/);
+  const low = words.map((w) => w.toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}']+$/gu, ''));
+  return words
+    .filter((_w, k) => {
+      const tk = low[k];
       if (!tk) return false;
+      // "naam badal do": "badal" and its helper are the verb here, not a name.
+      if (CHANGE_STEMS.has(tk) && CHANGE_HELPERS.has(low[k + 1] ?? '')) return false;
+      if (CHANGE_HELPERS.has(tk) && CHANGE_STEMS.has(low[k - 1] ?? '')) return false;
       const bare = tk.replace(/'s$/, '');
       return !gone.has(tk) && !gone.has(bare) && !EDIT_WORDS.has(tk) && !typeWords.has(tk) && !typeWords.has(stemWord(tk));
     })

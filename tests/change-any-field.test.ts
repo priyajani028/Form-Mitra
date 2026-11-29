@@ -349,6 +349,14 @@ describe('names that sound like "change": Badal, Sudhar', () => {
     const asked = say(atDate, 'naam badal do');
     expect(fieldId(asked.session)).toBe('correct_name');
     expect(asked.session.edit?.field).toBe('correct_name');
+    // At the review, "naam badal do" / "naam badal dijiye" asks for the name; it never reads back "Badal".
+    const review = run(atDob('en'), '15 August 2019', 'yes');
+    for (const line of ['naam badal do', 'naam badal dijiye', 'naam badal karo']) {
+      const o = say(review, line);
+      expect(keys(o), line).toEqual(['change.start', 'field.correct_name.ask']);
+      expect(o.session, line).toMatchObject({ awaiting: 'value', pending: null });
+      expect(fieldId(o.session)).toBe('correct_name');
+    }
     // A respelling to Badal is a name, not a word for "change".
     const badel = say(at, 'Badel Patel').session;
     expect(say(badel, 'no, Badal Patel').session.pending).toBe('Badal Patel');
