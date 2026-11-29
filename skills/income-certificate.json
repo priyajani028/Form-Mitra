@@ -27,6 +27,7 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
+      "picture": "aadhaar_card",
       "required": true,
       "aliases": [
         "aadhaar",
@@ -86,7 +87,10 @@
       "labelKey": "field.applicant_name.label",
       "askKey": "field.applicant_name.ask",
       "spell": true,
-      "visual": "aadhaar",
+      "where": {
+        "doc": "aadhaar",
+        "box": [30.6, 23.4, 65, 26.2]
+      },
       "whyKey": "help.why.applicant_name",
       "whatKey": "help.what.applicant_name",
       "whereKey": "help.where.applicant_name"
@@ -96,7 +100,6 @@
       "type": "amount",
       "labelKey": "field.income.label",
       "askKey": "field.income.ask",
-      "visual": "income",
       "whyKey": "help.why.income",
       "whatKey": "help.what.income",
       "whereKey": "help.where.income"
@@ -106,7 +109,6 @@
       "type": "text",
       "labelKey": "field.purpose.label",
       "askKey": "field.purpose.ask",
-      "visual": "income",
       "whyKey": "help.why.purpose",
       "whatKey": "help.what.purpose",
       "whereKey": "help.where.purpose"
