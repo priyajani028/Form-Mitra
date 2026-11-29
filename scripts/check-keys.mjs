@@ -142,7 +142,7 @@ async function checkAnthropic() {
   const timeout = Number(env.LLM_TIMEOUT_MS || 6000);
   console.log(`Claude (model ${cfg.anthropicModel}; the app waits ${timeout} ms)`);
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  const client = new Anthropic({ apiKey: cfg.anthropicKey, baseURL: 'https://api.anthropic.com', maxRetries: 0, timeout: 30000, logLevel: 'off', openTelemetry: false });
+  const client = new Anthropic({ apiKey: cfg.anthropicKey, baseURL: 'https://api.anthropic.com', maxRetries: 0, timeout: 30000, logLevel: 'off', openTelemetry: { traces: false, propagation: false } });
   const schema = { type: 'object', additionalProperties: false, required: ['intent', 'confidence'], properties: { intent: { type: 'string', enum: ['yes', 'no', 'unknown'] }, confidence: { type: 'number' } } };
   const t0 = Date.now();
   try {

@@ -84,9 +84,9 @@ export function anthropicInterpret(env: Env, doFetch: FetchLike = fetch): Interp
     maxRetries: 0,
     timeout: env.llmTimeoutMs,
     fetch: (input, init) => doFetch(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, init),
-    // Prompts and answers hold what people said: no SDK logging and no trace spans, whatever the environment says.
+    // Prompts and answers hold what people said: no SDK logging, no trace spans and no trace headers, whatever the environment says.
     logLevel: 'off',
-    openTelemetry: false,
+    openTelemetry: { traces: false, propagation: false },
   });
   return {
     async interpret(text, ctx) {
