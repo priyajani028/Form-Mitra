@@ -107,7 +107,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .micwrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .micring { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; background: rgba(41,46,127,.08); transition: background .2s; position: relative; }
 .mic { width: 78px; height: 78px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; box-shadow: 0 8px 18px rgba(41,46,127,.35); position: relative; }
-.micring.listening { background: #f6e3bd; animation: pulse 1.2s infinite; }
+.micring.listening { background: #f6e3bd; }
 .micring.speaking { background: #dff3e8; }
 .micring.processing { background: #e3e6f6; }
 .micring.processing .mic { background: #7d84b8; box-shadow: none; }
@@ -190,6 +190,41 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ---- small motions: ticks, the read-back landing, the mic, buttons ---- */
+@keyframes box-glow { 0% { box-shadow: 0 0 0 0 rgba(245, 167, 33, .6); } 100% { box-shadow: 0 0 0 12px rgba(245, 167, 33, 0); } }
+@keyframes ring { 0% { transform: scale(.85); opacity: .75; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes glow { 0%, 100% { box-shadow: 0 8px 18px rgba(41, 46, 127, .35), 0 0 0 0 rgba(245, 167, 33, .55); } 60% { box-shadow: 0 8px 18px rgba(41, 46, 127, .35), 0 0 0 16px rgba(245, 167, 33, 0); } }
+.badge { animation: tick-in .4s var(--ease-spring) both; }
+.rrow .stat.ok svg { animation: tick-in .4s var(--ease-spring) .25s both; }
+.rows > :nth-child(2) .stat.ok svg { animation-delay: .33s; }
+.rows > :nth-child(3) .stat.ok svg { animation-delay: .41s; }
+.rows > :nth-child(4) .stat.ok svg { animation-delay: .49s; }
+.rows > :nth-child(n+5) .stat.ok svg { animation-delay: .57s; }
+/* a value read back lands in the field box, piece by piece */
+.fieldbox .vchip, .fieldbox .names > div { animation: land .45s var(--ease-spring) both; }
+.fieldbox .vchip-wrap:nth-child(2) .vchip, .fieldbox .names > div:nth-child(2) { animation-delay: .12s; }
+.fieldbox .vchip-wrap:nth-child(3) .vchip { animation-delay: .24s; }
+.fieldbox .vchip-wrap:nth-child(n+4) .vchip { animation-delay: .36s; }
+.fieldbox .slash { animation: fade-in .3s var(--ease-out) .1s both; }
+.fieldbox:has(.chipsval, .names) { animation: box-glow .7s var(--ease-out) .1s both; }
+.fieldcard .nameedit { animation: rise var(--dur-in) var(--ease-out) .3s both; }
+/* the mic breathes while listening and glows softly while it waits for a tap */
+.mic { z-index: 1; transition: background-color .25s, box-shadow .25s, transform .2s var(--ease-out); }
+.mic:active { transform: scale(.95); }
+.mic-ic { display: grid; place-items: center; animation: pop .22s var(--ease-spring) both; }
+.micring.listening::before, .micring.listening::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: rgba(245, 167, 33, .4); animation: ring 1.8s ease-out infinite; }
+.micring.listening::after { animation-delay: .9s; }
+.micring.listening .mic { animation: breathe 1.6s ease-in-out infinite; }
+.micring.idle .mic { animation: glow 2.4s ease-out infinite; }
+.mic-label { animation: fade-in .2s var(--ease-out) both; }
+/* buttons: a quick press, and the ones that appear pop in */
+.round, .iconbtn, .chip, .pill { transition: transform .15s var(--ease-out), background-color .2s, color .2s, box-shadow .2s; }
+.round:active, .iconbtn:active, .chip:active { transform: scale(.94); }
+.pill:not(:disabled):active { transform: translateY(3px); box-shadow: 0 3px 0 var(--brand-d); }
+.slot .round, .topr .iconbtn { animation: pop .24s var(--ease-spring) both; }
+.controls, .printrow { animation: rise var(--dur-in) var(--ease-out) both; }
 
 /* ---- Mitra: each mood is a pose, and poses flow into each other ---- */
 @keyframes mi-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }

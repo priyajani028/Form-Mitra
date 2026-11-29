@@ -349,7 +349,7 @@ export default function Home() {
                 )
               ) : null}
               <FieldVisual variant={f.type === 'person_name' ? 'aadhaar' : 'cert'} />
-              <FieldBox lang={lang} field={f} view={s.awaiting === 'confirm' ? fieldView : null} boxes={boxes} />
+              <FieldBox key={s.awaiting === 'confirm' && fieldView ? `v:${fieldView.display}` : 'ask'} lang={lang} field={f} view={s.awaiting === 'confirm' ? fieldView : null} boxes={boxes} />
               {s.awaiting === 'confirm' && fieldView?.names && (
                 <NameEdit key={`${fieldView.names.local}|${fieldView.names.latin}`} lang={lang} local={fieldView.names.local} latin={fieldView.names.latin} onSave={onSaveName} />
               )}
@@ -423,24 +423,24 @@ export default function Home() {
               <div className="slot l">
                 {started && yn ? (
                   <>
-                    <RoundButton tone="no" label={t(lang, 'no')} showLabel onClick={() => void handleText(t(lang, 'no'))}><XIcon size={24} /></RoundButton>
+                    <RoundButton key="no" tone="no" label={t(lang, 'no')} showLabel onClick={() => void handleText(t(lang, 'no'))}><XIcon size={24} /></RoundButton>
                   </>
                 ) : started ? (
                   <>
-                    <RoundButton label={t(lang, 'ui.keypad')} onClick={() => setPanel((v) => !v)}><GridIcon size={24} /></RoundButton>
+                    <RoundButton key="kp" label={t(lang, 'ui.keypad')} onClick={() => setPanel((v) => !v)}><GridIcon size={24} /></RoundButton>
                   </>
                 ) : null}
               </div>
               <div className="micwrap">
                 <div className={`micring ${phase}`}>
-                  <button className="mic" onClick={onMic} aria-label={micLabel}>{micIcon}</button>
+                  <button className="mic" onClick={onMic} aria-label={micLabel}><span key={phase} className="mic-ic">{micIcon}</span></button>
                 </div>
-                <div className="mic-label">{micLabel}</div>
+                <div key={micLabel} className="mic-label">{micLabel}</div>
               </div>
               <div className="slot r">
                 {started && yn ? (
                   <>
-                    <RoundButton tone="yes" label={t(lang, 'yes')} showLabel onClick={() => void handleText(t(lang, 'yes'))}><CheckIcon size={26} /></RoundButton>
+                    <RoundButton key="yes" tone="yes" label={t(lang, 'yes')} showLabel onClick={() => void handleText(t(lang, 'yes'))}><CheckIcon size={26} /></RoundButton>
                   </>
                 ) : null}
               </div>
