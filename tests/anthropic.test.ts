@@ -27,7 +27,7 @@ function recorder(reply: FetchLike = mockAnthropicFetch(answer)) {
 }
 
 const vendorError = (status: number): FetchLike => async () =>
-  new Response(JSON.stringify({ type: 'error', error: { type: 'some_error', message: 'bad model' } }), { status, headers: { 'content-type': 'application/json' } });
+  new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'messages.0: Person said haan' } }), { status, headers: { 'content-type': 'application/json' } });
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -122,13 +122,14 @@ describe('Anthropic interpret contract (fake network)', () => {
     expect(err).toMatchObject({ code: 'timeout', status: 504 });
     expect(calls).toBe(1);
   });
-  it('maps vendor statuses to our codes, keeps the vendor message for logs, and never retries', async () => {
+  it('maps vendor statuses to our codes, keeps only the error type for logs, and never retries', async () => {
     const cases: [number, string][] = [[400, 'bad_input'], [401, 'key'], [402, 'credit'], [403, 'key'], [404, 'vendor'], [429, 'rate_limit'], [500, 'vendor'], [529, 'vendor']];
     for (const [status, code] of cases) {
       const { seen, f } = recorder(vendorError(status));
       const err = await anthropicInterpret(env(), f).interpret('x', ctx).catch((e) => e);
       expect(err).toBeInstanceOf(UpstreamError);
-      expect(err).toMatchObject({ code, vendorStatus: status, detail: 'bad model' });
+      expect(err).toMatchObject({ code, vendorStatus: status, detail: 'invalid_request_error' });
+      expect(`${err.message} ${err.detail}`).not.toContain('Person said');
       expect(seen).toHaveLength(1);
     }
   });

@@ -57,7 +57,7 @@ function parseJson(text: string | undefined): unknown {
   }
 }
 
-/** Maps the SDK's typed errors to our own codes. Keeps the vendor's own explanation for logs; never the model's output. */
+/** Maps the SDK's typed errors to our own codes. Keeps only the error type for logs: the vendor's text could quote a request. */
 function upstreamFrom(e: unknown): UpstreamError {
   if (e instanceof Anthropic.APIConnectionTimeoutError) return new UpstreamError('language model timed out', 'timeout');
   if (e instanceof Anthropic.APIConnectionError) return new UpstreamError('language model unreachable', 'vendor');
@@ -68,7 +68,7 @@ function upstreamFrom(e: unknown): UpstreamError {
       : e instanceof Anthropic.BadRequestError || e instanceof Anthropic.UnprocessableEntityError ? 'bad_input'
       : e instanceof Anthropic.RateLimitError ? 'rate_limit'
       : 'vendor';
-    return new UpstreamError(`language model answered ${e.status}`, code, e.apiMessage?.slice(0, 300), e.status);
+    return new UpstreamError(`language model answered ${e.status}`, code, e.type ?? undefined, e.status);
   }
   return new UpstreamError('language model failed', 'vendor');
 }
