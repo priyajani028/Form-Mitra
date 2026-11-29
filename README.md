@@ -36,7 +36,7 @@ A feature that needs a key answers "key not set" and the app falls back by itsel
 | Documents | One card with the three papers. "Do you have these?" A missing paper goes on the checklist |
 | Fields | One question at a time, with the document drawn and the asked part highlighted. Registration number, child's name (shown in Gujarati and English, with two boxes to correct either by hand) and date of birth; for the income certificate also the amount and purpose. Every value is read back and needs a yes before it is kept. A value said early (a name and a date in one sentence) is remembered and read back when its turn comes |
 | Review | The whole form with ticks. Tap or say "change the name" to go back to one field |
-| Print | A SAMPLE-marked form, a QR code of non-sensitive fields, and a checklist of papers |
+| Print | A SAMPLE-marked form with a box to sign (or a thumb impression), date and place, a QR code of non-sensitive fields, and a checklist of papers. Mitra says to take it to the counter. A two-minute countdown on screen then returns to the start and wipes the session (it pauses while the print dialog is open and starts again when it closes); "Start now" does it at once, and "Go back to edit" returns to the review with the answers kept. Only the sheet prints |
 
 At any point the person can say "what is this?", "why?", "I don't have it", "go back", "repeat" or "slowly", or switch language. Aadhaar and mobile numbers are never asked for by voice.
 
@@ -51,7 +51,7 @@ flowchart LR
     engine["Conversation engine<br/>lib/engine.ts (state machine)"]
     local["Local understanding<br/>intents, parsers, speller"]
     voice["Voice layer<br/>lib/voice.ts"]
-    store[("sessionStorage<br/>cleared after print")]
+    store[("sessionStorage<br/>wiped 2 min after print")]
   end
   subgraph server["Next.js server (optional features only)"]
     mw["middleware.ts<br/>origin check"]
@@ -100,7 +100,7 @@ Each turn's timings (end of speech, speech to text, interpretation, first sound)
 - **Code decides; the model reads and rewords.** Eligibility, validation, state changes, read-backs and the printout are plain, tested code. A model may label a sentence, copy out what was said, and reword prepared texts it cites; nothing more.
 - **Works with no keys.** A civic-services tool should not stop because a vendor key expired or a quota ran out. Every upgrade has a fallback, and the fallback is the default.
 - **Skills are data.** A new form is a JSON file and its sentences. The engine and screens do not change.
-- **Private by design.** The session lives in `sessionStorage`, is cleared after printing or a new applicant, and is never sent to a database. Audio and transcripts are never written to logs. Aadhaar and mobile numbers are keypad-only and are never put in the QR code.
+- **Private by design.** The session lives in `sessionStorage`, is wiped when the print page's two-minute countdown ends (or at once with "Start now"), after five idle minutes, or for a new applicant, and is never sent to a database. Audio and transcripts are never written to logs. Aadhaar and mobile numbers are keypad-only and are never put in the QR code.
 - **One question at a time, always confirmed.** A wrong spelling on a certificate is expensive, so nothing is stored until it is read back and confirmed.
 - **Vendors behind adapters.** Swapping a vendor, or testing without one, is a one-file change.
 

@@ -1,103 +1,146 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
-import type { Session } from '@/lib/types';
+import type { Lang, Mood, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { checklist, qrPayload, rowDisplay, skillOf } from '@/lib/engine';
-import { useIdleWipe } from '@/components/useIdleWipe';
-import { clearSpeechCache } from '@/lib/voice';
+import { qrPayload, skillOf } from '@/lib/engine';
+import { clearSpeechCache, loadHealth, speakAll, stopSpeaking } from '@/lib/voice';
+import { PRINT_RETURN_MS } from '@/lib/thresholds';
+import { countdownUp, crossedMark, loadCountdown, markResume, restoreCountdown, SESSION_KEY, wipeStored } from '@/lib/printpage';
+import Mitra from '@/components/Mitra';
+import PrintSheet from '@/components/PrintSheet';
+import PrintCountdown from '@/components/PrintCountdown';
+import { usePrintCountdown } from '@/components/usePrintCountdown';
+import { BackIcon, PrintIcon, SpeakerIcon } from '@/components/Icons';
 
-const KEY = 'formmitra.session';
+const TOTAL_SECS = Math.round(PRINT_RETURN_MS / 1000);
+/** Mitra says goodbye for the last seconds. */
+const BYE_AT = 10;
+/** The one spoken reminder, for people who cannot read the clock. */
+const REMIND_AT = 30;
 
+const line = (lang: Lang, key: string, vars?: Record<string, number>): Say => ({ key, text: t(lang, key, vars), fixed: !vars });
+
+/**
+ * The last screen: the filled SAMPLE sheet, with Mitra (thumbs up, then goodbye) and a two-minute countdown back
+ * to the welcome screen. The session is read, never changed, here. It is wiped by "Start now" or when the time is up;
+ * "Go back to edit" keeps it for the review. The countdown pauses while the print dialog is open and starts again from
+ * the full two minutes when it closes (lib/printpage.ts says why). Only the sheet prints.
+ */
 export default function PrintPage() {
   const router = useRouter();
   const [s, setS] = useState<Session | null>(null);
   const [qr, setQr] = useState('');
+  const [said, setSaid] = useState<Say | null>(null);
+  const [talking, setTalking] = useState(false);
+  const [announce, setAnnounce] = useState('');
+  const run = useRef(0);
 
   useEffect(() => {
     try {
-      const raw = sessionStorage.getItem(KEY);
+      const raw = sessionStorage.getItem(SESSION_KEY);
       if (!raw) return void router.replace('/');
+      // A reload after the time ran out: the previous applicant's sheet must not come back, not even for a moment.
+      const saved = loadCountdown();
+      if (saved && countdownUp(restoreCountdown(saved, Date.now(), PRINT_RETURN_MS), Date.now())) {
+        wipeStored();
+        clearSpeechCache();
+        return void router.replace('/');
+      }
       const sess = JSON.parse(raw) as Session;
+      if (!skillOf(sess)) return void router.replace('/');
       setS(sess);
       void QRCode.toDataURL(qrPayload(sess), { margin: 1, width: 180 }).then(setQr);
     } catch {
       router.replace('/');
     }
-    const clear = () => {
-      try {
-        sessionStorage.removeItem(KEY);
-      } catch {
-        /* ignore */
-      }
-      // Spoken read-backs (names, numbers) held in memory go with the session.
-      clearSpeechCache();
-    };
-    window.addEventListener('afterprint', clear);
-    return () => window.removeEventListener('afterprint', clear);
   }, [router]);
-  // Like the main screen, the sheet is wiped after five minutes without a touch.
-  useIdleWipe(s !== null, () => {
-    try {
-      sessionStorage.removeItem(KEY);
-    } catch {
-      /* ignore */
-    }
+
+  const say = useCallback((it: Say, lang: Lang) => {
+    const my = ++run.current;
+    setSaid(it);
+    setTalking(true);
+    void speakAll([it], lang).finally(() => {
+      if (my === run.current) setTalking(false);
+    });
+  }, []);
+
+  const lang = s?.lang;
+  // Said once when the sheet opens, in the session's language and the chosen voice. After a reload of this page the voice
+  // settings are not known yet, so it waits for them (they are already loaded when the person comes from the review).
+  useEffect(() => {
+    if (!lang) return;
+    let live = true;
+    void loadHealth().then(() => {
+      if (live) say(line(lang, 'print.done'), lang);
+    });
+    return () => {
+      live = false;
+      stopSpeaking();
+    };
+  }, [lang, say]);
+
+  // Start now, or the time is up: the session goes, and the next person starts at the welcome screen.
+  const wipe = useCallback(() => {
+    stopSpeaking();
+    wipeStored();
+    // Spoken read-backs (names, numbers) held in memory go with the session.
     clearSpeechCache();
     router.replace('/');
-  });
+  }, [router]);
 
-  if (!s) return null;
-  const sk = skillOf(s);
-  if (!sk) return null;
-  const lang = s.lang;
-
-  const done = () => {
-    try {
-      sessionStorage.removeItem(KEY);
-    } catch {
-      /* ignore */
-    }
-    clearSpeechCache();
+  // Back to the review with the same answers: the welcome screen honours this flag once (lib/printpage.ts).
+  const edit = () => {
+    stopSpeaking();
+    markResume();
     router.replace('/');
   };
 
+  const { secs, paused } = usePrintCountdown(s !== null, wipe);
+  const prev = useRef(secs);
+  useEffect(() => {
+    const before = prev.current;
+    prev.current = secs;
+    if (!lang) return;
+    if (secs > before) {
+      // Started again after printing: back to the opening line.
+      setSaid((x) => (x?.key === 'print.timer_say' ? line(lang, 'print.done') : x));
+      setAnnounce('');
+      return;
+    }
+    const mark = crossedMark(before, secs);
+    if (mark === null) return;
+    const it = line(lang, 'print.timer_say', { seconds: secs });
+    setAnnounce(it.text);
+    if (mark === REMIND_AT) say(it, lang);
+  }, [secs, lang, say]);
+
+  if (!s || !lang) return null;
+  const sk = skillOf(s);
+  if (!sk) return null;
+
+  const ending = !paused && secs <= BYE_AT;
+  const now = ending ? line(lang, 'print.bye') : said ?? line(lang, 'print.done');
+  const mood: Mood = ending ? 'hello' : talking && now.key === 'print.timer_say' ? 'asking' : 'thumbs';
+
   return (
-    <main className="app doc">
-      <div className="sheet">
-        <div className="wm">{sk.print.watermark}</div>
-        <div className="qr">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {qr && <img src={qr} alt="QR" width={150} height={150} />}
-          <div>{t(lang, 'print.qr')}</div>
+    <main className="app sheetpage" lang={lang}>
+      <section className="pp-side noprint">
+        <div className="pp-stage">
+          <Mitra mood={mood} />
+          <div className={`bubble${talking ? ' talking' : ''}`}>
+            <button type="button" className="spk" onClick={() => say(now, lang)} aria-label={t(lang, 'print.repeat')}><SpeakerIcon size={18} /></button>
+            <span>{now.text}</span>
+          </div>
         </div>
-        <h1>{t(lang, sk.print.titleKey)}</h1>
-        <div>{t(lang, 'print.service')}: <b>{t(lang, sk.titleKey)}</b></div>
-        <div style={{ color: '#a00', fontWeight: 700, fontSize: 14 }}>{t(lang, 'print.sample')}</div>
-        <table>
-          <tbody>
-            {sk.fields.map((f) => (
-              <tr key={f.id}>
-                <td>{t(lang, f.labelKey)}</td>
-                <td>{rowDisplay(s, f) || t(lang, 'print.empty')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <h3>{t(lang, 'print.checklist')}</h3>
-        <ul>
-          {checklist(s).map((c) => (
-            <li key={c.id}>{c.have ? '☑' : '☐'} {t(lang, c.labelKey)} {c.have ? '' : `(${t(lang, 'print.missing')})`}</li>
-          ))}
-        </ul>
-        <div>{t(lang, 'declaration')}</div>
-        <div className="note">{t(lang, 'print.note')} {t(lang, 'ui.sample_note')}</div>
-      </div>
-      <div className="row noprint">
-        <button className="btn brand" onClick={() => window.print()}>{t(lang, 'print.button')}</button>
-        <button className="btn" onClick={done}>{t(lang, 'ui.restart')}</button>
-      </div>
+        <PrintCountdown lang={lang} secs={secs} totalSecs={TOTAL_SECS} paused={paused} announce={announce} onStartNow={wipe} />
+        <div className="pp-actions">
+          <button type="button" className="pill" onClick={() => window.print()}><PrintIcon size={22} /> {t(lang, 'print.button')}</button>
+          <button type="button" className="btn pp-edit" onClick={edit}><BackIcon size={20} /> {t(lang, 'print.edit')}</button>
+        </div>
+      </section>
+      <PrintSheet s={s} sk={sk} qr={qr} />
     </main>
   );
 }

@@ -10,6 +10,7 @@ import { changeChoices, checklist, currentField, describeValue, expectsInput, ex
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
+import { resumeFromPrint, wipeStored } from '@/lib/printpage';
 import Mitra from '@/components/Mitra';
 import { reducedMotion, Scene, viewTransition } from '@/components/Motion';
 import { useIdleWipe } from '@/components/useIdleWipe';
@@ -70,25 +71,36 @@ export default function Home() {
     }
   }, []);
 
+  const resumed = useRef<Out | null>(null);
   useEffect(() => {
-    // This screen never resumes a session, so whatever a reload or Back from /print left in storage is wiped now.
-    try {
-      sessionStorage.removeItem(KEY);
-    } catch {
-      /* storage may be blocked */
+    // "Go back to edit" on the print page leaves a one-time flag: those answers return to the review (kept in a ref, so
+    // React's second mount in development resumes too). Nothing else is ever resumed.
+    resumed.current ??= resumeFromPrint();
+    let live = true;
+    if (resumed.current) {
+      // The review shows at once; Mitra speaks once the voice settings are known (below), so the line is in the chosen voice.
+      setStarted(true);
+      commit(resumed.current.session);
+    } else {
+      // Whatever a reload or Back from /print left in storage (the session, the print countdown) is wiped now.
+      wipeStored();
+      // Audio kept from an earlier applicant (who may have left via the print page) goes too.
+      clearSpeechCache();
     }
-    // This page never resumes a session, so audio kept from an earlier applicant (who may have left via the print page) goes.
-    clearSpeechCache();
     void loadHealth().then((h) => {
+      // Unless the person has already moved on (a tap on a row, say): then that turn has spoken.
+      if (live && resumed.current && sRef.current === resumed.current.session) void apply(resumed.current);
       if (!h.stt && !browserVoiceAvailable(sRef.current.lang) && typeof window !== 'undefined') {
         const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
         if (!w.SpeechRecognition && !w.webkitSpeechRecognition) setNotice(t(sRef.current.lang, 'ui.no_voice'));
       }
     });
     return () => {
+      live = false;
       stopSpeaking();
       stopListening();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Have the print page ready, so the transition into it does not wait.
