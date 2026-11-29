@@ -354,6 +354,16 @@ export function plainYesNo(text: string, docs = false): boolean {
 }
 
 /**
+ * True when the sentence holds a yes or no word at all ("haan", "ના", "not", "nathi"; soft words such as "theek" do not
+ * count, as at a rule question). A model's yes or no to a rule question is used only then: "my son was born in Surat"
+ * is not an answer to "is the birth registered in Ahmedabad?", whatever a model makes of it.
+ */
+export function hearsYesNo(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC');
+  return tokenize(text).some((tk) => YES.has(tk) || TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+}
+
+/**
  * The sentence without its yes/no words: "no, it is Aarav" -> "it is Aarav". Used to hear a correction.
  * Numbers stay whole, with their slashes: "no, B 2019 04812" -> "B 2019 04812".
  */

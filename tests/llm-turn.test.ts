@@ -191,6 +191,26 @@ describe('the model labels; the engine still validates, reads back and waits for
   });
 });
 
+describe('rule questions take a model\'s yes or no only with a yes or no word in the sentence', () => {
+  it('does not pass a rule on a sentence with no yes or no in it, whatever the model says', async () => {
+    const at = atGate();
+    expect(at.gateIdx).toBe(0);
+    const r = await turn(at, 'my son was born in Surat', server({ intent: 'yes', confidence: 0.9 }));
+    expect(r.calls).toHaveLength(1);
+    expect(r.interp.intent).not.toBe('yes');
+    expect(r.out.session).toMatchObject({ step: 'GATES', gateIdx: 0, blocked: false });
+    expect(keys(r.out)).toEqual(['yesno.unclear', birth.gates[0].askKey]);
+    const gu = await turn(atGate('gu'), 'મારો દીકરો સુરતમાં જન્મ્યો હતો', server({ intent: 'no', confidence: 0.95 }));
+    expect(gu.out.session).toMatchObject({ gateIdx: 0, blocked: false });
+  });
+  it('takes it when the sentence says yes or no along with more', async () => {
+    const yes = await turn(atGate(), 'yes, at the city hospital here', server({ intent: 'yes', confidence: 0.9 }));
+    expect(yes.out.session.gateIdx).toBe(1);
+    const no = await turn(atGate('hi'), 'नहीं, सूरत में हुआ था', server({ intent: 'no', confidence: 0.9 }));
+    expect(no.out.session.blocked).toBe(true);
+  });
+});
+
 describe('the model picks the form; the engine routes it as before', () => {
   it('a ready form goes to its confirm question', async () => {
     const r = await turn(newSession('gu'), 'મારે આવકનો દાખલો જોઈએ છે', server({ intent: 'service', service: 'income-certificate', confidence: 0.95 }));

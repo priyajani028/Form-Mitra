@@ -1,6 +1,6 @@
 import type { FaqId, Interp, Session } from './types';
 import { currentField, expectsYesNo, skillOf } from './engine';
-import { localInterpret, plainYesNo } from './intents';
+import { hearsYesNo, localInterpret, plainYesNo } from './intents';
 import { monthFromToken, normalizeDigits, parseByType, WORD_DIGITS } from './parsers';
 import { keypadOnly, maskPrivateNumbers } from './privacy';
 import { ASK_BELOW, isLlmIntent } from './thresholds';
@@ -202,6 +202,18 @@ const AT_START: Record<string, Set<string>> = {
   WELCOME: new Set(['service', 'question', 'why', 'what', 'where', 'repeat', 'slow']),
   REQUEST: new Set(['service', 'yes', 'no', 'question', 'why', 'what', 'where', 'repeat', 'slow']),
 };
+/**
+ * Whether the model's label may replace the offline one: sure enough (ASK_BELOW), something the engine acts on before a
+ * form is under way, and at a rule question a yes or no only if the sentence holds a yes or no word (the offline rules then
+ * say "I didn't catch a yes or no" and ask again). The rule's outcome itself is always decided by the pack.
+ */
+export function labelFits(s: Session, p: PreparedTurn, intent: string, confidence: number): boolean {
+  if (confidence < ASK_BELOW) return false;
+  if (AT_START[s.step] && !AT_START[s.step].has(intent)) return false;
+  if (s.step === 'GATES' && (intent === 'yes' || intent === 'no') && !hearsYesNo(p.text)) return false;
+  return true;
+}
+
 /** Turns where the words are a value for the current field, or a correction of the one read back. */
 const VALUE_TURNS = new Set(['value', 'unknown', 'no', 'change']);
 const nonEmpty = <T>(r: Record<string, T>): Record<string, T> | undefined => (Object.keys(r).length ? r : undefined);
@@ -232,7 +244,7 @@ function groundedValues(s: Session, p: PreparedTurn, j: ModelReply): { value: st
  */
 export function mergeReply(s: Session, p: PreparedTurn, j: ModelReply | null): Interp {
   let i = p.local;
-  if (j && isLlmIntent(j.intent) && j.confidence >= ASK_BELOW && (!AT_START[s.step] || AT_START[s.step].has(j.intent))) {
+  if (j && isLlmIntent(j.intent) && labelFits(s, p, j.intent, j.confidence)) {
     const fieldIds = (skillOf(s)?.fields ?? []).map((f) => f.id);
     const ask = TARGETED.has(j.intent);
     // For change / why / what / where the model names its target: a field id in "value", or a paper in "docs".
