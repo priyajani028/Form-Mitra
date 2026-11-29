@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { capabilities, readEnv } from '../lib/env';
 import { createInterpret } from '../lib/adapters/interpret';
-import { ANTHROPIC_SCHEMA, FALLBACK_BETA, anthropicInterpret, mockAnthropicFetch, thinkingParam, wantsSmart } from '../lib/adapters/anthropic';
+import { ANTHROPIC_SCHEMA, FALLBACK_BETA, WARM_MAX_TOKENS, anthropicInterpret, mockAnthropicFetch, thinkingParam, wantsSmart } from '../lib/adapters/anthropic';
 import { buildSystemPrompt, systemParts, turnMessage } from '../lib/adapters/prompt';
 import { KeyNotSet, UpstreamError, type FetchLike, type InterpretContext } from '../lib/adapters/types';
 
@@ -155,6 +155,61 @@ describe('Anthropic interpret contract (fake network)', () => {
     expect(wantsSmart('આ નામ કેમ જોઈએ છે', ctx)).toBe(true);
     expect(wantsSmart('change the name', { ...en, step: 'REVIEW', fieldId: null })).toBe(true);
     expect(wantsSmart('his name is Aarav Patel and he was born on the fifteenth of August', en)).toBe(true);
+  });
+  it('warms the cache with the same instruction and settings as a real turn, one token long, for every model in use', async () => {
+    const { seen, f } = recorder(mockAnthropicFetch('', 'max_tokens', { cache_creation_input_tokens: 3000 }));
+    const claude = anthropicInterpret(env({ ANTHROPIC_THINKING: 'off' }), f);
+    expect(await claude.warm!({ lang: 'gu', skillId: 'birth-cert-name-correction' })).toMatchObject({ cacheWrite: 3000, model: 'claude-haiku-5-5' });
+    expect(seen).toHaveLength(1);
+    const { stable, form } = systemParts(ctx, { lists: true });
+    expect(seen[0].body).toMatchObject({
+      model: 'claude-haiku-5-5',
+      max_tokens: WARM_MAX_TOKENS,
+      thinking: { type: 'disabled' },
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: ANTHROPIC_SCHEMA } },
+      system: [{ text: stable, cache_control: { type: 'ephemeral', ttl: '1h' } }, { text: form, cache_control: { type: 'ephemeral', ttl: '1h' } }],
+    });
+    const both = recorder(mockAnthropicFetch('', 'max_tokens', { cache_creation_input_tokens: 3000 }));
+    const usage = await anthropicInterpret(env({ ANTHROPIC_MODEL_SMART: 'claude-sonnet-5-5' }), both.f).warm!({ lang: 'en', skillId: null });
+    expect(both.seen.map((x) => x.body.model)).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5']);
+    expect(usage).toMatchObject({ cacheWrite: 6000, model: 'claude-haiku-5-5+claude-sonnet-5-5' });
+  });
+  it('fails a warm-up like a turn, so the caller sees why', async () => {
+    const err = await anthropicInterpret(env(), vendorError(400)).warm!({ lang: 'en', skillId: null }).catch((e) => e);
+    expect(err).toBeInstanceOf(UpstreamError);
+    expect(err).toMatchObject({ code: 'bad_input' });
+  });
+  it('uses a closed schema, as structured outputs require', () => {
+    const walk = (s: Record<string, unknown>): void => {
+      if (s.type === 'object') {
+        expect(s.additionalProperties).toBe(false);
+        expect(s.required).toEqual(Object.keys(s.properties as object));
+        for (const p of Object.values(s.properties as Record<string, Record<string, unknown>>)) walk(p);
+      }
+      if (s.type === 'array') walk(s.items as Record<string, unknown>);
+    };
+    walk(ANTHROPIC_SCHEMA);
+  });
+  it('maps the lists back to fields and docs, and runs everything through sanitize', async () => {
+    const reply = mockAnthropicFetch({
+      intent: 'value', value: 'Aarav Patel', confidence: 0.9, service: 'income-certificate', faq: 'docs',
+      fields: [{ id: 'dob', value: '15 August 2019' }, { id: 'hack', value: 'x' }, { id: '__proto__', value: 'x' }],
+      docs: [{ id: 'old_certificate', has: false }, { id: 'passport', has: true }, { id: 'parent_id', has: 'yes' }],
+    });
+    expect(await anthropicInterpret(env(), reply).interpret('x', ctx)).toEqual({
+      intent: 'value', value: 'Aarav Patel', fields: { dob: '15 August 2019' }, docs: { old_certificate: false },
+      service: 'income-certificate', choices: [], faq: 'docs', answer: '', sources: [], ack: '', confidence: 0.9,
+      usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, model: 'claude-haiku-5-5' },
+    });
+    expect(({} as Record<string, unknown>).x).toBeUndefined();
+    const wild = await anthropicInterpret(env(), mockAnthropicFetch({ ...answer, intent: 'delete_everything', value: 'a'.repeat(500), confidence: 5, faq: 'wire_money', service: 'bank-loan' })).interpret('x', ctx);
+    expect(wild).toMatchObject({ intent: 'unknown', confidence: 1, faq: '', service: '' });
+    expect(wild?.value).toHaveLength(80);
+    expect(await anthropicInterpret(env(), mockAnthropicFetch('not json')).interpret('x', ctx)).toBeNull();
+  });
+  it('returns null on a refusal or a cut-off answer, so the offline rules take the turn', async () => {
+    expect(await anthropicInterpret(env(), mockAnthropicFetch(answer, 'refusal')).interpret('x', ctx)).toBeNull();
+    expect(await anthropicInterpret(env(), mockAnthropicFetch('{"intent":"ye', 'max_tokens')).interpret('x', ctx)).toBeNull();
   });
   it('waits only ANTHROPIC_TIMEOUT_MS when it is shorter than LLM_TIMEOUT_MS', async () => {
     const hang: FetchLike = (_u, init) => new Promise((_ok, fail) => init?.signal?.addEventListener('abort', () => fail(Object.assign(new Error('aborted'), { name: 'AbortError' }))));

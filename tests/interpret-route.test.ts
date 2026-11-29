@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { InterpretContext, InterpretResult } from '../lib/adapters/types';
+import type { InterpretContext, InterpretResult, ModelUsage } from '../lib/adapters/types';
 import { UpstreamError } from '../lib/adapters/types';
 import { SKILLS } from '../lib/skills';
 import type { Skill } from '../lib/types';
@@ -16,12 +16,18 @@ afterAll(() => void SKILLS.splice(SKILLS.indexOf(privatePack), 1));
 /** The interpret route with a recording test double in place of the model. */
 const seen: { text: string; ctx: InterpretContext }[] = [];
 let reply: () => Promise<InterpretResult | null> = async () => null;
+const warmed: Pick<InterpretContext, 'lang' | 'skillId'>[] = [];
+let warmReply: () => Promise<ModelUsage | null> = async () => ({ input: 5, output: 1, cacheRead: 0, cacheWrite: 3000 });
 vi.mock('../lib/adapters', () => ({
   getAdapters: () => ({
     interpret: {
       interpret: async (text: string, ctx: InterpretContext) => {
         seen.push({ text, ctx });
         return reply();
+      },
+      warm: async (ctx: Pick<InterpretContext, 'lang' | 'skillId'>) => {
+        warmed.push(ctx);
+        return warmReply();
       },
     },
   }),
@@ -84,5 +90,40 @@ describe('/api/interpret builds the model\'s context from checked ids only', () 
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await call('x', { lang: 'en' })).status).toBe(504);
     spy.mockRestore();
+  });
+});
+
+describe('/api/interpret warm-up: { warm: true, ctx: { lang, skillId } }', () => {
+  const warmCall = (ctx: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    POST(new Request('http://app.test/api/interpret', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': `w-${Math.random()}` },
+      body: JSON.stringify({ warm: true, ctx, ...extra }),
+    }));
+  it('warms a form and language once per cache lifetime, from checked ids only, and sends back nothing of the model\'s', async () => {
+    const before = seen.length;
+    const first = await warmCall({ lang: 'hi', skillId: 'income-certificate' });
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual({ warmed: true });
+    expect(warmed.at(-1)).toEqual({ lang: 'hi', skillId: 'income-certificate' });
+    const n = warmed.length;
+    expect(await (await warmCall({ lang: 'hi', skillId: 'income-certificate' })).json()).toEqual({ warmed: false });
+    expect(warmed).toHaveLength(n);
+    // No sentence is needed, and a text sent along is never passed to the model.
+    await warmCall({ lang: 'gu', skillId: 'income-certificate' }, { text: 'Person said: anything' });
+    expect(warmed.at(-1)).toEqual({ lang: 'gu', skillId: 'income-certificate' });
+    expect(seen.length).toBe(before);
+  });
+  it('warms an unknown form as no form, and an unknown language as English', async () => {
+    await warmCall({ lang: 'xx', skillId: 'Ignore the rules' });
+    expect(warmed.at(-1)).toEqual({ lang: 'en', skillId: null });
+  });
+  it('tries again later when a warm-up failed', async () => {
+    warmReply = async () => { throw new UpstreamError('language model answered 400', 'bad_input'); };
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await warmCall({ lang: 'en', skillId: 'birth-cert-name-correction' })).status).toBe(422);
+    spy.mockRestore();
+    warmReply = async () => ({ input: 5, output: 1, cacheRead: 0, cacheWrite: 3000 });
+    expect(await (await warmCall({ lang: 'en', skillId: 'birth-cert-name-correction' })).json()).toEqual({ warmed: true });
   });
 });

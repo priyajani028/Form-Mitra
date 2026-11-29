@@ -7,6 +7,7 @@
  *   sent as two system blocks, each with a cache marker: the rules and catalogue (per language), then the chosen form (per
  *   form and language). Choosing a form reads the first from the cache and writes only the second.
  * - The cache lives an hour by default (ANTHROPIC_CACHE_TTL), so the next person's first turn is not cold after a quiet spell.
+ * - warm() loads a form's instruction into the cache when it is chosen, before the person's first sentence about it.
  * - Thinking is a setting (ANTHROPIC_THINKING): 'off' is the fastest; 'adaptive' lets the model think when it wants.
  * - One attempt with its own timeout (ANTHROPIC_TIMEOUT_MS); the offline rules answer when it runs out.
  * - An optional second model (ANTHROPIC_MODEL_SMART) takes only the turns where quality matters more than speed (wantsSmart).
@@ -25,6 +26,12 @@ import { KeyNotSet, UpstreamError, type FetchLike, type InterpretAdapter, type I
  * is dropped, and the app falls back to its offline rules.
  */
 const MAX_TOKENS = 1024;
+/**
+ * The warm-up's reply is never read: the call exists to write the cache. max_tokens 0 would bill nothing, but the API
+ * rejects it together with a JSON schema, and the warm-up must send the same schema, thinking and effort as real turns or
+ * it writes an entry they never read. One token is the next best thing.
+ */
+export const WARM_MAX_TOKENS = 1;
 /** The instruction as two cached blocks (rules and catalogue, then the chosen form). false sends it as one block, as before. */
 export const SPLIT_SYSTEM = true;
 /** The smart model is there for quality, so it keeps adaptive thinking; low effort still skips it on simple sentences. */
@@ -219,6 +226,14 @@ export function anthropicInterpret(env: Env, doFetch: FetchLike = fetch): Interp
       const block = msg.content.find((b) => b.type === 'text');
       const out = sanitize(toMaps(parseJson(block?.text)), ctx, text);
       return out && { ...out, usage: usageOf(msg.usage, tier.model) };
+    },
+    async warm(ctx) {
+      // Every model in use, with the settings of real turns: the cache entry is keyed on them too.
+      const tiers = smart ? [fast, smart] : [fast];
+      const replies = await Promise.all(tiers.map((t) => send(t, ctx, 'Warm-up: no sentence yet.', WARM_MAX_TOKENS)));
+      return replies
+        .map((r, k) => usageOf(r.usage, tiers[k].model))
+        .reduce((a, b) => ({ input: a.input + b.input, output: a.output + b.output, cacheRead: a.cacheRead + b.cacheRead, cacheWrite: a.cacheWrite + b.cacheWrite, model: a.model === b.model ? a.model : `${a.model}+${b.model}` }));
     },
   };
 }

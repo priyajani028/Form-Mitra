@@ -127,6 +127,11 @@ export interface InterpretResult {
 
 export interface InterpretAdapter {
   interpret(text: string, ctx: InterpretContext): Promise<InterpretResult | null>;
+  /**
+   * Optional: loads the instruction for this form and language into the vendor's prompt cache, so the next real turn reads
+   * it warm. Resolves to the token counts, or null when there was nothing to do. Never sees a sentence.
+   */
+  warm?(ctx: Pick<InterpretContext, 'lang' | 'skillId'>): Promise<ModelUsage | null>;
 }
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;

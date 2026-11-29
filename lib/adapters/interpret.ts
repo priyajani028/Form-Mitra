@@ -102,10 +102,14 @@ export const mockInterpret = (result: InterpretResult | null): InterpretAdapter 
 /** Claude's adapter and its SDK load on first use, so routes that never call it (say, stt) do not load them. */
 function lazyAnthropic(env: Env, doFetch?: FetchLike): InterpretAdapter {
   let adapter: Promise<InterpretAdapter> | undefined;
+  const load = () => (adapter ??= import('./anthropic').then((m) => m.anthropicInterpret(env, doFetch)));
   return {
     async interpret(text, ctx) {
-      adapter ??= import('./anthropic').then((m) => m.anthropicInterpret(env, doFetch));
-      return (await adapter).interpret(text, ctx);
+      return (await load()).interpret(text, ctx);
+    },
+    async warm(ctx) {
+      const a = await load();
+      return a.warm ? a.warm(ctx) : null;
     },
   };
 }
