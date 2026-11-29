@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
  * Checks the keys in .env against the real services, without starting the app.
- * Run: npm run doctor
+ * Run: npm run doctor            (or -- --models to time Gemini models, -- --voices to try every listed voice,
+ *      -- --turns to send dummy sentences through the app's own model adapter; add --show-text to see its answers)
  * Prints the status and the vendor's own error message. It never prints a key.
  */
 import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 function loadEnv() {
   const env = { ...process.env };
@@ -29,7 +31,11 @@ const cfg = {
   geminiModel: env.GEMINI_MODEL || 'gemini-flash-lite-latest',
   geminiThinking: env.GEMINI_THINKING || '',
   groqKey: env.GROQ_API_KEY || '',
-  groqModel: env.GROQ_MODEL || 'llama-3.1-8b-instant',
+  groqModel: env.GROQ_MODEL || 'openai/gpt-oss-20b',
+  anthropicKey: env.ANTHROPIC_API_KEY || '',
+  anthropicModel: env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
+  // LLM_TIMEOUT_DEFAULT_MS in lib/thresholds.ts.
+  llmTimeoutMs: Number(env.LLM_TIMEOUT_MS) || 6000,
 };
 
 const ok = (m) => console.log(`  OK    ${m}`);
@@ -52,7 +58,7 @@ async function checkSarvam() {
     const res = await fetch('https://api.sarvam.ai/text-to-speech', {
       method: 'POST',
       headers: { 'api-subscription-key': cfg.sarvamKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: 'નમસ્તે', language_code: 'gu-IN', model: cfg.ttsModel, speaker: cfg.ttsSpeaker, output_audio_codec: 'mp3', speech_sample_rate: 22050 }),
+      body: JSON.stringify({ text: 'નમસ્તે', language_code: 'gu-IN', model: cfg.ttsModel, speaker: cfg.ttsSpeaker, ...TTS_OUTPUT }),
       signal: AbortSignal.timeout(15000),
     });
     if (res.ok) return ok(`answered ${res.status}. Gujarati text was accepted with this voice.`);
@@ -64,6 +70,41 @@ async function checkSarvam() {
     bad(`could not reach api.sarvam.ai (${e.name}).`);
   }
   note('Speech to text uses the same key; it is tested by speaking once in the app.');
+}
+
+// Keep in step with TTS_OUTPUT in lib/adapters/tts.ts.
+const TTS_OUTPUT = { output_audio_codec: 'mp3', speech_sample_rate: 24000, enable_preprocessing: true };
+const SAMPLE = {
+  gu: 'નમસ્તે, હું ફોર્મ મિત્ર છું.',
+  hi: 'नमस्ते, मैं फॉर्म मित्र हूँ।',
+  en: "Hello, I'm Form Mitra.",
+};
+const LANG_CODE = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' };
+
+/** Asks Sarvam to speak one short line with every voice the app lists (lib/voices.json), in the first language it is good for. Returns the number that failed. */
+async function checkVoices() {
+  const { voices } = JSON.parse(readFileSync(new URL('../lib/voices.json', import.meta.url), 'utf8'));
+  console.log(`Sarvam voices listed in the app (${voices.length}); audio is not saved\n`);
+  let failed = 0;
+  for (const v of voices) {
+    const lang = v.best[0];
+    const t0 = Date.now();
+    try {
+      const res = await fetch('https://api.sarvam.ai/text-to-speech', {
+        method: 'POST',
+        headers: { 'api-subscription-key': cfg.sarvamKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: SAMPLE[lang], language_code: LANG_CODE[lang], model: v.model, speaker: v.id, ...TTS_OUTPUT }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.ok) ok(`${v.id} (${v.model}, ${lang}): ${Date.now() - t0} ms`);
+      else (failed++, bad(`${v.id} (${v.model}): ${res.status} ${(await vendorMessage(res)).slice(0, 160)}`));
+    } catch (e) {
+      failed++;
+      bad(`${v.id}: could not reach api.sarvam.ai (${e.name}).`);
+    }
+  }
+  console.log(failed ? `\n${failed} voice(s) failed: remove or fix them in lib/voices.json.` : '\nEvery listed voice works with your key.');
+  return failed;
 }
 
 async function geminiCall(model, thinking, timeoutMs) {
@@ -86,7 +127,7 @@ async function geminiCall(model, thinking, timeoutMs) {
 }
 
 async function checkGemini() {
-  const timeout = Number(env.LLM_TIMEOUT_MS || 6000);
+  const timeout = cfg.llmTimeoutMs;
   console.log(`Gemini (model ${cfg.geminiModel}${cfg.geminiThinking ? `, thinking ${cfg.geminiThinking}` : ''}; the app waits ${timeout} ms)`);
   const r = await geminiCall(cfg.geminiModel, cfg.geminiThinking, 30000);
   if (r.status === 200) {
@@ -120,22 +161,95 @@ async function compareModels() {
 }
 
 async function checkGroq() {
-  console.log(`Groq (model ${cfg.groqModel})`);
+  const timeout = cfg.llmTimeoutMs;
+  console.log(`Groq (model ${cfg.groqModel}; the app waits ${timeout} ms)`);
+  if (cfg.groqModel === 'llama-3.1-8b-instant') note('llama-3.1-8b-instant was retired on the free and developer tiers on 16 Aug 2026. Leave GROQ_MODEL empty to use openai/gpt-oss-20b.');
+  const t0 = Date.now();
   try {
+    // The same request shape as lib/adapters/interpret.ts.
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { Authorization: `Bearer ${cfg.groqKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: cfg.groqModel, messages: [{ role: 'user', content: 'Reply with the JSON {"ok":true}' }], response_format: { type: 'json_object' } }),
+      body: JSON.stringify({
+        model: cfg.groqModel,
+        temperature: 0,
+        response_format: { type: 'json_object' },
+        ...(/gpt-oss/.test(cfg.groqModel) ? { reasoning_effort: 'low' } : {}),
+        messages: [{ role: 'user', content: 'Reply with the JSON {"ok":true}' }],
+      }),
       signal: AbortSignal.timeout(15000),
     });
-    if (res.ok) return ok(`answered ${res.status}.`);
+    const ms = Date.now() - t0;
+    if (res.ok) {
+      ok(`answered ${res.status} in ${ms} ms.`);
+      if (ms > timeout) note(`That is slower than the ${timeout} ms the app waits.`);
+      return;
+    }
     bad(`${res.status}: ${await vendorMessage(res)}`);
+    if (res.status === 400 || res.status === 404) note('The model name is probably wrong or retired. See https://console.groq.com/docs/models');
   } catch (e) {
     bad(`could not reach Groq (${e.name}).`);
   }
 }
 
+/** One tiny labelling request with the app's settings (low effort, a JSON schema). Prints status, model and time only. */
+async function checkAnthropic() {
+  const timeout = cfg.llmTimeoutMs;
+  console.log(`Claude (model ${cfg.anthropicModel}; the app waits ${timeout} ms)`);
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const client = new Anthropic({ apiKey: cfg.anthropicKey, baseURL: 'https://api.anthropic.com', maxRetries: 0, timeout: 30000, logLevel: 'off', openTelemetry: { traces: false, propagation: false } });
+  const schema = { type: 'object', additionalProperties: false, required: ['intent', 'confidence'], properties: { intent: { type: 'string', enum: ['yes', 'no', 'unknown'] }, confidence: { type: 'number' } } };
+  const t0 = Date.now();
+  try {
+    const { data, response } = await client.messages
+      .create({
+        model: cfg.anthropicModel,
+        max_tokens: 1024,
+        system: 'You label one short sentence from a person answering a yes-or-no question.',
+        messages: [{ role: 'user', content: 'Person said: haan ji' }],
+        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+      })
+      .withResponse();
+    const ms = Date.now() - t0;
+    ok(`answered ${response.status} in ${ms} ms (model ${cfg.anthropicModel}).`);
+    if (data.stop_reason !== 'end_turn') note(`The answer stopped early (${data.stop_reason}); the app treats that as no answer.`);
+    if (ms > timeout) note(`That is slower than the ${timeout} ms the app waits. The first request with a new answer format is slower: run the doctor again before changing anything.`);
+  } catch (e) {
+    const ms = Date.now() - t0;
+    if (e instanceof Anthropic.APIConnectionTimeoutError) return bad(`no answer in 30 s (model ${cfg.anthropicModel}).`);
+    if (!(e instanceof Anthropic.APIError) || !e.status) return bad(`could not reach api.anthropic.com (${e.name}).`);
+    bad(`${e.status}${e.type ? ` ${e.type}` : ''} after ${ms} ms (model ${cfg.anthropicModel}).`);
+    if (e.status === 401 || e.status === 403) note('The key was refused. Check ANTHROPIC_API_KEY.');
+    if (e.status === 404) note('The model name is probably wrong, or not available to this key. Check ANTHROPIC_MODEL.');
+    if (e.status === 400) note('The model may not accept effort or a JSON schema. Leave ANTHROPIC_MODEL empty to use claude-haiku-5-5.');
+    if (e.status === 429) note('Rate limit or spend limit reached.');
+  }
+}
+
 console.log('Form Mitra key check (keys are never printed)\n');
+if (process.argv.includes('--voices')) {
+  // Exits 1 when the voices could not be checked or any of them failed, so a script can rely on it.
+  if (!cfg.sarvamKey) {
+    bad('SARVAM_API_KEY is empty.');
+    process.exit(1);
+  }
+  process.exit((await checkVoices()) ? 1 : 0);
+}
+if (process.argv.includes('--turns')) {
+  // Runs scripts/doctor-turns.ts with the app's real adapter, loaded through Vite (installed with the test tools).
+  const key = { anthropic: cfg.anthropicKey, gemini: cfg.geminiKey, groq: cfg.groqKey }[cfg.provider];
+  if (!key) {
+    bad(cfg.provider === 'none' ? 'LLM_PROVIDER is none: set it to anthropic, gemini or groq, with its key, in .env.' : `LLM_PROVIDER=${cfg.provider} but its API key is empty.`);
+    process.exit(1);
+  }
+  const vite = await import('vite').catch(() => null);
+  if (!vite?.runnerImport) {
+    bad('This check needs the dev dependencies. Run: npm install');
+    process.exit(1);
+  }
+  const { module } = await vite.runnerImport(fileURLToPath(new URL('./doctor-turns.ts', import.meta.url)));
+  process.exit((await module.runTurns(env, { showText: process.argv.includes('--show-text') })) ? 1 : 0);
+}
 if (process.argv.includes('--models')) {
   if (!cfg.geminiKey) bad('GEMINI_API_KEY is empty.');
   else await compareModels();
@@ -149,7 +263,18 @@ if (cfg.provider === 'gemini') {
 } else if (cfg.provider === 'groq') {
   if (cfg.groqKey) await checkGroq();
   else bad('LLM_PROVIDER=groq but GROQ_API_KEY is empty.');
+} else if (cfg.provider === 'anthropic') {
+  if (cfg.anthropicKey) await checkAnthropic();
+  else bad('LLM_PROVIDER=anthropic but ANTHROPIC_API_KEY is empty. Set it in .env, or set LLM_PROVIDER=none to use the offline rules only.');
 } else {
   console.log('Language model: LLM_PROVIDER is none, so the app understands speech with its offline rules only.');
-  note('Set LLM_PROVIDER=gemini and GEMINI_API_KEY to let people ask free-form questions in any wording.');
+  note('Set LLM_PROVIDER=anthropic and ANTHROPIC_API_KEY (or gemini, groq) to let people ask free-form questions in any wording.');
+}
+if (cfg.provider !== 'none') {
+  console.log('');
+  note('To try the app\'s own prompt on dummy sentences (timings and cache reads): npm run doctor -- --turns');
+}
+if (env.RATE_LIMIT_PER_MIN) {
+  console.log('');
+  note('RATE_LIMIT_PER_MIN is no longer read. Each route has its own limit: RATE_LIMIT_STT_PER_MIN (60), RATE_LIMIT_SAY_PER_MIN (240), RATE_LIMIT_INTERPRET_PER_MIN (120).');
 }

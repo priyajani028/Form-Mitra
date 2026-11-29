@@ -43,7 +43,7 @@ describe('translations', () => {
       s.gates.forEach((g) => (refs.add(g.askKey), refs.add(g.failKey)));
       s.documents.forEach((d) => [d.labelKey, `doc.what.${d.id}`, `doc.why.${d.id}`, `doc.where.${d.id}`].forEach((k) => refs.add(k)));
       ['help.what.docs', 'help.why.docs', 'help.where.docs'].forEach((k) => refs.add(k));
-      s.fields.forEach((f) => [f.labelKey, f.askKey, f.whyKey, f.whatKey, f.whereKey ?? '', `readback.${f.type}`, `invalid.${f.type}`].forEach((k) => refs.add(k)));
+      s.fields.forEach((f) => [f.labelKey, f.askKey, f.whyKey, f.whatKey, f.whereKey ?? '', f.exampleKey ?? '', `readback.${f.type}`, `invalid.${f.type}`].forEach((k) => refs.add(k)));
     }
     refs.delete('');
     for (const k of refs) for (const [lang, d] of Object.entries(dicts)) expect(d[k], `${lang}:${k}`).toBeTypeOf('string');

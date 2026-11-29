@@ -1,29 +1,23 @@
 // Pre-commit guard: stops a commit that would leak a secret. Reads only what is staged.
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const sh = (cmd) => execSync(cmd, { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
-const files = sh('git diff --cached --name-only --diff-filter=ACM').split('\n').filter(Boolean);
-const problems = [];
+/** Variable names whose values are secrets. Other values (model names, voices, numbers) are fine to commit. */
+export const SECRET_NAME = /KEY|SECRET|TOKEN|PASSWORD/;
 
-// 1. Env files other than the example are never committed.
-for (const f of files) {
-  const base = f.split('/').pop();
-  if (/^\.env(\..+)?$/.test(base) && base !== '.env.example') problems.push(`${f}: env files must not be committed (only .env.example)`);
-}
-
-// 2. Values from your own local env files.
-const localValues = new Set();
-for (const name of ['.env', '.env.local']) {
-  if (!existsSync(name)) continue;
-  for (const line of readFileSync(name, 'utf8').split('\n')) {
-    const m = line.match(/^\s*[A-Z0-9_]+\s*=\s*(.+?)\s*$/);
-    const v = m?.[1]?.replace(/^["']|["']$/g, '');
-    if (v && v.length >= 8) localValues.add(v);
+/** The values of secret-named variables in an env file's text, 8 characters or longer. */
+export function secretValues(envText) {
+  const values = new Set();
+  for (const line of envText.split('\n')) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.+?)\s*$/);
+    const v = m?.[2]?.replace(/^["']|["']$/g, '');
+    if (m && SECRET_NAME.test(m[1]) && v && v.length >= 8) values.add(v);
   }
+  return values;
 }
 
-// 3. Shapes of well-known keys.
+// Shapes of well-known keys.
 const patterns = [
   [/AIza[0-9A-Za-z_-]{35}/, 'Google API key'],
   [/gsk_[A-Za-z0-9]{20,}/, 'Groq API key'],
@@ -32,25 +26,59 @@ const patterns = [
   [/ghp_[A-Za-z0-9]{30,}/, 'GitHub token'],
 ];
 
-for (const f of files) {
-  let text = '';
-  try {
-    text = sh(`git show :"${f}"`);
-  } catch {
-    continue;
-  }
-  if (text.includes('\u0000')) continue; // binary
+/** What is wrong with one staged file. `localValues` are the secret values from your own env files. */
+export function problemsIn(f, text, localValues) {
+  const problems = [];
+  const base = f.split('/').pop();
+  // 1. Env files other than the example are never committed.
+  if (/^\.env(\..+)?$/.test(base) && base !== '.env.example') problems.push(`${f}: env files must not be committed (only .env.example)`);
+  if (text.includes('\u0000')) return problems; // binary
+  // 2. Values of secret variables from your own local env files.
+  for (const v of localValues) if (text.includes(v)) problems.push(`${f}: contains a secret value from your local env file`);
+  // 3. Shapes of well-known keys.
   for (const [re, label] of patterns) if (re.test(text)) problems.push(`${f}: looks like a ${label}`);
-  for (const v of localValues) if (text.includes(v)) problems.push(`${f}: contains a value from your local env file`);
-  if (f.split('/').pop() === '.env.example') {
+  // 4. The example file names secrets but never holds one.
+  if (base === '.env.example') {
     for (const line of text.split('\n')) {
       const m = line.match(/^\s*([A-Z0-9_]*(KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*)\s*=\s*(\S+)/);
       if (m) problems.push(`.env.example: ${m[1]} must have no value`);
     }
   }
+  return problems;
 }
 
-if (problems.length) {
-  console.error('\nCommit stopped. Possible secret:\n  ' + problems.join('\n  ') + '\n\nRemove it, and if a real key was exposed, replace it at the provider.\n');
-  process.exit(1);
+function main() {
+  const sh = (cmd) => execSync(cmd, { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
+  const files = sh('git diff --cached --name-only --diff-filter=ACM').split('\n').filter(Boolean);
+  const localValues = new Set();
+  for (const name of ['.env', '.env.local']) {
+    if (existsSync(name)) for (const v of secretValues(readFileSync(name, 'utf8'))) localValues.add(v);
+  }
+  const problems = [];
+  for (const f of files) {
+    let text = '';
+    try {
+      text = sh(`git show :"${f}"`);
+    } catch {
+      /* unreadable: only its name is checked */
+    }
+    problems.push(...problemsIn(f, text, localValues));
+  }
+  if (problems.length) {
+    console.error('\nCommit stopped. Possible secret:\n  ' + problems.join('\n  ') + '\n\nRemove it, and if a real key was exposed, replace it at the provider.\n');
+    process.exit(1);
+  }
 }
+
+/**
+ * True when `entry` (process.argv[1]) is this script, so it runs as the hook; importing it, as the tests do, runs nothing.
+ * Fails closed: if the paths cannot be compared, the checks run.
+ */
+export function isEntry(entry, self = fileURLToPath(import.meta.url)) {
+  try {
+    return realpathSync(entry) === realpathSync(self);
+  } catch {
+    return true;
+  }
+}
+if (isEntry(process.argv[1])) main();

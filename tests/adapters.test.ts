@@ -117,14 +117,15 @@ describe('interpretation (model output is untrusted)', () => {
     expect(r.service).toBe('');
     expect(r.faq).toBe('');
   });
-  it('lets a model pick a prepared answer, never write one', () => {
-    expect(sanitize({ intent: 'question', faq: 'docs', confidence: 0.9 }, ctx)).toMatchObject({ intent: 'question', faq: 'docs' });
+  it('lets a model pick a prepared answer; an answer it writes needs its sources (see tests/llm-first.test.ts)', () => {
+    expect(sanitize({ intent: 'question', faq: 'docs', confidence: 0.9 }, ctx)).toMatchObject({ intent: 'question', faq: 'docs', answer: '', sources: [] });
   });
   it('builds the instruction from the skill files', () => {
     const p = buildSystemPrompt(ctx);
     expect(p).toContain('old_certificate');
     expect(p).toContain('income-certificate');
-    expect(p).toContain('never answer a question yourself');
+    expect(p).toContain('by rewording ONLY the TEXTS below');
+    expect(p).toContain('When the value read back is waiting for a yes and they correct it');
   });
   it('talks to Gemini and Groq in their own shapes', async () => {
     const g = readEnv({ LLM_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' });
@@ -163,7 +164,7 @@ describe('interpretation (model output is untrusted)', () => {
 describe('rate limit', () => {
   it('blocks the call after the limit within a minute', () => {
     const ip = `test-${Math.random()}`;
-    for (let i = 0; i < 3; i++) expect(rateLimited(ip, 3)).toBe(false);
-    expect(rateLimited(ip, 3)).toBe(true);
+    for (let i = 0; i < 3; i++) expect(rateLimited('say', ip, 3)).toBe(false);
+    expect(rateLimited('say', ip, 3)).toBe(true);
   });
 });

@@ -102,7 +102,22 @@ export function toLatin(text: string): string {
     return words.join(' ').toUpperCase();
   }
   const tb = script === 'gu' ? GU : HI;
-  return words.map((w) => translitWord(w, tb)).join(' ').toUpperCase();
+  return words.map((w) => translitName(w, tb)).join(' ').toUpperCase();
+}
+
+/**
+ * Common endings joined to a name: Mahendra-bhai, Hira-ben. Each is spelled as a word of its own, so the name before it
+ * ends the way a word ends ("રમેશભાઈ" is RAMESHBHAI, not RAMESHABHAI).
+ */
+const ENDINGS: [string, string][] = [
+  ['ભાઈ', 'bhai'], ['ભાઇ', 'bhai'], ['બહેન', 'ben'], ['બેન', 'ben'],
+  ['भाई', 'bhai'], ['भाइ', 'bhai'], ['बहन', 'ben'], ['बेन', 'ben'],
+];
+
+function translitName(word: string, tb: Table): string {
+  const w = word.normalize('NFC');
+  const end = ENDINGS.find(([e]) => w.length > e.length && w.endsWith(e));
+  return end ? translitWord(w.slice(0, -end[0].length), tb) + end[1] : translitWord(w, tb);
 }
 
 /** Letters of the first word, for the spelled-out read-back. */
@@ -123,11 +138,22 @@ export function devanagariToGujarati(text: string): string {
     .join('');
 }
 
+/** The reverse of devanagariToGujarati, so a corrected word can go back into a name said in Hindi. */
+export function gujaratiToDevanagari(text: string): string {
+  return Array.from(text.normalize('NFC'))
+    .map((ch) => {
+      const c = ch.codePointAt(0) ?? 0;
+      return c >= 0x0a80 && c <= 0x0aff ? String.fromCodePoint(c - 0x180) : ch;
+    })
+    .join('');
+}
+
 const KNOWN: Record<string, string> = {
   patel: 'પટેલ', shah: 'શાહ', mehta: 'મહેતા', desai: 'દેસાઈ', joshi: 'જોશી', sharma: 'શર્મા', parmar: 'પરમાર',
   solanki: 'સોલંકી', thakkar: 'ઠક્કર', thakor: 'ઠાકોર', modi: 'મોદી', gandhi: 'ગાંધી', trivedi: 'ત્રિવેદી', pandya: 'પંડ્યા',
   aarav: 'આરવ', arav: 'આરવ', rudra: 'રુદ્ર', priya: 'પ્રિયા', riya: 'રિયા', krish: 'કૃષ', dev: 'દેવ', om: 'ઓમ',
   kavya: 'કાવ્યા', aarohi: 'આરોહી', diya: 'દિયા', het: 'હેત', jay: 'જય', raj: 'રાજ', amit: 'અમિત', hiral: 'હિરલ',
+  bhai: 'ભાઈ', ben: 'બેન',
 };
 
 const L_VOWELS: [string, string, string][] = [
@@ -145,6 +171,14 @@ function wordToGu(word: string): string {
   const w = word.toLowerCase().replace(/[^a-z]/g, '');
   if (!w) return '';
   if (KNOWN[w]) return KNOWN[w];
+  // "Mahendrabhai" is મહેન્દ્રભાઈ, not મહેન્દ્રભૈ: the ending is written as its own word, joined on. A name ending in a
+  // takes a long a before "ben" (Hiraben, હિરાબેન), as women's names ending in a usually do.
+  for (const [end, gu] of [['bhai', 'ભાઈ'], ['ben', 'બેન']] as const) {
+    if (w.length > end.length + 1 && w.endsWith(end)) {
+      const stem = w.slice(0, -end.length);
+      return wordToGu(end === 'ben' && /[^a]a$/.test(stem) ? `${stem}a` : stem) + gu;
+    }
+  }
   type Tok = { v?: [string, string]; c?: string };
   const toks: Tok[] = [];
   for (let i = 0; i < w.length; ) {

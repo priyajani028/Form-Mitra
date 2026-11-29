@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import phrases from './phrases.json';
 import { localInterpret, type IntentCtx } from '../lib/intents';
-import { parseByType } from '../lib/parsers';
+import { nameForms, parseByType } from '../lib/parsers';
+import { correctDate, correctName } from '../lib/corrections';
 import type { FieldType } from '../lib/types';
 
 /**
@@ -10,15 +11,30 @@ import type { FieldType } from '../lib/types';
  * Run it with `npm run eval` to see each miss.
  */
 interface Case {
-  kind: 'intent' | 'field';
+  kind: 'intent' | 'field' | 'correction';
   lang: string;
   ctx?: IntentCtx;
   type?: FieldType;
+  /** For corrections: the value read back before the person corrected it. */
+  pending?: string;
   say: string;
-  expect: { intent?: string; value?: string; lang?: string; field?: string; latin?: string };
+  expect: { intent?: string; value?: string; lang?: string; field?: string; latin?: string; part?: number; unclear?: boolean };
+}
+
+/** A spoken correction at a read-back: the new English spelling or date, the word pointed at, or unclear. */
+function runCorrection(c: Case): { ok: boolean; got: string } {
+  let got: string;
+  if (c.type === 'date') got = JSON.stringify({ value: correctDate(c.pending!, c.say) ?? '' });
+  else {
+    const r = correctName({ value: c.pending!, ...nameForms(c.pending!) }, c.say);
+    got = JSON.stringify(r.kind === 'changed' ? { latin: r.name.latin } : r.kind === 'point' ? { part: r.spot.at } : { unclear: true });
+  }
+  const want = JSON.stringify(c.expect);
+  return { ok: got === want, got: `${got} want ${want}` };
 }
 
 function run(c: Case): { ok: boolean; got: string } {
+  if (c.kind === 'correction') return runCorrection(c);
   if (c.kind === 'intent') {
     const r = localInterpret(c.say, c.ctx!);
     const got = JSON.stringify({ intent: r.intent, ...(c.expect.value !== undefined ? { value: r.value ?? '' } : {}), ...(c.expect.lang ? { lang: r.lang } : {}), ...(c.expect.field ? { field: r.field } : {}) });

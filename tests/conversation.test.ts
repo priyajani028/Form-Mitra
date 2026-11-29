@@ -10,7 +10,7 @@ const say = (s: Session, text: string): Out => step(s, localInterpret(text, ctxO
 const run = (s: Session, ...lines: string[]): Session => lines.reduce((acc, l) => say(acc, l).session, s);
 const texts = (o: Out) => o.say.map((x) => x.text).join(' ');
 
-const birthDocs = (lang: 'en' | 'gu' | 'hi' = 'en') => run(newSession(lang), 'birth certificate name change', 'yes', 'yes', 'yes');
+const birthDocs = (lang: 'en' | 'gu' | 'hi' = 'en') => run(newSession(lang), 'birth certificate name change', 'yes', 'yes', 'yes', 'no');
 const birthFields = (lang: 'en' | 'gu' | 'hi' = 'en') => run(birthDocs(lang), 'yes');
 
 describe('papers: "I have two of the three"', () => {
@@ -78,8 +78,9 @@ describe('names: just say the name', () => {
     expect(gu.pendingLocal).toBe('આરવ પટેલ');
   });
 
-  it('does not spell the name letter by letter unless asked', () => {
+  it('spells only the first name in the read-back, and every word when asked', () => {
     const o = say(run(birthFields(), 'B 2019 04821', 'yes'), 'Aarav Patel');
+    expect(texts(o)).toBe('I heard A-A-R-A-V, Aarav Patel. Correct?');
     expect(texts(o)).not.toMatch(/A, A, R/);
     const o2 = say(o.session, 'spell it');
     expect(texts(o2)).toMatch(/A, A, R, A, V/);
@@ -90,7 +91,8 @@ describe('names: just say the name', () => {
     const at = run(birthFields(), 'B 2019 04821', 'yes', 'Arav Patel');
     expect(say(at, 'no, it is Aarav Patel').session.pending).toBe('it is Aarav Patel'.replace('it is ', ''));
     expect(say(at, 'Aarav Patel').session.pending).toBe('Aarav Patel');
-    expect(say(at, 'no').session.awaiting).toBe('value');
+    expect(say(at, 'no').session.awaiting).toBe('confirm'); // "Which part is wrong?": the name is kept
+    expect(run(at, 'no', 'no').awaiting).toBe('value'); // a second no asks for the whole name again
     const set = step(at, { intent: 'set', text: '', local: 'આરવ પટેલ', latin: 'AARAV PATEL' } as Interp).session;
     expect(set.awaiting).toBe('confirm');
     expect(set.pendingLocal).toBe('આરવ પટેલ');
@@ -127,9 +129,9 @@ describe('ask anything, any time', () => {
   });
 
   it('answers in the chosen language', () => {
-    const o = say(run(newSession('gu'), 'જન્મ પ્રમાણપત્રમાં નામ સુધારો', 'હા', 'હા', 'હા', 'હા'), 'ફી કેટલી છે?');
+    const o = say(run(newSession('gu'), 'જન્મ પ્રમાણપત્રમાં નામ સુધારો', 'હા', 'હા', 'હા', 'ના', 'હા'), 'ફી કેટલી છે?');
     expect(o.say[0].text).toMatch(/કર્મચારી/);
-    const hi = say(run(newSession('hi'), 'birth certificate name change', 'yes', 'yes', 'yes', 'yes'), 'कितना खर्च होगा');
+    const hi = say(run(newSession('hi'), 'birth certificate name change', 'yes', 'yes', 'yes', 'no', 'yes'), 'कितना खर्च होगा');
     expect(hi.say[0].text).toMatch(/कर्मचारी/);
   });
 

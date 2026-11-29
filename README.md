@@ -22,7 +22,7 @@ The app starts and works with **no `.env` file**:
 |---|---|---|
 | Listening | Browser speech recognition | Sarvam speech to text |
 | Speaking | Pre-recorded clips if present, else browser speech synthesis | Sarvam text to speech |
-| Understanding | Local matching of yes/no, numbers, dates, names and interruptions | Gemini or Groq for unclear speech |
+| Understanding | Local matching of yes/no, numbers, dates, names and interruptions | Claude, Gemini or Groq understands every sentence except the fast path, and answers questions by rewording prepared texts |
 | Anything else | Tap, type, keypad, date picker | – |
 
 A feature that needs a key answers "key not set" and the app falls back by itself. `GET /api/health` shows which upgrades are on, and never shows a key.
@@ -31,7 +31,7 @@ A feature that needs a key answers "key not set" and the app falls back by itsel
 
 | Step | What happens |
 |---|---|
-| Welcome and request | Mitra greets; the person says what they need. Understood by keywords in all three languages |
+| Welcome and request | Mitra greets; the person says what they need. With a model key, the model picks the form from the whole catalogue; without one, keywords in all three languages do. Either way the app confirms it, says honestly when a form is only listed, or asks which one when several fit |
 | Gates | Yes/no eligibility questions. A "no" explains why and stops |
 | Documents | One card with the three papers. "Do you have these?" A missing paper goes on the checklist |
 | Fields | One question at a time, with the document drawn and the asked part highlighted. Registration number, child's name (shown in Gujarati and English, with two boxes to correct either by hand) and date of birth; for the income certificate also the amount and purpose. Every value is read back and needs a yes before it is kept. A value said early (a name and a date in one sentence) is remembered and read back when its turn comes |
@@ -63,11 +63,11 @@ flowchart LR
   ui --> voice
   engine --> store
   voice -->|"browser speech, or"| api
-  ui -->|"unclear speech only"| api
+  ui -->|"every sentence but the fast path"| api
   api --> mw
   api --> ad
   ad --> sarvam["Sarvam<br/>speech to text, text to speech"]
-  ad --> llm["Gemini or Groq<br/>label unclear speech"]
+  ad --> llm["Claude, Gemini or Groq<br/>understand each sentence"]
 ```
 
 | Part | Where | Job |
@@ -83,17 +83,21 @@ flowchart LR
 
 ### What happens in one turn
 
-1. **Listen.** One tap opens the microphone. Silence ends the turn (0.8 s, 1.5 s while a name is spoken).
+1. **Listen.** One tap opens the microphone. Silence ends the turn: 0.6 s for a yes/no question, 0.8 s by default, 1.5 s while a name is spoken, or a field's own `silenceMs` (all in `lib/thresholds.ts`). Browser recognition decides its own end of speech.
 2. **Hear.** Browser recognition, or Sarvam when its key is set. The language is always sent explicitly, because letting a vendor guess can pick the wrong script.
-3. **Match locally first.** Code recognises yes, no, repeat, slow, back, why, what, "I don't have it", language names and the form request in all three languages. Most turns finish here with no network call.
-4. **Ask the model only when stuck.** If local matching returns nothing and a key is set, the server asks Gemini or Groq to label the sentence. The answer is untrusted: only a known intent is kept, and below a confidence of 0.6 it is ignored and the person is asked again.
-5. **Validate in code.** Registration numbers, dates (real, not in the future) and names are parsed and checked by code. The model never fills, corrects or invents a value.
-6. **Read back and confirm.** Every value is spoken and shown, and kept only after a yes. After two failed tries the screen offers large yes/no buttons or the keypad.
-7. **Speak the next question.** Pre-recorded clip if present, else the server voice, else the browser voice.
+3. **Fast path: no model call.** Code answers at once (`lib/turn.ts`): a plain yes or no where one is expected ("haan ji", "ના"; not "no, it is Aarav"), a bare language name, repeat, slowly, back, start again, a request for the desk helper, print at the review, keypad entries and taps (yes/no buttons, date picker), and a registration number, digit string or date that the field's parser accepts as said ("B 2019 04821", "15 August 2019"). A sentence with a hidden Aadhaar or mobile number is never sent.
+4. **Everything else goes to the model** when a key is set (LLM-first): requests, names, free-form answers, mixed sentences, corrections, questions and papers talk, typed or spoken. The server builds the instruction from ids only: the catalogue, the chosen form's fields, papers and rule questions, and its prepared texts, in the session language. The model picks the form (from the whole catalogue, ready and planned), copies out the value for the current field and for other fields said in the same breath, and for a question writes a short answer that rewords only the prepared texts, citing their keys. Its output is untrusted (`sanitize()` in `lib/adapters/prompt.ts`): only known intents and ids are kept; an answer only if every cited key was supplied in that request and it passes the guards in `lib/adapters/guards.ts` (at most 45 words, in the session's script, no web address, no number the cited texts lack), else the prepared text is said; an acknowledgement only if it is at most 6 words with no digit and no word the person said. With no key, on a timeout, an error or a refusal, or below a confidence of 0.6, the offline rules decide as before.
+5. **Validate in code.** Registration numbers, dates (real, not in the future; also said in words in any of the three languages, such as "Pandar August, two thousand nineteen" or "પંદર ઓગસ્ટ બે હજાર ઓગણીસ", via `lib/numwords.ts`) and names are parsed and checked by code, including every value the model copied out. The model never fills, corrects or invents a value, and never moves the conversation: only `step()` in `lib/engine.ts` changes state.
+6. **Read back and confirm.** Every value is spoken and shown from the language file's template (never in the model's words), and kept only after a yes. After two failed tries the screen offers large yes/no buttons or the keypad. Recognition confidence: Sarvam's REST speech to text returns none, so for spoken words with no recogniser confidence the model's confidence on a value turn stands in; below 0.85 the read-back is asked as "Did you say …?", then "please say it slowly", then typing or the desk helper. Typed text counts as sure.
+7. **Speak the next question.** After an answer the model understood, the line may start with its short acknowledgement ("Got it.", "સમજાઈ ગયું."); `LLM_ACK` in `lib/thresholds.ts` turns that off. Pre-recorded clip if present, else the server voice, else the browser voice, in the voice and speed picked in the top bar's voice sheet (saved on the device). The server audio for every line is requested at once and kept in memory, so the next line and repeated prompts start without waiting.
+
+Each turn's timings (end of speech, speech to text, interpretation, first sound) print as one `[turn]` line in the browser console in development, with `interpret=…ms(llm)` when the model's label was used, or `(local)` when the offline rules answered (the fast path, no key, or a failed, refused, timed-out or unsure model call); open the app with `?debug=1` to see the last 20 on screen. The server logs only route, status and duration, and for a model call its token counts (`[llm] in=… out=… cache_read=… cache_write=…`), never the prompt or the answer.
+
+**Latency.** One model call takes about 1.2 s warm on Claude Haiku 5.5 (about 3.3 s cold); the fast path takes none, and Mitra shows its thinking face while it waits. The instruction depends only on the form and the language, so Claude reads it from the prompt cache after the first turn of each (one system block with `cache_control`; the instruction is an estimated 2,000 tokens or more, well above Haiku 5.5's 512-token minimum); the step, field, value read back and sentence go in the turn message. The answer is a small fixed JSON schema at low effort.
 
 ## Why it is built this way
 
-- **Code decides; the model only reads.** Eligibility, validation, state changes and the printout are plain, tested code. A model may label a sentence, nothing more.
+- **Code decides; the model reads and rewords.** Eligibility, validation, state changes, read-backs and the printout are plain, tested code. A model may label a sentence, copy out what was said, and reword prepared texts it cites; nothing more.
 - **Works with no keys.** A civic-services tool should not stop because a vendor key expired or a quota ran out. Every upgrade has a fallback, and the fallback is the default.
 - **Skills are data.** A new form is a JSON file and its sentences. The engine and screens do not change.
 - **Private by design.** The session lives in `sessionStorage`, is cleared after printing or a new applicant, and is never sent to a database. Audio and transcripts are never written to logs. Aadhaar and mobile numbers are keypad-only and are never put in the QR code.
@@ -120,12 +124,14 @@ Nothing is required. To turn on the optional upgrades, copy `.env.example` to `.
 | Variable | Needed for | Default |
 |---|---|---|
 | `SARVAM_API_KEY` | Better Gujarati and Hindi listening, and a better voice | none: browser speech |
-| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER` | Choosing the vendor's model and voice | built-in defaults; check the vendor's current docs |
-| `LLM_PROVIDER` | `none`, `gemini` or `groq` | `none` |
-| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_THINKING` | Gemini labelling of unclear speech. Use a fast model (`npm run doctor -- --models` times them) | `gemini-flash-lite-latest` |
-| `GROQ_API_KEY`, `GROQ_MODEL` | Groq labelling of unclear speech | none |
-| `LLM_TIMEOUT_MS` | How long to wait before falling back to local matching | `6000` |
-| `RATE_LIMIT_PER_MIN` | Calls per minute per address on the speech and model routes | `30` |
+| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER` | Choosing the vendor's model and the default voice (people can pick another listed voice in the app) | built-in defaults; check the vendor's current docs |
+| `SARVAM_TTS_TEMPERATURE` | How expressive the Sarvam voice is, 0.01 to 1 | the vendor's default (0.6) |
+| `LLM_PROVIDER` | `none`, `gemini`, `groq` or `anthropic` | `none` |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude understanding of every sentence but the fast path, with prompt caching. The model must accept `effort` and a JSON schema (structured outputs) | `claude-haiku-5-5` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_THINKING` | Gemini understanding of every sentence but the fast path. Use a fast model (`npm run doctor -- --models` times them) | `gemini-flash-lite-latest` |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Groq understanding of every sentence but the fast path | `openai/gpt-oss-20b` |
+| `LLM_TIMEOUT_MS` | How long the server waits for the model before falling back to local matching. The browser reads it from `/api/health` and waits 1 s longer | `6000` |
+| `RATE_LIMIT_STT_PER_MIN`, `RATE_LIMIT_SAY_PER_MIN`, `RATE_LIMIT_INTERPRET_PER_MIN` | Calls per minute per address, each route with its own bucket: listening (`/api/stt`), the server voice (`/api/say`, one call per line Mitra says) and the model (`/api/interpret`). The defaults cover one fast session on a tablet behind a shared address. The old shared `RATE_LIMIT_PER_MIN` is no longer read | `60`, `240`, `120` |
 
 Keys stay on the server. Nothing here starts with `NEXT_PUBLIC_`.
 
@@ -133,6 +139,9 @@ Keys stay on the server. Nothing here starts with `NEXT_PUBLIC_`.
 
 ```bash
 npm run doctor     # tests the keys in .env against the real services
+npm run doctor -- --voices   # asks Sarvam to speak with every voice listed in lib/voices.json
+npm run doctor -- --turns    # sends 13 dummy sentences (gu/hi/en) through the app's own model adapter: label, value, cited texts, time, cache reads
+                             # add --show-text to print the model's answers and acknowledgements for those dummy sentences
 npm run typecheck
 npm run lint
 npm test
@@ -150,7 +159,22 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 
 1. Add `skills/<form>.json` (gates, documents with the words people use for them, fields, print layout) and its texts in `i18n/`.
 2. Register it in `lib/skills.ts`.
-3. Add its sentences to `i18n/gu.json`, `hi.json` and `en.json`. `npm test` fails if one is missing.
+3. List it in `skills/index.json`, the catalogue on the welcome screen: category, office, `status` and the words people use for it. A service that is only listed (`"planned"`, no pack) gets an honest "I can't fill this yet; the counter can help", never rules or papers.
+4. Add its sentences to `i18n/gu.json`, `hi.json` and `en.json`. `npm test` fails if one is missing.
+5. Give each paper a picture and each field a box to look at, as below.
+
+## Document pictures
+
+"Show where it is" and the paper tiles use one picture per kind of paper, kept in `public/docs/` and listed in `public/docs/index.json`:
+
+```json
+"birth_certificate": { "file": "birth_certificate.svg", "width": 1000, "height": 1000 }
+```
+
+- **Add or replace a picture.** Put the file in `public/docs/` (SVG, PNG, JPEG or WebP, a lower-case name such as `pan_card.jpg`, under 400 KB: about 1200 px on the long side is plenty) and point the entry at it with the file's real width and height in pixels. No code changes. `npm test` checks that the file exists and that its size matches the entry, because the highlight box is placed by it.
+- **Specimens only.** A photo must be a published specimen or have every personal detail covered: never a real person's name, number, address or face. No State Emblem and no government or company logos. The app stamps SAMPLE over every picture, and the drawings carry a faint SAMPLE of their own.
+- **Which picture a paper shows.** A document in a skill shows the picture with its own id, or the one named by its `"picture"` (both Aadhaar papers use `aadhaar_card`). A paper with neither shows `generic`.
+- **Point a field at the right spot.** Give the field `"where": { "doc": "<document id>", "box": [left, top, width, height] }`, in percent of the picture: measure the spot in pixels and divide by the picture's width (left, width) or height (top, height). A field with nothing to look up has no `where`. After replacing a picture, check the boxes that point at it. `npm test` fails if a box leaves its picture or names a paper the skill does not list.
 
 ## Layout
 
@@ -159,6 +183,7 @@ app/               screens (page.tsx, print/), manifest, API routes (app/api)
 components/        Mitra character, Waveform, field and document widgets, shared UI, icons
 lib/engine.ts      the state machine
 lib/intents.ts     offline intent matching          lib/parsers.ts   numbers, dates, names
+lib/turn.ts        fast path and the model call     lib/adapters/guards.ts  checks on model-written text
 lib/speller.ts     Gujarati/Hindi to Latin          lib/voice.ts     browser voice layer
 lib/adapters/      one file per vendor job          lib/env.ts       typed environment
 skills/            one JSON file per form           i18n/            sentences per language
@@ -178,6 +203,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commits and branches, and [docs/](doc
 
 ## Questions at any time
 
-A person can ask anything at any step: "which papers do I need?", "is my data safe?", "how much is the fee?". The app answers and then asks the current question again; nothing else changes. The answers are prepared texts in `i18n/` (`faq.*`). A language model, when a key is set, only chooses which prepared answer fits. It never writes one. Anything the app has no verified answer for (fees, time taken, office hours, addresses) gets "please ask the employee". Without a key, a word list does the choosing.
+A person can ask anything at any step: "which papers do I need?", "is my data safe?", "how much is the fee?". The app answers and then asks the current question again; nothing else changes. The answers come from prepared texts in `i18n/`: the prepared answers (`faq.*`), the form's field help and paper texts, its rule texts and the catalogue's descriptions (`lib/adapters/sources.ts`). With a key, the model may reword the ones that fit into a short answer to the exact question, in the session language, and must cite their keys; the server keeps it only if every key was supplied and it passes the guards, otherwise the prepared text is said as written. Anything no text answers (fees, time taken, office hours, addresses) gets "please ask the employee", exactly. Without a key, a word list chooses the prepared text.
 
 The same holds for papers. "I have only two of the three" makes Mitra ask which one is missing; "I don't have the old certificate" is understood in one go; a tap on a paper tile marks it missing, and the tick confirms the rest.

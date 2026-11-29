@@ -22,7 +22,7 @@ Rules that keep `main` working, keep keys out of the repository, and keep every 
 
 | When | What | Stops |
 |---|---|---|
-| Before a commit | `scripts/check-staged.mjs` reads what is staged | An env file other than `.env.example`; a secret given a value in `.env.example`; a value from your own `.env`; a string shaped like a well-known key |
+| Before a commit | `scripts/check-staged.mjs` reads what is staged | An env file other than `.env.example`; a secret given a value in `.env.example`; the value of a variable named `*KEY*`, `*SECRET*`, `*TOKEN*` or `*PASSWORD*` in your own `.env` (model and voice names may be committed); a string shaped like a well-known key |
 | Before a push | Typecheck, lint and tests | A push while any of them fails |
 | Every pull request and push to `main` | CI runs the same three, a production build with no environment, and starts the container | Reports a failure |
 

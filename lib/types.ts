@@ -1,7 +1,11 @@
 export type Lang = 'gu' | 'hi' | 'en';
 export type Step = 'WELCOME' | 'REQUEST' | 'GATES' | 'DOCS' | 'FIELDS' | 'REVIEW' | 'PRINT';
-export type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'confused';
-export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text';
+/**
+ * Mitra's face. The engine sets the first six; the screen adds the poses (hello, asking, pointing, thumbs)
+ * from the session, so the engine never has to know about them (see faceFor in lib/screen.ts).
+ */
+export type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'confused' | 'hello' | 'asking' | 'pointing' | 'thumbs';
+export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text' | 'digits';
 
 export interface SkillField {
   id: string;
@@ -9,12 +13,25 @@ export interface SkillField {
   labelKey: string;
   askKey: string;
   pattern?: string;
-  visual?: string;
   spell?: boolean;
+  /** Optional: the pause (ms) that ends the answer to this field, for answers people say slowly. See SILENCE_MS in lib/thresholds.ts. */
+  silenceMs?: number;
   whyKey: string;
   whatKey: string;
   /** "Where do I find this?" Falls back to whatKey when a skill has none. */
   whereKey?: string;
+  /** "Show where it is": one of this skill's documents, and a box [left, top, width, height] in percent of its picture. */
+  where?: { doc: string; box: [number, number, number, number] };
+  allowLongNumbers?: boolean;
+  /**
+   * A private number (Aadhaar, mobile, bank account). Typed on the keypad only, never spoken or sent to a model,
+   * never put in the QR or the URL, and kept nowhere but sessionStorage (D2, D9). A sensitive field must have input 'keypad'.
+   */
+  sensitive?: boolean;
+  /** How the value may be given. Absent means voice, typing, or the keypad where the screen offers one. */
+  input?: 'voice' | 'keypad' | 'voice_or_keypad';
+  /** Text key of an example value, shown on the keypad (for example "B/2019/04821"). Its letters become keys. */
+  exampleKey?: string;
 }
 
 export interface SkillDoc {
@@ -23,6 +40,8 @@ export interface SkillDoc {
   required: boolean;
   /** Words people use for this paper, in every language. Used to understand "I don't have the Aadhaar". */
   aliases: string[];
+  /** Picture id in public/docs/index.json. Defaults to the document id, so papers can share one picture. */
+  picture?: string;
 }
 
 export interface Skill {
@@ -58,6 +77,8 @@ export interface Session {
   lang: Lang;
   step: Step;
   skillId: string | null;
+  /** Forms offered when a request matched several equally ("birth certificate": correction, copy or adding a name). */
+  choices?: string[];
   gateIdx: number;
   blocked: boolean;
   docMode: 'all' | 'which' | 'rest' | 'each';
@@ -70,12 +91,31 @@ export interface Session {
   pendingLocal: string | null;
   prefill: Record<string, Prefill>;
   answers: Record<string, Answer>;
+  /** Mitra has already asked, this session, not to say Aadhaar or mobile numbers aloud. */
+  privacyWarned?: boolean;
   editing: boolean;
   retries: number;
+  /** The "Helper needed" state: the person asked for the desk helper. Cleared by the helper on screen or a new applicant. */
+  helper?: boolean;
+  /** The low-confidence ladder for one field: whether the value read back was heard unsurely, and how many tries failed after that. */
+  unsure?: { field: string; pending: boolean; misses: number };
+  /**
+   * Names only, while a read-back is being corrected: "which part is wrong?" was asked, or one word is being asked again.
+   * It belongs to one field and one pending value, and means nothing once either changes.
+   */
+  fixing?: { field: string; pending: string; part: 'which' | NameSpot } | null;
+}
+
+/** One word of a name: an existing word ("at"), or a new word to put in at that position (a missing surname, say). */
+export interface NameSpot {
+  at: number;
+  insert?: boolean;
+  part?: 'first' | 'middle' | 'last';
 }
 
 export type IntentName =
   | 'yes' | 'no' | 'repeat' | 'slow' | 'back' | 'why' | 'what' | 'where'
+  | 'human_help' | 'unsupported_lang' | 'restart'
   | 'dont_have' | 'skip' | 'change' | 'lang' | 'service' | 'print'
   | 'question' | 'doc' | 'partial' | 'spell' | 'set'
   | 'value' | 'unknown';
@@ -85,6 +125,8 @@ export type FaqId = 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | '
 export interface Interp {
   intent: IntentName;
   text: string;
+  /** A number shaped like an Aadhaar or mobile was hidden from `text` (lib/privacy.ts). Nothing in this sentence is used. */
+  masked?: boolean;
   value?: string;
   field?: string;
   lang?: Lang;
@@ -94,11 +136,23 @@ export interface Interp {
   docs?: Record<string, boolean>;
   /** For why / what / where: the paper the question is about, when it names one. */
   doc?: string;
-  /** For intent 'question': which prepared answer fits. The model picks one; it never writes the answer. */
+  /** For intent 'question': which prepared answer fits. Said when the model wrote no answer, or its answer failed the guards. */
   faq?: FaqId;
+  /**
+   * For question / why / what / where: the model's short answer, a rewording of prepared texts only (design D7). The server
+   * kept it only if every cited text was one it supplied and it passed the guards (lib/adapters/guards.ts).
+   */
+  answer?: string;
+  /** The keys of the prepared texts the answer rewords. */
+  sources?: string[];
+  /** A short acknowledgement from the model ("Got it."), said before the next question after an understood answer. */
+  ack?: string;
+  /** For intent 'service': two or three forms the request fits equally, to ask which one. Catalogue ids. */
+  choices?: string[];
   /** For intent 'set': a name typed in the two edit boxes. */
   latin?: string;
   local?: string;
+  confidence?: number;
 }
 
 export interface Say {
@@ -106,6 +160,7 @@ export interface Say {
   text: string;
   fixed: boolean;
   focus?: string;
+  lang?: Lang;
 }
 
 export interface Out {
@@ -120,4 +175,6 @@ export interface Health {
   stt: boolean;
   tts: boolean;
   llm: boolean;
+  /** How long the server waits for the model. The browser waits a little longer (lib/thresholds.ts clientAbortMs). */
+  llmTimeoutMs?: number;
 }

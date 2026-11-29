@@ -1,6 +1,7 @@
 import type { FieldType, Lang } from './types';
 import { monthNames } from './i18n';
 import { toGujarati, toLatin } from './speller';
+import { wordsToDigits } from './numwords';
 
 const GU_DIGITS = '૦૧૨૩૪૫૬૭૮૯';
 const HI_DIGITS = '०१२३४५६७८९';
@@ -16,7 +17,7 @@ export function normalizeDigits(text: string): string {
   return out;
 }
 
-const WORD_DIGITS: Record<string, string> = {
+export const WORD_DIGITS: Record<string, string> = {
   zero: '0', oh: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
   'શૂન્ય': '0', 'એક': '1', 'બે': '2', 'ત્રણ': '3', 'ચાર': '4', 'પાંચ': '5', 'છ': '6', 'સાત': '7', 'આઠ': '8', 'નવ': '9',
   'शून्य': '0', 'एक': '1', 'दो': '2', 'तीन': '3', 'चार': '4', 'पांच': '5', 'पाँच': '5', 'छह': '6', 'छः': '6', 'सात': '7', 'आठ': '8', 'नौ': '9',
@@ -51,13 +52,46 @@ export function parseRegNo(text: string): string | null {
   return `${letter || 'B'}/${digits.slice(0, 4)}/${digits.slice(4)}`;
 }
 
+/**
+ * A number read out digit by digit, such as a tenement or connection number: 4 to 16 digits, typed, spoken as digit words,
+ * or in Gujarati or Devanagari digits. Digits count together only when joined by spaces, dashes or commas (speech recognition
+ * often writes "0614, 0712, 3456"), and the longest such run wins, so "my tenement is 0614 0712 3456 since 2015" gives
+ * 061407123456. Returns the digits, or null.
+ */
+export function parseDigits(text: string): string | null {
+  const spaced = normalizeDigits(text)
+    .replace(/([\p{L}\p{M}])(?=\d)/gu, '$1 ')
+    .replace(/(\d)(?=\p{L})/gu, '$1 ')
+    .replace(/[-\u2010-\u2014]/g, ' ');
+  let best = '';
+  let run = '';
+  const end = () => {
+    if (run.length > best.length) best = run;
+    run = '';
+  };
+  for (const word of spaced.split(/\s+/).filter(Boolean)) {
+    // A number or a word, perhaps with punctuation after it ("3456," or "four."). A comma joins digit groups; other
+    // punctuation ends the run, and so does any word that is not a digit.
+    const m = word.match(/^(\d+|[\p{L}\p{M}]+)(\p{P}*)$/u);
+    const digit = m && (/^\d+$/.test(m[1]) ? m[1] : WORD_DIGITS[m[1].toLowerCase()] ?? WORD_DIGITS[m[1]]);
+    if (!m || digit === undefined) {
+      end();
+      continue;
+    }
+    run += digit;
+    if (m[2] && !/^[,\uFF0C\u060C]+$/.test(m[2])) end();
+  }
+  end();
+  return best.length >= 4 && best.length <= 16 ? best : null;
+}
+
 const EXTRA_MONTHS: string[][] = [
   ['jan', 'january'], ['feb', 'february', 'फरवरी', 'ફેબ્રુઆરી'], ['mar', 'march'], ['apr', 'april', 'अप्रैल', 'अप्रेल'],
   ['may', 'मई', 'મે'], ['jun', 'june'], ['jul', 'july'], ['aug', 'august', 'ઑગસ્ટ'], ['sep', 'sept', 'september', 'सितम्बर', 'સપ્ટેમ્બર'],
   ['oct', 'october', 'अक्तूबर'], ['nov', 'november'], ['dec', 'december'],
 ];
 
-function monthFromToken(tk: string): number {
+export function monthFromToken(tk: string): number {
   const low = tk.toLowerCase();
   for (let m = 0; m < 12; m++) {
     const names = [
@@ -69,28 +103,36 @@ function monthFromToken(tk: string): number {
   return 0;
 }
 
-/** Returns an ISO date (YYYY-MM-DD) or null. Handles "15 August 2019", "15/08/2019" and ISO. */
+/**
+ * Returns an ISO date (YYYY-MM-DD) or null. Handles "15 August 2019", "15/08/2019", ISO, and dates said in words in any of
+ * the three languages ("Pandar August, two thousand nineteen", "પંદર ઓગસ્ટ બે હજાર ઓગણીસ"; lib/numwords.ts).
+ * The date must be real and not in the future.
+ */
 export function parseDate(text: string): string | null {
-  const toks = tokens(text);
+  const toks = tokens(wordsToDigits(normalizeDigits(text), (tk) => monthFromToken(tk) > 0));
   let day = 0, month = 0, year = 0;
-  const ints: number[] = [];
-  for (const tk of toks) {
+  let monthAt = -1;
+  const ints: { n: number; at: number }[] = [];
+  toks.forEach((tk, at) => {
     if (/^\d+$/.test(tk)) {
       const n = Number(tk);
       if (tk.length === 4 && n >= 1900) year = n;
-      else ints.push(n);
+      else ints.push({ n, at });
     } else if (!month) {
       month = monthFromToken(tk);
+      if (month) monthAt = at;
     }
-  }
+  });
   if (/^\d{4}-\d{2}-\d{2}$/.test(text.trim())) {
     const [y, m, d] = text.trim().split('-').map(Number);
     year = y; month = m; day = d;
   } else if (month) {
-    day = ints.find((n) => n >= 1 && n <= 31) ?? 0;
+    // The number next to the month name is the day ("15 August", "August 15"), even when another number came first.
+    const days = ints.filter((x) => x.n >= 1 && x.n <= 31).sort((a, b) => Math.abs(a.at - monthAt) - Math.abs(b.at - monthAt) || a.at - b.at);
+    day = days[0]?.n ?? 0;
   } else if (ints.length >= 2) {
-    day = ints[0];
-    month = ints[1];
+    day = ints[0].n;
+    month = ints[1].n;
   }
   if (!day || !month || !year) return null;
   const dt = new Date(Date.UTC(year, month - 1, day));
@@ -237,6 +279,10 @@ export function parseByType(type: FieldType, text: string): Parsed | null {
   }
   if (type === 'text') {
     const v = parseText(text);
+    return v ? { value: v } : null;
+  }
+  if (type === 'digits') {
+    const v = parseDigits(text);
     return v ? { value: v } : null;
   }
   const v = parseName(text);

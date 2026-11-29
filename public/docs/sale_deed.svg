@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 1000 1414">
+<!-- SAMPLE drawing for the Form Mitra demo. Neutral stamp band, no emblem; dummy names; not a real deed. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1c1c22}
+.s{font-family:'Noto Serif','Noto Serif Gujarati','Nirmala UI','Times New Roman',serif;font-size:17px}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.gr{fill:#2f6b3a}
+.i{fill:#5a2d82}
+</style>
+<defs>
+<pattern id="gs" width="16" height="10" patternUnits="userSpaceOnUse">
+<rect width="16" height="10" fill="#e8f2e4"/>
+<path d="M0 5q4-5 8 0t8 0" fill="none" stroke="#86b886" stroke-width=".8"/>
+<path d="M0 5q4 5 8 0t8 0" fill="none" stroke="#d1a3c0" stroke-width=".6"/>
+</pattern>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+</defs>
+<rect width="1000" height="1414" fill="#fdfcf6"/>
+<rect x="40" y="36" width="920" height="270" fill="url(#gs)"/>
+<rect x="40" y="36" width="920" height="270" fill="none" stroke="#2f6b3a" stroke-width="3"/>
+<rect x="48" y="44" width="904" height="254" fill="none" stroke="#2f6b3a" stroke-width="1"/>
+<g transform="translate(500 158)">
+<ellipse rx="118" ry="100" fill="#f6faf3" stroke="#2f6b3a" stroke-width="2.5"/>
+<ellipse rx="104" ry="86" fill="none" stroke="#2f6b3a" stroke-width="1" stroke-dasharray="3 3"/>
+<g fill="none" stroke="#2f6b3a" stroke-opacity=".55" stroke-width="1"><ellipse rx="80" ry="30"/><ellipse rx="80" ry="30" transform="rotate(45)"/><ellipse rx="80" ry="30" transform="rotate(90)"/><ellipse rx="80" ry="30" transform="rotate(135)"/></g>
+<path d="M0-30C6-12 12-6 30 0C12 6 6 12 0 30C-6 12-12 6-30 0C-12-6-6-12 0-30Z" fill="#2f6b3a" fill-opacity=".35" stroke="#2f6b3a" stroke-width="1.4"/>
+<text y="70" class="m b gr" font-size="13">નમૂનો · SAMPLE</text>
+</g>
+<text x="210" y="122" class="m b gr" font-size="30" letter-spacing="2">NON JUDICIAL</text>
+<text x="210" y="158" class="m gr" font-size="20">નોન જ્યુડિશિયલ</text>
+<text x="210" y="196" class="m gr" font-size="14">STAMP PAPER · સ્ટેમ્પ પેપર</text>
+<text x="790" y="132" class="m b gr" font-size="52">₹ 500</text>
+<text x="790" y="166" class="m b gr" font-size="16" letter-spacing="1">FIVE HUNDRED RUPEES</text>
+<text x="790" y="192" class="m gr" font-size="16">પાંચસો રૂપિયા</text>
+<rect x="48" y="262" width="904" height="36" fill="#2f6b3a"/>
+<text x="500" y="286" class="m b" font-size="15" letter-spacing="2" style="fill:#fff">SAMPLE STAMP · FOR A DEMO ONLY · નમૂનો</text>
+<text x="60" y="336" class="b" font-size="15" style="fill:#b3261e">Serial No. AB 000000</text>
+<g transform="translate(796 384) rotate(-4)">
+<rect x="-150" y="-50" width="300" height="104" rx="6" fill="none" stroke="#5a2d82" stroke-opacity=".85" stroke-width="2.5"/>
+<text y="-26" class="m b i" font-size="13">SUB-REGISTRAR OFFICE (SAMPLE)</text>
+<text y="-4" class="m i" font-size="13">Registration No. <tspan class="b">1234/2024</tspan></text>
+<text y="17" class="m i" font-size="13">Book No. I · Date 15-03-2024</text>
+<text y="38" class="m i" font-size="13">Fees ₹ 100 paid</text>
+<path d="M98 44c6-12 10-20 8-24m2 12c6-12 12-12 10-4s-6 10-8 6m14-6c6-6 8-2 6 2 8-6 12-6 16-2" fill="none" stroke="#5a2d82" stroke-width="1.8" stroke-linecap="round"/>
+</g>
+<path d="M110 470V1360" stroke="#d9a0a0" stroke-width="1.5"/>
+<text x="530" y="506" class="m b" font-size="22">વેચાણ દસ્તાવેજ</text>
+<text x="530" y="548" class="m b s" font-size="34" letter-spacing="4">SALE DEED</text>
+<rect x="436" y="556" width="188" height="2.5" fill="#1c1c22"/>
+<text x="130" y="604" class="s"><tspan class="b">તારીખ / Date : 15-03-2024</tspan></text>
+<text x="920" y="604" class="s r"><tspan class="b">સ્થળ / Place :</tspan> Ahmedabad</text>
+<g class="s">
+<text x="130" y="652" class="s">This SALE DEED is made and executed at Ahmedabad on this 15th day of March, 2024,</text>
+<text x="530" y="690" class="s m b">BETWEEN</text>
+<text x="130" y="728" class="s b" font-size="19">Shri JAYANTILAL KANJIBHAI PATEL</text>
+<text x="130" y="756" class="s">aged about 62 years, residing at 7, Old Sample Pol, Ahmedabad - 380000, hereinafter</text>
+<text x="130" y="784" class="s">called the "SELLER" (which expression shall include his heirs, executors and assigns)</text>
+<text x="130" y="812" class="s">of the ONE PART;</text>
+<text x="530" y="850" class="s m b">AND</text>
+<text x="130" y="888" class="s b" font-size="19">Shri MAHENDRABHAI JAYANTILAL PATEL</text>
+<text x="130" y="916" class="s">aged about 36 years, residing at 12, Sample Society, Ring Road, Ahmedabad - 380000,</text>
+<text x="130" y="944" class="s">hereinafter called the "BUYER" (which expression shall include his heirs, executors</text>
+<text x="130" y="972" class="s">and assigns) of the OTHER PART.</text>
+<text x="130" y="1012" class="s">WHEREAS the Seller is the absolute owner of the residential flat described in the</text>
+<text x="130" y="1040" class="s">Schedule below and has agreed to sell it to the Buyer for a total price of ₹ 25,00,000</text>
+<text x="130" y="1068" class="s">(Rupees Twenty Five Lakh only), the receipt of which the Seller hereby admits;</text>
+<text x="130" y="1106" class="s">NOW THIS DEED WITNESSETH that the Seller hereby sells, conveys and transfers the said</text>
+<text x="130" y="1134" class="s">property to the Buyer, free from all encumbrances, to hold it absolutely and for ever.</text>
+</g>
+<rect x="130" y="1156" width="790" height="78" fill="none" stroke="#6b6b75" stroke-width="1.2"/>
+<text x="146" y="1180" class="b" font-size="14">SCHEDULE OF PROPERTY / મિલકતની વિગત</text>
+<text x="146" y="1203" class="s" font-size="15">Flat No. 12, Sample Society, Ward 4, Ring Road, Ahmedabad - 380000. Tenement No.</text>
+<text x="146" y="1224" class="s" font-size="15">0614 0712 3456. Carpet area 65.00 sq.m.</text>
+<path d="M150 1290c6-14 10-24 8-28m2 14c8-14 14-14 12-4s-8 12-10 6m16-6c8-6 10-2 6 4 8-6 14-8 18-2s12-2 22-6" fill="none" stroke="#1f3fa8" stroke-width="2" stroke-linecap="round"/>
+<path d="M560 1290c8-12 12-22 10-26m2 12c6-12 12-12 10-4s-6 10-8 6m14-4c6-6 10-4 6 2 8-4 12-6 16-2s14-2 24-8" fill="none" stroke="#1f3fa8" stroke-width="2" stroke-linecap="round"/>
+<path d="M130 1302H380M540 1302H790" stroke="#6b6b75" stroke-width="1.2"/>
+<text x="255" y="1322" class="m b" font-size="14">SELLER / વેચનાર</text>
+<text x="665" y="1322" class="m b" font-size="14">BUYER / ખરીદનાર</text>
+<text x="130" y="1352" font-size="13">WITNESSES: 1. ____________________    2. ____________________</text>
+<text x="920" y="1352" class="r" font-size="13">Page 1 of 6</text>
+<text x="500" y="1392" class="m" font-size="12" style="fill:#6b6b75">SAMPLE drawing for a demo: the names, numbers and property are made up. Not a valid deed.</text>
+<rect width="1000" height="1414" fill="url(#wm)"/>
+</svg>

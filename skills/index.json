@@ -1,0 +1,181 @@
+{
+  "note": "Catalogue of the services shown on the welcome screen and used to route a request. status 'ready' = a pack in skills/ that Mitra can fill; 'planned' = listed only: Mitra says it cannot fill it yet and that the counter can help, and never states rules, fees, papers or timelines for it. Services and offices are as found for Ahmedabad (AMC) and Surat (SMC) in public sources in Nov 2026; they are not official guidance and must be checked with the corporation. The income certificate is a state (Jan Seva Kendra) service, not a civic-centre one.",
+  "offices": ["civic_centre", "ward_office", "jan_seva_kendra", "seva_setu"],
+  "categories": [
+    { "id": "birth_death", "titleKey": "cat.birth_death" },
+    { "id": "property", "titleKey": "cat.property" },
+    { "id": "water", "titleKey": "cat.water" },
+    { "id": "licences", "titleKey": "cat.licences" },
+    { "id": "marriage", "titleKey": "cat.marriage" },
+    { "id": "welfare", "titleKey": "cat.welfare" },
+    { "id": "state", "titleKey": "cat.state" }
+  ],
+  "services": [
+    {
+      "id": "birth-cert-name-correction",
+      "status": "ready",
+      "category": "birth_death",
+      "office": "civic_centre",
+      "titleKey": "service.title",
+      "descriptionKey": "svc.birth_correction.desc",
+      "triggers": {
+        "gu": ["સુધાર", "ભૂલ", "ખોટું", "ખોટુ", "સ્પેલિંગ"],
+        "hi": ["सुधार", "सही", "गलत", "ग़लत", "ठीक", "स्पेलिंग"],
+        "en": ["correct", "correction", "wrong", "mistake", "fix", "change", "spelling"]
+      }
+    },
+    {
+      "id": "birth-certificate-copy",
+      "status": "ready",
+      "category": "birth_death",
+      "office": "civic_centre",
+      "titleKey": "service.birth_copy",
+      "descriptionKey": "svc.birth_copy.desc",
+      "triggers": {
+        "gu": ["નકલ", "કૉપી", "કોપી", "ખોવાઈ", "ફરીથી"],
+        "hi": ["नकल", "कॉपी", "कोपी", "प्रति", "खो गया", "खो गई", "दोबारा"],
+        "en": ["copy", "copies", "duplicate", "another", "extra", "lost", "again"]
+      }
+    },
+    {
+      "id": "birth-cert-add-name",
+      "status": "ready",
+      "category": "birth_death",
+      "office": "civic_centre",
+      "titleKey": "service.add_name",
+      "descriptionKey": "svc.add_name.desc",
+      "triggers": {
+        "gu": ["ઉમેર", "નામ નાખ", "નામ વગર", "નામ નથી"],
+        "hi": ["जोड", "जुड", "दर्ज", "बिना नाम", "नाम नहीं"],
+        "en": ["add", "adding", "include", "inclusion", "without name", "without a name", "no name", "missing name"]
+      }
+    },
+    {
+      "id": "death-certificate-copy",
+      "status": "planned",
+      "category": "birth_death",
+      "office": "civic_centre",
+      "titleKey": "svc.death_copy.title",
+      "descriptionKey": "svc.death_copy.desc",
+      "triggers": {
+        "gu": ["મરણ", "મૃત્યુ", "ડેથ"],
+        "hi": ["मृत्यु", "मरण", "मौत", "डेथ"],
+        "en": ["death", "died", "deceased"]
+      }
+    },
+    {
+      "id": "non-availability-certificate",
+      "status": "planned",
+      "category": "birth_death",
+      "office": "civic_centre",
+      "titleKey": "svc.non_availability.title",
+      "descriptionKey": "svc.non_availability.desc",
+      "triggers": {
+        "gu": ["ન મળ્યા", "નોંધ નથી", "ઉપલબ્ધ નથી", "અનુપલબ્ધ", "ઉપલબ્ધતા"],
+        "hi": ["अनुपलब्ध", "उपलब्ध नहीं", "उपलब्धता", "रिकॉर्ड नहीं"],
+        "en": ["non-availability", "non availability", "availability", "not available", "no record", "record not found", "nac"]
+      }
+    },
+    {
+      "id": "property-name-transfer",
+      "status": "ready",
+      "category": "property",
+      "office": "civic_centre",
+      "titleKey": "service.property_transfer",
+      "descriptionKey": "svc.property_transfer.desc",
+      "triggers": {
+        "gu": ["ટ્રાન્સફર", "નામ ફેર", "નામફેર", "હસ્તાંતર", "દસ્તાવેજ", "મિલકત વેરો", "મિલકત વેરા", "ઘરવેરો", "ઘરવેરા"],
+        "hi": ["ट्रांसफर", "नामांतरण", "हस्तांतरण", "दाखिल खारिज", "रजिस्ट्री", "संपत्ति कर", "प्रॉपर्टी टैक्स", "प्रोपर्टी टैक्स", "हाउस टैक्स", "गृहकर"],
+        "en": ["transfer", "mutation", "owner", "bought", "sale deed", "property tax", "house tax"]
+      },
+      "exclude": {
+        "gu": ["સર્ટિફિકેટ", "પ્રમાણપત્ર", "દાખલો", "દાખલા", "ટીસી", "એલસી", "શાળા", "સ્કૂલ", "લીવિંગ", "કોલેજ", "ચૂકવ", "ચુકવ", "વેરો ભર", "વેરા ભર", "ટેક્સ ભર", "બિલ ભર"],
+        "hi": ["सर्टिफिकेट", "प्रमाणपत्र", "प्रमाण पत्र", "टीसी", "स्कूल", "विद्यालय", "लीविंग", "कॉलेज", "भुगतान", "पेमेंट", "टैक्स भर", "कर भर", "टैक्स जमा", "कर जमा", "बिल भर"],
+        "en": ["certificate", "tc", "lc", "school", "leaving", "college", "pay", "paying", "payment"]
+      }
+    },
+    {
+      "id": "property-tax-payment",
+      "status": "planned",
+      "category": "property",
+      "office": "civic_centre",
+      "titleKey": "svc.tax_payment.title",
+      "descriptionKey": "svc.tax_payment.desc",
+      "triggers": {
+        "gu": ["ચૂકવ", "ચુકવ", "ચુકવણી", "વેરો ભર", "વેરા ભર", "ટેક્સ ભર", "બિલ ભર"],
+        "hi": ["भुगतान", "पेमेंट", "टैक्स भर", "कर भर", "टैक्स जमा", "कर जमा", "बिल भर"],
+        "en": ["pay", "paying", "payment", "dues"]
+      },
+      "needs": {
+        "gu": ["વેરો", "વેરા", "વેરાનું", "ટેક્સ", "મિલકત", "પ્રોપર્ટી", "મકાન"],
+        "hi": ["टैक्स", "गृहकर", "संपत्ति", "प्रॉपर्टी", "प्रोपर्टी", "मकान", "कर भर", "कर जमा", "कर का"],
+        "en": ["tax", "property", "house"]
+      }
+    },
+    {
+      "id": "water-drainage-connection",
+      "status": "planned",
+      "category": "water",
+      "office": "civic_centre",
+      "titleKey": "svc.water.title",
+      "descriptionKey": "svc.water.desc",
+      "triggers": {
+        "gu": ["પાણી", "ગટર", "ડ્રેનેજ", "નળ", "કનેક્શન", "જોડાણ"],
+        "hi": ["पानी", "नल", "सीवर", "ड्रेनेज", "नाली", "कनेक्शन"],
+        "en": ["water", "drainage", "sewer", "tap", "connection", "pipeline"]
+      }
+    },
+    {
+      "id": "shop-establishment-registration",
+      "status": "planned",
+      "category": "licences",
+      "office": "civic_centre",
+      "titleKey": "svc.shop.title",
+      "descriptionKey": "svc.shop.desc",
+      "triggers": {
+        "gu": ["ગુમાસ્તા", "દુકાન", "ધંધો", "ધંધા", "શોપ"],
+        "hi": ["गुमास्ता", "दुकान", "धंधा", "व्यापार", "शॉप"],
+        "en": ["gumasta", "shop", "shops", "establishment", "business", "store"]
+      }
+    },
+    {
+      "id": "marriage-registration",
+      "status": "planned",
+      "category": "marriage",
+      "office": "ward_office",
+      "titleKey": "svc.marriage.title",
+      "descriptionKey": "svc.marriage.desc",
+      "triggers": {
+        "gu": ["લગ્ન", "મેરેજ"],
+        "hi": ["विवाह", "शादी", "मैरिज"],
+        "en": ["marriage", "married", "wedding", "lagna", "vivah", "shaadi"]
+      }
+    },
+    {
+      "id": "welfare-schemes",
+      "status": "planned",
+      "category": "welfare",
+      "office": "seva_setu",
+      "titleKey": "svc.welfare.title",
+      "descriptionKey": "svc.welfare.desc",
+      "triggers": {
+        "gu": ["યોજના", "પેન્શન", "વિધવા", "સ્વનિધિ"],
+        "hi": ["योजना", "पेंशन", "विधवा", "स्वनिधि"],
+        "en": ["scheme", "schemes", "yojana", "pension", "widow", "svanidhi", "welfare"]
+      }
+    },
+    {
+      "id": "income-certificate",
+      "status": "ready",
+      "category": "state",
+      "office": "jan_seva_kendra",
+      "titleKey": "service.income",
+      "descriptionKey": "svc.income.desc",
+      "triggers": {
+        "gu": ["આવક", "પગાર"],
+        "hi": ["आय", "आमदनी", "इनकम", "वेतन"],
+        "en": ["income", "salary", "earning", "earnings"]
+      }
+    }
+  ]
+}
