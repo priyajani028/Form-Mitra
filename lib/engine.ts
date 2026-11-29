@@ -4,7 +4,7 @@ import { catalogueEntry, getSkill, matchSkill, officeKey, pickFromChoices, READY
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
-import { changeCue, keepsAsIs, matchField, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity } from './intents';
+import { changeCue, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity } from './intents';
 import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
 import { isAckId } from './llm';
 import { correctDate, correctName, meansWholeName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
@@ -1235,7 +1235,8 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
     s.docMode = 'rest';
     return mk(s, [...(miss ? [sayK(lang, 'docs.noted', { missing: miss })] : []), ...(spare ? [sayK(lang, 'docs.optional', { docs: spare })] : []), ...promptFor(s)]);
   }
-  if (i.intent === 'partial') {
+  // "Only two" is never "I have them all", whatever label the sentence got: ask which ones are missing.
+  if (i.intent === 'partial' || onlySome(i.text, sk.documents.length)) {
     s.docMode = 'which';
     return mk(s, promptFor(s));
   }

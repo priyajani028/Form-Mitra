@@ -350,6 +350,20 @@ function asksQuestion(text: string): boolean {
   return looksLikeQuestion(text) || QUESTION_TAGS.some((q) => low.includes(q));
 }
 
+const COUNT_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, ek: 1, do: 2, teen: 3, be: 2, 'એક': 1, 'બે': 2, 'ત્રણ': 3, 'एक': 1, 'दो': 2, 'तीन': 3 };
+const ONLY_WORDS = new Set(['only', 'just', 'hi', 'j', 'bas', 'sirf', 'fakt', 'જ', 'ફક્ત', 'માત્ર', 'ही', 'बस', 'सिर्फ', 'सिर्फ़', 'केवल']);
+
+/**
+ * "બે જ છે", "दो ही हैं", "only two": a short count of papers with "only", fewer than the form lists. It means some are
+ * missing, never "I have them all".
+ */
+export function onlySome(text: string, papers = Infinity): boolean {
+  const toks = tokenize(text);
+  if (toks.length > 7 || !toks.some((tk) => ONLY_WORDS.has(tk))) return false;
+  const n = toks.map((tk) => (/^[1-9]$/.test(tk) ? Number(tk) : COUNT_WORDS[tk])).find((x) => x !== undefined);
+  return n !== undefined && n < papers;
+}
+
 /** True when the sentence holds a "not" of any kind: नहीं, નથી, "don't", "missing", "lost", "without". */
 export function saysNot(text: string): boolean {
   const low = text.toLowerCase().normalize('NFC');
@@ -519,7 +533,7 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
     // A question that names a paper ("which documents do I need?", "how much does the Aadhaar cost?") says nothing about having it.
     const question = toks.length > 1 && !negated && asksQuestion(raw);
     if (Object.keys(docs).length && !question) return { ...base, intent: 'doc', docs };
-    if (COUNT.test(low) && PARTIAL.test(low)) return { ...base, intent: 'partial' };
+    if ((COUNT.test(low) && PARTIAL.test(low)) || onlySome(raw, ctx.skill.documents.length)) return { ...base, intent: 'partial' };
     if (!negated && toks.some((tk) => DOC_YES.has(tk))) return { ...base, intent: 'yes' };
   }
 

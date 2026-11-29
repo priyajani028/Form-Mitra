@@ -197,3 +197,19 @@ describe('wording that fits every form', () => {
     expect(t('en', 'faq.privacy')).toMatch(/hidden/);
   });
 });
+
+describe('"only two" at the papers question', () => {
+  it('asks which one is missing, offline and whatever label the model gave', () => {
+    for (const [lang, said] of [['gu', 'બે જ છે'], ['gu', 'મારી પાસે બે જ છે'], ['hi', 'दो ही हैं'], ['hi', 'बस दो हैं'], ['en', 'only two'], ['en', 'be j che'], ['en', 'do hi hai']] as [Lang, string][]) {
+      const s = atDocs('birth-cert-name-correction', lang);
+      expect(say(s, said).session.docMode, said).toBe('which');
+      expect(step(s, { intent: 'yes', text: said, confidence: 0.9 }).session.docMode, `model: ${said}`).toBe('which');
+      expect(step(s, { intent: 'yes', text: said, confidence: 0.9 }).session.step).toBe('DOCS');
+    }
+  });
+
+  it('still takes "both" on a two-paper form, and a plain yes, as all', () => {
+    expect(say(atDocs('birth-certificate-copy', 'gu'), 'બે જ છે').session.step).toBe('FIELDS');
+    expect(say(atDocs('birth-cert-name-correction', 'gu'), 'હા, બધા છે').session.step).toBe('FIELDS');
+  });
+});

@@ -3572,5 +3572,47 @@
   "expect": {
    "intent": "question"
   }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "બે જ છે",
+  "expect": {
+   "intent": "partial"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "दो ही हैं",
+  "expect": {
+   "intent": "partial"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "birth-cert-name-correction",
+  "say": "only two",
+  "expect": {
+   "intent": "partial"
+  }
  }
 ]
