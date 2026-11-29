@@ -27,6 +27,14 @@ export function faceFor(mood: Mood, s: Session, sayKey?: string | null): Mood {
   return mood;
 }
 
+/** Changes whenever the main card should change: a new step, rule or field, or a stop at a rule. Not on a read-back. */
+export function sceneKey(s: Session): string {
+  if (s.blocked) return 'blocked';
+  if (s.step === 'GATES') return `GATES:${s.gateIdx}`;
+  if (s.step === 'FIELDS') return `FIELDS:${s.fieldIdx}`;
+  return s.step;
+}
+
 export type StageKind = 'request' | 'rules' | 'papers' | 'field' | 'review' | 'print';
 export interface Stage {
   id: string;

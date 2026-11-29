@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { localInterpret } from '../lib/intents';
 import { expectsYesNo, newSession, skillOf, step } from '../lib/engine';
-import { faceFor, stageIndex, stagesOf } from '../lib/screen';
+import { faceFor, sceneKey, stageIndex, stagesOf } from '../lib/screen';
 import { getSkill } from '../lib/skills';
 import type { Session } from '../lib/types';
 
@@ -77,5 +77,19 @@ describe('progress dots', () => {
     const review = run(fields(), 'B/2019/04821', 'yes', 'Rudra Patel', 'yes', '15 August 2019', 'yes');
     expect(stageIndex(review)).toBe(6);
     expect(stageIndex(run(review, 'yes'))).toBe(7);
+  });
+});
+
+describe('scene key (when the main card cross-fades)', () => {
+  it('changes with the step, the rule and the field, but not on a read-back', () => {
+    const f0 = fields();
+    const readback = run(f0, 'B/2019/04821');
+    expect(sceneKey(readback)).toBe(sceneKey(f0));
+    const f1 = run(readback, 'yes');
+    expect(sceneKey(f1)).not.toBe(sceneKey(f0));
+    expect(sceneKey(docs())).not.toBe(sceneKey(f0));
+    const g0 = run(newSession('en'), 'birth certificate name change', 'yes');
+    expect(sceneKey(run(g0, 'yes'))).not.toBe(sceneKey(g0));
+    expect(sceneKey(run(g0, 'no'))).toBe('blocked');
   });
 });

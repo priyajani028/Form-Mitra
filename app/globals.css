@@ -35,12 +35,14 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .heart { position: absolute; color: #f58ab0; font-size: 20px; }
 .sub { color: var(--muted); font-weight: 700; font-size: 15px; text-align: center; }
 
-/* conversation header: mitra + bubble */
+/* conversation header: mitra + bubble (and what was heard). The cards scroll below it in .main */
+.talk { display: flex; flex-direction: column; gap: 12px; flex: none; max-height: 45dvh; overflow-y: auto; padding: 2px 4px 10px; margin: 0 -4px -10px; }
 .stage { display: flex; gap: 10px; align-items: center; flex: none; }
 .mitra { width: 76px; height: 88px; flex: none; }
 .bubble { flex: 1; background: #fff; border-radius: 18px; padding: 10px 12px; box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; font-size: 19px; line-height: 1.3; font-weight: 800; }
 .spk { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--cream); color: var(--amber); display: grid; place-items: center; }
-.heardchip { align-self: flex-end; background: var(--amber); color: #3a2a00; font-weight: 800; border-radius: 16px 16px 4px 16px; padding: 8px 14px; font-size: 16px; display: inline-flex; gap: 6px; align-items: center; max-width: 92%; flex: none; }
+.bubble.talking .spk { animation: speak 1s ease-in-out infinite; }
+.heardchip { align-self: flex-end; background: var(--amber); color: #3a2a00; font-weight: 800; border-radius: 16px 16px 4px 16px; padding: 8px 14px; font-size: 16px; display: inline-flex; gap: 6px; align-items: center; max-width: 92%; flex: none; transform-origin: 100% 100%; animation: chip-in .26s var(--ease-out) both; }
 
 /* cards */
 .card { background: #fff; border-radius: 22px; box-shadow: var(--shadow); padding: 14px; }
@@ -175,7 +177,8 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .scene.cards .scene-live > * { animation: rise var(--dur-in) var(--ease-out) .08s both; }
 .scene.cards .scene-live > :nth-child(2) { animation-delay: .14s; }
 .scene.cards .scene-live > :nth-child(n+3) { animation-delay: .2s; }
-.scene.text { flex: 1; }
+.main.scene > .scene-ghosts { padding: 14px 14px 0; }
+.scene.text { flex: 1; min-width: 0; }
 .scene.text .scene-ghosts { inset: 0; padding: 0; }
 .scene.text .scene-live { animation: fade-in .24s var(--ease-out) .06s both; }
 /* the move to the print page (View Transitions API where the browser has it) */

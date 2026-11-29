@@ -25,6 +25,8 @@ interface SceneProps {
   kind?: 'cards' | 'text';
   className?: string;
   children?: ReactNode;
+  /** Rendered after the content and kept across changes of `k` (it does not cross-fade), e.g. the "Your form" strip. */
+  after?: ReactNode;
 }
 
 /**
@@ -61,13 +63,14 @@ export class Scene extends Component<SceneProps> {
   }
 
   render() {
-    const { k, kind = 'cards', className = '', children } = this.props;
+    const { k, kind = 'cards', className = '', children, after } = this.props;
     return (
       <div className={`scene ${kind} ${className}`}>
         <div className="scene-ghosts" ref={this.ghosts} aria-hidden="true" />
         <div key={k} className="scene-live" ref={this.live}>
           {children}
         </div>
+        {after}
       </div>
     );
   }

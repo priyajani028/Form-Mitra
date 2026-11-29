@@ -8,8 +8,9 @@ import { READY_SKILLS } from '@/lib/skills';
 import { localInterpret } from '@/lib/intents';
 import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, newSession, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking } from '@/lib/voice';
-import { faceFor } from '@/lib/screen';
+import { faceFor, sceneKey } from '@/lib/screen';
 import Mitra from '@/components/Mitra';
+import { Scene } from '@/components/Motion';
 import Waveform from '@/components/Waveform';
 import ProgressDots from '@/components/ProgressDots';
 import FormStrip from '@/components/FormStrip';
@@ -257,6 +258,7 @@ export default function Home() {
   const yn = expectsYesNo(s) && !s.blocked;
   const lang = s.lang;
   const bubble = say.length ? say.map((x) => x.text).join(' ') : t(lang, 'greet');
+  const line = s.step === 'REVIEW' ? say[say.length - 1]?.text ?? t(lang, 'review.intro') : bubble;
   const micLabel =
     phase === 'listening' ? t(lang, 'mic.listening')
     : phase === 'processing' ? t(lang, 'mic.thinking')
@@ -305,19 +307,22 @@ export default function Home() {
           </div>
         </div>
       ) : (
-        <div className="main">
+        <>
+        <div className="talk">
           <div className="stage">
             <Mitra mood={faceFor(mood, s)} talking={phase === 'speaking'} />
-            <div className="bubble" aria-live="polite">
+            <div className={`bubble${phase === 'speaking' ? ' talking' : ''}`} aria-live="polite">
               <button className="spk" onClick={repeat} aria-label="Repeat"><SpeakerIcon size={18} /></button>
-              <span>{isReview ? say[say.length - 1]?.text ?? t(lang, 'review.intro') : bubble}</span>
+              <Scene kind="text" k={line}><span>{line}</span></Scene>
             </div>
           </div>
 
           {heard && !isReview && (
             <div className="heardchip"><MicIcon size={14} /> {heard}</div>
           )}
+        </div>
 
+        <Scene className="main" k={sceneKey(s)} after={sk && s.step === 'FIELDS' ? <FormStrip s={s} /> : null}>
           {s.step === 'WELCOME' && (
             <div className="svcs">
               {READY_SKILLS.map((sv) => (
@@ -384,9 +389,8 @@ export default function Home() {
               </div>
             </Card>
           )}
-
-          {sk && s.step === 'FIELDS' && <FormStrip s={s} />}
-        </div>
+        </Scene>
+        </>
       )}
 
       {panel && started && !isReview && (
