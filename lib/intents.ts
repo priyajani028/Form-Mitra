@@ -137,6 +137,12 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
   return out;
 }
 
+/** True when the sentence holds a "not" of any kind: नहीं, નથી, "don't", "missing", "lost", "without". */
+export function saysNot(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC');
+  return tokenize(text).some((tk) => NEG.has(tk) || TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+}
+
 /* ---- handoffs: the desk helper, "I said it wrong", languages we do not speak ---- */
 
 /** Words for a person (helper, employee): asking for one is always a request for the desk helper. */

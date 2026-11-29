@@ -134,3 +134,41 @@ describe('optional papers', () => {
     expect(faqSays('en', skill('income-certificate'), 'docs')[0].key).toBe('faq.docs');
   });
 });
+
+describe('"which papers don\'t you have?"', () => {
+  const which = (lang: Lang = 'en') => {
+    const s = run(atDocs('birth-cert-name-correction', lang), lang === 'en' ? 'I have only two out of three' : lang === 'gu' ? 'ત્રણમાંથી ફક્ત બે છે' : 'तीन में से सिर्फ दो हैं');
+    expect(s.docMode).toBe('which');
+    return s;
+  };
+
+  it('takes a paper named without a "not" as the one missing, in each language', () => {
+    for (const [lang, said] of [['gu', 'આધાર'], ['hi', 'आधार'], ['en', 'the aadhaar'], ['en', 'aadhaar card']] as [Lang, string][]) {
+      const o = say(which(lang), said);
+      expect(o.session.docs, `${lang}:${said}`).toEqual({ child_aadhaar: false });
+      expect(o.session.docMode).toBe('rest');
+      expect(keys(o)).toEqual(['docs.noted', 'docs.rest']);
+    }
+  });
+
+  it('never ends with "you have everything" after naming the missing paper', () => {
+    const o = say(say(which('gu'), 'આધાર').session, 'હા');
+    expect(o.session.step).toBe('FIELDS');
+    expect(keys(o)[0]).toBe('docs.missing');
+    expect(checklist(o.session).find((c) => c.id === 'child_aadhaar')?.have).toBe(false);
+  });
+
+  it('keeps a sentence that says which it has and which it lacks as said', () => {
+    expect(say(which(), 'I have the aadhaar but not the ID').session.docs).toEqual({ child_aadhaar: true, parent_id: false });
+    expect(say(which(), 'old certificate nahi hai').session.docs).toEqual({ old_certificate: false });
+  });
+
+  it('applies to the model\'s label too', () => {
+    const o = step(which('gu'), { intent: 'doc', text: 'જૂનો દાખલો', docs: { old_certificate: true }, confidence: 0.9 });
+    expect(o.session.docs).toEqual({ old_certificate: false });
+  });
+
+  it('leaves the first question, "do you have these papers?", as it was', () => {
+    expect(say(atDocs('birth-cert-name-correction'), 'aadhaar hai').session.docs).toEqual({ child_aadhaar: true });
+  });
+});

@@ -4,7 +4,7 @@ import { catalogueEntry, getSkill, matchSkill, officeKey, pickFromChoices, READY
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { faqSays, matchFaq } from './faq';
-import { saysWrong, stripPolarity } from './intents';
+import { saysNot, saysWrong, stripPolarity } from './intents';
 import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
 import { correctDate, correctName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
 import type { NameSpot } from './types';
@@ -908,12 +908,15 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   };
 
   if (i.intent === 'doc' && i.docs) {
-    for (const [id, v] of Object.entries(i.docs)) if (sk.documents.some((d) => d.id === id)) s.docs[id] = v;
+    let said = i.docs;
+    // Asked "which papers don't you have?", a paper named with no "not" ("આધાર", "the Aadhaar") is one they lack.
+    if (s.docMode === 'which' && !Object.values(said).includes(false) && !saysNot(i.text)) said = Object.fromEntries(Object.keys(said).map((id) => [id, false]));
+    for (const [id, v] of Object.entries(said)) if (sk.documents.some((d) => d.id === id)) s.docs[id] = v;
     const left = undecidedDocs(s);
     if (!left.length) return finish();
     const miss = lacking(false);
     // An optional paper said to be missing just now: "that's fine, it is not required".
-    const spare = lacking(true, Object.keys(i.docs));
+    const spare = lacking(true, Object.keys(said));
     s.docMode = 'rest';
     return mk(s, [...(miss ? [sayK(lang, 'docs.noted', { missing: miss })] : []), ...(spare ? [sayK(lang, 'docs.optional', { docs: spare })] : []), ...promptFor(s)]);
   }
