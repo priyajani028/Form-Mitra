@@ -5,6 +5,7 @@ import { localInterpret } from '../lib/intents';
 import { parseAmount, parseDate, parseRegNo } from '../lib/parsers';
 import { MASK, createIdleWatch, hasPersonalData, keypadOnly, longNumbersAllowed, looksPrivate, maskPrivateNumbers, verhoeffValid } from '../lib/privacy';
 import { IDLE_WIPE_MS } from '../lib/thresholds';
+import { t } from '../lib/i18n';
 import type { Out, Session, Skill } from '../lib/types';
 
 /** A session for this pack with every field answered and confirmed. */
@@ -231,8 +232,9 @@ describe('the engine with a hidden number', () => {
 });
 
 describe('the session is wiped after 5 minutes idle', () => {
-  it('waits five minutes', () => {
+  it('waits five minutes, as the privacy answer tells people', () => {
     expect(IDLE_WIPE_MS).toBe(5 * 60 * 1000);
+    for (const lang of ['gu', 'hi', 'en'] as const) expect(t(lang, 'faq.privacy'), lang).toContain(`${IDLE_WIPE_MS / 60000} `);
   });
 
   it('fires once after the wait, and every interaction starts the wait again', () => {
