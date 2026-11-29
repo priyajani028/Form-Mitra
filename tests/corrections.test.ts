@@ -124,6 +124,10 @@ describe('corrections: one word, a named part, a whole name', () => {
   it('counts an ordinal as a part only when it clearly is one', () => {
     for (const say of ['the second one', 'second word', 'the second', 'दूसरा वाला', 'બીજો શબ્દ']) expect(got(RMP, say), say).toBe('point 1');
     expect(got(RMP, 'the last one')).toBe('point 2');
+    // The middle part, said as "the one in the middle".
+    for (const say of ['बीच वाला', 'बीच वाला गलत है', 'વચ્ચેનું', 'વચ્ચેનું ખોટું છે', 'beech wala galat hai']) expect(got(RMP, say), say).toBe('point 1');
+    expect(got(RMP, 'બીચ')).toBe('unclear');
+    expect(got(RMP, 'बीच वाला महेश है')).toBe('RUDRA MAHESH PATEL');
     // "One second" is time, and a bare ordinal is not a part, unless it answers "which part is wrong?".
     expect(fix(RMP, 'one second')).toEqual({ kind: 'unclear', nothing: true });
     expect(fix(RMP, 'just a second')).toEqual({ kind: 'unclear', nothing: true });

@@ -144,7 +144,7 @@ const PHRASES: Phrase[] = (
   [
     ['last', ['surname'], ['surnames'], ['sirname'], ['sur', 'name'], ['last', 'name'], ['family', 'name'], ['atak'], ['upnam'], ['sarnem'], ['અટક'], ['ઉપનામ'], ['છેલ્લું', 'નામ'], ['અંતિમ', 'નામ'], ['उपनाम'], ['सरनेम'], ['अंतिम', 'नाम'], ['आखिरी', 'नाम'], ['आख़िरी', 'नाम'], ['akhri', 'naam'], ['aakhri', 'naam'], ['chhellu', 'naam']],
     ['first', ['first', 'name'], ['given', 'name'], ['pehla', 'naam'], ['pahla', 'naam'], ['પહેલું', 'નામ'], ['पहला', 'नाम'], ['first'], ['pehla'], ['pahla'], ['પહેલું'], ['પહેલો'], ['પહેલી'], ['पहला'], ['पहली'], ['पहले']],
-    ['middle', ["father's", 'name'], ['fathers', 'name'], ['father', 'name'], ['middle', 'name'], ['papa', 'ka', 'naam'], ['pita', 'ka', 'naam'], ['pitanu', 'naam'], ['pappanu', 'naam'], ['પિતાનું', 'નામ'], ['પપ્પાનું', 'નામ'], ['વચ્ચેનું', 'નામ'], ['पिता', 'का', 'नाम'], ['पापा', 'का', 'नाम'], ['बीच', 'का', 'नाम'], ['father'], ['middle'], ['વચ્ચેનું']],
+    ['middle', ["father's", 'name'], ['fathers', 'name'], ['father', 'name'], ['middle', 'name'], ['papa', 'ka', 'naam'], ['pita', 'ka', 'naam'], ['pitanu', 'naam'], ['pappanu', 'naam'], ['પિતાનું', 'નામ'], ['પપ્પાનું', 'નામ'], ['વચ્ચેનું', 'નામ'], ['पिता', 'का', 'नाम'], ['पापा', 'का', 'नाम'], ['बीच', 'का', 'नाम'], ['बीच', 'वाला'], ['बीच', 'वाली'], ['बीच', 'वाले'], ['बीच', 'का'], ['beech', 'wala'], ['bich', 'wala'], ['beech', 'ka'], ['વચ્ચે', 'વાળું'], ['vachhe', 'valu'], ['father'], ['middle'], ['વચ્ચેનું'], ['વચ્ચેનો'], ['વચ્ચેની'], ['vachchenu']],
     ['second', ['second'], ['dusra'], ['doosra'], ['biju'], ['bijo'], ['બીજું'], ['બીજો'], ['બીજી'], ['दूसरा'], ['दूसरी'], ['दूसरे']],
     ['third', ['third'], ['teesra'], ['tisra'], ['triju'], ['trijo'], ['ત્રીજું'], ['ત્રીજો'], ['ત્રીજી'], ['तीसरा'], ['तीसरी'], ['तीसरे']],
     ['final', ['last'], ['akhri'], ['aakhri'], ['chhellu'], ['છેલ્લું'], ['છેલ્લો'], ['છેલ્લી'], ['आखिरी'], ['आख़िरी'], ['अंतिम']],
@@ -431,6 +431,8 @@ function matchWord(raw: string, words: NameWord[], after = -1): Match | null {
 
 /** Words that make an ordinal point at a part: "second word", "the last one", "दूसरा वाला", "બીજો શબ્દ". */
 const PART_NOUNS = new Set(['one', 'word', 'part', 'name', 'naam', 'wala', 'wali', 'valu', 'vaalu', 'વાળું', 'વાળો', 'વાળી', 'वाला', 'वाली', 'वाले', 'શબ્દ', 'शब्द', 'ભાગ', 'भाग', 'hissa', 'हिस्सा', 'નામ', 'नाम']);
+/** "The one in the middle" in a single word: always a part, never just an ordinal. */
+const MIDDLE_ONE = new Set(['વચ્ચેનું', 'વચ્ચેનો', 'વચ્ચેની', 'vachchenu']);
 /** "One second", "just a second": time, not the second word. */
 const TIME_BEFORE = new Set(['one', 'a', 'ek', 'just', 'wait', '1']);
 
@@ -442,7 +444,7 @@ function findPhrase(toks: Tok[], choosing = false): { kind: Phrase['kind']; from
   for (const p of PHRASES) {
     for (let i = 0; i + p.seq.length <= toks.length; i++) {
       if (!p.seq.every((w, k) => toks[i + k].role === 'word' && toks[i + k].low === w)) continue;
-      const ordinal = p.seq.length === 1 && p.kind !== 'last';
+      const ordinal = p.seq.length === 1 && p.kind !== 'last' && !MIDDLE_ONE.has(p.seq[0]);
       const prev = toks[i - 1]?.low ?? '';
       const next = toks[i + 1]?.low ?? '';
       if (ordinal && p.seq[0] === 'second' && TIME_BEFORE.has(prev)) continue;

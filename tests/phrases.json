@@ -1964,6 +1964,26 @@
   }
  },
  {
+  "kind": "correction",
+  "lang": "hi",
+  "type": "person_name",
+  "pending": "रुद्र महेंद्रभाई पटेल",
+  "say": "बीच वाला गलत है",
+  "expect": {
+   "part": 1
+  }
+ },
+ {
+  "kind": "correction",
+  "lang": "gu",
+  "type": "person_name",
+  "pending": "રુદ્ર મહેન્દ્રભાઈ પટેલ",
+  "say": "વચ્ચેનું ખોટું છે",
+  "expect": {
+   "part": 1
+  }
+ },
+ {
   "kind": "field",
   "lang": "en",
   "type": "person_name",

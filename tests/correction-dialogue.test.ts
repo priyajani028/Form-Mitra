@@ -310,6 +310,11 @@ describe('conversation: "but" in a correction', () => {
     expect(texts(o)).toBe('Patel की जगह क्या लिखूँ?');
     expect(o.session.pending).toBe(RMP);
   });
+
+  it('hears "વચ્ચેનું" and "बीच वाला" as the middle part', () => {
+    expect(texts(say(say(atName('gu'), 'રુદ્ર મહેન્દ્રભાઈ પટેલ').session, 'વચ્ચેનું ખોટું છે'))).toBe('મહેન્દ્રભાઈ ની જગ્યાએ શું લખું?');
+    expect(texts(say(say(atName('hi'), 'रुद्र महेंद्रभाई पटेल').session, 'नहीं, बीच वाला'))).toBe('महेंद्रभाई की जगह क्या लिखूँ?');
+  });
 });
 
 describe('conversation: corrections and the low-confidence ladder', () => {
