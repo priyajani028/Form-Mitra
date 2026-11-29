@@ -48,7 +48,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 /* cards */
 .card { background: #fff; border-radius: 22px; box-shadow: var(--shadow); padding: 14px; }
 .docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.doc { position: relative; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; text-align: center; padding: 10px 6px; border-radius: 16px; background: #f4f6fc; }
+:where(.docs) .doc { position: relative; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; text-align: center; padding: 10px 6px; border-radius: 16px; background: #f4f6fc; }
 .doc.focus { background: var(--cream); outline: 3px solid var(--amber); }
 /* paper tiles: the picture fills the tile (about 100 px on a phone, up to 150 px on a wide screen); the tick sits on the tile's corner */
 .doc .docbox { width: 100%; height: var(--pic-h); --pic-h: 90px; }
@@ -124,19 +124,6 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .btn { flex: 1; min-height: 54px; padding: 0 18px; border-radius: 18px; font-size: 20px; font-weight: 800; background: #fff; color: var(--ink); box-shadow: var(--shadow); }
 .btn.brand { background: var(--brand); color: #fff; }
 
-/* print page */
-.sheet { background: #fff; color: #000; max-width: 794px; margin: 0 auto; padding: 28px; position: relative; border: 1px solid #ccc; }
-.sheet h1 { font-size: 22px; margin: 0 0 4px; }
-.sheet .wm { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 110px; font-weight: 900; color: rgba(200, 0, 0, .09); transform: rotate(-24deg); }
-.sheet table { width: 100%; border-collapse: collapse; margin: 14px 0; }
-.sheet td { border: 1px solid #555; padding: 10px; font-size: 17px; }
-.sheet td:first-child { width: 38%; font-weight: 700; background: #f6f6f6; }
-.sheet .qr { float: right; margin-left: 16px; text-align: center; font-size: 12px; }
-.sheet ul { padding-left: 22px; line-height: 1.8; font-size: 17px; }
-.sheet .note { font-size: 13px; color: #444; margin-top: 12px; }
-@media print { body { background: #fff; } .noprint { display: none !important; } .sheet { border: 0; } }
-.app.doc { height: auto; min-height: 100dvh; overflow: visible; max-width: 860px; }
-
 /* waveform inside the mic */
 .wave { display: inline-flex; gap: 4px; align-items: center; height: 34px; }
 .wave i { display: block; width: 5px; height: 10px; border-radius: 3px; background: currentColor; animation: wv .9s ease-in-out infinite; }
@@ -173,7 +160,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 @keyframes vt-in { from { opacity: 0; transform: translateY(24px); } }
 ::view-transition-old(root) { animation: vt-out .2s var(--ease-in) both; }
 ::view-transition-new(root) { animation: vt-in .34s var(--ease-out) both; }
-@supports not (view-transition-name: none) { .app.doc .sheet { animation: rise var(--dur-in) var(--ease-out) both; } }
+@supports not (view-transition-name: none) { .app.sheetpage .sheet { animation: rise var(--dur-in) var(--ease-out) both; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
@@ -314,6 +301,8 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 @media (min-width: 600px) and (max-width: 899.98px) {
   .app { max-width: 600px; }
 }
+/* a portrait tablet uses its whole width, on the welcome screen and in the conversation alike (no jump on Start) */
+@media (min-width: 600px) and (max-width: 899.98px) and (min-height: 700px) { .app { max-width: none; } }
 @media (min-width: 900px) {
   .app { max-width: 1200px; padding: 22px 40px calc(24px + env(safe-area-inset-bottom)); }
   .app.live { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto; column-gap: 48px; row-gap: 0; }
@@ -341,9 +330,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
   .app.live .fs-tx small { font-size: 13px; }
   .app.live .fs-tx b { font-size: 15px; }
   .app.live .fieldcard .where-frame { --pic-h: clamp(200px, 38dvh, 360px); }
-  .app.intro .welcome { width: 100%; max-width: 560px; margin: 0 auto; }
-  .app.intro .halo { width: 300px; height: 300px; --d: 300px; }
-  .app.intro > .dock { width: 100%; max-width: 560px; margin: 0 auto; }
+  /* the welcome screen (.app.intro) has its own layout: "landing wide" at the end */
 }
 
 /* ---- services, tappable papers, two-spelling names ---- */
@@ -437,18 +424,18 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .cat-search { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 0 12px; color: var(--muted); box-shadow: var(--shadow); }
 .cat-search:focus-within { border-color: var(--brand); }
 .cat-search input { flex: 1; min-width: 0; min-height: 48px; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; color: var(--ink); }
+.cat-title { display: none; }
+.cat-list { display: flex; flex-direction: column; gap: 10px; }
 .cat-group { display: flex; flex-direction: column; gap: 6px; }
 .cat-group h3 { margin: 6px 4px 0; font-size: 14px; font-weight: 800; color: var(--muted); }
-.cat-item { width: 100%; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); }
-.cat-item.ready { border-color: var(--brand); }
-.cat-item.planned { background: #f7f8fd; box-shadow: none; }
+/* every card looks the same, ready or not: whether a form can be filled yet is said after the tap, not shown on the card */
+.cat-item { width: 100%; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); transition: border-color .2s, transform .15s var(--ease-out); }
+.cat-item:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+/* the card's status is still read out by a screen reader, though every card looks the same */
+.cat-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (hover: hover) { .cat-item:hover { border-color: var(--brand); } }
 .cat-name { font-size: 17px; font-weight: 800; color: var(--ink); }
-.cat-item.planned .cat-name { color: var(--muted); }
 .cat-desc { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.3; }
-.cat-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.cat-tag { font-size: 11px; font-weight: 800; border-radius: 99px; padding: 2px 8px; background: #e6e9f5; color: var(--muted); }
-.cat-tag.ready { background: #dff3e8; color: #1d6b42; }
-.cat-tag.office { background: var(--cream); color: #8a5a00; }
 .cat-none { margin: 4px; font-size: 14px; color: var(--muted); text-align: center; }
 .cat-pick { background: var(--cream); border: 2px solid var(--amber); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .cat-pick-label { font-size: 13px; font-weight: 800; color: #8a5a00; }
@@ -470,3 +457,160 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .namepart small { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
 .namepart.on { border-color: var(--amber); background: var(--cream); }
 .namepart:active { transform: scale(.97); }
+
+/* ---- landing wide ---- */
+/* The welcome screen on a tablet or laptop. From 900 px: Mitra, the greeting and the mic on the left, every form as large
+   cards on the right, and only the cards scroll. Portrait tablet (600–899 px wide, 700 px or taller): the greeting on top,
+   the cards below. The cards go into columns wherever the list is wide enough, also beside the conversation on the
+   WELCOME step. Phones, held either way, keep the single column above. Type grows with the screen (clamp); Mitra and the
+   mic shrink on short screens so the mic and its label always stay in view. */
+@media (min-width: 600px) and (min-height: 700px), (min-width: 900px) {
+  .catalogue { container-type: inline-size; gap: 14px; }
+  .cat-title { display: block; margin: 0 4px; font-size: clamp(22px, 1.1vw + 12px, 30px); line-height: 1.2; font-weight: 800; color: var(--ink); }
+  .cat-search { gap: 12px; padding: 0 18px; border-radius: 20px; }
+  .cat-search svg { flex: none; width: 26px; height: 26px; }
+  .cat-search input { min-height: 60px; font-size: clamp(18px, .5vw + 13px, 22px); }
+  .cat-search input::placeholder { color: var(--muted); opacity: 1; }
+  .cat-group h3 { margin: 4px 4px 0; font-size: clamp(15px, .3vw + 12px, 18px); }
+  .cat-item { min-height: 88px; justify-content: center; gap: 4px; padding: 14px 18px; border-radius: 20px; }
+  .cat-name { font-size: clamp(19px, .4vw + 15px, 23px); line-height: 1.25; }
+  .cat-desc { font-size: clamp(15px, .2vw + 13px, 17px); line-height: 1.35; }
+  .cat-none { font-size: 18px; }
+  .cat-pick-label { font-size: 17px; }
+  .cat-chip { min-height: 56px; padding: 8px 20px; font-size: 18px; }
+  /* columns, not a grid: the groups are uneven (one has five forms, most have one), so whole groups flow on like a
+     newspaper, and every column starts with a group's heading */
+  @container (min-width: 480px) {
+    .cat-list { display: block; columns: 2; column-gap: 16px; }
+    .cat-group { display: block; break-inside: avoid; }
+    .cat-group:only-child { break-inside: auto; } /* one group left after a search: its cards share the columns */
+    .cat-group + .cat-group { margin-top: 6px; } /* a margin, so it is dropped where a group starts a column */
+    .cat-group h3 { margin: 0 4px 10px; break-after: avoid; }
+    .cat-item { margin-bottom: 14px; break-inside: avoid; }
+  }
+  .app.intro .sub { color: var(--ink); }
+  .app.intro .askhint { font-size: clamp(15px, .3vw + 12px, 18px); }
+  .app.intro .hello { padding: .24em .7em .2em; border-radius: 24px 24px 24px 6px; box-shadow: 0 8px 18px rgba(41, 46, 127, .18); }
+  .app.intro .micring { width: var(--ring); height: var(--ring); }
+  .app.intro .mic { width: calc(var(--ring) * .76); height: calc(var(--ring) * .76); }
+  .app.intro .mic svg { width: clamp(26px, calc(var(--ring) * .3), 46px); height: clamp(26px, calc(var(--ring) * .3), 46px); }
+  .app.intro .mic-label { font-size: clamp(19px, .6vw + 14px, 26px); }
+}
+@media (min-width: 600px) and (max-width: 899.98px) and (min-height: 700px) {
+  .app.intro { --ring: 136px; }
+  .app.intro .main { margin: 0 -16px; padding: 2px 16px 8px; }
+  .app.intro .welcome { justify-content: flex-start; gap: 14px; padding-top: 6px; }
+  .app.intro .halo { --d: 300px; width: var(--d); height: var(--d); }
+  .app.intro .hello { font-size: 30px; }
+  .app.intro .sub { font-size: 22px; }
+}
+@media (min-width: 900px) {
+  /* rows: top bar, helper bar, notice, then the two columns; the left one is centred between two flexible rows.
+     Sizes follow the height first; on a screen too short even for the smallest sizes the page scrolls, never clips. */
+  .app.intro {
+    --halo: clamp(110px, min(28vw, 32dvh), 360px); --ring: clamp(76px, 15dvh, 156px);
+    display: grid; grid-template-columns: minmax(330px, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto minmax(0, 1fr); column-gap: clamp(32px, 4vw, 72px); row-gap: 0;
+    overflow-y: auto;
+  }
+  .app.intro > * { grid-column: 1 / -1; }
+  .app.intro > .top { grid-area: 1 / 1 / 2 / -1; }
+  .app.intro > .hbar { grid-area: 2 / 1 / 3 / -1; margin-top: 8px; }
+  .app.intro > .notice { grid-area: 3 / 1 / 4 / -1; margin-top: 12px; }
+  .app.intro > .main, .app.intro .welcome { display: contents; }
+  /* Mitra is sized by the halo (she is 112% of its width, head above it: the Mitra block above) */
+  .app.intro .halo { --d: var(--halo); grid-area: 5 / 1; justify-self: center; width: var(--d); height: var(--d); }
+  .app.intro .hello { font-size: clamp(26px, 2vw + 8px, 42px); }
+  .app.intro .sub { grid-area: 6 / 1; justify-self: center; max-width: 24em; margin-top: 18px; font-size: clamp(19px, 1.2vw + 8px, 28px); line-height: 1.3; }
+  .app.intro > .dock { grid-area: 7 / 1; margin-top: clamp(10px, 3dvh, 32px); }
+  .app.intro .askhint { grid-area: 8 / 1; margin-top: 8px; }
+  .app.intro .catalogue { grid-area: 4 / 2 / 10 / 3; min-height: 0; margin-top: 18px; }
+  /* room inside the scroll box for the cards' shadows */
+  .app.intro .cat-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: -6px -20px 0; padding: 6px 20px 24px; }
+}
+/* short laptop or landscape tablet screens (a 1366 x 768 laptop zoomed in, a 1024 x 600 tablet with the browser bar) */
+@media (min-width: 900px) and (max-height: 700px) {
+  .app.intro { --halo: clamp(110px, min(28vw, 27dvh), 360px); --ring: clamp(76px, 14dvh, 156px); }
+  .app.intro .hello { font-size: clamp(22px, 4dvh, 30px); }
+  .app.intro .sub { margin-top: 10px; font-size: clamp(17px, .8vw + 9px, 22px); }
+  .app.intro .mic-label { font-size: 18px; }
+  .app.intro .askhint { display: none; }
+  .app.intro .catalogue { margin-top: 12px; }
+}
+.changepick .namepart { flex-basis: 100%; }
+.changepick .namepart b { font-size: 18px; text-align: center; }
+.changepick .namepart small { letter-spacing: 0; text-align: center; }
+/* ---- print page ---- */
+/* Mitra, the countdown and the buttons sit above the sheet on a phone and beside it on a wide screen. Only the sheet prints. */
+.app.sheetpage { height: auto; min-height: 100dvh; overflow: visible; max-width: 860px; }
+.pp-side { display: flex; flex-direction: column; gap: 12px; flex: none; }
+.pp-stage { display: flex; align-items: center; gap: 10px; }
+.pp-stage .mitra { width: 76px; height: 76px; margin-left: 6px; }
+.pp-timer { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 10px 12px; }
+.pp-ring { position: relative; flex: none; width: 88px; height: 88px; }
+.pp-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.pp-ring circle { fill: none; stroke-width: 8; }
+.pp-track { stroke: #e3e8f5; }
+.pp-bar { stroke: var(--brand); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s; }
+.pp-timer.ending .pp-bar { stroke: var(--amber); }
+.pp-timer.paused .pp-bar { stroke: #9aa0cf; }
+.pp-clock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+.pp-tside { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pp-tlabel { font-size: 15px; font-weight: 800; line-height: 1.25; color: var(--muted); }
+.pp-now { min-height: 48px; padding: 6px 14px; border-radius: 16px; background: var(--cream); color: var(--brand); font-size: 16px; font-weight: 800; line-height: 1.2; }
+.pp-now:active { transform: scale(.97); }
+.pp-actions { display: flex; gap: 10px; }
+.pp-actions .pill { flex: 1; width: auto; }
+.pp-edit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 6px 12px; font-size: 17px; line-height: 1.2; }
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* the sheet: an A4-wide page; the rotated watermark is clipped to it (no sideways scroll on a phone) and sized to it */
+.sheet { position: relative; overflow: hidden; container-type: inline-size; width: 100%; max-width: 794px; margin: 0 auto; padding: 28px; background: #fff; color: #000; border: 1px solid #ccc; }
+.sheet h1 { font-size: 22px; margin: 0 0 4px; }
+.sheet .sample { color: #a00; font-weight: 700; font-size: 14px; }
+.sheet .wm { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 110px; font-size: 19cqw; font-weight: 900; letter-spacing: .04em; color: rgba(200, 0, 0, .07); -webkit-text-stroke: 2px rgba(200, 0, 0, .28); transform: rotate(-24deg); }
+.sheet table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+.sheet td { border: 1px solid #555; padding: 10px; font-size: 17px; vertical-align: top; }
+.sheet td:last-child { overflow-wrap: anywhere; }
+.sheet td:first-child { width: 38%; font-weight: 700; background: #f6f6f6; }
+.sheet .qr { float: right; margin: 0 0 8px 16px; text-align: center; font-size: 12px; }
+.sheet .qr img { display: block; margin: 0 auto 4px; }
+.sheet h3 { margin: 16px 0 4px; font-size: 18px; }
+.sheet ul { margin: 0; padding: 0; list-style: none; line-height: 1.8; font-size: 17px; }
+.sheet .decl { margin-top: 14px; font-size: 16px; }
+/* sign or thumb on the left; date and place on the right */
+.sheet .signbox { display: grid; grid-template-columns: 3fr 2fr; margin-top: 10px; border: 1px solid #555; break-inside: avoid; }
+.sheet .signbox .sign { min-height: 112px; padding: 6px 10px; border-right: 1px solid #555; font-size: 13px; color: #333; }
+.sheet .signbox .dp { display: grid; grid-template-rows: 1fr 1fr; }
+.sheet .signbox .dp > div { min-height: 56px; padding: 6px 10px; font-size: 13px; color: #333; }
+.sheet .signbox .dp > div + div { border-top: 1px solid #555; }
+.sheet .note { font-size: 13px; color: #444; margin-top: 12px; }
+@media (max-width: 519.98px) {
+  .sheet { padding: 18px 16px; }
+  .sheet .qr img { width: 96px; height: 96px; }
+  .sheet td { padding: 8px; font-size: 16px; }
+}
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .pp-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pp-stage { grid-column: 1 / -1; }
+  .pp-actions { flex-direction: column; }
+}
+@media (min-width: 900px) {
+  .app.sheetpage { max-width: 1240px; display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 794px); justify-content: center; align-items: start; column-gap: 40px; }
+  .pp-side { position: sticky; top: 22px; }
+  .pp-stage { flex-direction: column; gap: 16px; }
+  .pp-stage .mitra { width: 180px; height: 180px; margin: 0; }
+  .pp-stage .bubble { flex: none; width: 100%; font-size: 21px; }
+  .pp-actions { flex-direction: column; }
+  .sheet { margin: 0; }
+}
+@page { margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; }
+  .noprint, .sheetpage > :not(.sheet) { display: none !important; }
+  .app.sheetpage { display: block; max-width: none; min-height: 0; height: auto; margin: 0; padding: 0; overflow: visible; }
+  .sheet { max-width: none; margin: 0; padding: 0; border: 0; animation: none !important; }
+  /* a grey outline and a light fill: still plain on a black-and-white laser printer, and the values stay readable */
+  .sheet .wm { color: rgba(0, 0, 0, .06); -webkit-text-stroke: 1.6px rgba(0, 0, 0, .38); }
+  .sheet .qr img { width: 150px; height: 150px; }
+  .sheet table, .sheet li, .sheet .signbox { break-inside: avoid; }
+}

@@ -15,7 +15,7 @@ interface Case {
   kind: 'intent' | 'field' | 'correction';
   lang: string;
   ctx?: IntentCtx;
-  /** The form being filled (a skill id), for phrases about its papers. */
+  /** For intents: the form being filled in (a skill id), so "change the buyer's name" can be matched to its field and its papers named. */
   skill?: string;
   type?: FieldType;
   /** For corrections: the value read back before the person corrected it. */

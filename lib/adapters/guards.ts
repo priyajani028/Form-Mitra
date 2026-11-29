@@ -1,4 +1,5 @@
-import type { Lang } from '../types';
+import type { AckId, Lang } from '../types';
+import { isAckId } from '../llm';
 import { normalizeDigits, WORD_DIGITS } from '../parsers';
 
 /**
@@ -7,16 +8,16 @@ import { normalizeDigits, WORD_DIGITS } from '../parsers';
  *
  * - An answer to a question may only reword prepared texts. It must cite them by key, every key must have been supplied in
  *   that request, and it must be short, in the session's script, with no web address, no number (in digits or words) the
- *   cited texts lack, no fee, time or verdict word the cited texts lack, and mostly the cited texts' own words.
- * - An acknowledgement ("Got it.") must be a few words in the session's script, with no digit and no word the person said
- *   or the value read back (so it can never carry a name or a value).
+ *   cited texts lack, no money, time, date or verdict word the cited texts lack (matched by stem, loanwords included), and
+ *   mostly the cited texts' own words, with at most two content words they lack.
+ * - An acknowledgement is an id from a fixed list (contract C3), said from the language files: no model text at all.
  */
 
 export const ANSWER_MAX_WORDS = 45;
 export const ANSWER_MAX_CHARS = 360;
 export const ANSWER_MAX_SOURCES = 6;
-export const ACK_MAX_WORDS = 6;
-export const ACK_MAX_CHARS = 40;
+/** At most this many content words of an answer may be missing from the cited texts. */
+export const ANSWER_MAX_NOVEL = 2;
 
 const SCRIPT: Record<Lang, RegExp> = {
   gu: /\p{Script=Gujarati}/u,
@@ -65,18 +66,44 @@ const NUMBER_WORDS: Record<string, string> = {
 const numbersIn = (s: string) => [...(normalizeDigits(s).match(/\d+/g) ?? []), ...tokensOf(s).flatMap((t) => (NUMBER_WORDS[t] ? [NUMBER_WORDS[t]] : []))];
 
 /**
- * Words about fees, time taken and verdicts, in the three languages. An answer may use one only if a cited text has it
- * (for example "day, month and year" in the date help): a model must never state a fee, a delay or an eligibility verdict.
+ * Stems of words about money, time taken, dates and verdicts, in the three languages, with the loanwords people use
+ * ("फ्री", "ફ્રી", "money"). A model must never state a fee, a delay, a day or an eligibility verdict, so an answer may use
+ * such a word only if a cited text has a word of the same stem (for example "day, month and year" in the date help).
+ * A word matches a stem when it is the stem; or starts with a long stem (four letters in Latin script, three in Gujarati or
+ * Devanagari; vowel signs do not count); or is a short stem plus a common ending ("fees", "ફીમાં", "पैसे", "આજે"). A stem
+ * ending in "$" matches only itself ("कल", where "कला" is another word).
  */
-const BLOCKED = new Set([
-  'fee', 'fees', 'free', 'charge', 'charges', 'charged', 'cost', 'costs', 'price', 'pay', 'paid', 'rupee', 'rupees', 'rs', 'inr',
-  'day', 'days', 'week', 'weeks', 'month', 'months', 'hour', 'hours', 'deadline',
-  'eligible', 'ineligible', 'eligibility', 'qualify', 'qualifies', 'qualified', 'approve', 'approved', 'approval', 'reject', 'rejected', 'guarantee', 'guaranteed',
-  'फीस', 'फ़ीस', 'शुल्क', 'मुफ्त', 'मुफ़्त', 'रुपये', 'रुपए', 'रुपया', 'पैसे', 'दिन', 'दिनों', 'हफ्ते', 'हफ़्ते', 'हफ्ता', 'सप्ताह', 'महीने', 'महीना', 'महीनों', 'घंटे', 'घंटा',
-  'पात्र', 'पात्रता', 'योग्य', 'अयोग्य', 'मंजूर', 'मंज़ूर', 'स्वीकृत', 'अस्वीकार', 'खारिज', 'गारंटी',
-  'ફી', 'શુલ્ક', 'મફત', 'રૂપિયા', 'રૂપિયો', 'પૈસા', 'દિવસ', 'દિવસો', 'દિવસમાં', 'અઠવાડિયા', 'અઠવાડિયું', 'અઠવાડિયામાં', 'મહિના', 'મહિનો', 'મહિનામાં', 'કલાક',
-  'પાત્ર', 'પાત્રતા', 'લાયક', 'અયોગ્ય', 'મંજૂર', 'નામંજૂર', 'ગેરંટી',
+const BLOCKED_STEMS = [
+  // English: money, time and dates, verdicts and promises.
+  'fee', 'free', 'charge', 'cost', 'price', 'pay', 'paid', 'money', 'cash', 'rupee', 'rs$', 'inr$', 'refund', 'discount',
+  'day', 'daily', 'week', 'month', 'hour', 'minute', 'deadline', 'today', 'tomorrow', 'tonight', 'yesterday', 'soon', 'immediate', 'instant',
+  'eligib', 'ineligib', 'qualif', 'approv', 'reject', 'guarante', 'entitle', 'promise',
+  // Hindi.
+  'फीस', 'फ़ीस', 'फ्री', 'फ़्री', 'शुल्क', 'निःशुल्क', 'निशुल्क', 'मुफ्त', 'मुफ़्त', 'रुपय', 'रुपए', 'पैस', 'दाम$', 'कीमत', 'लागत', 'खर्च', 'चार्ज', 'भुगतान',
+  'दिन', 'हफ्त', 'हफ़्त', 'सप्ताह', 'महीन', 'घंट', 'मिनट', 'आज$', 'कल$', 'परसों', 'तुरंत', 'जल्द',
+  'पात्र', 'योग्य', 'अयोग्य', 'लायक', 'मंजूर', 'मंज़ूर', 'स्वीकृत', 'अस्वीकार', 'खारिज', 'गारंटी', 'वादा',
+  // Gujarati.
+  'ફી', 'ફ્રી', 'શુલ્ક', 'નિઃશુલ્ક', 'મફત', 'રૂપિય', 'પૈસ', 'કિંમત', 'ખર્ચ', 'ચાર્જ', 'ચુકવણી',
+  'દિવસ', 'અઠવાડિય', 'મહિન', 'કલાક', 'મિનિટ', 'આજ', 'કાલ', 'તરત', 'જલ્દી',
+  'પાત્ર', 'લાયક', 'યોગ્ય', 'અયોગ્ય', 'મંજૂર', 'નામંજૂર', 'ગેરંટી', 'વચન',
+].map((w) => (w.endsWith('$') ? { stem: w.slice(0, -1), exact: true } : { stem: w, exact: false }));
+/** Endings a short stem may take: English, then Devanagari vowel signs, then Gujarati vowel signs and postpositions. */
+const ENDINGS = new Set([
+  's', 'es', 'ed', 'ing', 'ment', 'ments', 'able',
+  'ा', 'े', 'ी', 'ो', 'ों', 'ें',
+  'ા', 'ે', 'ી', 'ો', 'ું', 'ના', 'ની', 'નો', 'નું', 'નાં', 'માં', 'થી', 'ને', 'ઓ', 'ઓમાં',
 ]);
+const letterCount = (w: string) => (w.match(/\p{L}/gu) ?? []).length;
+const isLong = (stem: string) => letterCount(stem) >= (/\p{Script=Latin}/u.test(stem) ? 4 : 3);
+
+/** The blocked stem a word belongs to, or null. */
+export function blockedStem(word: string): string | null {
+  for (const { stem, exact } of BLOCKED_STEMS) {
+    if (word === stem) return stem;
+    if (!exact && word.startsWith(stem) && (isLong(stem) || ENDINGS.has(word.slice(stem.length)))) return stem;
+  }
+  return null;
+}
 
 /** Common words that carry no fact; the overlap check below looks at the rest. */
 const STOP = new Set([
@@ -100,47 +127,59 @@ function sameWord(a: string, b: string): boolean {
 export const ANSWER_MIN_OVERLAP = 0.7;
 const clean = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFC').replace(/\s+/g, ' ').trim() : '');
 
+/** Why an answer was dropped, for the doctor's report: a short code, never shown to people. */
+export type AnswerProblem =
+  | 'control' | 'empty' | 'too_long' | 'no_sources' | 'unknown_source' | 'url' | 'markup' | 'script' | 'number'
+  | `blocked:${string}` | 'rupee' | 'no_content' | 'novel_words' | 'low_overlap';
+
 /**
- * The answer and its sources, or null when any guard fails. `supplied` is every prepared text given to the model in this
- * request, by key (lib/adapters/sources.ts).
+ * The first guard an answer fails, or null when it passes them all. `supplied` is every prepared text given to the model in
+ * this request, by key (lib/adapters/sources.ts).
  */
-export function guardAnswer(answer: unknown, sources: unknown, supplied: Record<string, string>, lang: Lang): { text: string; sources: string[] } | null {
-  if (typeof answer === 'string' && hasControl(answer)) return null;
+export function answerProblem(answer: unknown, sources: unknown, supplied: Record<string, string>, lang: Lang): AnswerProblem | null {
+  if (typeof answer === 'string' && hasControl(answer)) return 'control';
   const text = clean(answer);
-  if (!text || text.length > ANSWER_MAX_CHARS || words(text).length > ANSWER_MAX_WORDS) return null;
-  if (!Array.isArray(sources) || sources.length === 0 || sources.length > ANSWER_MAX_SOURCES) return null;
+  if (!text) return 'empty';
+  if (text.length > ANSWER_MAX_CHARS || words(text).length > ANSWER_MAX_WORDS) return 'too_long';
+  if (!Array.isArray(sources) || sources.length === 0 || sources.length > ANSWER_MAX_SOURCES) return 'no_sources';
   // Every cited key must be one this request supplied: a made-up or foreign key drops the whole answer.
-  if (!sources.every((k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(supplied, k))) return null;
+  if (!sources.every((k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(supplied, k))) return 'unknown_source';
   const keys = Array.from(new Set(sources as string[]));
-  if (URL_LIKE.test(text) || MARKUP.test(text) || !inScript(text, lang)) return null;
+  if (URL_LIKE.test(text)) return 'url';
+  if (MARKUP.test(text)) return 'markup';
+  if (!inScript(text, lang)) return 'script';
   // A number, in digits or words, may appear only if a cited text has it: no invented fee, date, count or time.
   const known = new Set(keys.flatMap((k) => numbersIn(supplied[k])));
-  if (numbersIn(text).some((n) => !known.has(n))) return null;
+  if (numbersIn(text).some((n) => !known.has(n))) return 'number';
   const cited = keys.flatMap((k) => tokensOf(supplied[k]));
   const said = tokensOf(text);
-  // No fee, time or verdict word unless a cited text has that very word.
-  if (said.some((w) => BLOCKED.has(w) && !cited.includes(w))) return null;
-  if (text.includes('₹') && !keys.some((k) => supplied[k].includes('₹'))) return null;
-  // Mostly the cited texts' own words: a rewording, not a new statement.
+  // No money, time, date or verdict word unless a cited text has a word of the same stem.
+  const citedStems = new Set(cited.map(blockedStem).filter(Boolean));
+  for (const w of said) {
+    const st = blockedStem(w);
+    if (st !== null && !citedStems.has(st)) return `blocked:${st}`;
+  }
+  if (text.includes('₹') && !keys.some((k) => supplied[k].includes('₹'))) return 'rupee';
+  // Mostly the cited texts' own words: a rewording, not a new statement. At most ANSWER_MAX_NOVEL content words may be new.
   // Numbers were checked above, so digits and number words are left out here.
   const content = said.filter((w) => letters(w) >= 3 && !STOP.has(w) && !/^\d+$/.test(w) && !NUMBER_WORDS[w]);
-  if (!content.length || content.filter((w) => cited.some((c) => sameWord(w, c))).length < ANSWER_MIN_OVERLAP * content.length) return null;
-  return { text, sources: keys };
+  if (!content.length) return 'no_content';
+  const novel = content.filter((w) => !cited.some((c) => sameWord(w, c))).length;
+  if (novel > ANSWER_MAX_NOVEL) return 'novel_words';
+  if (content.length - novel < ANSWER_MIN_OVERLAP * content.length) return 'low_overlap';
+  return null;
 }
 
-/** Words the person said or the value read back: an acknowledgement must not repeat any of them. */
-function heardWords(heard: string[]): Set<string> {
-  const out = new Set<string>();
-  for (const h of heard) for (const w of h.toLowerCase().normalize('NFC').split(/[^\p{L}\p{M}\p{N}]+/u)) if (w.length >= 3) out.add(w);
-  return out;
+/**
+ * The answer and its sources, or null when any guard fails (answerProblem). `supplied` is every prepared text given to the
+ * model in this request, by key (lib/adapters/sources.ts).
+ */
+export function guardAnswer(answer: unknown, sources: unknown, supplied: Record<string, string>, lang: Lang): { text: string; sources: string[] } | null {
+  if (answerProblem(answer, sources, supplied, lang)) return null;
+  return { text: clean(answer), sources: Array.from(new Set(sources as string[])) };
 }
 
-/** The acknowledgement, or '' when any guard fails. */
-export function guardAck(ack: unknown, lang: Lang, heard: string[] = []): string {
-  const text = clean(ack);
-  if (!text || text.length > ACK_MAX_CHARS || words(text).length > ACK_MAX_WORDS) return '';
-  if (/\p{Nd}/u.test(text) || text.includes('?') || URL_LIKE.test(text) || MARKUP.test(text) || (typeof ack === 'string' && hasControl(ack)) || !inScript(text, lang)) return '';
-  const said = heardWords(heard);
-  if (text.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).some((w) => w.length >= 3 && said.has(w))) return '';
-  return text;
+/** The acknowledgement id (contract C3), or '' for anything else: the model never writes the words. */
+export function guardAck(ack: unknown): AckId | '' {
+  return isAckId(ack) ? ack : '';
 }

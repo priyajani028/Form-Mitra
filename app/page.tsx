@@ -6,16 +6,18 @@ import { LANGS, t } from '@/lib/i18n';
 import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
 import { interpretTurn, prepareTurn, type TurnSource } from '@/lib/turn';
-import { checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
+import { changeChoices, checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, speakAll, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
+import { resumeFromPrint, wipeStored } from '@/lib/printpage';
 import Mitra from '@/components/Mitra';
 import { reducedMotion, Scene, viewTransition } from '@/components/Motion';
 import { useIdleWipe } from '@/components/useIdleWipe';
 import ConfirmWipe from '@/components/ConfirmWipe';
 import Catalogue from '@/components/Catalogue';
 import NameParts from '@/components/NameParts';
+import ChangePicker from '@/components/ChangePicker';
 import Waveform from '@/components/Waveform';
 import ProgressDots from '@/components/ProgressDots';
 import FormStrip from '@/components/FormStrip';
@@ -69,25 +71,36 @@ export default function Home() {
     }
   }, []);
 
+  const resumed = useRef<Out | null>(null);
   useEffect(() => {
-    // This screen never resumes a session, so whatever a reload or Back from /print left in storage is wiped now.
-    try {
-      sessionStorage.removeItem(KEY);
-    } catch {
-      /* storage may be blocked */
+    // "Go back to edit" on the print page leaves a one-time flag: those answers return to the review (kept in a ref, so
+    // React's second mount in development resumes too). Nothing else is ever resumed.
+    resumed.current ??= resumeFromPrint();
+    let live = true;
+    if (resumed.current) {
+      // The review shows at once; Mitra speaks once the voice settings are known (below), so the line is in the chosen voice.
+      setStarted(true);
+      commit(resumed.current.session);
+    } else {
+      // Whatever a reload or Back from /print left in storage (the session, the print countdown) is wiped now.
+      wipeStored();
+      // Audio kept from an earlier applicant (who may have left via the print page) goes too.
+      clearSpeechCache();
     }
-    // This page never resumes a session, so audio kept from an earlier applicant (who may have left via the print page) goes.
-    clearSpeechCache();
     void loadHealth().then((h) => {
+      // Unless the person has already moved on (a tap on a row, say): then that turn has spoken.
+      if (live && resumed.current && sRef.current === resumed.current.session) void apply(resumed.current);
       if (!h.stt && !browserVoiceAvailable(sRef.current.lang) && typeof window !== 'undefined') {
         const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
         if (!w.SpeechRecognition && !w.webkitSpeechRecognition) setNotice(t(sRef.current.lang, 'ui.no_voice'));
       }
     });
     return () => {
+      live = false;
       stopSpeaking();
       stopListening();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Have the print page ready, so the transition into it does not wait.
@@ -302,6 +315,13 @@ export default function Home() {
     void apply(pickNamePart(sRef.current, idx));
   };
 
+  // "Which detail do you want to change?": a tap on a chip is the same as naming that detail.
+  const onPickChange = (id: string) => {
+    stopSpeaking();
+    stopListening();
+    void apply(step(sRef.current, { intent: 'change', text: '', field: id }));
+  };
+
   const chooseService = (id: string) => {
     stopSpeaking();
     stopListening();
@@ -333,6 +353,7 @@ export default function Home() {
     : t(lang, 'mic.press');
   const fieldView = f && s.pending ? describeValue(s, f, { value: s.pending, latin: s.pendingLatin, local: s.pendingLocal }) : null;
   const partsView = nameFix(s);
+  const changeView = changeChoices(s);
   const isReview = s.step === 'REVIEW';
   const inFields = s.step === 'FIELDS' && !!f;
   const boxes = f?.type === 'regno' ? 11 : f?.type === 'date' ? 8 : f?.type === 'amount' ? 7 : 10;
@@ -387,6 +408,8 @@ export default function Home() {
 
         <Scene className="main" k={sceneKey(s)} after={sk && s.step === 'FIELDS' ? <FormStrip s={s} /> : null}>
           <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={askRestart} onType={() => setPanel(true)} onPickLang={pickLang} onSession={commit} />
+
+          {changeView.length > 0 && <ChangePicker lang={lang} options={changeView} onPick={onPickChange} />}
 
           {s.step === 'WELCOME' && <Catalogue lang={lang} choices={s.choices} onChoose={chooseService} />}
 

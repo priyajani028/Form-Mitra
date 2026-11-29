@@ -24,6 +24,8 @@ export const LLM_ACK = true;
 
 /** After this long with no tap, key press or spoken answer, the session is wiped and the welcome screen returns. */
 export const IDLE_WIPE_MS = 5 * 60 * 1000;
+/** The print page counts this long down on screen, then wipes the session and returns to the welcome screen. */
+export const PRINT_RETURN_MS = 120_000;
 
 /** How long the server waits for the language model, unless LLM_TIMEOUT_MS says otherwise (lib/env.ts). */
 export const LLM_TIMEOUT_DEFAULT_MS = 6000;
