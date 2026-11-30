@@ -456,7 +456,7 @@ export default function Home() {
       </div>
       <HandoffBar lang={lang} helper={!!s.helper} onAct={handoff} />
       {started && <ProgressDots s={s} />}
-      <ServiceNotes lang={lang} uses={['stt', 'tts', 'llm']} health={health} extra={notice} />
+      <ServiceNotes lang={lang} uses={['stt', 'tts', 'llm']} health={health} extra={notice} full={!started} />
 
       {!started ? (
         <div className="main">

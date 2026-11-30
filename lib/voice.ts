@@ -99,6 +99,15 @@ let wordAt = 0;
 const envelopes = new Lru<string, Promise<Float32Array | null>>(24);
 let decoder: OfflineAudioContext | null = null;
 
+/** The bytes of a clip: a server-voice line is a data: URL, read here directly (the page's CSP keeps fetch to its own server). */
+async function bytesOf(url: string): Promise<ArrayBuffer> {
+  if (!url.startsWith('data:')) return (await fetch(url)).arrayBuffer();
+  const bin = atob(url.slice(url.indexOf(',') + 1));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+
 /** Loudness every 20 ms, 0..1 against the clip's own peak, so quiet and loud voices move the lips alike. */
 function envelopeOf(url: string): Promise<Float32Array | null> {
   let p = envelopes.get(url);
@@ -106,7 +115,7 @@ function envelopeOf(url: string): Promise<Float32Array | null> {
     p = (async () => {
       try {
         decoder ??= new OfflineAudioContext(1, 1, 22050);
-        const buf = await decoder.decodeAudioData(await (await fetch(url)).arrayBuffer());
+        const buf = await decoder.decodeAudioData(await bytesOf(url));
         const ch = buf.getChannelData(0);
         const step = Math.max(1, Math.round(buf.sampleRate * FRAME_S));
         const env = new Float32Array(Math.ceil(ch.length / step));

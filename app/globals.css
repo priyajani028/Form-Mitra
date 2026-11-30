@@ -767,3 +767,5 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .notice .nline { display: block; }
 .notice .nline + .nline { margin-top: 4px; }
 .pp-side > .notice { margin: 4px 0; }
+.notice .nlong { display: none; }
+@media (min-width: 1200px) { .notice .nlong { display: inline; } .notice .nshort { display: none; } }
