@@ -1,31 +1,145 @@
-# Form Mitra
+<div align="center">
 
-A voice-led, visually guided helper that fills civic-centre forms with people who find forms hard: it asks one question at a time in Gujarati, Hindi or English, shows the right part of the document, reads every answer back, and prints a ready-to-sign sample form with a checklist of papers to bring.
+# Form Mitra · ફોર્મ મિત્ર · फ़ॉर्म मित्र
 
-Two services so far: **birth-certificate name correction** and **income certificate** (Ahmedabad). Each is one JSON file. Built for the Scaler × Wispr "India Runs on Voice" hackathon, Track 1.
+**A voice-first form helper for India's civic centres.**
+Speak in Gujarati, Hindi or English. Mitra asks one question at a time, shows you where to look on your papers, spells every name back to you, and prints a ready-to-check form with the list of papers to bring.
 
-> Demo only. All data is dummy, the rules are illustrative, and nothing is submitted anywhere. The printout is marked SAMPLE.
+[**Try it live**](https://form-mitra-alpha.vercel.app/) · [Demo video](https://youtu.be/jXG3mmYQz1Q) · [Pitch deck (PDF)](docs/Form-Mitra-Pitch-Deck.pdf) · [Run it in one command](#run-it-in-one-command)
 
-## Try it (no keys needed)
+![Next.js 14](https://img.shields.io/badge/Next.js-14-000?logo=nextdotjs) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white) ![Tests](https://img.shields.io/badge/tests-1001%20passing-2ea44f) ![Docker](https://img.shields.io/badge/docker%20compose-up-2496ed?logo=docker&logoColor=white) ![No keys needed](https://img.shields.io/badge/keys-none%20required-f5a623)
+
+<img src="docs/images/welcome.jpg" alt="Form Mitra welcome screen in Gujarati: Mitra says Namaste, with one large microphone button" width="820">
+
+</div>
+
+## The problem
+
+Civic centres are where people correct a child's name on a birth certificate, pay property tax or transfer a property. The paperwork is confusing, the terms are unfamiliar and the instructions are written. So people ask the clerk, out loud, and the clerk explains the same steps all day while the queue grows and incomplete forms come back.
+
+- Ahmedabad's **7 zonal civic centres** see about **10,000 to 12,000 visitors a day**.
+- An NSO survey found only **31% of urban Gujarat residents aged 15 to 29** could search online, use email and bank online. Older applicants fare worse.
+- The barrier is the written form. A portal or a text menu only moves that problem to a screen.
+
+## The solution
+
+Form Mitra puts the conversation people already have with the clerk into their own language, on a token-desk tablet or their own phone. **Voice leads; pictures and big buttons support it; typing is the last resort.**
+
+<img src="docs/images/flow.jpg" alt="Four phone screens: papers shown as pictures, the name spelled back R-U-D-R-A, the whole form reviewed with ticks, and the declaration read aloud" width="100%">
+
+1. **Say what you need.** "મારે જન્મ દાખલામાં નામ સુધારવું છે." Mitra recognises the service and confirms it.
+2. **Check you can apply.** Short yes/no rules. If one fails, Mitra says why, offers the desk helper, and lets you change your answer.
+3. **See the papers.** Each required paper is drawn as a SAMPLE specimen. Say or tap the one you don't have; it goes on the checklist.
+4. **One question at a time.** The part of the paper to read from is highlighted. Answer aloud, or use the keypad or date picker.
+5. **Hear it back.** Every value is read back, and names are spelled: *"R-U-D-R-A, Rudra Mahendrabhai Patel. Correct?"* Nothing is kept without a yes. The name is shown in Gujarati and English, each correctable.
+6. **Interrupt any time.** "Why do you need this?", "I don't have the old certificate", "change the name", "slowly", "Hindi" all work mid-form.
+7. **Declaration, aloud.** Read before signing.
+8. **Print.** A SAMPLE-marked form with a box for a signature or thumb impression, a QR code for the clerk (no Aadhaar or mobile numbers), and the papers checklist. The session is wiped two minutes later.
+
+### In Gujarati and Hindi
+
+Every question, help text, read-back and printout follows the citizen's language. Names are kept in both scripts, so the certificate is right in each.
+
+<img src="docs/images/languages.jpg" alt="Four phone screens from the live app: in Gujarati, the papers question and the read-back R-U-D-R-A, રુદ્ર મહેન્દ્રભાઈ પટેલ. બરાબર?; in Hindi, the income certificate papers and the read-back M-I-N-A, मीना रमेशभाई शाह। सही है?" width="100%">
+
+### The printout
+
+<p align="center"><img src="docs/images/print.jpg" alt="The print page: the filled sample application form with QR code, papers checklist and signature box, beside a two-minute countdown" width="820"></p>
+
+**For the clerk:** a structured, read-back-confirmed application to verify, instead of a form to explain.
+
+## Services: 2 working today, 10 planned
+
+**Working end to end today:** birth-certificate name correction and income certificate. The other 10 are in the catalogue as the plan and will be added next.
+
+| Area | Service | Where | Status |
+|---|---|---|---|
+| Birth and death | Birth certificate name correction | Civic centre | ✅ Working |
+| State | Income certificate | Jan Seva Kendra | ✅ Working |
+| Birth and death | Copy of a birth certificate | Civic centre | 🔜 Planned |
+| | Add a child's name to a birth certificate | Civic centre | 🔜 Planned |
+| | Copy of a death certificate | Civic centre | 🔜 Planned |
+| | Non-availability certificate | Civic centre | 🔜 Planned |
+| Property | Property tax name transfer | Civic centre | 🔜 Planned |
+| | Property tax payment | Civic centre | 🔜 Planned |
+| Water | Water or drainage connection | Civic centre | 🔜 Planned |
+| Licences | Shop registration (Gumasta) | Civic centre | 🔜 Planned |
+| Marriage | Marriage registration | Ward office | 🔜 Planned |
+| Welfare | Old-age pension | Seva Setu | 🔜 Planned |
+
+Each service is a file in [`skills/`](skills) (rules, papers, fields, help texts, print layout) plus its sentences in [`i18n/`](i18n). Adding a form needs no change to the engine or the screens. Services and offices follow public Ahmedabad (AMC) and Surat (SMC) information from November 2026 and must be checked with the corporation before real use.
+
+## Run it in one command
 
 ```bash
 docker compose up --build
 ```
 
-Open http://localhost:3000. Without Docker: `npm install && npm run dev`.
+Open **http://localhost:3000**. No `.env` and no keys are needed. Without Docker: `npm install && npm run dev` (Node 22).
 
-Use Chrome or Edge, and allow the microphone. Press the big mic and say what you want ("મારે જન્મ દાખલામાં નામ સુધારવું છે"), or use the buttons, the keypad and the typing box. Everything works by tapping too.
+Use Chrome or Edge and allow the microphone. Press the big mic and speak, or tap a service from the list. Everything also works by tapping, the keypad and the typing box.
 
-The app starts and works with **no `.env` file**:
+## What it depends on, and what happens if it goes away
 
-| Feature | With no keys | With optional keys |
-|---|---|---|
-| Listening | Browser speech recognition | Sarvam speech to text |
-| Speaking | Pre-recorded clips if present, else browser speech synthesis | Sarvam text to speech |
-| Understanding | Local matching of yes/no, numbers, dates, names and interruptions | Claude, Gemini or Groq understands every sentence except the fast path, and answers questions by rewording prepared texts |
-| Anything else | Tap, type, keypad, date picker | – |
+Every vendor is an optional upgrade behind an adapter in [`lib/adapters`](lib/adapters). **The default is the fallback**, so a missing key, an expired quota or an outage never stops a citizen mid-form.
 
-A feature that needs a key answers "key not set" and the app falls back by itself. `GET /api/health` shows which upgrades are on, and never shows a key.
+| Job | With no keys (default) | With an optional key | If the vendor fails or gets costly |
+|---|---|---|---|
+| Listening | Browser speech recognition | [Sarvam](https://www.sarvam.ai) `saaras` speech to text, tuned for Indian languages | Falls back to the browser after 6 s; swapping vendor is a one-file change |
+| Speaking | Browser speech synthesis | Sarvam `bulbul` voices per language | Slow lines are said in the browser voice; fixed lines are cached for the next applicant |
+| Understanding | Local rules: yes/no, numbers, dates, names, commands, questions, in all three languages and Hinglish | Claude (Haiku 5.5 by default), Gemini or Groq, chosen by `LLM_PROVIDER` | Timeout, error or low confidence: the local rules answer. Plain yes/no, numbers and dates never call a model |
+
+A feature with no key says "key not set" and the app carries on. `GET /api/health` shows which upgrades are on and never shows a key.
+
+**Keys in practice.** The [live demo](https://form-mitra-alpha.vercel.app/) runs with the Sarvam and model keys set in the host's environment, and the team uses a local `.env` with real values. Neither is ever committed: git ignores `.env`, a pre-commit check blocks secrets, and [`.env.example`](.env.example) lists every variable with an empty placeholder. To turn the upgrades on, copy it to `.env` and fill in your own keys.
+
+**The model never decides.** It may label a sentence, copy out what was said and reword prepared answers it cites. Eligibility, validation, every state change, the read-backs and the printout are plain, tested code in [`lib/engine.ts`](lib/engine.ts). Model output is checked by [`sanitize()`](lib/adapters/prompt.ts) and the [guards](lib/adapters/guards.ts) before anything is said.
+
+## How it is built
+
+```mermaid
+flowchart LR
+  P(["Citizen speaks<br/>gu / hi / en"]) --> L["Listen<br/>browser or Sarvam"]
+  L --> F{"Fast path?<br/>yes/no, number,<br/>date, command"}
+  F -- yes --> E
+  F -- no --> M["Model labels and copies<br/>Claude / Gemini / Groq<br/>or local rules"]
+  M --> G["Sanitize and guard<br/>known ids only"]
+  G --> E["Engine: validate in code<br/>lib/engine.ts"]
+  E --> R["Read back and spell<br/>from language files"]
+  R --> S["Speak<br/>Sarvam or browser"]
+  S --> P
+  E -- "all confirmed" --> PR["Print: SAMPLE form,<br/>QR, checklist"]
+```
+
+| | |
+|---|---|
+| **Stack** | Next.js 14 (App Router), TypeScript, plain CSS. No database |
+| **Tests** | 1001 tests in 55 files: engine, parsers, speller, every form pack, translation completeness, adapter contracts, privacy, routing. A 77-phrase Gujarati/Hindi/English set must pass 90% (passes 100%) |
+| **CI** | Typecheck, lint, tests, a production build with no environment, and the Docker container started with no `.env` |
+| **Privacy** | Session in `sessionStorage` only, wiped after printing, after 5 idle minutes or for a new applicant. Audio, transcripts and personal values are never logged. Aadhaar and mobile numbers are keypad-only and never in the QR, URL or logs |
+| **Security** | Keys only on the server, an origin check on API routes, per-route rate limits, CSP and a microphone-only permissions policy |
+
+## Demo
+
+▶ **Demo video:** https://youtu.be/jXG3mmYQz1Q · 🔗 **Live:** https://form-mitra-alpha.vercel.app/
+
+## Pitch deck
+
+📄 [Form Mitra pitch deck (PDF)](docs/Form-Mitra-Pitch-Deck.pdf): problem and solution, who it is for and how many, what it depends on, and the launch plan.
+
+## The team
+
+**Team Pijjo-bhaave**
+
+- Kunj Kanzariya
+- Priya Jani
+- Anurag Bansal
+
+---
+
+# Engineering notes
+
+The rest of this file is for people working on the code.
 
 ## What it does
 
