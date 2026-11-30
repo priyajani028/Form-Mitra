@@ -1,0 +1,206 @@
+{
+  "id": "non-availability-certificate",
+  "status": "ready",
+  "note": "Papers, rules and fields follow the public information on the non-availability certificate (Form No. 10 under the Registration of Births and Deaths Act, 1969 and the state rules) and the AMC/SMC birth and death registration pages as of Nov 2026; confirm with the corporation before real use.",
+  "titleKey": "svc.non_availability.title",
+  "confirmKey": "request.confirm.non_availability",
+  "triggers": {
+    "any": [
+      "ન મળ્યા",
+      "નોંધ નથી",
+      "ઉપલબ્ધ નથી",
+      "અનુપલબ્ધ",
+      "ઉપલબ્ધતા",
+      "अनुपलब्ध",
+      "उपलब्ध नहीं",
+      "उपलब्धता",
+      "रिकॉर्ड नहीं",
+      "non-availability",
+      "non availability",
+      "availability",
+      "not available",
+      "no record",
+      "record not found",
+      "nac"
+    ],
+    "also": [
+      "અનુપલબ્ધ",
+      "ઉપલબ્ધતા",
+      "अनुपलब्ध",
+      "उपलब्धता",
+      "non-availability",
+      "non availability",
+      "nac"
+    ]
+  },
+  "gates": [
+    {
+      "id": "event_here",
+      "type": "yes_no",
+      "askKey": "gate.nac.in_city",
+      "pass": true,
+      "failKey": "gate.nac.in_city.fail"
+    },
+    {
+      "id": "had_certificate",
+      "type": "yes_no",
+      "askKey": "gate.nac.had_certificate",
+      "pass": false,
+      "failKey": "gate.nac.had_certificate.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar",
+      "labelKey": "doc.aadhaar",
+      "kb": {"why": "kb.nac.why_aadhaar", "match": "kb.nac.match_aadhaar"},
+      "required": true,
+      "picture": "aadhaar_card",
+      "aliases": [
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "આધાર",
+        "आधार"
+      ]
+    },
+    {
+      "id": "nac_proof",
+      "labelKey": "doc.nac_proof",
+      "required": true,
+      "picture": "school_leaving_certificate",
+      "aliases": [
+        "proof",
+        "school leaving",
+        "leaving certificate",
+        "school certificate",
+        "school",
+        "lc",
+        "hospital record",
+        "hospital paper",
+        "purava",
+        "પુરાવો",
+        "પુરાવા",
+        "શાળા",
+        "સ્કૂલ",
+        "લીવિંગ",
+        "એલસી",
+        "હૉસ્પિટલના કાગળ",
+        "હોસ્પિટલના કાગળ",
+        "सबूत",
+        "स्कूल",
+        "विद्यालय",
+        "लीविंग",
+        "टीसी",
+        "अस्पताल का कागज",
+        "अस्पताल का रिकॉर्ड"
+      ]
+    },
+    {
+      "id": "nac_affidavit",
+      "labelKey": "doc.nac_affidavit",
+      "required": true,
+      "picture": "affidavit",
+      "aliases": [
+        "affidavit",
+        "notary",
+        "stamp paper",
+        "sogandnamu",
+        "halafnama",
+        "સોગંદનામું",
+        "સોગંદનામા",
+        "સોગંદ",
+        "એફિડેવિટ",
+        "નોટરી",
+        "शपथ पत्र",
+        "शपथपत्र",
+        "हलफनामा",
+        "एफिडेविट",
+        "नोटरी"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "nac_event",
+      "type": "text",
+      "labelKey": "field.nac_event.label",
+      "aliases": ["birth or death", "which record", "record type", "janm ke maran", "જન્મ કે મરણ", "जन्म या मृत्यु"],
+      "askKey": "field.nac_event.ask",
+      "whyKey": "help.why.nac_event",
+      "whatKey": "help.what.nac_event",
+      "whereKey": "help.where.nac_event"
+    },
+    {
+      "id": "nac_name",
+      "type": "person_name",
+      "labelKey": "field.nac_name.label",
+      "aliases": ["person", "whose", "vyakti", "વ્યક્તિ", "व्यक्ति"],
+      "askKey": "field.nac_name.ask",
+      "whyKey": "help.why.nac_name",
+      "whatKey": "help.what.nac_name",
+      "whereKey": "help.where.nac_name",
+      "spell": true,
+      "where": {
+        "doc": "nac_proof",
+        "box": [4.4, 25.4, 91.2, 4.3]
+      }
+    },
+    {
+      "id": "nac_date",
+      "type": "date",
+      "labelKey": "field.nac_date.label",
+      "aliases": ["date of birth", "date of death", "birthday", "born on", "died on", "જન્મ તારીખ", "મરણ તારીખ", "जन्म तिथि", "जन्मदिन", "मृत्यु तिथि"],
+      "askKey": "field.nac_date.ask",
+      "whyKey": "help.why.nac_date",
+      "whatKey": "help.what.nac_date",
+      "whereKey": "help.where.nac_date",
+      "where": {
+        "doc": "nac_proof",
+        "box": [4.4, 46.9, 91.2, 4.3]
+      }
+    },
+    {
+      "id": "nac_place",
+      "type": "text",
+      "labelKey": "field.nac_place.label",
+      "aliases": ["place", "hospital", "sthal", "jagah", "jagya", "સ્થળ", "જગ્યા", "હોસ્પિટલ", "स्थान", "जगह", "अस्पताल"],
+      "askKey": "field.nac_place.ask",
+      "whyKey": "help.why.nac_place",
+      "whatKey": "help.what.nac_place",
+      "whereKey": "help.where.nac_place",
+      "where": {
+        "doc": "nac_proof",
+        "box": [4.4, 42.6, 91.2, 4.3]
+      }
+    },
+    {
+      "id": "nac_parent",
+      "type": "person_name",
+      "labelKey": "field.nac_parent.label",
+      "aliases": ["parent", "father", "mother", "papa", "mummy", "pita", "mata", "પિતા", "માતા", "પપ્પા", "મમ્મી", "पिता", "माता", "पापा", "मम्मी", "माँ"],
+      "askKey": "field.nac_parent.ask",
+      "whyKey": "help.why.nac_parent",
+      "whatKey": "help.what.nac_parent",
+      "whereKey": "help.where.nac_parent",
+      "spell": true,
+      "where": {
+        "doc": "nac_proof",
+        "box": [4.4, 29.7, 91.2, 8.6]
+      }
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "nac_event",
+      "nac_name",
+      "nac_date",
+      "nac_place",
+      "nac_parent"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

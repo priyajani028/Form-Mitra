@@ -7,5 +7,14 @@
   "electricity_bill": { "file": "electricity_bill.svg", "width": 1000, "height": 1414 },
   "salary_slip": { "file": "salary_slip.svg", "width": 1000, "height": 1080 },
   "property_tax_bill": { "file": "property_tax_bill.svg", "width": 1000, "height": 1300 },
-  "sale_deed": { "file": "sale_deed.svg", "width": 1000, "height": 1414 }
+  "sale_deed": { "file": "sale_deed.svg", "width": 1000, "height": 1414 },
+  "wedding_invitation": { "file": "wedding_invitation.svg", "width": 1000, "height": 1300 },
+  "death_certificate": { "file": "death_certificate.svg", "width": 1000, "height": 1000 },
+  "cremation_receipt": { "file": "cremation_receipt.svg", "width": 1000, "height": 760 },
+  "school_leaving_certificate": { "file": "school_leaving_certificate.svg", "width": 1000, "height": 1300 },
+  "affidavit": { "file": "affidavit.svg", "width": 1000, "height": 1414 },
+  "tax_receipt": { "file": "tax_receipt.svg", "width": 1000, "height": 1000 },
+  "plumber_form": { "file": "plumber_form.svg", "width": 1000, "height": 1414 },
+  "rent_agreement": { "file": "rent_agreement.svg", "width": 1000, "height": 1414 },
+  "bank_passbook": { "file": "bank_passbook.svg", "width": 1000, "height": 700 }
 }

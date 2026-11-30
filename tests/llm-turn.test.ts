@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { localInterpret } from '../lib/intents';
 import { currentField, expectsYesNo, newSession, skillOf, step } from '../lib/engine';
-import { getSkill } from '../lib/skills';
+import { CATALOGUE, getSkill, type CatalogueEntry } from '../lib/skills';
 import { t } from '../lib/i18n';
 import { spellWord } from '../lib/corrections';
 import { afterHold, interpretTurn, mergeReply, modelContext, prepareTurn, readReply, type ModelDeps, type ModelReply, type TurnSource } from '../lib/turn';
@@ -25,6 +25,23 @@ const atDocs = (lang: Lang = 'en') => run(atGate(lang), ...birth.gates.map(passi
 const atRegNo = (lang: Lang = 'en') => run(atDocs(lang), 'yes');
 const atName = (lang: Lang = 'en') => run(atRegNo(lang), 'B 2019 04821', 'yes');
 const atDob = (lang: Lang = 'en') => run(atName(lang), 'Aarav Patel', 'yes');
+
+/**
+ * Runs `fn` with a listed-only ('planned') service in the catalogue, made here so these tests do not depend on which real
+ * services are still planned. The engine reads the catalogue at each turn, so the entry is seen; it is removed afterwards.
+ */
+async function withPlanned<T>(fn: (id: string) => Promise<T>): Promise<T> {
+  const entry: CatalogueEntry = {
+    id: 'listed-only-service', status: 'planned', category: 'welfare', office: 'civic_centre',
+    titleKey: 'catalogue.not_ready', descriptionKey: 'catalogue.not_ready', triggers: { gu: [], hi: [], en: [] },
+  };
+  CATALOGUE.push(entry);
+  try {
+    return await fn(entry.id);
+  } finally {
+    CATALOGUE.splice(CATALOGUE.indexOf(entry), 1);
+  }
+}
 
 const NONE: ModelReply = { intent: 'unknown', value: '', fields: {}, docs: {}, service: '', choices: [], faq: '', answer: '', sources: [], ack: '', confidence: 0 };
 
@@ -386,9 +403,11 @@ describe('the model picks the form; the engine routes it as before', () => {
     expect(keys(r.out)).toContain('request.confirm.income');
   });
   it('a planned form gets the honest "not yet" line and nothing else', async () => {
-    const r = await turn(newSession('en'), 'we just got married and need the paper', server({ intent: 'service', service: 'marriage-registration', confidence: 0.9 }));
-    expect(r.out.session).toMatchObject({ step: 'WELCOME', skillId: null });
-    expect(keys(r.out)[0]).toBe('catalogue.planned');
+    await withPlanned(async (id) => {
+      const r = await turn(newSession('en'), 'I need the paper for that service', server({ intent: 'service', service: id, confidence: 0.9 }));
+      expect(r.out.session).toMatchObject({ step: 'WELCOME', skillId: null });
+      expect(keys(r.out)[0]).toBe('catalogue.planned');
+    });
   });
   it('several equal forms are offered as choices, then one is picked', async () => {
     const offered = ['birth-cert-name-correction', 'birth-certificate-copy', 'birth-cert-add-name'];
@@ -459,7 +478,7 @@ describe('a short acknowledgement before the next question (contract C3: an id, 
     expect(acks(bad.out)).toEqual([]);
     const unsure = await turn(atName(), 'Arav Patil', server({ intent: 'value', value: 'Arav Patil', ack: 'got_it', confidence: 0.7 }));
     expect(keys(unsure.out)).toEqual(['readback.unsure.person_name']);
-    const planned = await turn(newSession('en'), 'marriage paper', server({ intent: 'service', service: 'marriage-registration', ack: 'ok', confidence: 0.9 }));
+    const planned = await withPlanned((id) => turn(newSession('en'), 'that paper', server({ intent: 'service', service: id, ack: 'ok', confidence: 0.9 })));
     expect(acks(planned.out)).toEqual([]);
     const i: Interp = { intent: 'question', text: 'x', faq: 'privacy', ack: 'got_it' };
     expect(acks(step(atDocs(), i))).toEqual([]);

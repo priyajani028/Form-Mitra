@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700">
+<!-- SAMPLE drawing for the Form Mitra demo. "City Sample Bank" is made up; generic mark; made-up details; not a real passbook. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1c1c22}
+.g{fill:#5d6270}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.l{font-size:17px;fill:#5d6270}
+.v{font-size:19px;font-weight:700}
+</style>
+<defs>
+<pattern id="guil" width="24" height="12" patternUnits="userSpaceOnUse">
+<path d="M0 6q6-6 12 0t12 0" fill="none" stroke="#c7d3ea" stroke-width=".9"/>
+</pattern>
+<pattern id="wm" width="420" height="260" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="30" y="150" font-size="72" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+</defs>
+<rect width="1000" height="700" fill="#fbfcff"/>
+<rect width="1000" height="700" fill="url(#guil)" opacity=".55"/>
+<rect x="14" y="14" width="972" height="672" rx="10" fill="none" stroke="#9fb1d6" stroke-width="2"/>
+<rect x="14" y="14" width="972" height="118" rx="10" fill="#1f3c88"/>
+<rect x="14" y="110" width="972" height="22" fill="#1f3c88"/>
+<g transform="translate(84 73)">
+<circle r="38" fill="#fff"/>
+<circle r="30" fill="none" stroke="#1f3c88" stroke-width="3"/>
+<path d="M-16 10V-6L0-18 16-6V10M-20 14H20M-10 10V-2M0 10V-2M10 10V-2" fill="none" stroke="#1f3c88" stroke-width="3" stroke-linejoin="round"/>
+</g>
+<text x="140" y="68" class="b" font-size="34" style="fill:#fff" letter-spacing="1">CITY SAMPLE BANK</text>
+<text x="140" y="104" font-size="20" style="fill:#dfe6f7">સિટી સેમ્પલ બેંક · सिटी सैम्पल बैंक</text>
+<text x="964" y="68" text-anchor="end" font-size="15" style="fill:#dfe6f7">નમૂનો</text>
+<text x="964" y="92" text-anchor="end" font-size="15" class="b" style="fill:#fff">SAMPLE</text>
+<text x="44" y="176" class="l">બેંક / Bank</text>
+<text x="250" y="176" class="v">City Sample Bank</text>
+<text x="44" y="210" class="l">શાખા / Branch</text>
+<text x="250" y="210" class="v">Ring Road Branch, Ahmedabad</text>
+<text x="44" y="244" class="l">IFSC</text>
+<text x="250" y="244" font-size="19">CSBK0000123</text>
+<rect x="34" y="262" width="932" height="2" fill="#c7d3ea"/>
+<text x="500" y="300" class="m b" font-size="22" style="fill:#1f3c88">બચત ખાતાની પાસબુક · SAVINGS ACCOUNT PASSBOOK</text>
+<rect x="790" y="326" width="150" height="180" rx="6" fill="#e2e4e8" stroke="#c9ccd2" stroke-width="1.5"/>
+<circle cx="865" cy="392" r="34" fill="#9a9ea6"/>
+<path d="M802 506c3-46 28-68 63-68s60 22 63 68z" fill="#9a9ea6"/>
+<text x="44" y="350" class="l">ખાતેદારનું નામ / Name</text>
+<text x="300" y="350" class="v">રમણભાઈ કાંતિલાલ પટેલ</text>
+<text x="300" y="378" class="v">Ramanbhai Kantilal Patel</text>
+<text x="44" y="418" class="l">ખાતા નંબર / Account No.</text>
+<text x="300" y="418" font-size="19" letter-spacing="1">0000 1234 5678</text>
+<text x="44" y="456" class="l">ગ્રાહક નંબર / Customer ID</text>
+<text x="300" y="456" font-size="19">00012345</text>
+<text x="44" y="494" class="l">સરનામું / Address</text>
+<text x="300" y="494" font-size="18">12, Sample Society, Ring Road,</text>
+<text x="300" y="518" font-size="18">Ahmedabad - 380000</text>
+<text x="44" y="556" class="l">ખાતું ખોલ્યાની તારીખ / Opened on</text>
+<text x="400" y="556" font-size="19">10/06/2016</text>
+<path d="M760 590c6-12 10-20 8-24m2 12c6-12 12-12 10-4s-6 10-8 6m14-6c6-6 8-2 6 2 8-6 12-6 16-2s10-2 18-4" fill="none" stroke="#1f3fa8" stroke-width="2" stroke-linecap="round"/>
+<text x="865" y="616" class="m g" font-size="13">Branch Manager</text>
+<rect x="34" y="630" width="932" height="4" fill="#c4262e"/>
+<text x="500" y="666" class="m b" font-size="20" style="fill:#c4262e">નમૂનો · SAMPLE — not a real passbook</text>
+<rect width="1000" height="700" fill="url(#wm)"/>
+</svg>

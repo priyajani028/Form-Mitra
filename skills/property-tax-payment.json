@@ -1,0 +1,187 @@
+{
+  "id": "property-tax-payment",
+  "status": "ready",
+  "note": "Papers, rules and fields follow the public AMC and SMC property tax payment information (civic centre counters, the bill or the tenement number) as of Nov 2026; confirm with the corporation before real use. Mitra fills the details for the counter and takes no money; the tenement number is any 4 to 16 digits here.",
+  "titleKey": "svc.tax_payment.title",
+  "confirmKey": "request.confirm.tax_payment",
+  "triggers": {
+    "any": [
+      "મિલકત",
+      "પ્રોપર્ટી",
+      "મકાન",
+      "વેરો",
+      "વેરા",
+      "ઘરવેરો",
+      "ઘરવેરા",
+      "ટેક્સ",
+      "ટેનામેન્ટ",
+      "संपत्ति",
+      "प्रॉपर्टी",
+      "प्रोपर्टी",
+      "मकान",
+      "टैक्स",
+      "गृहकर",
+      "कर भर",
+      "कर जमा",
+      "कर का",
+      "property",
+      "house",
+      "flat",
+      "tenement",
+      "tax"
+    ],
+    "also": [
+      "ચૂકવ",
+      "ચુકવ",
+      "ચુકવણી",
+      "વેરો ભર",
+      "વેરા ભર",
+      "ટેક્સ ભર",
+      "બિલ ભર",
+      "भुगतान",
+      "पेमेंट",
+      "टैक्स भर",
+      "कर भर",
+      "टैक्स जमा",
+      "कर जमा",
+      "बिल भर",
+      "pay",
+      "paying",
+      "payment",
+      "dues"
+    ]
+  },
+  "gates": [
+    {
+      "id": "property_here",
+      "type": "yes_no",
+      "askKey": "gate.taxpay.in_city",
+      "pass": true,
+      "failKey": "gate.taxpay.in_city.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "property_tax_bill",
+      "labelKey": "doc.property_tax_bill",
+      "required": true,
+      "picture": "property_tax_bill",
+      "kb": {
+        "why": "kb.taxpay_bill.why",
+        "where": "kb.taxpay_bill.where",
+        "lost": "kb.taxpay_bill.lost",
+        "copy": "kb.taxpay_bill.copy",
+        "match": "kb.taxpay_bill.match"
+      },
+      "aliases": [
+        "tax bill",
+        "property tax",
+        "bill",
+        "tax",
+        "વેરા",
+        "વેરો",
+        "વેરાબિલ",
+        "ટેક્સ",
+        "બિલ",
+        "टैक्स",
+        "बिल",
+        "कर बिल"
+      ]
+    },
+    {
+      "id": "taxpay_receipt",
+      "labelKey": "doc.taxpay_receipt",
+      "required": false,
+      "picture": "tax_receipt",
+      "aliases": [
+        "receipt",
+        "tax receipt",
+        "last receipt",
+        "old receipt",
+        "paid receipt",
+        "pavti",
+        "raseed",
+        "પાવતી",
+        "રસીદ",
+        "વેરા પાવતી",
+        "વેરાની પાવતી",
+        "ટેક્સ પાવતી",
+        "रसीद",
+        "पावती",
+        "कर रसीद",
+        "टैक्स रसीद"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "tenement_no",
+      "type": "digits",
+      "allowLongNumbers": true,
+      "labelKey": "field.tenement_no.label",
+      "aliases": ["tenement", "tenament", "property number", "house number", "ટેનામેન્ટ", "ટેનેમેન્ટ", "મિલકત નંબર", "ઘર નંબર", "टेनामेंट", "टेनेमेंट", "संपत्ति नंबर", "मकान नंबर"],
+      "askKey": "field.tenement_no.ask",
+      "whyKey": "help.why.tenement_no",
+      "whatKey": "help.what.tenement_no",
+      "whereKey": "help.where.tenement_no",
+      "where": {
+        "doc": "property_tax_bill",
+        "box": [65, 3.1, 30.6, 8.6]
+      }
+    },
+    {
+      "id": "taxpay_owner",
+      "type": "person_name",
+      "labelKey": "field.taxpay_owner.label",
+      "aliases": ["owner", "owner name", "owner's name", "name on the bill", "malik", "maalik", "માલિક", "માલિકનું નામ", "मालिक", "मालिक का नाम"],
+      "askKey": "field.taxpay_owner.ask",
+      "whyKey": "help.why.taxpay_owner",
+      "whatKey": "help.what.taxpay_owner",
+      "whereKey": "help.where.taxpay_owner",
+      "spell": true,
+      "where": {
+        "doc": "property_tax_bill",
+        "box": [4.8, 24.6, 47.2, 4.2]
+      }
+    },
+    {
+      "id": "taxpay_ward",
+      "type": "text",
+      "labelKey": "field.taxpay_ward.label",
+      "aliases": ["ward", "zone", "ward and zone", "vibhag", "વોર્ડ", "ઝોન", "वार्ड", "ज़ोन", "जोन"],
+      "askKey": "field.taxpay_ward.ask",
+      "whyKey": "help.why.taxpay_ward",
+      "whatKey": "help.what.taxpay_ward",
+      "whereKey": "help.where.taxpay_ward",
+      "where": {
+        "doc": "property_tax_bill",
+        "box": [64.6, 25, 30.8, 4.6]
+      }
+    },
+    {
+      "id": "taxpay_period",
+      "type": "text",
+      "labelKey": "field.taxpay_period.label",
+      "aliases": ["year", "tax year", "period", "assessment year", "saal", "varsh", "વર્ષ", "સાલ", "आकलन वर्ष", "वर्ष", "साल"],
+      "askKey": "field.taxpay_period.ask",
+      "whyKey": "help.why.taxpay_period",
+      "whatKey": "help.what.taxpay_period",
+      "whereKey": "help.where.taxpay_period",
+      "where": {
+        "doc": "property_tax_bill",
+        "box": [27.9, 17.9, 21.8, 4.6]
+      }
+    }
+  ],
+  "print": {
+    "titleKey": "print.taxpay.title",
+    "qrFields": [
+      "service",
+      "tenement_no",
+      "taxpay_owner",
+      "taxpay_ward",
+      "taxpay_period"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

@@ -564,3 +564,12 @@ describe('"which part is wrong?" answered with all of it', () => {
     expect(keepsAsIs('Aarav Shah', true)).toBe(false);
   });
 });
+
+describe('a cancel word inside another word', () => {
+  it('"રદ" (cancel) is not heard inside a place name such as "સરદાર નગર"', () => {
+    expect(keepsAsIs('ઘરે, સરદાર નગર')).toBe(false);
+    expect(keepsAsIs('सरदार नगर')).toBe(false);
+    expect(keepsAsIs('રદ કરો')).toBe(true);
+    expect(keepsAsIs('रद्द करो')).toBe(true);
+  });
+});

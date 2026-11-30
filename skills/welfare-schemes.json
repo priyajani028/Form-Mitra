@@ -1,0 +1,199 @@
+{
+  "id": "welfare-schemes",
+  "status": "ready",
+  "note": "One Seva Setu form: the old-age pension application (Indira Gandhi National Old Age Pension Scheme and Gujarat's old-age assistance). Requests for other schemes (widow assistance, PM SVANidhi) still reach this entry, and the confirm question says plainly that it is the old-age pension form only. Papers, rules and fields follow public scheme and Gujarat information as of Nov 2026; the office may ask for more papers, such as a BPL card or an income certificate. Confirm with the office before real use.",
+  "titleKey": "svc.welfare.title",
+  "confirmKey": "request.confirm.welfare_pension",
+  "triggers": {
+    "any": [
+      "યોજના",
+      "પેન્શન",
+      "વિધવા",
+      "સ્વનિધિ",
+      "વૃદ્ધ સહાય",
+      "વૃદ્ધાવસ્થા",
+      "ઘડપણ",
+      "योजना",
+      "पेंशन",
+      "विधवा",
+      "स्वनिधि",
+      "वृद्धा",
+      "बुढ़ापा",
+      "बुजुर्ग",
+      "scheme",
+      "schemes",
+      "yojana",
+      "pension",
+      "widow",
+      "svanidhi",
+      "welfare",
+      "old age",
+      "old-age",
+      "elderly"
+    ],
+    "also": [
+      "વૃદ્ધ",
+      "ઘડપણ",
+      "वृद्ध",
+      "बुढ़ापा",
+      "बुजुर्ग",
+      "old age",
+      "old-age",
+      "elderly"
+    ]
+  },
+  "gates": [
+    {
+      "id": "welfare_age",
+      "type": "yes_no",
+      "askKey": "gate.welfare.age",
+      "pass": true,
+      "failKey": "gate.welfare.age.fail"
+    },
+    {
+      "id": "welfare_other_pension",
+      "type": "yes_no",
+      "askKey": "gate.welfare.other_pension",
+      "pass": false,
+      "failKey": "gate.welfare.other_pension.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar",
+      "labelKey": "doc.aadhaar",
+      "kb": {"why": "kb.aadhaar.why_welfare", "match": "kb.aadhaar.match_welfare"},
+      "required": true,
+      "picture": "aadhaar_card",
+      "aliases": [
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "આધાર",
+        "आधार"
+      ]
+    },
+    {
+      "id": "welfare_age_proof",
+      "labelKey": "doc.welfare_age_proof",
+      "required": true,
+      "picture": "birth_certificate",
+      "aliases": [
+        "age",
+        "age proof",
+        "birth certificate",
+        "school leaving",
+        "leaving certificate",
+        "election card",
+        "voter",
+        "umar",
+        "ummar",
+        "ઉંમર",
+        "ઉમર",
+        "જન્મનો દાખલો",
+        "જન્મ",
+        "શાળા છોડ્યા",
+        "લીવિંગ",
+        "ચૂંટણી કાર્ડ",
+        "મતદાર",
+        "उम्र",
+        "आयु",
+        "जन्म",
+        "स्कूल छोड़ने",
+        "लीविंग",
+        "वोटर",
+        "मतदाता"
+      ]
+    },
+    {
+      "id": "welfare_passbook",
+      "labelKey": "doc.welfare_passbook",
+      "required": true,
+      "picture": "bank_passbook",
+      "aliases": [
+        "passbook",
+        "pass book",
+        "bank",
+        "account",
+        "khata",
+        "પાસબુક",
+        "બેંક",
+        "બેન્ક",
+        "ખાતું",
+        "ખાતા",
+        "पासबुक",
+        "बैंक",
+        "खाता",
+        "खाते"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "welfare_name",
+      "type": "person_name",
+      "labelKey": "field.welfare_name.label",
+      "aliases": ["applicant", "my name", "pensioner", "arjdar", "avedak", "અરજદાર", "મારું નામ", "आवेदक", "मेरा नाम"],
+      "askKey": "field.welfare_name.ask",
+      "spell": true,
+      "where": {
+        "doc": "aadhaar",
+        "box": [26.2, 25.2, 43.9, 13.7]
+      },
+      "whyKey": "help.why.welfare_name",
+      "whatKey": "help.what.welfare_name",
+      "whereKey": "help.where.welfare_name"
+    },
+    {
+      "id": "welfare_dob",
+      "type": "date",
+      "labelKey": "field.welfare_dob.label",
+      "aliases": ["birthday", "born", "date of birth", "age", "umar", "janam tarikh", "ઉંમર", "જન્મ તારીખ", "उम्र", "जन्म तिथि", "जन्मतिथि"],
+      "askKey": "field.welfare_dob.ask",
+      "where": {
+        "doc": "welfare_age_proof",
+        "box": [7.2, 38.6, 41.8, 2.7]
+      },
+      "whyKey": "help.why.welfare_dob",
+      "whatKey": "help.what.welfare_dob",
+      "whereKey": "help.where.welfare_dob"
+    },
+    {
+      "id": "welfare_relative",
+      "type": "person_name",
+      "labelKey": "field.welfare_relative.label",
+      "aliases": ["father", "husband", "pita", "pati", "papa", "પિતા", "પતિ", "બાપુજી", "पिता", "पति"],
+      "askKey": "field.welfare_relative.ask",
+      "spell": true,
+      "whyKey": "help.why.welfare_relative",
+      "whatKey": "help.what.welfare_relative",
+      "whereKey": "help.where.welfare_relative"
+    },
+    {
+      "id": "welfare_bank",
+      "type": "text",
+      "labelKey": "field.welfare_bank.label",
+      "aliases": ["bank", "branch", "bank name", "shakha", "બેંક", "શાખા", "બ્રાન્ચ", "बैंक", "शाखा", "ब्रांच"],
+      "askKey": "field.welfare_bank.ask",
+      "where": {
+        "doc": "welfare_passbook",
+        "box": [3.4, 22, 52.6, 9.4]
+      },
+      "whyKey": "help.why.welfare_bank",
+      "whatKey": "help.what.welfare_bank",
+      "whereKey": "help.where.welfare_bank"
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "welfare_name",
+      "welfare_dob",
+      "welfare_relative",
+      "welfare_bank"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

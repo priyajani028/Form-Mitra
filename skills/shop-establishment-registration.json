@@ -1,0 +1,185 @@
+{
+  "id": "shop-establishment-registration",
+  "status": "ready",
+  "note": "A first shop or business registration (Gumasta) under the Gujarat Shops and Establishments Act. Papers, rules and fields follow the public AMC/SMC and Gujarat labour department information as of Nov 2026; confirm with the corporation before real use. The shop's name is a person_name field so it is read back letter by letter and kept in Gujarati and English.",
+  "titleKey": "svc.shop.title",
+  "confirmKey": "request.confirm.shop",
+  "triggers": {
+    "any": [
+      "ગુમાસ્તા",
+      "દુકાન",
+      "ધંધો",
+      "ધંધા",
+      "શોપ",
+      "गुमास्ता",
+      "दुकान",
+      "धंधा",
+      "व्यापार",
+      "शॉप",
+      "gumasta",
+      "shop",
+      "shops",
+      "establishment",
+      "business",
+      "store"
+    ],
+    "also": [
+      "ગુમાસ્તા",
+      "गुमास्ता",
+      "gumasta",
+      "establishment",
+      "shop act"
+    ]
+  },
+  "gates": [
+    {
+      "id": "shop_in_city",
+      "type": "yes_no",
+      "askKey": "gate.shop.in_city",
+      "pass": true,
+      "failKey": "gate.shop.in_city.fail"
+    },
+    {
+      "id": "shop_first_time",
+      "type": "yes_no",
+      "askKey": "gate.shop.first_time",
+      "pass": true,
+      "failKey": "gate.shop.first_time.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar",
+      "labelKey": "doc.aadhaar",
+      "kb": {"why": "kb.aadhaar.why_shop", "match": "kb.aadhaar.match_shop"},
+      "required": true,
+      "picture": "aadhaar_card",
+      "aliases": [
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "આધાર",
+        "आधार"
+      ]
+    },
+    {
+      "id": "shop_pan",
+      "labelKey": "doc.shop_pan",
+      "required": true,
+      "picture": "pan_card",
+      "aliases": [
+        "pan",
+        "pan card",
+        "pancard",
+        "e-pan",
+        "પાન કાર્ડ",
+        "પાનકાર્ડ",
+        "પેન કાર્ડ",
+        "પાન નંબર",
+        "पैन",
+        "पैन कार्ड",
+        "पेन कार्ड",
+        "पैनकार्ड"
+      ]
+    },
+    {
+      "id": "shop_place",
+      "labelKey": "doc.shop_place",
+      "required": true,
+      "picture": "rent_agreement",
+      "aliases": [
+        "rent",
+        "rent agreement",
+        "agreement",
+        "lease",
+        "tax bill",
+        "property tax",
+        "bill",
+        "kiraya",
+        "bhadu",
+        "bhada",
+        "karar",
+        "ભાડા",
+        "ભાડું",
+        "ભાડે",
+        "કરાર",
+        "વેરા",
+        "વેરો",
+        "વેરાબિલ",
+        "બિલ",
+        "किराया",
+        "किराए",
+        "किरायानामा",
+        "करार",
+        "रेंट",
+        "टैक्स बिल",
+        "कर बिल",
+        "बिल"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "shop_name",
+      "type": "person_name",
+      "labelKey": "field.shop_name.label",
+      "aliases": ["shop name", "business name", "firm", "board", "dukan", "dukaan", "pedhi", "પેઢી", "બોર્ડ", "ધંધાનું નામ", "फर्म", "बोर्ड", "व्यापार का नाम"],
+      "askKey": "field.shop_name.ask",
+      "spell": true,
+      "whyKey": "help.why.shop_name",
+      "whatKey": "help.what.shop_name",
+      "whereKey": "help.where.shop_name"
+    },
+    {
+      "id": "shop_owner_name",
+      "type": "person_name",
+      "labelKey": "field.shop_owner_name.label",
+      "aliases": ["owner", "proprietor", "my name", "malik", "maalik", "માલિક", "મારું નામ", "मालिक", "मेरा नाम"],
+      "askKey": "field.shop_owner_name.ask",
+      "spell": true,
+      "where": {
+        "doc": "aadhaar",
+        "box": [26.2, 25.2, 43.9, 13.7]
+      },
+      "whyKey": "help.why.shop_owner_name",
+      "whatKey": "help.what.shop_owner_name",
+      "whereKey": "help.where.shop_owner_name"
+    },
+    {
+      "id": "shop_address",
+      "type": "text",
+      "labelKey": "field.shop_address.label",
+      "aliases": ["address", "location", "sarnamu", "pata", "સરનામું", "સરનામુ", "पता", "ठिकाना"],
+      "askKey": "field.shop_address.ask",
+      "where": {
+        "doc": "shop_place",
+        "box": [13.6, 77.8, 52.4, 3.8]
+      },
+      "whyKey": "help.why.shop_address",
+      "whatKey": "help.what.shop_address",
+      "whereKey": "help.where.shop_address"
+    },
+    {
+      "id": "shop_business",
+      "type": "text",
+      "labelKey": "field.shop_business.label",
+      "aliases": ["kind of business", "business type", "type of business", "trade", "dhandho", "ધંધો", "ધંધાનો પ્રકાર", "धंधा", "व्यापार का प्रकार"],
+      "askKey": "field.shop_business.ask",
+      "whyKey": "help.why.shop_business",
+      "whatKey": "help.what.shop_business",
+      "whereKey": "help.where.shop_business"
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "shop_name",
+      "shop_owner_name",
+      "shop_address",
+      "shop_business"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

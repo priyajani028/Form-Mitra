@@ -4,7 +4,7 @@ import { catalogueEntry, getSkill, matchSkill, officeKey, pickFromChoices, READY
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { asksInWords, faqSays, faqTopic, matchFaq, saidAsWritten } from './faq';
-import { askKindOf, changeCue, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity } from './intents';
+import { askKindOf, changeCue, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity, takesBackAnswer } from './intents';
 import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
 import { isAckId } from './llm';
 import { correctDate, correctName, meansWholeName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
@@ -164,10 +164,12 @@ export function failedGate(s: Session): Skill['gates'][number] | null {
 
 /**
  * A failed rule check is never a dead end: the pack's own text explains the rule and ends with "the counter decides",
- * then Mitra offers the desk helper and a way back. It never gives a verdict.
+ * then Mitra offers the desk helper and a way back ("change my answer"). It never gives a verdict. The first time, Mitra
+ * also says that the screen goes back to the start by itself: its two-minute countdown starts once these lines are said
+ * (components/useGateCountdown.ts). Said again later (repeat, why), that line is left out, as the time left is on screen.
  */
-function blockedSays(s: Session): Say[] {
-  return [sayK(s.lang, failedGate(s)?.failKey ?? 'gate.fail'), sayK(s.lang, 'gate.handoff')];
+function blockedSays(s: Session, first = false): Say[] {
+  return [sayK(s.lang, failedGate(s)?.failKey ?? 'gate.fail'), sayK(s.lang, 'gate.handoff'), ...(first ? [sayK(s.lang, 'gate.timer_note')] : [])];
 }
 
 /** "I speak Gujarati, Hindi or English", one line in each language, each spoken in its own voice. */
@@ -541,10 +543,11 @@ function turn(s0: Session, i0: Interp): Out {
   // A language Mitra does not speak: say which ones it does, in all three. Nothing changes, and the language is never switched silently.
   if (i.intent === 'unsupported_lang') return mk(s, otherLangSays(), 'confused');
   // The desk helper is called (the screen shows "Helper needed"; nothing is sent anywhere). The conversation carries on.
-  // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made.
-  if (i.intent === 'human_help' || (s.blocked && i.intent === 'yes')) {
+  // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made ("yes, I said it wrong" does not), and
+  // Mitra says the answer can still be changed while the helper comes.
+  if (i.intent === 'human_help' || (s.blocked && i.intent === 'yes' && !takesBackAnswer(i.text))) {
     s.helper = true;
-    return mk(s, [sayK(lang, 'helper.calling'), ...askAgain(s)], 'happy');
+    return mk(s, [sayK(lang, 'helper.calling'), ...(s.blocked && s.step === 'GATES' ? [sayK(lang, 'gate.after_helper')] : askAgain(s))], 'happy');
   }
   // "Start again" by voice points to the button; it never wipes the session by itself.
   if (i.intent === 'restart') return mk(s, [sayK(lang, 'restart.hint'), ...askAgain(s)]);
@@ -626,7 +629,7 @@ function turn(s0: Session, i0: Interp): Out {
       const ans = i.intent === 'yes';
       if (ans !== gate.pass) {
         s.blocked = true;
-        return mk(s, blockedSays(s), 'confused');
+        return mk(s, blockedSays(s, true), 'confused');
       }
       if (s.gateIdx + 1 < sk.gates.length) {
         s.gateIdx += 1;
@@ -696,12 +699,14 @@ function turn(s0: Session, i0: Interp): Out {
 }
 
 /**
- * While stopped at a failed rule check: "go back" or "I said it wrong" returns to that question; repeat, slow and a plain
- * "why?" explain the rule again; a question about a paper or field is answered first; anything else gets one short line
- * with the options. Language, questions and the helper are handled above.
+ * While stopped at a failed rule check: "change my answer", "go back" or "I said it wrong" (the "Change my answer" button
+ * sends "back") returns to that question, before or after the helper is called; repeat, slow and a plain "why?" explain the
+ * rule again; a question about a paper or field is answered first; anything else gets one short line with the options.
+ * Language, questions and the helper are handled above. The words decide whatever label the sentence got: a model may call
+ * "no, I said it wrong" a "no" or "change my answer" a change.
  */
 function blockedStep(s: Session, i: Interp): Out {
-  if (i.intent === 'back' || saysWrong(i.text)) {
+  if (i.intent === 'back' || i.intent === 'change' || saysWrong(i.text) || takesBackAnswer(i.text)) {
     s.blocked = false;
     return mk(s, [sayK(s.lang, 'gate.again'), ...promptFor(s)]);
   }
@@ -799,8 +804,8 @@ function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
 }
 
 /**
- * A request for a form, from a tap, a chip or a sentence. A ready form goes to its confirm question. A planned one gets an
- * honest "I can't fill this yet; the counter can help", never rules or papers. Several equal matches are offered as choices.
+ * A request for a form, from a tap, a chip or a sentence. A ready form goes to its confirm question; a catalogue entry
+ * without a pack gets the office that handles it, never rules or papers. Several equal matches are offered as choices.
  */
 function routeStep(s: Session, i: Interp): Out {
   const lang = s.lang;

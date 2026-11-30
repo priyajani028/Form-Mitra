@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+<!-- SAMPLE drawing for the Form Mitra demo. Made-up names and numbers; generic seals; not a real document. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Devanagari','Noto Sans Gujarati','Nirmala UI',sans-serif;fill:#1d1d22}
+.l{font-size:16px}
+.v{font-size:18px;font-weight:700}
+.e{font-size:18px}
+.s{font-size:14px}
+.c{text-anchor:middle}
+.r{fill:#c3222b;font-weight:700}
+.k{fill:#4b3a7a}
+</style>
+<defs>
+<pattern id="g" width="12" height="12" patternUnits="userSpaceOnUse">
+<rect width="12" height="12" fill="#5b4a8b"/>
+<path d="M0 6q3-6 6 0t6 0M0 6q3 6 6 0t6 0" fill="none" stroke="#e2dcf1" stroke-width=".9"/>
+<circle cx="6" cy="6" r="1.6" fill="none" stroke="#a99bd0" stroke-width=".7"/>
+</pattern>
+<pattern id="wm" width="420" height="260" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="150" font-size="72" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="c1" d="M-47 0a47 47 0 1 1 94 0a47 47 0 1 1-94 0"/>
+<path id="c2" d="M-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/>
+</defs>
+<rect width="1000" height="1000" fill="#f9f8fc"/>
+<path d="M0 0H1000V1000H0ZM18 18V982H982V18Z" fill="url(#g)" fill-rule="evenodd"/>
+<rect x="23" y="23" width="954" height="954" fill="none" stroke="#5b4a8b" stroke-width="1.5"/>
+<rect x="27" y="27" width="946" height="946" fill="none" stroke="#5b4a8b" stroke-width=".6"/>
+<g transform="translate(500 470)" fill="none" stroke="#5b4a8b" stroke-opacity=".07" stroke-width="1.2">
+<ellipse rx="240" ry="92"/><ellipse rx="240" ry="92" transform="rotate(15)"/><ellipse rx="240" ry="92" transform="rotate(30)"/><ellipse rx="240" ry="92" transform="rotate(45)"/><ellipse rx="240" ry="92" transform="rotate(60)"/><ellipse rx="240" ry="92" transform="rotate(75)"/><ellipse rx="240" ry="92" transform="rotate(90)"/><ellipse rx="240" ry="92" transform="rotate(105)"/><ellipse rx="240" ry="92" transform="rotate(120)"/><ellipse rx="240" ry="92" transform="rotate(135)"/><ellipse rx="240" ry="92" transform="rotate(150)"/><ellipse rx="240" ry="92" transform="rotate(165)"/>
+</g>
+<text x="230" y="48" class="c" font-size="17" font-weight="700">भारत सरकार</text>
+<text x="230" y="68" class="c" font-size="15" font-weight="600">GOVERNMENT OF INDIA</text>
+<text x="78" y="97" font-size="15">पंजीकरण संख्या / Registration No.</text>
+<text x="322" y="98" font-size="20" class="r">D/2024/01873</text>
+<g transform="translate(500 66)" fill="none" stroke="#a8742a">
+<circle r="40" stroke-width="3"/><circle r="33" stroke-width="1"/>
+<path d="M0-27C6-12 12-6 27 0C12 6 6 12 0 27C-6 12-12 6-27 0C-12-6-6-12 0-27Z" fill="#c99543" fill-opacity=".35" stroke-width="1.4"/>
+<circle r="8" fill="#c99543" fill-opacity=".5" stroke-width="1.2"/>
+</g>
+<text x="500" y="124" class="c" font-size="12" fill="#7a5a26" style="fill:#7a5a26">नमूना · SAMPLE</text>
+<g class="c s">
+<text x="735" y="44" class="c s">जन्म एवं मृत्यु पंजीकरण अधिनियम, 1969</text>
+<text x="735" y="62" class="c s">(1969 का अधिनियम 18)</text>
+<text x="735" y="80" class="c s">Registration of Births and Deaths Act, 1969</text>
+<text x="735" y="98" class="c s">(Act No. 18 of 1969)</text>
+</g>
+<rect x="888" y="30" width="70" height="70" rx="8" fill="#fff" stroke="#5b4a8b" stroke-width="2"/>
+<path d="M907 46h22l10 10v30h-32z" fill="none" stroke="#5b4a8b" stroke-width="3" stroke-linejoin="round"/>
+<path d="M913 70l6 6 12-13" fill="none" stroke="#5b4a8b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(132 178) rotate(-8)" fill="none" stroke="#4b3a7a" stroke-opacity=".85">
+<circle r="58" stroke-width="2.5"/><circle r="36" stroke-width="1.5"/>
+<text font-size="11" letter-spacing=".5" style="fill:#4b3a7a;fill-opacity:.85;stroke:none"><textPath href="#c1">जन्म मृत्यु पंजीकरण ★ BIRTH &amp; DEATH REGISTRATION ★</textPath></text>
+<path d="M0-20L5-5 20 0 5 5 0 20-5 5-20 0-5-5Z" fill="#4b3a7a" fill-opacity=".25" stroke-width="1.2"/>
+</g>
+<text x="500" y="164" class="c" font-size="34" font-weight="700">मृत्यु प्रमाण पत्र</text>
+<text x="500" y="197" class="c" font-size="24" font-weight="700">DEATH CERTIFICATE</text>
+<text x="500" y="222" class="c" font-size="12.5">(जन्म एवं मृत्यु पंजीकरण अधिनियम, 1969 की धारा 12/17 तथा राज्य जन्म एवं मृत्यु पंजीकरण नियमों के नियम 8/13 के अंतर्गत जारी)</text>
+<text x="500" y="240" class="c" font-size="13">(Issued under Section 12/17 of the Registration of Births and Deaths Act, 1969 and</text>
+<text x="500" y="257" class="c" font-size="13">Rule 8/13 of the State Registration of Births and Deaths Rules)</text>
+<g transform="translate(860 124) scale(3.12)"><rect x="-1" y="-1" width="27" height="27" fill="#fff"/><path fill="#16161a" d="M0 0h7v1h-7zM9 0h2v1h-2zM12 0h1v1h-1zM15 0h2v1h-2zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM13 1h3v1h-3zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h2v1h-2zM14 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h3v1h-3zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h2v1h-2zM13 4h1v1h-1zM15 4h2v1h-2zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h2v1h-2zM12 5h3v1h-3zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM9 7h3v1h-3zM14 7h2v1h-2zM0 8h2v1h-2zM3 8h1v1h-1zM5 8h2v1h-2zM8 8h1v1h-1zM12 8h1v1h-1zM15 8h3v1h-3zM20 8h2v1h-2zM24 8h1v1h-1zM1 9h1v1h-1zM4 9h2v1h-2zM8 9h3v1h-3zM13 9h2v1h-2zM17 9h1v1h-1zM19 9h1v1h-1zM22 9h2v1h-2zM0 10h1v1h-1zM2 10h3v1h-3zM6 10h2v1h-2zM10 10h1v1h-1zM12 10h4v1h-4zM18 10h2v1h-2zM21 10h1v1h-1zM23 10h2v1h-2zM1 11h2v1h-2zM5 11h1v1h-1zM8 11h1v1h-1zM11 11h1v1h-1zM14 11h1v1h-1zM16 11h3v1h-3zM20 11h3v1h-3zM0 12h3v1h-3zM4 12h1v1h-1zM6 12h3v1h-3zM10 12h2v1h-2zM13 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM22 12h3v1h-3zM2 13h1v1h-1zM5 13h1v1h-1zM9 13h4v1h-4zM15 13h3v1h-3zM21 13h1v1h-1zM24 13h1v1h-1zM0 14h1v1h-1zM3 14h1v1h-1zM6 14h2v1h-2zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM18 14h3v1h-3zM23 14h1v1h-1zM1 15h3v1h-3zM5 15h1v1h-1zM8 15h2v1h-2zM13 15h3v1h-3zM17 15h1v1h-1zM19 15h2v1h-2zM22 15h3v1h-3zM0 16h1v1h-1zM2 16h1v1h-1zM4 16h3v1h-3zM9 16h1v1h-1zM11 16h2v1h-2zM15 16h1v1h-1zM16 16h5v1h-5zM24 16h1v1h-1zM8 17h2v1h-2zM12 17h1v1h-1zM14 17h2v1h-2zM16 17h1v1h-1zM20 17h1v1h-1zM22 17h2v1h-2zM0 18h7v1h-7zM9 18h1v1h-1zM11 18h3v1h-3zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM23 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h2v1h-2zM12 19h1v1h-1zM15 19h2v1h-2zM20 19h3v1h-3zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM10 20h3v1h-3zM14 20h1v1h-1zM16 20h5v1h-5zM23 20h2v1h-2zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM8 21h1v1h-1zM11 21h1v1h-1zM13 21h3v1h-3zM19 21h1v1h-1zM21 21h1v1h-1zM24 21h1v1h-1zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h2v1h-2zM12 22h2v1h-2zM16 22h2v1h-2zM20 22h3v1h-3zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM14 23h1v1h-1zM17 23h3v1h-3zM22 23h1v1h-1zM24 23h1v1h-1zM0 24h7v1h-7zM9 24h3v1h-3zM13 24h1v1h-1zM15 24h1v1h-1zM18 24h1v1h-1zM20 24h2v1h-2zM23 24h2v1h-2z"/></g>
+<rect x="65" y="270" width="870" height="320" fill="#fff" fill-opacity=".55" stroke="#5b4a8b" stroke-width="1.2"/>
+<g class="l">
+<text x="80" y="297" class="l">नाम / Name</text>
+<text x="80" y="324" class="l">लिंग / Sex</text>
+<text x="80" y="351" class="l">आयु / Age</text>
+<text x="80" y="378" class="l">मृत्यु की तिथि / Date of Death</text>
+<text x="80" y="405" class="l">मृत्यु का स्थान / Place of Death</text>
+<text x="80" y="454" class="l">माता का नाम / Name of Mother</text>
+<text x="80" y="481" class="l">पिता / पति / पत्नी का नाम /</text>
+<text x="80" y="501" class="l">Name of Father / Husband / Wife</text>
+<text x="80" y="530" class="l">मृत्यु के समय मृतक का पता /</text>
+<text x="80" y="550" class="l">Address at the Time of Death</text>
+<text x="80" y="578" class="l">स्थायी पता / Permanent Address</text>
+</g>
+<text x="350" y="297" class="l">:</text><text x="350" y="324" class="l">:</text><text x="350" y="351" class="l">:</text><text x="350" y="378" class="l">:</text><text x="350" y="405" class="l">:</text><text x="350" y="454" class="l">:</text><text x="350" y="481" class="l">:</text><text x="350" y="530" class="l">:</text><text x="350" y="578" class="l">:</text>
+<text x="376" y="297" class="v">हसमुखभाई रमणलाल शाह</text><text x="610" y="297" class="e">Hasmukhbhai Ramanlal Shah</text>
+<text x="376" y="324" class="e"><tspan font-weight="700">पुरुष</tspan> / Male</text>
+<text x="376" y="351" class="e"><tspan font-weight="700">72 वर्ष</tspan> / 72 Years</text>
+<text x="376" y="378" class="e" font-weight="700">03/02/2024</text>
+<text x="376" y="405" class="v">नगर अस्पताल, अहमदाबाद</text>
+<text x="376" y="427" class="e">City Hospital, Ahmedabad</text>
+<text x="376" y="454" class="v">शारदाबेन आर. शाह</text><text x="610" y="454" class="e">Shardaben R. Shah</text>
+<text x="376" y="481" class="v">रमणलाल के. शाह</text><text x="610" y="481" class="e">Ramanlal K. Shah</text>
+<text x="376" y="530" class="v">12, सरदार नगर, अहमदाबाद, गुजरात 380000</text>
+<text x="376" y="552" class="e">12, Sardar Nagar, Ahmedabad, Gujarat 380000</text>
+<text x="376" y="578" class="e"><tspan font-weight="700">उपरोक्त अनुसार</tspan> / Same as above</text>
+<text x="80" y="614" font-size="15">यह प्रमाणित किया जाता है कि उपरोक्त विवरण मृत्यु रजिस्टर में अंकित प्रविष्टि के अनुसार सत्य है।</text>
+<text x="80" y="633" font-size="15">Certified that the above particulars have been taken from the original record of death which is the register</text>
+<text x="80" y="651" font-size="15">for (local area/local body) Municipal Corporation, Gujarat.</text>
+<text x="78" y="684" font-size="15">मृत्यु प्रमाण पत्र संख्या /</text>
+<text x="78" y="703" font-size="15">Death Certificate No.</text>
+<text x="78" y="734" font-size="22" class="r">D-2024/004512</text>
+<g transform="translate(302 738) rotate(-6)" fill="none" stroke="#4b3a7a" stroke-opacity=".85">
+<circle r="57" stroke-width="2.5"/><circle r="35" stroke-width="1.5"/>
+<text font-size="11.5" letter-spacing=".6" style="fill:#4b3a7a;fill-opacity:.85;stroke:none"><textPath href="#c2">नगर निगम ★ MUNICIPAL CORPORATION ★ नमूना ★</textPath></text>
+<text y="-4" class="c" font-size="12" font-weight="700" style="fill:#4b3a7a;stroke:none">CIVIC</text>
+<text y="12" class="c" font-size="12" font-weight="700" style="fill:#4b3a7a;stroke:none">SAMPLE</text>
+</g>
+<text x="415" y="684" font-size="15">जारी करने की तिथि /</text>
+<text x="415" y="703" font-size="15">Date of Issue</text>
+<text x="415" y="734" font-size="20">10/02/2024</text>
+<path d="M606 694c4-14 6-30 2-34m4 18c8-20 18-22 16-6s-10 18-14 10m22-10c8-10 14-6 10 4 10-10 18-12 22-6s14-4 28-10" fill="none" stroke="#3a2f74" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="c">
+<text x="660" y="716" class="c s">अधिकृत हस्ताक्षर</text>
+<text x="660" y="732" class="c s">Authorised Signature</text>
+<text x="660" y="751" class="c s">जन्म एवं मृत्यु पंजीकरण अधिकारी</text>
+<text x="660" y="768" class="c s">Registrar of Births and Deaths</text>
+<text x="660" y="786" class="c s">नगर निगम</text>
+<text x="660" y="803" class="c s">Municipal Corporation</text>
+</g>
+<text x="878" y="672" class="c" font-size="15">मुद्रा / Seal</text>
+<g transform="translate(878 742) rotate(10)" fill="none" stroke="#4b3a7a" stroke-opacity=".85">
+<circle r="57" stroke-width="2.5"/><circle r="35" stroke-width="1.5"/>
+<text font-size="11.5" letter-spacing=".6" style="fill:#4b3a7a;fill-opacity:.85;stroke:none"><textPath href="#c2">नगर निगम ★ MUNICIPAL CORPORATION ★ नमूना ★</textPath></text>
+<text y="-4" class="c" font-size="12" font-weight="700" style="fill:#4b3a7a;stroke:none">CIVIC</text>
+<text y="12" class="c" font-size="12" font-weight="700" style="fill:#4b3a7a;stroke:none">SAMPLE</text>
+</g>
+<rect x="65" y="810" width="870" height="142" fill="#fff" fill-opacity=".55" stroke="#5b4a8b" stroke-width="1.2"/>
+<g transform="translate(132 864)" fill="none" stroke="#a8742a">
+<circle r="30" stroke-width="2.5"/><circle r="24" stroke-width="1"/>
+<path d="M0-19C4-8 8-4 19 0C8 4 4 8 0 19C-4 8-8 4-19 0C-8-4-4-8 0-19Z" fill="#c99543" fill-opacity=".35" stroke-width="1.2"/>
+</g>
+<text x="132" y="914" class="c" font-size="12" font-weight="700">नमूना</text>
+<text x="132" y="930" class="c" font-size="12" font-weight="700">SAMPLE</text>
+<text x="520" y="834" class="c" font-size="17" font-weight="700">पंजीकरण विवरण</text>
+<text x="520" y="854" class="c" font-size="16" font-weight="700">REGISTRATION DETAILS</text>
+<text x="520" y="874" class="c s">यह केवल एक नमूना प्रमाण पत्र है, किसी कार्यालय द्वारा सत्यापित नहीं।</text>
+<text x="520" y="891" class="c s">This is a SAMPLE certificate for a demo. It is not verified by any office.</text>
+<text x="235" y="912" class="s">पंजीकरण तिथि /</text><text x="235" y="928" class="s">Date of Registration</text><text x="235" y="945" font-size="15">05/02/2024</text>
+<text x="420" y="912" class="s">स्थान / Place</text><text x="420" y="936" font-size="15">अहमदाबाद / Ahmedabad</text>
+<text x="640" y="912" class="s">टिप्पणी / Remarks</text><text x="640" y="936" font-size="15">नमूना / Specimen</text>
+<circle cx="880" cy="892" r="26" fill="none" stroke="#2f9e44" stroke-width="3.5"/>
+<path d="M867 892l9 9 17-18" fill="none" stroke="#2f9e44" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="500" y="965" class="c" font-size="12">नोट: यह केवल प्रदर्शन के लिए नमूना है।   Note: SAMPLE for demonstration only. Not a valid document.</text>
+<rect width="1000" height="1000" fill="url(#wm)"/>
+</svg>

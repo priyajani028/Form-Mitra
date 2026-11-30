@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1300" viewBox="0 0 1000 1300">
+<!-- SAMPLE drawing for the Form Mitra demo. Made-up names, date and venue; plain floral border; not a real invitation. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#3a1d22}
+.m{text-anchor:middle}
+.b{font-weight:700}
+.sf{font-family:'Noto Serif','Noto Serif Gujarati','Nirmala UI','Times New Roman',serif}
+.mr{fill:#7b1e2b}
+.gd{fill:#94661c}
+</style>
+<defs>
+<pattern id="wm" width="420" height="260" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="150" font-size="72" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+<rect width="22" height="22" fill="#fbf1e1"/>
+<circle cx="11" cy="11" r="1.6" fill="#e3c48f"/>
+</pattern>
+<g id="fl">
+<g fill="#eeaa45" stroke="#b5741d" stroke-width="1">
+<ellipse cy="-11" rx="6.5" ry="10"/>
+<ellipse cy="-11" rx="6.5" ry="10" transform="rotate(72)"/>
+<ellipse cy="-11" rx="6.5" ry="10" transform="rotate(144)"/>
+<ellipse cy="-11" rx="6.5" ry="10" transform="rotate(216)"/>
+<ellipse cy="-11" rx="6.5" ry="10" transform="rotate(288)"/>
+</g>
+<circle r="5.5" fill="#7b1e2b"/>
+</g>
+<path id="lf" d="M0 0c9-11 24-13 33-6c-9 11-24 13-33 6z" fill="#6f9a58" stroke="#4f7a3e" stroke-width=".8"/>
+<g id="sprig">
+<path d="M0 0C34 4 62 22 80 52" fill="none" stroke="#4f7a3e" stroke-width="2"/>
+<use href="#lf" transform="translate(26 6) rotate(-10)"/>
+<use href="#lf" transform="translate(30 10) rotate(60)"/>
+<use href="#lf" transform="translate(56 24) rotate(10)"/>
+<use href="#lf" transform="translate(58 30) rotate(85)"/>
+<use href="#fl"/>
+<use href="#fl" transform="translate(80 52) scale(.7)"/>
+</g>
+<g id="vine">
+<path d="M0 0C30-14 60-14 90 0S150 14 180 0" fill="none" stroke="#4f7a3e" stroke-width="2"/>
+<use href="#lf" transform="translate(30 -10) rotate(-20)"/>
+<use href="#lf" transform="translate(66 -8) rotate(200)"/>
+<use href="#lf" transform="translate(110 8) rotate(20)"/>
+<use href="#lf" transform="translate(150 8) rotate(160)"/>
+<use href="#fl" transform="translate(90 0) scale(.6)"/>
+</g>
+</defs>
+<rect width="1000" height="1300" fill="#fdf7ec"/>
+<path d="M0 0H1000V1300H0ZM30 30V1270H970V30Z" fill="url(#dots)" fill-rule="evenodd"/>
+<rect x="30" y="30" width="940" height="1240" fill="none" stroke="#7b1e2b" stroke-width="6"/>
+<rect x="46" y="46" width="908" height="1208" fill="none" stroke="#b8862f" stroke-width="2"/>
+<rect x="56" y="56" width="888" height="1188" fill="none" stroke="#b8862f" stroke-width="1" stroke-dasharray="2 6"/>
+<use href="#sprig" transform="translate(84 84)"/>
+<use href="#sprig" transform="translate(916 84) scale(-1 1)"/>
+<use href="#sprig" transform="translate(84 1216) scale(1 -1)"/>
+<use href="#sprig" transform="translate(916 1216) scale(-1 -1)"/>
+<g transform="translate(500 150)">
+<circle r="58" fill="#fbeedd" stroke="#b8862f" stroke-width="2.5"/>
+<circle r="49" fill="none" stroke="#b8862f" stroke-width="1" stroke-dasharray="3 4"/>
+<g fill="#eeaa45" fill-opacity=".9" stroke="#b5741d" stroke-width="1">
+<ellipse cy="-24" rx="9" ry="16"/><ellipse cy="-24" rx="9" ry="16" transform="rotate(45)"/><ellipse cy="-24" rx="9" ry="16" transform="rotate(90)"/><ellipse cy="-24" rx="9" ry="16" transform="rotate(135)"/>
+<ellipse cy="-24" rx="9" ry="16" transform="rotate(180)"/><ellipse cy="-24" rx="9" ry="16" transform="rotate(225)"/><ellipse cy="-24" rx="9" ry="16" transform="rotate(270)"/><ellipse cy="-24" rx="9" ry="16" transform="rotate(315)"/>
+</g>
+<circle r="11" fill="#7b1e2b"/>
+<circle r="5" fill="#eeaa45"/>
+</g>
+<use href="#vine" transform="translate(240 150)"/>
+<use href="#vine" transform="translate(760 150) scale(-1 1)"/>
+<text x="500" y="270" class="m b mr" font-size="50">લગ્ન નિમંત્રણ</text>
+<text x="500" y="312" class="m b gd sf" font-size="24" letter-spacing="7">WEDDING INVITATION</text>
+<path d="M330 340H468M532 340H670" stroke="#b8862f" stroke-width="2"/>
+<use href="#fl" transform="translate(500 340) scale(.75)"/>
+<text x="500" y="386" class="m" font-size="22">આનંદના આ પ્રસંગે આપને અમારું સ્નેહભર્યું આમંત્રણ છે</text>
+<text x="500" y="416" class="m sf" font-size="20">With joy, our families invite you to the wedding of</text>
+<text x="500" y="462" class="m gd" font-size="18" letter-spacing="2">વર · GROOM</text>
+<text x="500" y="510" class="m b mr" font-size="42">રોહન કિરીટભાઈ મહેતા</text>
+<text x="500" y="552" class="m b sf" font-size="28">Rohan Kiritbhai Mehta</text>
+<text x="500" y="606" class="m gd sf" font-size="28" font-style="italic">સાથે · with</text>
+<text x="500" y="676" class="m gd" font-size="18" letter-spacing="2">કન્યા · BRIDE</text>
+<text x="500" y="724" class="m b mr" font-size="42">પ્રિયા સુરેશભાઈ દેસાઈ</text>
+<text x="500" y="766" class="m b sf" font-size="28">Priya Sureshbhai Desai</text>
+<rect x="160" y="826" width="680" height="84" rx="10" fill="#fbeedd" stroke="#b8862f" stroke-width="1.8"/>
+<text x="500" y="856" class="m gd" font-size="18" letter-spacing="1">લગ્ન તારીખ · DATE OF THE WEDDING</text>
+<text x="500" y="893" class="m b" font-size="26">15 ફેબ્રુઆરી 2026 · Sunday, 15 February 2026</text>
+<rect x="160" y="940" width="680" height="116" rx="10" fill="#fbeedd" stroke="#b8862f" stroke-width="1.8"/>
+<text x="500" y="970" class="m gd" font-size="18" letter-spacing="1">સ્થળ · VENUE</text>
+<text x="500" y="1006" class="m b" font-size="26">સેમ્પલ પાર્ટી પ્લોટ, નવરંગપુરા, અમદાવાદ</text>
+<text x="500" y="1040" class="m sf" font-size="23">Sample Party Plot, Navrangpura, Ahmedabad</text>
+<text x="500" y="1098" class="m" font-size="20">શુભેચ્છક: મહેતા પરિવાર અને દેસાઈ પરિવાર</text>
+<text x="500" y="1126" class="m sf" font-size="19">With best wishes from the Mehta and Desai families</text>
+<rect x="250" y="1160" width="500" height="3" fill="#c4262e"/>
+<text x="500" y="1196" class="m b" font-size="22" style="fill:#c4262e">નમૂનો · SAMPLE — not a real invitation</text>
+<rect width="1000" height="1300" fill="url(#wm)"/>
+</svg>

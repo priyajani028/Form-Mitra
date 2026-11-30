@@ -9,6 +9,7 @@ import { buildSystemPrompt, sanitize } from '../lib/adapters/prompt';
 import { expectsYesNo, newSession, promptFor, skillOf, step } from '../lib/engine';
 import { t } from '../lib/i18n';
 import type { Lang, Out, Session } from '../lib/types';
+import type { CatalogueEntry } from '../lib/skills';
 
 const dicts = { gu, hi, en } as unknown as Record<Lang, Record<string, unknown>>;
 const LANGS: Lang[] = ['gu', 'hi', 'en'];
@@ -18,6 +19,23 @@ const tap = (s: Session, id: string): Out => step(s, { intent: 'service', text: 
 const texts = (o: Out) => o.say.map((x) => x.text).join(' ');
 
 const BIRTH = ['birth-cert-name-correction', 'birth-certificate-copy', 'birth-cert-add-name'];
+
+/** A listed-only service made up for these tests, so they do not depend on which real services still have no pack. */
+const PLANNED: CatalogueEntry = {
+  id: 'test-planned-service', status: 'planned', category: 'water', office: 'civic_centre',
+  titleKey: 'test.planned.title', descriptionKey: 'test.planned.desc',
+  triggers: { gu: ['વૃક્ષ'], hi: ['पेड़'], en: ['tree'] },
+};
+const PLANNED_SAYS: Record<Lang, string> = { gu: 'વૃક્ષ કાપવાની મંજૂરી જોઈએ છે', hi: 'पेड़ काटने की अनुमति चाहिए', en: 'I need permission to cut a tree' };
+/** Runs `fn` with PLANNED in the catalogue, and takes it out again. */
+function withPlanned<T>(fn: () => T): T {
+  CATALOGUE.push(PLANNED);
+  try {
+    return fn();
+  } finally {
+    CATALOGUE.splice(CATALOGUE.indexOf(PLANNED), 1);
+  }
+}
 
 describe('catalogue (skills/index.json)', () => {
   it('lists every pack, every ready entry has a pack, and planned entries have none', () => {
@@ -118,7 +136,7 @@ describe('routing a request', () => {
 
   it('keeps matchSkill to ready forms only', () => {
     expect(matchSkill('I need a copy of my birth certificate')).toBe('birth-certificate-copy');
-    expect(matchSkill('water connection')).toBeNull();
+    withPlanned(() => expect(matchSkill(PLANNED_SAYS.en)).toBeNull());
     expect(matchSkill('birth certificate')).toBeNull();
   });
 
@@ -167,13 +185,13 @@ describe('engine: choosing a form', () => {
 
   it('is honest about a planned service: cannot fill it yet, the counter can help, and nothing else', () => {
     for (const lang of LANGS) {
-      const o = say(newSession(lang), lang === 'gu' ? 'નવું પાણીનું કનેક્શન જોઈએ છે' : lang === 'hi' ? 'पानी का कनेक्शन चाहिए' : 'I need a water connection');
+      const o = withPlanned(() => say(newSession(lang), PLANNED_SAYS[lang]));
       expect(o.session.step, lang).toBe('WELCOME');
       expect(o.session.skillId, lang).toBeNull();
       expect(o.say[0].key, lang).toBe('catalogue.planned');
       expect(o.say.length, lang).toBe(1);
     }
-    const en1 = texts(say(newSession('en'), 'I need a water connection'));
+    const en1 = texts(withPlanned(() => say(newSession('en'), PLANNED_SAYS.en)));
     expect(en1).toMatch(/can't fill/);
     expect(en1).toMatch(/counter can help/);
     expect(en1).toMatch(/desk helper/);
@@ -192,7 +210,8 @@ describe('engine: choosing a form', () => {
 
   it('names the office when a service is not handled at the civic centre', () => {
     const marriage = tap(newSession('en'), 'marriage-registration');
-    expect(marriage.session.step).toBe('WELCOME');
+    expect(marriage.session.step).toBe('REQUEST');
+    expect(marriage.say.map((x) => x.key)).toEqual(['catalogue.office_note', 'request.confirm.marriage']);
     expect(texts(marriage)).toMatch(/Ward office, not at the civic centre/);
     const income = say(newSession('en'), 'I need an income certificate');
     expect(income.session.step).toBe('REQUEST');
@@ -206,9 +225,9 @@ describe('engine: choosing a form', () => {
     expect(at.step).toBe('REQUEST');
     const copy = say(at, 'birth certificate copy');
     expect(copy.session.skillId).toBe('birth-certificate-copy');
-    const water = say(at, 'water connection');
-    expect(water.session.step).toBe('WELCOME');
-    expect(water.session.skillId).toBeNull();
+    const planned = withPlanned(() => say(at, PLANNED_SAYS.en));
+    expect(planned.session.step).toBe('WELCOME');
+    expect(planned.session.skillId).toBeNull();
     expect(say(at, 'banana').session.skillId).toBe('birth-cert-name-correction');
   });
 });

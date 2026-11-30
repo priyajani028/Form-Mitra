@@ -1,0 +1,221 @@
+{
+  "id": "water-drainage-connection",
+  "status": "ready",
+  "note": "Papers, rules and fields follow the public AMC (Engineering, Drainage citizen charter) and SMC (Hydraulic and Drainage department pages) information on new water and drainage connections as of Nov 2026: applied for through a licensed plumber, with the property tax paid; confirm with the corporation before real use. The tenement number is any 4 to 16 digits here.",
+  "titleKey": "svc.water.title",
+  "confirmKey": "request.confirm.water",
+  "triggers": {
+    "any": [
+      "પાણી",
+      "ગટર",
+      "ડ્રેનેજ",
+      "નળ",
+      "કનેક્શન",
+      "જોડાણ",
+      "पानी",
+      "नल",
+      "सीवर",
+      "ड्रेनेज",
+      "नाली",
+      "कनेक्शन",
+      "water",
+      "drainage",
+      "sewer",
+      "sewage",
+      "tap",
+      "connection",
+      "pipeline"
+    ],
+    "also": [
+      "નવું",
+      "નવુ",
+      "નવી",
+      "નવો",
+      "नया",
+      "नई",
+      "नए",
+      "नये",
+      "new",
+      "fresh"
+    ]
+  },
+  "gates": [
+    {
+      "id": "property_here",
+      "type": "yes_no",
+      "askKey": "gate.water.in_city",
+      "pass": true,
+      "failKey": "gate.water.in_city.fail"
+    },
+    {
+      "id": "tax_paid",
+      "type": "yes_no",
+      "askKey": "gate.water.tax_paid",
+      "pass": true,
+      "failKey": "gate.water.tax_paid.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "property_tax_bill",
+      "labelKey": "doc.property_tax_bill",
+      "required": true,
+      "picture": "property_tax_bill",
+      "kb": {
+        "why": "kb.water_tax_bill.why",
+        "where": "kb.water_tax_bill.where",
+        "lost": "kb.water_tax_bill.lost",
+        "match": "kb.water_tax_bill.match",
+        "recent": "kb.water_tax_bill.recent"
+      },
+      "aliases": [
+        "tax bill",
+        "property tax",
+        "bill",
+        "receipt",
+        "tax",
+        "વેરા",
+        "વેરો",
+        "વેરાબિલ",
+        "ટેક્સ",
+        "બિલ",
+        "પાવતી",
+        "टैक्स",
+        "बिल",
+        "रसीद",
+        "कर रसीद"
+      ]
+    },
+    {
+      "id": "sale_deed",
+      "labelKey": "doc.sale_deed",
+      "required": true,
+      "picture": "sale_deed",
+      "kb": {
+        "why": "kb.water_deed.why",
+        "match": "kb.water_deed.match"
+      },
+      "aliases": [
+        "sale deed",
+        "deed",
+        "index",
+        "registry",
+        "dastavej",
+        "ownership",
+        "દસ્તાવેજ",
+        "વેચાણ",
+        "ઇન્ડેક્સ",
+        "રજિસ્ટ્રી",
+        "માલિકી",
+        "बैनामा",
+        "रजिस्ट्री",
+        "विक्रय",
+        "इंडेक्स",
+        "सेल डीड",
+        "दस्तावेज",
+        "मालिकाना",
+        "डीड",
+        "ડીડ",
+        "સેલ ડીડ"
+      ]
+    },
+    {
+      "id": "water_plumber_form",
+      "labelKey": "doc.water_plumber_form",
+      "required": true,
+      "picture": "plumber_form",
+      "aliases": [
+        "plumber",
+        "plumber's form",
+        "plumber form",
+        "plan",
+        "sketch",
+        "map",
+        "naksha",
+        "plumbar",
+        "પ્લમ્બર",
+        "પ્લંબર",
+        "નકશો",
+        "નકશા",
+        "પ્લાન",
+        "प्लंबर",
+        "प्लम्बर",
+        "नक्शा",
+        "नक्शे",
+        "प्लान"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "tenement_no",
+      "type": "digits",
+      "allowLongNumbers": true,
+      "labelKey": "field.tenement_no.label",
+      "aliases": ["tenement", "tenament", "property number", "house number", "ટેનામેન્ટ", "ટેનેમેન્ટ", "મિલકત નંબર", "ઘર નંબર", "टेनामेंट", "टेनेमेंट", "संपत्ति नंबर", "मकान नंबर"],
+      "askKey": "field.tenement_no.ask",
+      "whyKey": "help.why.water_tenement",
+      "whatKey": "help.what.tenement_no",
+      "whereKey": "help.where.tenement_no",
+      "where": {
+        "doc": "property_tax_bill",
+        "box": [65, 3.1, 30.6, 8.6]
+      }
+    },
+    {
+      "id": "water_owner",
+      "type": "person_name",
+      "labelKey": "field.water_owner.label",
+      "aliases": ["owner", "owner name", "owner's name", "malik", "maalik", "માલિક", "માલિકનું નામ", "मालिक", "मालिक का नाम"],
+      "askKey": "field.water_owner.ask",
+      "whyKey": "help.why.water_owner",
+      "whatKey": "help.what.water_owner",
+      "whereKey": "help.where.water_owner",
+      "spell": true,
+      "where": {
+        "doc": "property_tax_bill",
+        "box": [4.8, 24.6, 47.2, 4.2]
+      }
+    },
+    {
+      "id": "water_kind",
+      "type": "text",
+      "labelKey": "field.water_kind.label",
+      "aliases": ["connection", "kind", "type", "water or drainage", "jodan", "જોડાણ", "કનેક્શન", "कनेक्शन"],
+      "askKey": "field.water_kind.ask",
+      "whyKey": "help.why.water_kind",
+      "whatKey": "help.what.water_kind",
+      "whereKey": "help.where.water_kind",
+      "where": {
+        "doc": "water_plumber_form",
+        "box": [4, 38.2, 92, 5]
+      }
+    },
+    {
+      "id": "water_plumber",
+      "type": "person_name",
+      "labelKey": "field.water_plumber.label",
+      "aliases": ["plumber", "plumbar", "plumber's name", "પ્લમ્બર", "પ્લંબર", "प्लंबर", "प्लम्बर"],
+      "askKey": "field.water_plumber.ask",
+      "whyKey": "help.why.water_plumber",
+      "whatKey": "help.what.water_plumber",
+      "whereKey": "help.where.water_plumber",
+      "spell": true,
+      "where": {
+        "doc": "water_plumber_form",
+        "box": [4, 78.5, 92, 5.1]
+      }
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "tenement_no",
+      "water_owner",
+      "water_kind",
+      "water_plumber"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

@@ -1,10 +1,13 @@
 'use client';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { Lang, Say, Session } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
 import { currentField, failedGate, helperDone, offersTyping } from '@/lib/engine';
+import { GATE_RETURN_MS } from '@/lib/gatestop';
 import { Card } from './ui';
 import Mitra from './Mitra';
+import GateTimer from './GateTimer';
+import { reducedMotion } from './Motion';
 
 /**
  * Handoffs: the desk helper, a failed rule check, typing after repeated misses, and languages Mitra does not speak.
@@ -51,10 +54,12 @@ interface Props {
   onPickLang: (l: Lang) => void;
   /** For a quiet engine change with nothing to say (the helper has come). */
   onSession: (s: Session) => void;
+  /** Stopped at a failed rule check: the seconds left before the screen goes back to the start, or null before it starts. */
+  gateSecs?: number | null;
 }
 
 /** What the conversation screen shows for a handoff, in this order: "Helper needed", other language, failed rule, typing. */
-export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang, onSession }: Props) {
+export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang, onSession, gateSecs }: Props) {
   const lang = s.lang;
   const gate = failedGate(s);
   const otherLang = say.some((x) => x.key === 'lang.unsupported');
@@ -81,24 +86,7 @@ export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang,
         </Card>
       )}
 
-      {gate && (
-        <Card className="hcard gatefail">
-          <div className="gfhead">
-            <Mitra mood="confused" />
-            <div>
-              <h3>{t(lang, 'gate.title')}</h3>
-              <p>{t(lang, gate.failKey)}</p>
-            </div>
-          </div>
-          <div className="hbtns">
-            {!s.helper && <button className="btn hprimary" onClick={() => onAct('human_help')}><HandIcon size={22} /> {t(lang, 'helper.call')}</button>}
-            <div className="hbtns row2">
-              <button className="btn" onClick={onBack}><BackArrow size={20} /> {t(lang, 'gate.said_wrong')}</button>
-              <button className="btn" onClick={onRestart}><Restart size={20} /> {t(lang, 'ui.restart')}</button>
-            </div>
-          </div>
-        </Card>
-      )}
+      {gate && <GateCard lang={lang} failKey={gate.failKey} helper={!!s.helper} secs={gateSecs ?? null} onAct={onAct} onBack={onBack} onRestart={onRestart} />}
 
       {offersTyping(s) && (
         <div className="hbtns row2">
@@ -107,5 +95,39 @@ export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang,
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Stopped at a failed rule check: the rule, the countdown back to the start (components/useGateCountdown.ts) and every way on,
+ * which all stay after the helper is called: change the answer (that rule question again), call the helper, start again.
+ * On a phone the card may not fit below Mitra's words, so its buttons are scrolled into view when it opens and when the
+ * helper banner appears above it.
+ */
+function GateCard({ lang, failKey, helper, secs, onAct, onBack, onRestart }: {
+  lang: Lang; failKey: string; helper: boolean; secs: number | null; onAct: (a: HandoffAct) => void; onBack: () => void; onRestart: () => void;
+}) {
+  const btns = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    btns.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, [helper]);
+  return (
+    <Card className="hcard gatefail gstop">
+      <div className="gfhead">
+        <Mitra mood="confused" />
+        <div>
+          <h3>{t(lang, 'gate.title')}</h3>
+          <p>{t(lang, failKey)}</p>
+        </div>
+      </div>
+      <GateTimer lang={lang} secs={secs} totalSecs={Math.round(GATE_RETURN_MS / 1000)} />
+      <div className="hbtns" ref={btns}>
+        {!helper && <button className="btn hprimary" onClick={() => onAct('human_help')}><HandIcon size={22} /> {t(lang, 'helper.call')}</button>}
+        <div className="hbtns row2">
+          <button className="btn" onClick={onBack}><BackArrow size={20} /> {t(lang, 'gate.change')}</button>
+          <button className="btn" onClick={onRestart}><Restart size={20} /> {t(lang, 'ui.restart')}</button>
+        </div>
+      </div>
+    </Card>
   );
 }

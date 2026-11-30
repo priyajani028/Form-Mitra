@@ -71,18 +71,18 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 
 /* review card */
 .form { padding: 14px; }
-.form h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+.form h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
 .rows { display: flex; flex-direction: column; gap: 4px; }
 .rrow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: transparent; width: 100%; text-align: left; }
 .rrow.cur { background: #fff0c8; }
 .rrow .ic { color: var(--brand); width: 28px; display: grid; place-items: center; flex: none; }
-.rrow .tx { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); font-weight: 700; display: flex; flex-direction: column; }
+.rrow .tx { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); font-weight: 700; display: flex; flex-direction: column; }
 .rrow .tx b { font-size: 17px; color: var(--ink); font-weight: 800; }
-.rrow .tx small { font-size: 11px; letter-spacing: .5px; }
+.rrow .tx small { font-size: 12px; letter-spacing: .3px; }
 .stat { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #cfd6ec; display: grid; place-items: center; color: #fff; flex: none; }
 .stat.ok { background: var(--green); border-color: var(--green); }
 .stat.cur { background: var(--amber); border-color: var(--amber); }
-.bring { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; font-weight: 800; }
+.bring { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; font-weight: 800; }
 .bring span.c { background: #eef1fa; border-radius: 99px; padding: 4px 10px; display: inline-flex; gap: 4px; align-items: center; color: var(--brand); }
 
 /* dock */
@@ -253,8 +253,12 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
    and the figure sits back in place inside it: width 1/1.3, left .15/1.3, top .15/1.15 */
 .halo .mi-frame { inset: -15% -15% 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; -webkit-mask: linear-gradient(#000 65%, transparent 91%); mask: linear-gradient(#000 65%, transparent 91%); }
 .halo .mi-fig { width: 76.923%; left: 11.538%; top: 13.043%; }
-/* the greeting sits in the empty space right of her head, inside the column so nothing clips it */
-.halo .hello { top: -2%; left: auto; right: -8%; z-index: 2; border-radius: 18px 18px 18px 4px; }
+/* the greeting sits in the empty space right of her head, its pointed corner level with her mouth. It is anchored by
+   its left edge, just past her hair, so a longer word (the greeting cycles through the three languages) grows away
+   from her face, never over it; one width for all three, so it does not jump. (Her picture is 112% of the halo wide,
+   from 6% left of it, and its top is 18.4% above it: her hair ends at 57% across, her mouth is 15% down, her hand 29%.)
+   Its size follows the halo: "r3: mitra layout" at the end. */
+.halo .hello { top: auto; bottom: 84%; left: 61%; right: auto; z-index: 2; border-radius: 18px 18px 18px 4px; white-space: nowrap; min-width: 6.2em; text-align: center; }
 /* moods: calm, official body language */
 .m-thumbs .mi-move, .m-happy .mi-move { animation: mi-hop 1.4s ease-in-out 2; }
 .m-confused .mi-move { animation: mi-rock 1.8s ease-in-out infinite; }
@@ -291,7 +295,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .fs-item.done .fs-mark { border-color: var(--green); background: var(--green); }
 .fs-tick { display: grid; animation: tick-in .45s var(--ease-spring) both; }
 .fs-tx { display: flex; flex-direction: column; min-width: 0; max-width: 100%; line-height: 1.2; }
-.fs-tx small { font-size: 11.5px; font-weight: 700; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fs-tx small { font-size: 12px; font-weight: 700; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .fs-tx b { font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: fade-in .3s var(--ease-out) .1s both; }
 .fs-item.cur .fs-tx small { color: var(--ink); font-weight: 800; }
 
@@ -362,7 +366,7 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .where { background: #f4f6fc; border: 2px solid var(--line); border-radius: 16px; padding: 8px 8px 34px; }
 .where-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 6px; font-size: 13px; font-weight: 800; color: var(--muted); }
 .where-cap span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.where-cap b { flex: none; background: #fde4e2; color: #b3261e; border-radius: 99px; padding: 2px 9px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.where-cap b { flex: none; background: #fde4e2; color: #b3261e; border-radius: 99px; padding: 2px 9px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
 .where-frame { --pic-h: clamp(160px, 30vh, 300px); height: var(--pic-h); display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 12px; background: #e3e8f4; }
 .where-frame .docpic { overflow: hidden; box-shadow: 0 2px 10px rgba(29, 32, 86, .18); transition: transform 1.1s cubic-bezier(.4, 0, .2, 1), --z 1.1s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
 .where-box { position: absolute; border: calc(3px / var(--z)) solid var(--amber); border-radius: calc(8px / var(--z)); background: rgba(255, 214, 102, .14); box-shadow: 0 0 0 200vmax rgba(29, 32, 86, .14); animation: where-in .5s ease-out both; }
@@ -408,7 +412,7 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .vdone { min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 800; font-size: 16px; }
 .vpace { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 800; color: var(--muted); }
 .vpace > span { margin-right: 4px; }
-.vsheet .vchip { min-height: 44px; padding: 0 16px; border-radius: 22px; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); font-weight: 800; color: var(--ink); }
+.vsheet .vchip { min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 16px; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); font-weight: 800; color: var(--ink); }
 .vsheet .vchip.on { background: var(--brand); color: #fff; }
 .vnote { font-size: 14px; color: var(--muted); font-weight: 700; }
 .vlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -429,9 +433,10 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .cat-group { display: flex; flex-direction: column; gap: 6px; }
 .cat-group h3 { margin: 6px 4px 0; font-size: 14px; font-weight: 800; color: var(--muted); }
 /* every card looks the same, ready or not: whether a form can be filled yet is said after the tap, not shown on the card */
-.cat-item { width: 100%; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); transition: border-color .2s, transform .15s var(--ease-out); }
+.cat-item { position: relative; width: 100%; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); transition: border-color .2s, transform .15s var(--ease-out); }
 .cat-item:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-/* the card's status is still read out by a screen reader, though every card looks the same */
+/* the card's status is still read out by a screen reader, though every card looks the same (kept inside its card, so it
+   never stretches the page) */
 .cat-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: hover) { .cat-item:hover { border-color: var(--brand); } }
 .cat-name { font-size: 17px; font-weight: 800; color: var(--ink); }
@@ -459,11 +464,12 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .namepart:active { transform: scale(.97); }
 
 /* ---- landing wide ---- */
-/* The welcome screen on a tablet or laptop. From 900 px: Mitra, the greeting and the mic on the left, every form as large
-   cards on the right, and only the cards scroll. Portrait tablet (600–899 px wide, 700 px or taller): the greeting on top,
-   the cards below. The cards go into columns wherever the list is wide enough, also beside the conversation on the
-   WELCOME step. Phones, held either way, keep the single column above. Type grows with the screen (clamp); Mitra and the
-   mic shrink on short screens so the mic and its label always stay in view. */
+/* The welcome screen on a tablet or laptop. From 900 px it is voice first: the first screenful is only Mitra, the headline
+   and the mic, with a hint at its foot ("or choose a form below"); every form follows below it, full width, and the page
+   scrolls. Portrait tablet (600–899 px wide, 700 px or taller): the greeting on top, the cards below. The cards go into
+   columns wherever the list is wide enough, also beside the conversation on the WELCOME step. Phones, held either way, keep
+   the single column above. Type grows with the screen (clamp); Mitra and the mic shrink on short screens so the mic, its
+   label and the hint stay in the first screenful. */
 @media (min-width: 600px) and (min-height: 700px), (min-width: 900px) {
   .catalogue { container-type: inline-size; gap: 14px; }
   .cat-title { display: block; margin: 0 4px; font-size: clamp(22px, 1.1vw + 12px, 30px); line-height: 1.2; font-weight: 800; color: var(--ink); }
@@ -488,6 +494,7 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
     .cat-group h3 { margin: 0 4px 10px; break-after: avoid; }
     .cat-item { margin-bottom: 14px; break-inside: avoid; }
   }
+  @container (min-width: 1000px) { .cat-list { columns: 3; column-gap: 20px; } }
   .app.intro .sub { color: var(--ink); }
   .app.intro .askhint { font-size: clamp(15px, .3vw + 12px, 18px); }
   .app.intro .hello { padding: .24em .7em .2em; border-radius: 24px 24px 24px 6px; box-shadow: 0 8px 18px rgba(41, 46, 127, .18); }
@@ -505,14 +512,18 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   .app.intro .sub { font-size: 22px; }
 }
 @media (min-width: 900px) {
-  /* rows: top bar, helper bar, notice, then the two columns; the left one is centred between two flexible rows.
-     Sizes follow the height first; on a screen too short even for the smallest sizes the page scrolls, never clips. */
+  /* One centred column, and the page itself scrolls (the top bar scrolls away with it). Rows: top bar, helper bar,
+     notice, a flexible row, Mitra, headline, mic, "ask me anything", a flexible row, the hint, then the forms.
+     The ::before spans the first ten rows and is one screen tall, so the two flexible rows share whatever that screen
+     has to spare: the hint lands at the foot of the first screenful and the forms start just below it. Sizes follow the
+     height first; on a screen too short even for the smallest sizes the flexible rows are 0 and the page scrolls, never clips. */
   .app.intro {
-    --halo: clamp(110px, min(28vw, 32dvh), 360px); --ring: clamp(76px, 15dvh, 156px);
-    display: grid; grid-template-columns: minmax(330px, 2fr) minmax(0, 3fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto minmax(0, 1fr); column-gap: clamp(32px, 4vw, 72px); row-gap: 0;
-    overflow-y: auto;
+    --halo: clamp(110px, min(40vw, 32dvh), 360px); --ring: clamp(76px, 15dvh, 156px);
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto minmax(0, 1fr) auto auto; row-gap: 0;
+    height: auto; min-height: 100dvh; overflow: visible;
   }
+  .app.intro::before { content: ''; grid-area: 1 / 1 / 11 / -1; min-height: calc(100dvh - 22px); pointer-events: none; }
   .app.intro > * { grid-column: 1 / -1; }
   .app.intro > .top { grid-area: 1 / 1 / 2 / -1; }
   .app.intro > .hbar { grid-area: 2 / 1 / 3 / -1; margin-top: 8px; }
@@ -521,22 +532,35 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   /* Mitra is sized by the halo (she is 112% of its width, head above it: the Mitra block above) */
   .app.intro .halo { --d: var(--halo); grid-area: 5 / 1; justify-self: center; width: var(--d); height: var(--d); }
   .app.intro .hello { font-size: clamp(26px, 2vw + 8px, 42px); }
-  .app.intro .sub { grid-area: 6 / 1; justify-self: center; max-width: 24em; margin-top: 18px; font-size: clamp(19px, 1.2vw + 8px, 28px); line-height: 1.3; }
+  .app.intro .sub { grid-area: 6 / 1; justify-self: center; max-width: 24em; margin-top: 18px; font-size: clamp(22px, 1.2vw + 11px, 32px); line-height: 1.3; }
   .app.intro > .dock { grid-area: 7 / 1; margin-top: clamp(10px, 3dvh, 32px); }
   .app.intro .askhint { grid-area: 8 / 1; margin-top: 8px; }
-  .app.intro .catalogue { grid-area: 4 / 2 / 10 / 3; min-height: 0; margin-top: 18px; }
-  /* room inside the scroll box for the cards' shadows */
-  .app.intro .cat-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: -6px -20px 0; padding: 6px 20px 24px; }
+  .app.intro .scrollhint { grid-area: 10 / 1; display: inline-flex; margin: 8px 0 14px; }
+  /* every form, centred under the mic; it never scrolls on its own */
+  .app.intro .catalogue { grid-area: 11 / 1; justify-self: center; max-width: 1120px; margin-top: 28px; scroll-margin-top: 20px; }
 }
 /* short laptop or landscape tablet screens (a 1366 x 768 laptop zoomed in, a 1024 x 600 tablet with the browser bar) */
+@media (min-width: 900px) and (max-height: 760px) {
+  .app.intro { --ring: clamp(76px, 14dvh, 156px); }
+  .app.intro .sub { margin-top: 12px; }
+  .app.intro .askhint { display: none; }
+}
 @media (min-width: 900px) and (max-height: 700px) {
-  .app.intro { --halo: clamp(110px, min(28vw, 27dvh), 360px); --ring: clamp(76px, 14dvh, 156px); }
+  .app.intro { --halo: clamp(110px, min(40vw, 27dvh), 360px); }
   .app.intro .hello { font-size: clamp(22px, 4dvh, 30px); }
   .app.intro .sub { margin-top: 10px; font-size: clamp(17px, .8vw + 9px, 22px); }
   .app.intro .mic-label { font-size: 18px; }
-  .app.intro .askhint { display: none; }
-  .app.intro .catalogue { margin-top: 12px; }
+  .app.intro .scrollhint { margin: 4px 0 8px; }
 }
+/* the hint at the foot of the first screenful: shown on a laptop only (on a phone or tablet the forms are already in
+   view); a tap scrolls to the forms. It bobs gently, and fades out once the forms are in view. */
+.scrollhint { display: none; flex-direction: column; align-items: center; gap: 2px; justify-self: center; min-height: 48px; padding: 6px 22px 4px; border-radius: 99px; background: transparent; color: var(--brand); font-size: clamp(17px, .4vw + 13px, 20px); font-weight: 800; line-height: 1.25; transition: opacity .3s var(--ease-out), visibility 0s, background-color .2s; }
+.scrollhint svg { animation: hint-bob 1.8s ease-in-out infinite; }
+.scrollhint:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+@media (hover: hover) { .scrollhint:hover { background: rgba(41, 46, 127, .07); } }
+.scrollhint.gone { opacity: 0; visibility: hidden; transition: opacity .3s var(--ease-out), visibility 0s .3s; }
+@keyframes hint-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) { .scrollhint svg { animation: none; } }
 .changepick .namepart { flex-basis: 100%; }
 .changepick .namepart b { font-size: 18px; text-align: center; }
 .changepick .namepart small { letter-spacing: 0; text-align: center; }
@@ -547,14 +571,14 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .pp-stage { display: flex; align-items: center; gap: 10px; }
 .pp-stage .mitra { width: 76px; height: 76px; margin-left: 6px; }
 .pp-timer { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 10px 12px; }
-.pp-ring { position: relative; flex: none; width: 88px; height: 88px; }
+.pp-ring { position: relative; flex: none; width: 92px; height: 92px; }
 .pp-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
 .pp-ring circle { fill: none; stroke-width: 8; }
 .pp-track { stroke: #e3e8f5; }
 .pp-bar { stroke: var(--brand); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s; }
 .pp-timer.ending .pp-bar { stroke: var(--amber); }
 .pp-timer.paused .pp-bar { stroke: #9aa0cf; }
-.pp-clock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+.pp-clock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
 .pp-tside { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .pp-tlabel { font-size: 15px; font-weight: 800; line-height: 1.25; color: var(--muted); }
 .pp-now { min-height: 48px; padding: 6px 14px; border-radius: 16px; background: var(--cream); color: var(--brand); font-size: 16px; font-weight: 800; line-height: 1.2; }
@@ -621,3 +645,125 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .turnlog td.tl-fast { color: #9ff0c4; }
 .turnlog td.tl-llm { color: #ffd88a; }
 .turnlog td.tl-local { color: #ffb0b0; }
+
+/* ---- r3: blocked gate ---- */
+/* The countdown on a failed rule check: a small ring that empties, and the time left, as on the print page. */
+.gs-timer { display: flex; align-items: center; gap: 10px; flex: none; background: #f4f6fc; border-radius: 16px; padding: 8px 12px; }
+.gs-ring { flex: none; width: 36px; height: 36px; }
+.gs-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.gs-ring circle { fill: none; stroke-width: 14; }
+.gs-track { stroke: #dfe4f3; }
+.gs-bar { stroke: var(--brand); transition: stroke-dashoffset 1s linear, stroke .3s; }
+.gs-tlabel { flex: 1; min-width: 0; font-size: 16px; font-weight: 800; line-height: 1.25; color: var(--muted); }
+.gs-clock { margin-left: 4px; font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-timer.ending { background: var(--cream); }
+.gs-timer.ending .gs-bar { stroke: var(--amber); }
+@media (prefers-reduced-motion: reduce) { .gs-bar { transition: none; } }
+/* A phone already shows Mitra above the card: the card keeps its room for the rule, the time left and the buttons. */
+@media (max-width: 599.98px) {
+  .gstop .gfhead .mitra { display: none; }
+  .gstop { gap: 8px; }
+  .gs-timer { padding: 6px 10px; gap: 8px; }
+  .gs-ring { width: 28px; height: 28px; }
+  .gs-tlabel { font-size: 15px; }
+  .gs-clock { font-size: 18px; }
+}
+
+/* ---- r3: mitra layout ---- */
+/* Welcome: the greeting is sized by the halo, like Mitra herself (10% of it), so at every screen size it fits the space
+   right of her head (the Mitra block) instead of growing over her face when the type grows faster than she does.
+   On the narrowest phones the width caps it too, so it never runs off the screen. */
+.app .halo .hello { font-size: clamp(15px, min(calc(var(--d) * .1), 6vw), 40px); }
+/* Her line wraps evenly, without a lone last word. */
+.bubble { text-wrap: pretty; }
+/* Where her line sits right beside her (phone, tablet): she stays at its top, so she does not move up and down as the
+   line grows or shrinks from one question to the next. Her signs (sound waves, dots, question mark; the print page has
+   only the tick, which fits) are smaller and level with her head, so they stay in the gap and never cover the line. */
+@media (max-width: 899.98px) {
+  .stage .mitra, .pp-stage .mitra { align-self: flex-start; }
+  .stage .mi-x:not(.mi-check) { width: 26%; top: 0; right: -13%; }
+}
+/* Conversation on a laptop: the left column is a size container. Mitra is sized by its height (so on a short screen
+   she shrinks rather than pushing the question below the mic), and she keeps her place while the line under her
+   changes length: a spacer above her, which gives way first when the column is full, takes the place of centring. */
+@supports (container-type: size) {
+  @media (min-width: 900px) {
+    .app.live > .talk { container: mitra-talk / size; }
+    .app.live .stage { --mi: clamp(96px, 36cqh, 200px); }
+    /* a long line (a choice of forms, "not there: …") takes room from her first, then from Mitra, down to 64 px */
+    .app.live > .talk::before { content: ''; flex: 0 1000 calc(max(0px, (100cqh - clamp(96px, 36cqh, 200px) - 170px) / 2) + 12px); min-height: 12px; margin-bottom: -12px; }
+    .app.live > .talk > .stage { margin-top: 0; flex: 0 1 auto; min-height: 0; }
+    .app.live .stage .mitra { flex: 0 1 var(--mi); width: auto; height: auto; min-height: 64px; aspect-ratio: 1; }
+    /* a shorter column (a 720 or 768 px high laptop, more so with the speech notice): her line in slightly smaller type */
+    @container mitra-talk (max-height: 480px) {
+      .app.live .bubble { font-size: 20px; padding: 12px 14px; }
+    }
+    /* the column cut short (the keypad or the typing box open below it): she sits beside her line, as on a phone */
+    @container mitra-talk (max-height: 330px) {
+      .app.live .stage { --mi: clamp(56px, 45cqh, 96px); flex-direction: row; align-items: flex-start; gap: 10px; }
+      .app.live .stage .mitra { flex: none; width: var(--mi); height: var(--mi); min-height: 0; }
+      .app.live .bubble { width: auto; padding: 10px 12px; font-size: 19px; }
+      .app.live .bubble::before { display: none; }
+      .app.live .stage .mi-x:not(.mi-check) { width: 26%; top: 0; right: -13%; }
+    }
+  }
+}
+
+/* ---- r3: screens qa ---- */
+/* "Desk helper" and "Other language" look 36 px tall but take a 44 px tap (the extra is in the gap around the bar). */
+.hpill { position: relative; }
+.hpill::after { content: ''; position: absolute; inset: -4px 0; }
+/* "Helper needed" on a phone: the button goes under the text instead of squeezing it into a narrow column */
+@media (max-width: 459.98px) {
+  .helperbanner { flex-wrap: wrap; row-gap: 8px; }
+  .helperbanner .tx { flex-basis: calc(100% - 58px); }
+  .helperbanner button { margin-left: 58px; }
+}
+/* Nothing in the conversation is ever cut off below the mic: if a screen is too short for everything (the keypad on a
+   small phone), the page scrolls instead of hiding the buttons. */
+.app.live { overflow: hidden auto; }
+/* The keypad on a phone: the question gives way first (it scrolls inside its own area, fading at its foot), and the
+   picture steps aside while the keypad is open (there is no room for it). */
+@media (max-width: 599.98px) {
+  .app.live:has(> .sheetpanel) > .talk { flex-shrink: 1; min-height: 0; -webkit-mask: linear-gradient(#000 calc(100% - 14px), transparent); mask: linear-gradient(#000 calc(100% - 14px), transparent); }
+  .app.live:has(> .sheetpanel .keypad) > .main { display: none; }
+}
+/* On a short phone, and on a laptop where the keypad shares the form column, the keys are a little tighter (46 px). */
+@media (max-width: 899.98px) and (max-height: 860px), (min-width: 900px) {
+  .sheetpanel:has(> .keypad) { padding: 10px; gap: 8px; }
+  .keypad { gap: 6px; }
+  .key { min-height: 46px; }
+  .kdisplay { min-height: 44px; font-size: 24px; }
+  .sheetpanel:has(> .keypad) > .pill { min-height: 50px; }
+}
+/* The keypad on a tablet or laptop opens in the form column, over the lower part of the field card, so Mitra and her
+   question stay in view on the left; the picture above it scrolls clear of the keypad. */
+@media (min-width: 900px) {
+  .app.live > .sheetpanel:has(> .keypad) { grid-area: 5 / 2 / 8 / 3; align-self: end; margin: 12px 8px 16px; position: relative; z-index: 3; }
+  .app.live:has(> .sheetpanel .keypad) > .main { padding-bottom: 364px; }
+}
+/* scrolled into view with a little room around them (components/Widgets.tsx, NameParts.tsx) */
+.fieldbox, .nameparts { scroll-margin: 10px; }
+/* The review on a tablet or laptop: the card is wide, so its type grows to be read from a step back. */
+@media (min-width: 900px) {
+  .app.live .form { padding: 18px; }
+  .app.live .form h3 { font-size: 18px; margin-bottom: 10px; }
+  .app.live .rrow { gap: 12px; padding: 10px 12px; }
+  .app.live .rrow .tx { font-size: 15px; gap: 1px; }
+  .app.live .rrow .tx b { font-size: 21px; line-height: 1.3; }
+  .app.live .rrow .tx small { font-size: 13px; }
+  .app.live .rrow .stat { width: 30px; height: 30px; }
+  .app.live .bring { margin-top: 14px; gap: 8px; font-size: 15px; }
+  .app.live .bring span.c { padding: 6px 12px; }
+}
+
+/* ---- r3: review fixes ---- */
+/* A failed rule on a phone: Mitra's line above already says the rule, so the card keeps its room for the time left and the buttons. */
+@media (max-width: 599.98px) { .gstop .gfhead p { display: none; } }
+/* The laptop welcome: the form list keeps at least a screen of height, so typing in its search box does not pull the page up. */
+@media (min-width: 900px) { .app.intro .catalogue { min-height: calc(100vh - 32px); align-content: start; } }
+
+/* ---- service notes: one quiet notice, one line per thing that is not working ---- */
+.notice .nline { display: block; }
+.notice .nline + .nline { margin-top: 4px; }
+.pp-side > .notice { margin: 4px 0; }

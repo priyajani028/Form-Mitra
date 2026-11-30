@@ -4324,5 +4324,1670 @@
    "intent": "value",
    "extra": "why"
   }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મારે લગ્નની નોંધણી કરાવવી છે",
+  "expect": {
+   "intent": "service",
+   "value": "marriage-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "લગ્નનું પ્રમાણપત્ર જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "marriage-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "शादी का रजिस्ट्रेशन करवाना है",
+  "expect": {
+   "intent": "service",
+   "value": "marriage-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "विवाह प्रमाणपत्र चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "marriage-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "we got married and need the certificate",
+  "expect": {
+   "intent": "service",
+   "value": "marriage-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "marriage registration",
+  "expect": {
+   "intent": "service",
+   "value": "marriage-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "my wife lost her birth certificate, I need a copy",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "correct the name on my marriage certificate",
+  "expect": {
+   "intent": "service",
+   "value": "birth-cert-name-correction"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "transfer the property tax to my wife's name",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મારી પત્નીનો આવકનો દાખલો જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "income-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "પતિના જન્મના દાખલાની નકલ જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "पति के नाम पर संपत्ति ट्रांसफर करनी है",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "पत्नी का आय प्रमाणपत्र चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "income-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "marriage-registration",
+  "say": "કંકોત્રી નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "marriage_invitation": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "marriage-registration",
+  "say": "आधार कार्ड नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "marriage_ids": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "marriage-registration",
+  "say": "I don't have the wedding card",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "marriage_invitation": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "marriage-registration",
+  "say": "can I bring a photocopy of the Aadhaar?",
+  "expect": {
+   "intent": "what",
+   "doc": "marriage_ids"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "marriage-registration",
+  "say": "જન્મનો દાખલો ખોવાઈ ગયો છે",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "marriage_age_proof": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "marriage-registration",
+  "say": "change the wife's name",
+  "expect": {
+   "intent": "change",
+   "field": "wife_name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "marriage-registration",
+  "say": "સાક્ષીનું નામ બદલવું છે",
+  "expect": {
+   "intent": "change",
+   "field": "witness_name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "marriage-registration",
+  "say": "शादी की तारीख बदलनी है",
+  "expect": {
+   "intent": "change",
+   "field": "marriage_date"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "marriage-registration",
+  "say": "पति का नाम बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "husband_name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "skill": "marriage-registration",
+  "say": "why do you need the witness",
+  "expect": {
+   "intent": "why"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "skill": "marriage-registration",
+  "say": "રોહન કિરીટભાઈ મહેતા",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મારે મરણના દાખલાની નકલ જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "પપ્પાના મૃત્યુ પ્રમાણપત્રની કૉપી કાઢવી છે",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "જન્મની નોંધ નથી એવો દાખલો જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "non-availability-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "નોંધ ઉપલબ્ધ નથી તેનું પ્રમાણપત્ર જોઈએ",
+  "expect": {
+   "intent": "service",
+   "value": "non-availability-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "पिताजी के मृत्यु प्रमाणपत्र की नकल चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "मौत का प्रमाणपत्र दोबारा चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "अनुपलब्धता प्रमाणपत्र चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "non-availability-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "जन्म का रिकॉर्ड नहीं मिला, उसका प्रमाणपत्र चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "non-availability-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I need a copy of my mother's death certificate",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "another copy of the death certificate",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "non-availability certificate for my birth",
+  "expect": {
+   "intent": "service",
+   "value": "non-availability-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "a certificate that my birth record is not available",
+  "expect": {
+   "intent": "service",
+   "value": "non-availability-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I need a copy",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "copy of my son's birth certificate",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I lost my birth certificate",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "જન્મના દાખલાની નકલ જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "નકલ જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "जन्म प्रमाणपत्र की नकल चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "birth-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "कॉपी चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "death-certificate-copy"
+  },
+  "say": "સ્મશાનની પાવતી નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "death_cremation": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "death-certificate-copy"
+  },
+  "say": "पुरानी कॉपी नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "death_old_copy": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "death-certificate-copy"
+  },
+  "say": "I don't have the cremation receipt",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "death_cremation": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "non-availability-certificate"
+  },
+  "say": "સોગંદનામું નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "nac_affidavit": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "non-availability-certificate"
+  },
+  "say": "हलफनामा नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "nac_affidavit": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "non-availability-certificate"
+  },
+  "say": "I don't have a school leaving certificate",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "nac_proof": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "death-certificate-copy"
+  },
+  "say": "change the date of death",
+  "expect": {
+   "intent": "change",
+   "field": "death_date"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "death-certificate-copy"
+  },
+  "say": "મરણ સ્થળ બદલવું છે",
+  "expect": {
+   "intent": "change",
+   "field": "death_place"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "death-certificate-copy"
+  },
+  "say": "रिश्ता बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "death_relation"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "non-availability-certificate"
+  },
+  "say": "change the place",
+  "expect": {
+   "intent": "change",
+   "field": "nac_place"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "non-availability-certificate"
+  },
+  "say": "पिता का नाम बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "nac_parent"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "non-availability-certificate"
+  },
+  "say": "તારીખ બદલવી છે",
+  "expect": {
+   "intent": "change",
+   "field": "nac_date"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "death-certificate-copy"
+  },
+  "say": "દીકરી",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "death-certificate-copy"
+  },
+  "say": "what if I lost the old copy?",
+  "expect": {
+   "intent": "what",
+   "doc": "death_old_copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "non-availability-certificate"
+  },
+  "say": "हलफनामा खो गया है तो क्या करें",
+  "expect": {
+   "intent": "what",
+   "doc": "nac_affidavit"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "non-availability-certificate"
+  },
+  "say": "મરણ",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "non-availability-certificate"
+  },
+  "say": "birth",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "death-certificate-copy"
+  },
+  "say": "where do I find this?",
+  "expect": {
+   "intent": "where"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I want to pay my property tax",
+  "expect": {
+   "intent": "service",
+   "value": "property-tax-payment"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "house tax payment",
+  "expect": {
+   "intent": "service",
+   "value": "property-tax-payment"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મારે મિલકત વેરો ભરવો છે",
+  "expect": {
+   "intent": "service",
+   "value": "property-tax-payment"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "ઘરવેરાનું બિલ ભરવું છે",
+  "expect": {
+   "intent": "service",
+   "value": "property-tax-payment"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "मुझे संपत्ति कर का भुगतान करना है",
+  "expect": {
+   "intent": "service",
+   "value": "property-tax-payment"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "हाउस टैक्स जमा करना है",
+  "expect": {
+   "intent": "service",
+   "value": "property-tax-payment"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "I need a new water connection",
+  "expect": {
+   "intent": "service",
+   "value": "water-drainage-connection"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "drainage connection for my house",
+  "expect": {
+   "intent": "service",
+   "value": "water-drainage-connection"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "ગટરનું જોડાણ લેવું છે",
+  "expect": {
+   "intent": "service",
+   "value": "water-drainage-connection"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "નવું નળ કનેક્શન જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "water-drainage-connection"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "सीवर कनेक्शन के लिए आवेदन करना है",
+  "expect": {
+   "intent": "service",
+   "value": "water-drainage-connection"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "घर में नया पानी का कनेक्शन चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "water-drainage-connection"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "change the owner's name in the property tax",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "ઘરવેરામાં નામ ફેર કરાવવું છે",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "प्रॉपर्टी टैक्स में मालिक का नाम बदलना है",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "pay water bill",
+  "expect": {
+   "intent": "service",
+   "value": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "property-tax-payment",
+  "say": "પાવતી નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "taxpay_receipt": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "property-tax-payment",
+  "say": "पिछली रसीद नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "taxpay_receipt": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "water-drainage-connection",
+  "say": "I don't have the plumber's form",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "water_plumber_form": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "water-drainage-connection",
+  "say": "प्लंबर का नक्शा नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "water_plumber_form": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "property-tax-payment",
+  "say": "વોર્ડ બદલો",
+  "expect": {
+   "intent": "change",
+   "field": "taxpay_ward"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "property-tax-payment",
+  "say": "change the year",
+  "expect": {
+   "intent": "change",
+   "field": "taxpay_period"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "water-drainage-connection",
+  "say": "प्लंबर का नाम बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "water_plumber"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "skill": "water-drainage-connection",
+  "say": "change the connection",
+  "expect": {
+   "intent": "change",
+   "field": "water_kind"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "skill": "property-tax-payment",
+  "say": "what if I lost the tax bill?",
+  "expect": {
+   "intent": "what",
+   "doc": "property_tax_bill"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true
+  },
+  "skill": "water-drainage-connection",
+  "say": "પ્લમ્બરનું ફોર્મ ક્યાંથી મળશે?",
+  "expect": {
+   "intent": "where",
+   "doc": "water_plumber_form"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "મારી દુકાનની ગુમાસ્તા નોંધણી કરાવવી છે",
+  "expect": {
+   "intent": "service",
+   "value": "shop-establishment-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "नई दुकान का गुमास्ता पंजीकरण करवाना है",
+  "expect": {
+   "intent": "service",
+   "value": "shop-establishment-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "gumasta registration for my new business",
+  "expect": {
+   "intent": "service",
+   "value": "shop-establishment-registration"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "વૃદ્ધ પેન્શનનું ફોર્મ ભરવું છે",
+  "expect": {
+   "intent": "service",
+   "value": "welfare-schemes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "मेरी माँ के लिए वृद्धावस्था पेंशन का फॉर्म",
+  "expect": {
+   "intent": "service",
+   "value": "welfare-schemes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "my father needs the old age pension",
+  "expect": {
+   "intent": "service",
+   "value": "welfare-schemes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "વિધવા સહાય જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "welfare-schemes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "पीएम स्वनिधि योजना",
+  "expect": {
+   "intent": "service",
+   "value": "welfare-schemes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "widow pension",
+  "expect": {
+   "intent": "service",
+   "value": "welfare-schemes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "income certificate for the pension scheme",
+  "expect": {
+   "intent": "service",
+   "value": "income-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "पेंशन के लिए आय प्रमाणपत्र चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "income-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "યોજના માટે આવકનો દાખલો જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "income-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "income certificate for my shop",
+  "expect": {
+   "intent": "service",
+   "value": "income-certificate"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "my shop's property tax name transfer",
+  "expect": {
+   "intent": "service",
+   "value": "property-name-transfer"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "દુકાનમાં પાણીનું કનેક્શન જોઈએ",
+  "expect": {
+   "intent": "service",
+   "value": "water-drainage-connection"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "दुकान के लिए पानी का कनेक्शन",
+  "expect": {
+   "intent": "service",
+   "value": "water-drainage-connection"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "shop-establishment-registration"
+  },
+  "say": "ભાડા કરાર નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "shop_place": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "shop-establishment-registration"
+  },
+  "say": "पैन कार्ड नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "shop_pan": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "shop-establishment-registration"
+  },
+  "say": "I don't have the PAN card",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "shop_pan": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "welfare-schemes"
+  },
+  "say": "પાસબુક નથી",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "welfare_passbook": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "welfare-schemes"
+  },
+  "say": "उम्र का प्रमाण नहीं है",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "welfare_age_proof": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "welfare-schemes"
+  },
+  "say": "no age proof",
+  "expect": {
+   "intent": "doc",
+   "docs": {
+    "welfare_age_proof": false
+   }
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "change the shop name",
+  "expect": {
+   "intent": "change",
+   "field": "shop_name"
+  },
+  "skill": "shop-establishment-registration"
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "દુકાનનું સરનામું બદલો",
+  "expect": {
+   "intent": "change",
+   "field": "shop_address"
+  },
+  "skill": "shop-establishment-registration"
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "पिता का नाम बदलना है",
+  "expect": {
+   "intent": "change",
+   "field": "welfare_relative"
+  },
+  "skill": "welfare-schemes"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "change the bank",
+  "expect": {
+   "intent": "change",
+   "field": "welfare_bank"
+  },
+  "skill": "welfare-schemes"
  }
 ]

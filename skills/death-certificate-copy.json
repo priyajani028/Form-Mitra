@@ -1,0 +1,201 @@
+{
+  "id": "death-certificate-copy",
+  "status": "ready",
+  "note": "Papers, rules and fields follow the public AMC/SMC birth and death registration information and the Registration of Births and Deaths Act, 1969 (Section 17: anyone may ask for an extract of a registered entry) as of Nov 2026; confirm with the corporation before real use.",
+  "titleKey": "svc.death_copy.title",
+  "confirmKey": "request.confirm.death_copy",
+  "triggers": {
+    "any": [
+      "મરણ",
+      "મૃત્યુ",
+      "ડેથ",
+      "मृत्यु",
+      "मरण",
+      "मौत",
+      "डेथ",
+      "death",
+      "died",
+      "deceased"
+    ],
+    "also": [
+      "નકલ",
+      "કૉપી",
+      "કોપી",
+      "ખોવાઈ",
+      "ફરીથી",
+      "नकल",
+      "कॉपी",
+      "कोपी",
+      "प्रति",
+      "खो गया",
+      "खो गई",
+      "दोबारा",
+      "copy",
+      "copies",
+      "duplicate",
+      "another",
+      "extra",
+      "lost",
+      "again"
+    ]
+  },
+  "gates": [
+    {
+      "id": "registered_here",
+      "type": "yes_no",
+      "askKey": "gate.death.registered",
+      "pass": true,
+      "failKey": "gate.death.registered.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar",
+      "labelKey": "doc.aadhaar",
+      "kb": {"why": "kb.death_copy.why_aadhaar", "match": "kb.death_copy.match_aadhaar"},
+      "required": true,
+      "picture": "aadhaar_card",
+      "aliases": [
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "આધાર",
+        "आधार"
+      ]
+    },
+    {
+      "id": "death_old_copy",
+      "labelKey": "doc.death_old_copy",
+      "required": false,
+      "picture": "death_certificate",
+      "aliases": [
+        "old",
+        "certificate",
+        "death certificate",
+        "copy",
+        "old copy",
+        "certi",
+        "purana",
+        "purani",
+        "juni",
+        "dakhlo",
+        "જૂનો",
+        "જૂનું",
+        "જુનું",
+        "જૂની",
+        "જૂન",
+        "દાખલો",
+        "દાખલ",
+        "પ્રમાણપત્ર",
+        "નકલ",
+        "पुराना",
+        "पुराने",
+        "पुरानी",
+        "प्रमाणपत्र",
+        "प्रमाण पत्र",
+        "सर्टिफिकेट",
+        "पुरानी कॉपी"
+      ]
+    },
+    {
+      "id": "death_cremation",
+      "labelKey": "doc.death_cremation",
+      "required": false,
+      "picture": "cremation_receipt",
+      "aliases": [
+        "cremation",
+        "crematorium",
+        "burial",
+        "receipt",
+        "smashan",
+        "shamshan",
+        "kabrastan",
+        "pavti",
+        "સ્મશાન",
+        "અગ્નિસંસ્કાર",
+        "દફન",
+        "કબ્રસ્તાન",
+        "પાવતી",
+        "રસીદ",
+        "श्मशान",
+        "शमशान",
+        "अंतिम संस्कार",
+        "दफन",
+        "कब्रिस्तान",
+        "रसीद",
+        "पर्ची"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "death_name",
+      "type": "person_name",
+      "labelKey": "field.death_name.label",
+      "aliases": ["deceased", "person who died", "who died", "mritak", "marnar", "મૃતક", "મરનાર", "સ્વર્ગસ્થ", "मृतक", "मरने वाले", "स्वर्गीय", "दिवंगत"],
+      "askKey": "field.death_name.ask",
+      "whyKey": "help.why.death_name",
+      "whatKey": "help.what.death_name",
+      "whereKey": "help.where.death_name",
+      "spell": true,
+      "where": {
+        "doc": "death_old_copy",
+        "box": [7.2, 27.9, 85, 2.7]
+      }
+    },
+    {
+      "id": "death_date",
+      "type": "date",
+      "labelKey": "field.death_date.label",
+      "aliases": ["date of death", "died on", "maran tarikh", "મરણ તારીખ", "મૃત્યુ તારીખ", "मृत्यु तिथि", "मौत की तारीख"],
+      "askKey": "field.death_date.ask",
+      "whyKey": "help.why.death_date",
+      "whatKey": "help.what.death_date",
+      "whereKey": "help.where.death_date",
+      "where": {
+        "doc": "death_old_copy",
+        "box": [7.2, 36, 41.8, 2.7]
+      }
+    },
+    {
+      "id": "death_place",
+      "type": "text",
+      "labelKey": "field.death_place.label",
+      "aliases": ["place", "hospital", "sthal", "jagah", "jagya", "સ્થળ", "જગ્યા", "હોસ્પિટલ", "દવાખાનું", "स्थान", "जगह", "अस्पताल", "हॉस्पिटल"],
+      "askKey": "field.death_place.ask",
+      "whyKey": "help.why.death_place",
+      "whatKey": "help.what.death_place",
+      "whereKey": "help.where.death_place",
+      "where": {
+        "doc": "death_old_copy",
+        "box": [7.2, 38.7, 60, 4.7]
+      }
+    },
+    {
+      "id": "death_relation",
+      "type": "text",
+      "labelKey": "field.death_relation.label",
+      "aliases": ["relation", "relationship", "related", "sambandh", "rishta", "સંબંધ", "સગપણ", "रिश्ता", "संबंध"],
+      "askKey": "field.death_relation.ask",
+      "whyKey": "help.why.death_relation",
+      "whatKey": "help.what.death_relation",
+      "whereKey": "help.where.death_relation",
+      "where": {
+        "doc": "death_cremation",
+        "box": [4.4, 75.8, 52, 6.8]
+      }
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "death_name",
+      "death_date",
+      "death_place",
+      "death_relation"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

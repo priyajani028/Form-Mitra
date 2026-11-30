@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 1000 1414">
+<!-- SAMPLE drawing for the Form Mitra demo. Neutral stamp band, no emblem; made-up names and address; not a real agreement. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1c1c22}
+.s{font-family:'Noto Serif','Noto Serif Gujarati','Nirmala UI','Times New Roman',serif;font-size:17px}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.gr{fill:#2f6b3a}
+</style>
+<defs>
+<pattern id="gs" width="16" height="10" patternUnits="userSpaceOnUse">
+<rect width="16" height="10" fill="#e8f2e4"/>
+<path d="M0 5q4-5 8 0t8 0" fill="none" stroke="#86b886" stroke-width=".8"/>
+<path d="M0 5q4 5 8 0t8 0" fill="none" stroke="#d1a3c0" stroke-width=".6"/>
+</pattern>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+</defs>
+<rect width="1000" height="1414" fill="#fdfcf6"/>
+<rect x="40" y="36" width="920" height="270" fill="url(#gs)"/>
+<rect x="40" y="36" width="920" height="270" fill="none" stroke="#2f6b3a" stroke-width="3"/>
+<rect x="48" y="44" width="904" height="254" fill="none" stroke="#2f6b3a" stroke-width="1"/>
+<g transform="translate(500 158)">
+<ellipse rx="118" ry="100" fill="#f6faf3" stroke="#2f6b3a" stroke-width="2.5"/>
+<ellipse rx="104" ry="86" fill="none" stroke="#2f6b3a" stroke-width="1" stroke-dasharray="3 3"/>
+<g fill="none" stroke="#2f6b3a" stroke-opacity=".55" stroke-width="1"><ellipse rx="80" ry="30"/><ellipse rx="80" ry="30" transform="rotate(45)"/><ellipse rx="80" ry="30" transform="rotate(90)"/><ellipse rx="80" ry="30" transform="rotate(135)"/></g>
+<path d="M0-30C6-12 12-6 30 0C12 6 6 12 0 30C-6 12-12 6-30 0C-12-6-6-12 0-30Z" fill="#2f6b3a" fill-opacity=".35" stroke="#2f6b3a" stroke-width="1.4"/>
+<text y="70" class="m b gr" font-size="13">નમૂનો · SAMPLE</text>
+</g>
+<text x="210" y="122" class="m b gr" font-size="30" letter-spacing="2">NON JUDICIAL</text>
+<text x="210" y="158" class="m gr" font-size="20">નોન જ્યુડિશિયલ</text>
+<text x="210" y="196" class="m gr" font-size="14">STAMP PAPER · સ્ટેમ્પ પેપર</text>
+<text x="790" y="132" class="m b gr" font-size="52">₹ 300</text>
+<text x="790" y="166" class="m b gr" font-size="16" letter-spacing="1">THREE HUNDRED RUPEES</text>
+<text x="790" y="192" class="m gr" font-size="16">ત્રણસો રૂપિયા</text>
+<rect x="48" y="262" width="904" height="36" fill="#2f6b3a"/>
+<text x="500" y="286" class="m b" font-size="15" letter-spacing="2" style="fill:#fff">SAMPLE STAMP · FOR A DEMO ONLY · નમૂનો</text>
+<text x="60" y="336" class="b" font-size="15" style="fill:#b3261e">Serial No. CD 000000</text>
+<path d="M110 400V1360" stroke="#d9a0a0" stroke-width="1.5"/>
+<text x="530" y="436" class="m b" font-size="22">ભાડા કરાર</text>
+<text x="530" y="478" class="m b s" font-size="34" letter-spacing="4">RENT AGREEMENT</text>
+<rect x="388" y="486" width="284" height="2.5" fill="#1c1c22"/>
+<text x="130" y="534" class="s"><tspan class="b">તારીખ / Date : 01-04-2025</tspan></text>
+<text x="920" y="534" class="s r"><tspan class="b">સ્થળ / Place :</tspan> Ahmedabad</text>
+<g class="s">
+<text x="130" y="582" class="s">This RENT AGREEMENT is made at Ahmedabad on this 1st day of April, 2025,</text>
+<text x="530" y="620" class="s m b">BETWEEN</text>
+<text x="130" y="658" class="s b" font-size="19">Shri KANTILAL RAMANLAL SHAH</text>
+<text x="130" y="686" class="s">residing at 9, Sample Park, Navrangpura, Ahmedabad - 380000, hereinafter called the</text>
+<text x="130" y="714" class="s">"LANDLORD" (which expression shall include his heirs and assigns) of the ONE PART;</text>
+<text x="530" y="752" class="s m b">AND</text>
+<text x="130" y="790" class="s b" font-size="19">Shri NIRAV MAHESHBHAI DESAI</text>
+<text x="130" y="818" class="s">residing at 21, Sample Nagar, Maninagar, Ahmedabad - 380000, hereinafter called the</text>
+<text x="130" y="846" class="s">"TENANT" of the OTHER PART.</text>
+<text x="130" y="886" class="s">The Landlord lets out the premises described in the Schedule below to the Tenant</text>
+<text x="130" y="914" class="s">for use as a SHOP only, on a monthly rent of ₹ 8,000 (Rupees Eight Thousand only),</text>
+<text x="130" y="942" class="s">for a period of eleven months from 01-04-2025, on the terms written in this agreement.</text>
+<text x="130" y="982" class="s">1. The Tenant shall pay the rent on or before the 5th day of every month.</text>
+<text x="130" y="1010" class="s">2. The Tenant shall pay the electricity bill of the premises separately.</text>
+<text x="130" y="1038" class="s">3. The Tenant shall not sub-let the premises to anyone else.</text>
+</g>
+<rect x="130" y="1066" width="790" height="88" fill="none" stroke="#6b6b75" stroke-width="1.2"/>
+<text x="146" y="1092" class="b" font-size="14">SCHEDULE OF PREMISES / ભાડે આપેલી જગ્યા</text>
+<text x="146" y="1118" class="s" font-size="16">Shop No. 4, Ground Floor, Sample Complex, Ring Road, Ward 4,</text>
+<text x="146" y="1141" class="s" font-size="16">Ahmedabad - 380000. Carpet area 18.00 sq.m.</text>
+<path d="M150 1250c6-14 10-24 8-28m2 14c8-14 14-14 12-4s-8 12-10 6m16-6c8-6 10-2 6 4 8-6 14-8 18-2s12-2 22-6" fill="none" stroke="#1f3fa8" stroke-width="2" stroke-linecap="round"/>
+<path d="M560 1250c8-12 12-22 10-26m2 12c6-12 12-12 10-4s-6 10-8 6m14-4c6-6 10-4 6 2 8-4 12-6 16-2s14-2 24-8" fill="none" stroke="#1f3fa8" stroke-width="2" stroke-linecap="round"/>
+<path d="M130 1262H380M540 1262H790" stroke="#6b6b75" stroke-width="1.2"/>
+<text x="255" y="1282" class="m b" font-size="14">LANDLORD / મકાનમાલિક</text>
+<text x="665" y="1282" class="m b" font-size="14">TENANT / ભાડૂઆત</text>
+<text x="130" y="1322" font-size="13">WITNESSES: 1. ____________________    2. ____________________</text>
+<text x="920" y="1352" class="r" font-size="13">Page 1 of 3</text>
+<text x="500" y="1392" class="m" font-size="12" style="fill:#6b6b75">SAMPLE drawing for a demo: the names, address and rent are made up. Not a valid agreement.</text>
+<rect width="1000" height="1414" fill="url(#wm)"/>
+</svg>

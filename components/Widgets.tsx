@@ -6,6 +6,7 @@ import type { ValueView } from '@/lib/engine';
 import { keypadExample, keypadKeys } from '@/lib/keypad';
 import { GENERIC_PICTURE, NO_ZOOM, cleanBox, getPicture, pictureOf, whereZoom, type Box, type Picture } from '@/lib/pictures';
 import { CheckIcon, DocIcon, SearchIcon, XIcon } from './Icons';
+import { reducedMotion } from './Motion';
 
 export function LangChips({ lang, onPick }: { lang: Lang; onPick: (l: Lang) => void }) {
   return (
@@ -158,6 +159,13 @@ function WherePicture({ pic, box, label }: { pic: Picture; box: Box; label: stri
 
 /* ---------- the "search" style field box with empty slots or the captured value ---------- */
 export function FieldBox({ lang, field, view, boxes }: { lang: Lang; field: SkillField; view: ValueView | null; boxes: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  // A value read back ("Is this right?") is brought into view once, as it lands (each read-back mounts a new box): on a
+  // phone or a short laptop it would sit below the picture.
+  const readBack = !!view;
+  useEffect(() => {
+    if (readBack) box.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, [readBack]);
   const label = t(lang, field.labelKey);
   const en = lang !== 'en' ? t('en', field.labelKey) : '';
   let chips: string[] | null = null;
@@ -169,7 +177,7 @@ export function FieldBox({ lang, field, view, boxes }: { lang: Lang; field: Skil
     else chips = null;
   }
   return (
-    <div className="fieldbox">
+    <div className="fieldbox" ref={box}>
       <div className="fb-label">
         <SearchIcon size={22} />
         <span>{label}{en && <em> · {en}</em>}</span>

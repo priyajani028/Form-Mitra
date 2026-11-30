@@ -31,6 +31,7 @@ export const RestartIcon = ({ size }: P) => (
   <S size={size}><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" /></S>
 );
 export const BackIcon = ({ size }: P) => <S size={size}><path d="M15 5l-7 7 7 7" strokeWidth="3" /></S>;
+export const ChevronDownIcon = ({ size }: P) => <S size={size}><path d="M5 9l7 7 7-7" strokeWidth="3" /></S>;
 export const SearchIcon = ({ size }: P) => <S size={size}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l5 5" /></S>;
 export const HashIcon = ({ size }: P) => <S size={size}><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16" /></S>;
 export const PersonIcon = ({ size }: P) => <S size={size}><circle cx="12" cy="8" r="3.6" /><path d="M5 20a7 7 0 0 1 14 0" /></S>;

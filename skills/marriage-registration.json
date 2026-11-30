@@ -1,0 +1,273 @@
+{
+  "id": "marriage-registration",
+  "status": "ready",
+  "note": "Rules, papers and fields follow the Gujarat Registration of Marriages Act, 2006 (its memorandum of marriage) and the public AMC/SMC marriage registration information as of Nov 2026, kept to the essentials for a voice kiosk; confirm with the corporation before real use.",
+  "titleKey": "svc.marriage.title",
+  "confirmKey": "request.confirm.marriage",
+  "triggers": {
+    "any": [
+      "લગ્ન",
+      "મેરેજ",
+      "વિવાહ",
+      "विवाह",
+      "शादी",
+      "मैरिज",
+      "ब्याह",
+      "marriage",
+      "married",
+      "wedding",
+      "lagna",
+      "lagan",
+      "vivah",
+      "shaadi",
+      "shadi"
+    ],
+    "also": [
+      "નોંધણી",
+      "નોંધાવ",
+      "રજિસ્ટ્રેશન",
+      "રજીસ્ટ્રેશન",
+      "પંજીકરણ",
+      "पंजीकरण",
+      "पंजीयन",
+      "रजिस्ट्रेशन",
+      "रजिस्टर",
+      "register",
+      "registration",
+      "registered",
+      "nondhani",
+      "panjikaran"
+    ]
+  },
+  "gates": [
+    {
+      "id": "married_here",
+      "type": "yes_no",
+      "askKey": "gate.marriage.here",
+      "pass": true,
+      "failKey": "gate.marriage.here.fail"
+    },
+    {
+      "id": "ages",
+      "type": "yes_no",
+      "askKey": "gate.marriage.ages",
+      "pass": true,
+      "failKey": "gate.marriage.ages.fail"
+    }
+  ],
+  "documents": [
+    {
+      "id": "marriage_ids",
+      "labelKey": "doc.marriage_ids",
+      "picture": "aadhaar_card",
+      "required": true,
+      "aliases": [
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "aadhaar card",
+        "aadhar card",
+        "id",
+        "ids",
+        "identity",
+        "id card",
+        "photo id",
+        "voter",
+        "voter card",
+        "election card",
+        "licence",
+        "license",
+        "driving",
+        "pan",
+        "pan card",
+        "address",
+        "ration card",
+        "light bill",
+        "electricity",
+        "આધાર",
+        "આધાર કાર્ડ",
+        "ઓળખ",
+        "ઓળખપત્ર",
+        "ચૂંટણી કાર્ડ",
+        "મતદાર",
+        "લાઇસન્સ",
+        "પાન કાર્ડ",
+        "સરનામ",
+        "રહેઠાણ",
+        "રેશન કાર્ડ",
+        "લાઇટ બિલ",
+        "લાઈટ બિલ",
+        "आधार",
+        "आधार कार्ड",
+        "पहचान",
+        "पहचान पत्र",
+        "वोटर",
+        "वोटर कार्ड",
+        "मतदाता",
+        "लाइसेंस",
+        "पैन कार्ड",
+        "पता",
+        "पते",
+        "निवास",
+        "राशन कार्ड",
+        "बिजली बिल",
+        "लाइट बिल"
+      ]
+    },
+    {
+      "id": "marriage_age_proof",
+      "labelKey": "doc.marriage_age_proof",
+      "picture": "birth_certificate",
+      "required": true,
+      "aliases": [
+        "age",
+        "age proof",
+        "birth certificate",
+        "birth",
+        "school leaving",
+        "leaving certificate",
+        "lc",
+        "umar",
+        "umra",
+        "janam",
+        "ઉંમર",
+        "ઉમર",
+        "વય",
+        "જન્મ",
+        "જન્મનો દાખલો",
+        "જન્મ પ્રમાણપત્ર",
+        "શાળા છોડ્યા",
+        "લીવિંગ",
+        "એલસી",
+        "उम्र",
+        "आयु",
+        "जन्म",
+        "जन्म प्रमाणपत्र",
+        "जन्म प्रमाण पत्र",
+        "स्कूल छोड़ने",
+        "लीविंग",
+        "एलसी"
+      ]
+    },
+    {
+      "id": "marriage_invitation",
+      "labelKey": "doc.marriage_invitation",
+      "picture": "wedding_invitation",
+      "required": true,
+      "aliases": [
+        "invitation",
+        "invite",
+        "card",
+        "wedding card",
+        "marriage card",
+        "kankotri",
+        "kankotari",
+        "wedding photo",
+        "wedding photos",
+        "marriage photo",
+        "shaadi ka card",
+        "shadi ka card",
+        "કંકોત્રી",
+        "કંકોતરી",
+        "નિમંત્રણ",
+        "આમંત્રણ",
+        "કાર્ડ",
+        "લગ્નનો ફોટો",
+        "લગ્નના ફોટા",
+        "ફોટા",
+        "निमंत्रण",
+        "न्योता",
+        "कार्ड",
+        "शादी का कार्ड",
+        "शादी की फोटो",
+        "शादी का फोटो",
+        "शादी की तस्वीर",
+        "तस्वीर"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "id": "husband_name",
+      "type": "person_name",
+      "labelKey": "field.marriage_husband.label",
+      "aliases": ["husband", "groom", "pati", "dulha", "var", "પતિ", "વર", "વરરાજા", "पति", "वर", "दूल्हा", "दूल्हे"],
+      "askKey": "field.marriage_husband.ask",
+      "spell": true,
+      "where": {
+        "doc": "marriage_invitation",
+        "box": [22, 33, 56, 10.5]
+      },
+      "whyKey": "help.why.marriage_husband",
+      "whatKey": "help.what.marriage_husband",
+      "whereKey": "help.where.marriage_husband"
+    },
+    {
+      "id": "wife_name",
+      "type": "person_name",
+      "labelKey": "field.marriage_wife.label",
+      "aliases": ["wife", "bride", "patni", "dulhan", "kanya", "પત્ની", "કન્યા", "पत्नी", "वधू", "दुल्हन"],
+      "askKey": "field.marriage_wife.ask",
+      "spell": true,
+      "where": {
+        "doc": "marriage_invitation",
+        "box": [22, 49.5, 56, 10.5]
+      },
+      "whyKey": "help.why.marriage_wife",
+      "whatKey": "help.what.marriage_wife",
+      "whereKey": "help.where.marriage_wife"
+    },
+    {
+      "id": "marriage_date",
+      "type": "date",
+      "labelKey": "field.marriage_date.label",
+      "aliases": ["wedding date", "marriage date", "wedding day", "lagna ni tarikh", "shaadi ki tarikh", "લગ્નની તારીખ", "લગ્ન તારીખ", "શાદીની તારીખ", "शादी की तारीख", "विवाह की तारीख", "विवाह तिथि"],
+      "askKey": "field.marriage_date.ask",
+      "where": {
+        "doc": "marriage_invitation",
+        "box": [15, 63, 70, 7.4]
+      },
+      "whyKey": "help.why.marriage_date",
+      "whatKey": "help.what.marriage_date",
+      "whereKey": "help.where.marriage_date"
+    },
+    {
+      "id": "marriage_place",
+      "type": "text",
+      "labelKey": "field.marriage_place.label",
+      "aliases": ["venue", "place", "hall", "location", "sthal", "jagah", "jagya", "સ્થળ", "જગ્યા", "હોલ", "स्थान", "जगह", "हॉल"],
+      "askKey": "field.marriage_place.ask",
+      "where": {
+        "doc": "marriage_invitation",
+        "box": [15, 72, 70, 9.5]
+      },
+      "whyKey": "help.why.marriage_place",
+      "whatKey": "help.what.marriage_place",
+      "whereKey": "help.where.marriage_place"
+    },
+    {
+      "id": "witness_name",
+      "type": "person_name",
+      "labelKey": "field.marriage_witness.label",
+      "aliases": ["witness", "sakshi", "saakshi", "gawah", "gavah", "સાક્ષી", "गवाह", "साक्षी"],
+      "askKey": "field.marriage_witness.ask",
+      "spell": true,
+      "whyKey": "help.why.marriage_witness",
+      "whatKey": "help.what.marriage_witness",
+      "whereKey": "help.where.marriage_witness"
+    }
+  ],
+  "print": {
+    "titleKey": "print.title",
+    "qrFields": [
+      "service",
+      "husband_name",
+      "wife_name",
+      "marriage_date",
+      "marriage_place",
+      "witness_name"
+    ],
+    "watermark": "SAMPLE"
+  }
+}

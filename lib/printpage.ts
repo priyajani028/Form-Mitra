@@ -1,5 +1,6 @@
-import type { Out, Session } from './types';
+import type { Lang, Out, Say, Session } from './types';
 import { reopenReview } from './engine';
+import { t } from './i18n';
 
 /**
  * Helpers for the print page: the countdown back to the welcome screen (pure, and kept in sessionStorage so a reload
@@ -98,6 +99,12 @@ export function clockText(secs: number): string {
 
 /** The moments the remaining time is announced to screen readers (and the 30 s reminder is spoken). */
 export const ANNOUNCE_AT = [60, 30, 10] as const;
+/** The one spoken reminder on the print page, for people who cannot read the clock. */
+export const REMIND_AT = 30;
+
+/** What the print page says: the opening line, and the reminder at REMIND_AT seconds (or at `secs`). */
+export const printDoneLine = (lang: Lang): Say => ({ key: 'print.done', text: t(lang, 'print.done'), fixed: true });
+export const printTimerLine = (lang: Lang, secs: number = REMIND_AT): Say => ({ key: 'print.timer_say', text: t(lang, 'print.timer_say', { seconds: secs }), fixed: false });
 
 /**
  * The announcement mark passed between two readings of the seconds left, if any. When a slowed-down timer skips past more

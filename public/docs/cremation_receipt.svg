@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760">
+<!-- SAMPLE drawing for the Form Mitra demo. "City Municipal Corporation" is made up; generic seal; made-up names; not a real receipt. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#22201d}
+.g{fill:#5f5a52}
+.w{fill:#fff}
+.b{font-weight:700}
+.l{font-size:14px}
+.v{font-size:18px;font-weight:700}
+.n{font-size:16px}
+.r{text-anchor:end}
+.m{text-anchor:middle}
+.k{fill:#5a3e1b}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="c" d="M-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/>
+</defs>
+<rect width="1000" height="760" fill="#fffdf7"/>
+<rect x="20" y="20" width="960" height="720" fill="none" stroke="#5a3e1b" stroke-width="2.5"/>
+<rect x="26" y="26" width="948" height="708" fill="none" stroke="#5a3e1b" stroke-width=".8" stroke-dasharray="6 4"/>
+<g transform="translate(96 92)" fill="none" stroke="#5a3e1b">
+<circle r="54" stroke-width="3"/><circle r="34" stroke-width="1.4"/>
+<text font-size="10.5" letter-spacing=".8" class="k" style="stroke:none"><textPath href="#c">CITY MUNICIPAL CORPORATION ★ શહેર મહાનગરપાલિકા ★</textPath></text>
+<path d="M0-22C5-9 9-5 22 0C9 5 5 9 0 22C-5 9-9 5-22 0C-9-5-5-9 0-22Z" fill="#d98c2b" fill-opacity=".5" stroke-width="1.4"/>
+</g>
+<text x="470" y="64" class="m b k" font-size="23">શહેર મહાનગરપાલિકા</text>
+<text x="470" y="94" class="m b k" font-size="22" letter-spacing="1">CITY MUNICIPAL CORPORATION</text>
+<text x="470" y="118" class="m g" font-size="14">સ્મશાન ગૃહ: નમૂના સ્મશાન, અમદાવાદ · Crematorium: Sample Crematorium, Ahmedabad</text>
+<rect x="760" y="40" width="196" height="78" rx="8" fill="#fff4e2" stroke="#d98c2b" stroke-width="2"/>
+<text x="858" y="66" class="m b l">પાવતી નં. / Receipt No.</text>
+<text x="858" y="100" class="m b" font-size="24" style="fill:#b3261e">CR-004521</text>
+<rect x="40" y="140" width="920" height="42" fill="#5a3e1b"/>
+<text x="500" y="168" class="m b w" font-size="19" letter-spacing="1">અગ્નિસંસ્કાર / દફનવિધિ પાવતી · CREMATION / BURIAL RECEIPT</text>
+<rect x="40" y="196" width="920" height="432" fill="none" stroke="#d9cdb8" stroke-width="1.2"/>
+<path d="M40 248H960M40 300H960M40 352H960M40 404H960M40 456H960M40 508H960M40 576H960" stroke="#ece3d3" stroke-width="1"/>
+<path d="M330 196V628" stroke="#ece3d3" stroke-width="1"/>
+<text x="56" y="228" class="l g">અગ્નિસંસ્કાર તારીખ / Date of Cremation</text><text x="350" y="229" class="v">04/02/2024</text>
+<text x="620" y="228" class="l g">સમય / Time</text><text x="720" y="229" class="v">11:30 AM</text>
+<text x="56" y="280" class="l g">મૃતકનું નામ / Name of the Deceased</text><text x="350" y="281" class="v">હસમુખભાઈ રમણલાલ શાહ</text><text x="620" y="281" class="n">Hasmukhbhai Ramanlal Shah</text>
+<text x="56" y="332" class="l g">ઉંમર / Age · જાતિ / Sex</text><text x="350" y="333" class="v">72</text><text x="420" y="333" class="n"><tspan class="b">પુરુષ</tspan> / Male</text>
+<text x="56" y="384" class="l g">મરણ તારીખ / Date of Death</text><text x="350" y="385" class="v">03/02/2024</text>
+<text x="56" y="436" class="l g">મરણ સ્થળ / Place of Death</text><text x="350" y="437" class="v">નગર હૉસ્પિટલ, અમદાવાદ</text><text x="620" y="437" class="n">City Hospital, Ahmedabad</text>
+<text x="56" y="488" class="l g">સરનામું / Address</text><text x="350" y="489" class="n">12, સરદાર નગર, અમદાવાદ · 12, Sardar Nagar, Ahmedabad</text>
+<text x="56" y="538" class="l g">જાણ કરનારનું નામ /</text><text x="56" y="558" class="l g">Name of the Informant</text><text x="350" y="550" class="v">મીના હસમુખભાઈ શાહ</text><text x="620" y="550" class="n">Meena Hasmukhbhai Shah</text>
+<text x="56" y="606" class="l g">મૃતક સાથે સંબંધ / Relation</text><text x="350" y="607" class="v">પુત્રી</text><text x="420" y="607" class="n">/ Daughter</text>
+<text x="56" y="654" class="l">મરણ નોંધણી માટે વિગતો નગરપાલિકાને મોકલવામાં આવી છે.</text>
+<text x="56" y="674" class="l">Details sent to the corporation for registering the death.</text>
+<path d="M610 694c4-12 6-26 2-30m4 16c8-18 16-20 14-6s-9 16-12 9m20-9c7-9 12-5 9 4 9-9 16-11 20-5s12-4 25-9" fill="none" stroke="#3a2f74" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="660" y="716" class="m l">સ્મશાન ઇન્ચાર્જની સહી / In-charge's Signature</text>
+<g transform="translate(880 676) rotate(-10)" fill="none" stroke="#3b3fae" stroke-opacity=".8">
+<circle r="44" stroke-width="2.2"/><circle r="28" stroke-width="1.2"/>
+<text y="-3" class="m b" font-size="11" style="fill:#3b3fae;stroke:none">નમૂના</text>
+<text y="12" class="m b" font-size="11" style="fill:#3b3fae;stroke:none">SAMPLE</text>
+</g>
+<text x="56" y="712" class="l g">Specimen drawing for a demo · not a real receipt</text>
+<rect width="1000" height="760" fill="url(#wm)"/>
+</svg>

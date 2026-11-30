@@ -3,6 +3,13 @@ import income from '../skills/income-certificate.json';
 import birthCopy from '../skills/birth-certificate-copy.json';
 import addName from '../skills/birth-cert-add-name.json';
 import propertyTransfer from '../skills/property-name-transfer.json';
+import marriage from '../skills/marriage-registration.json';
+import deathCopy from '../skills/death-certificate-copy.json';
+import nonAvailability from '../skills/non-availability-certificate.json';
+import taxPayment from '../skills/property-tax-payment.json';
+import waterConnection from '../skills/water-drainage-connection.json';
+import shopRegistration from '../skills/shop-establishment-registration.json';
+import oldAgePension from '../skills/welfare-schemes.json';
 import index from '../skills/index.json';
 import type { Lang, Skill } from './types';
 
@@ -12,6 +19,13 @@ export const SKILLS: Skill[] = [
   birthCopy as unknown as Skill,
   addName as unknown as Skill,
   propertyTransfer as unknown as Skill,
+  marriage as unknown as Skill,
+  deathCopy as unknown as Skill,
+  nonAvailability as unknown as Skill,
+  taxPayment as unknown as Skill,
+  waterConnection as unknown as Skill,
+  shopRegistration as unknown as Skill,
+  oldAgePension as unknown as Skill,
 ];
 export const READY_SKILLS: Skill[] = SKILLS.filter((s) => s.status === 'ready');
 
@@ -20,7 +34,7 @@ export function getSkill(id: string | null): Skill | null {
   return SKILLS.find((s) => s.id === id) ?? null;
 }
 
-/* ---------- the catalogue: every civic-centre service, fillable ('ready') or only listed ('planned') ---------- */
+/* ---------- the catalogue: every civic-centre service on the welcome screen; 'ready' = its pack in skills/ fills it ---------- */
 
 export type Office = 'civic_centre' | 'ward_office' | 'jan_seva_kendra' | 'seva_setu';
 
@@ -31,7 +45,7 @@ export interface CatalogueEntry {
   office: Office;
   titleKey: string;
   descriptionKey: string;
-  /** Words people use for this service, per language. Route planned services; add weight for ready ones. */
+  /** Words people use for this service, per language. They route a request to it and add weight to its pack's own words. */
   triggers: Record<Lang, string[]>;
   /** Words that mean the request is something else: any of them rules this entry out ("transfer certificate" is a school paper). */
   exclude?: Record<Lang, string[]>;
@@ -75,7 +89,7 @@ const allTriggers = (e: CatalogueEntry | null): string[] => words(e?.triggers);
 interface Scored {
   id: string;
   score: number;
-  /** The words clearly say which form (a ready pack's own trigger pair, or a planned service's words). */
+  /** The words clearly say which form (a pack's own trigger pair, or the service's catalogue words). */
   strong: boolean;
 }
 
@@ -96,7 +110,7 @@ function score(id: string, low: string, toks: string[]): Scored | null {
 }
 
 export interface Route {
-  /** The one form the request points to, ready or planned. */
+  /** The one form the request points to. */
   pick: string | null;
   /** When several forms fit equally: the two or three best, to ask which one. */
   choices: string[];

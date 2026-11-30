@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+<!-- SAMPLE drawing for the Form Mitra demo. "City Municipal Corporation" is made up; generic seal; made-up names, numbers and amounts; not a real receipt. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1d2230}
+.g{fill:#5b6273}
+.w{fill:#fff}
+.b{font-weight:700}
+.l{font-size:13px}
+.v{font-size:17px;font-weight:700}
+.r{text-anchor:end}
+.m{text-anchor:middle}
+.k{fill:#1f3a6e}
+.i{fill:#5a2d82}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="c" d="M-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/>
+<path id="c2" d="M-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0"/>
+</defs>
+<rect width="1000" height="1000" fill="#fff"/>
+<rect x="20" y="20" width="960" height="960" fill="none" stroke="#1f3a6e" stroke-width="2.5"/>
+<rect x="26" y="26" width="948" height="948" fill="none" stroke="#1f3a6e" stroke-width=".8"/>
+<g transform="translate(100 98)" fill="none" stroke="#1f3a6e">
+<circle r="58" stroke-width="3"/><circle r="36" stroke-width="1.4"/>
+<text font-size="11" letter-spacing=".8" class="k" style="stroke:none"><textPath href="#c">CITY MUNICIPAL CORPORATION ★ શહેર મહાનગરપાલિકા ★</textPath></text>
+<path d="M0-24C5-10 10-5 24 0C10 5 5 10 0 24C-5 10-10 5-24 0C-10-5-5-10 0-24Z" fill="#e8a33a" fill-opacity=".55" stroke-width="1.4"/>
+<circle r="7" fill="#1f3a6e" fill-opacity=".6" stroke="none"/>
+</g>
+<text x="410" y="68" class="m b k" font-size="24">શહેર મહાનગરપાલિકા</text>
+<text x="410" y="100" class="m b k" font-size="25" letter-spacing="1">CITY MUNICIPAL CORPORATION</text>
+<text x="410" y="124" class="m g" font-size="13">Property Tax Department · મિલકત વેરા વિભાગ</text>
+<rect x="650" y="40" width="306" height="112" rx="8" fill="#f2f5fb" stroke="#c9d3e6" stroke-width="2"/>
+<text x="803" y="72" class="m b" font-size="15">પાવતી નંબર / Receipt No.</text>
+<text x="803" y="110" class="m b" font-size="22" letter-spacing="1">R/2024-25/004512</text>
+<text x="803" y="136" class="m g l">Date 12-07-2024 · Civic Centre (Sample)</text>
+<rect x="40" y="170" width="920" height="42" fill="#1f3a6e"/>
+<text x="500" y="198" class="m b w" font-size="19" letter-spacing="1">મિલકત વેરા પાવતી / PROPERTY TAX RECEIPT</text>
+<rect x="40" y="226" width="920" height="70" fill="#f2f5fb" stroke="#c9d3e6" stroke-width="1.2"/>
+<path d="M330 226V296M640 226V296" stroke="#c9d3e6" stroke-width="1.2"/>
+<text x="56" y="252" class="l g">ટેનામેન્ટ નંબર / Tenement No.</text><text x="56" y="281" class="v" style="fill:#b3261e">0614 0712 3456</text>
+<text x="346" y="252" class="l g">કયા વર્ષનો વેરો / Period Paid For</text><text x="346" y="281" class="v">2024-25</text>
+<text x="656" y="252" class="l g">ઝોન, વોર્ડ / Zone, Ward</text><text x="656" y="281" class="v">WEST · 04 - SAMPLE WARD</text>
+<text x="56" y="336" class="l g">માલિકનું નામ / Owner's Name</text>
+<text x="56" y="364" font-size="21" class="b">PATEL JAYANTILAL KANJIBHAI</text>
+<text x="56" y="400" class="l g">મિલકતનું સરનામું / Property Address</text>
+<text x="56" y="425" font-size="17">12, Sample Society, Near City Garden, Ring Road, Ahmedabad - 380000</text>
+<rect x="40" y="452" width="920" height="40" fill="#1f3a6e"/>
+<text x="56" y="478" class="b w" font-size="14">વિગત / Particulars</text>
+<text x="944" y="478" class="r b w" font-size="14">Amount (₹)</text>
+<rect x="40" y="452" width="920" height="214" fill="none" stroke="#c9d3e6" stroke-width="1.2"/>
+<path d="M40 526H960M40 560H960M40 594H960M40 628H960" stroke="#e1e6ef" stroke-width="1"/>
+<path d="M760 452V666" stroke="#d3dbe8" stroke-width="1"/>
+<text x="56" y="515" font-size="15">Property Tax, current period / મિલકત વેરો</text><text x="944" y="515" class="r" font-size="15">3,186.00</text>
+<text x="56" y="549" font-size="15">Water and Conservancy / પાણી અને સફાઈ</text><text x="944" y="549" class="r" font-size="15">590.00</text>
+<text x="56" y="583" font-size="15">Arrears / બાકી</text><text x="944" y="583" class="r" font-size="15">0.00</text>
+<text x="56" y="617" font-size="15">Rebate / વળતર</text><text x="944" y="617" class="r" font-size="15">-364.00</text>
+<rect x="40" y="628" width="920" height="38" fill="#e8eef8"/>
+<text x="56" y="653" class="v">Total Received / કુલ મળેલી રકમ</text><text x="944" y="653" class="r v">3,412.00</text>
+<rect x="40" y="686" width="560" height="84" rx="8" fill="#fff8e8" stroke="#e8a33a" stroke-width="2"/>
+<text x="60" y="718" font-size="15" class="b">Received with thanks / આભાર સહ મળ્યા</text>
+<text x="60" y="744" font-size="13" class="g">(Rupees Three Thousand Four Hundred Twelve Only)</text>
+<text x="60" y="762" font-size="13" class="g">Mode / રીત: CASH · Counter 3</text>
+<g transform="translate(790 728) rotate(-10)" fill="none" stroke="#5a2d82" stroke-opacity=".85">
+<circle r="50" stroke-width="2.5"/><circle r="30" stroke-width="1.2"/>
+<text font-size="10" letter-spacing=".5" class="i" style="fill-opacity:.85;stroke:none"><textPath href="#c2">TAX DEPARTMENT ★ CITY MUNICIPAL CORP. ★</textPath></text>
+<text y="4" class="m b i" font-size="12" style="stroke:none">PAID</text>
+</g>
+<path d="M736 806c6-16 12-30 8-34m2 18c8-18 16-20 14-6s-10 16-12 8m20-8c8-8 12-4 8 4 10-8 16-10 20-4s12-4 26-8" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="800" y="846" class="m l">Cashier / રોકડ અધિકારી</text>
+<text x="56" y="820" class="b" font-size="13" style="fill:#b3261e">સૂચના / NOTE:</text>
+<text x="56" y="842" class="g" font-size="12.5">1. Keep this receipt. Quote the tenement number for every payment.</text>
+<text x="56" y="860" class="g" font-size="12.5">2. This receipt is valid subject to realisation of the cheque, if any.</text>
+<text x="56" y="878" class="g" font-size="12.5">3. SAMPLE drawing for a demo: the corporation, names, numbers and amounts are all made up.</text>
+<rect x="56" y="900" width="396" height="50" fill="none" stroke="#9aa0ad" stroke-width="1"/>
+<g transform="translate(59 904) scale(1 42)"><path fill="#2a2f3a" d="M0 0h2v1h-2zM4 0h1v1h-1zM7 0h2v1h-2zM10 0h2v1h-2zM13 0h3v1h-3zM17 0h3v1h-3zM21 0h1v1h-1zM25 0h1v1h-1zM29 0h2v1h-2zM34 0h2v1h-2zM38 0h2v1h-2zM41 0h1v1h-1zM44 0h3v1h-3zM48 0h1v1h-1zM51 0h3v1h-3zM56 0h1v1h-1zM58 0h2v1h-2zM63 0h1v1h-1zM65 0h2v1h-2zM69 0h3v1h-3zM74 0h3v1h-3zM78 0h2v1h-2zM83 0h1v1h-1zM85 0h3v1h-3zM90 0h2v1h-2zM93 0h1v1h-1zM97 0h1v1h-1zM101 0h2v1h-2zM106 0h1v1h-1zM108 0h2v1h-2zM112 0h3v1h-3zM118 0h3v1h-3zM123 0h3v1h-3zM128 0h2v1h-2zM133 0h2v1h-2zM138 0h2v1h-2zM142 0h1v1h-1zM146 0h3v1h-3zM151 0h1v1h-1zM153 0h2v1h-2zM158 0h2v1h-2zM162 0h3v1h-3zM168 0h1v1h-1zM170 0h1v1h-1zM173 0h1v1h-1zM177 0h3v1h-3zM183 0h3v1h-3zM189 0h3v1h-3zM195 0h1v1h-1zM199 0h2v1h-2zM204 0h2v1h-2zM207 0h2v1h-2zM212 0h1v1h-1zM215 0h3v1h-3zM221 0h3v1h-3zM225 0h1v1h-1zM228 0h2v1h-2zM231 0h2v1h-2zM236 0h3v1h-3zM242 0h1v1h-1zM245 0h2v1h-2zM250 0h2v1h-2zM254 0h3v1h-3zM259 0h2v1h-2zM262 0h2v1h-2zM267 0h3v1h-3zM273 0h2v1h-2zM277 0h1v1h-1zM279 0h1v1h-1zM281 0h3v1h-3zM285 0h2v1h-2zM288 0h3v1h-3zM292 0h1v1h-1zM294 0h3v1h-3zM300 0h2v1h-2zM305 0h1v1h-1zM309 0h2v1h-2zM312 0h2v1h-2zM316 0h1v1h-1zM319 0h3v1h-3zM324 0h1v1h-1zM328 0h3v1h-3zM334 0h1v1h-1zM338 0h1v1h-1zM342 0h2v1h-2zM346 0h2v1h-2zM350 0h1v1h-1zM354 0h1v1h-1zM357 0h3v1h-3zM362 0h2v1h-2zM367 0h3v1h-3zM372 0h2v1h-2zM375 0h3v1h-3zM380 0h1v1h-1zM383 0h3v1h-3zM388 0h1v1h-1z"/></g>
+<rect width="1000" height="1000" fill="url(#wm)"/>
+</svg>

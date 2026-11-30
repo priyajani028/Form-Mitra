@@ -1,5 +1,5 @@
 {
-  "note": "Catalogue of the services shown on the welcome screen and used to route a request. status 'ready' = a pack in skills/ that Mitra can fill; 'planned' = listed only: Mitra says it cannot fill it yet and that the counter can help, and never states rules, fees, papers or timelines for it. Services and offices are as found for Ahmedabad (AMC) and Surat (SMC) in public sources in Nov 2026; they are not official guidance and must be checked with the corporation. The income certificate is a state (Jan Seva Kendra) service, not a civic-centre one.",
+  "note": "Catalogue of the services shown on the welcome screen and used to route a request. status 'ready' = a pack in skills/ that Mitra fills. Services and offices are as found for Ahmedabad (AMC) and Surat (SMC) in public sources in Nov 2026; they are not official guidance and must be checked with the corporation. The income certificate is a state (Jan Seva Kendra) service, and the old-age pension a Seva Setu one, not civic-centre services.",
   "offices": ["civic_centre", "ward_office", "jan_seva_kendra", "seva_setu"],
   "categories": [
     { "id": "birth_death", "titleKey": "cat.birth_death" },
@@ -52,7 +52,7 @@
     },
     {
       "id": "death-certificate-copy",
-      "status": "planned",
+      "status": "ready",
       "category": "birth_death",
       "office": "civic_centre",
       "titleKey": "svc.death_copy.title",
@@ -65,7 +65,7 @@
     },
     {
       "id": "non-availability-certificate",
-      "status": "planned",
+      "status": "ready",
       "category": "birth_death",
       "office": "civic_centre",
       "titleKey": "svc.non_availability.title",
@@ -96,7 +96,7 @@
     },
     {
       "id": "property-tax-payment",
-      "status": "planned",
+      "status": "ready",
       "category": "property",
       "office": "civic_centre",
       "titleKey": "svc.tax_payment.title",
@@ -114,7 +114,7 @@
     },
     {
       "id": "water-drainage-connection",
-      "status": "planned",
+      "status": "ready",
       "category": "water",
       "office": "civic_centre",
       "titleKey": "svc.water.title",
@@ -123,11 +123,16 @@
         "gu": ["પાણી", "ગટર", "ડ્રેનેજ", "નળ", "કનેક્શન", "જોડાણ"],
         "hi": ["पानी", "नल", "सीवर", "ड्रेनेज", "नाली", "कनेक्शन"],
         "en": ["water", "drainage", "sewer", "tap", "connection", "pipeline"]
+      },
+      "exclude": {
+        "gu": ["ચૂકવ", "ચુકવ", "બિલ", "વેરો ભર", "વેરા ભર"],
+        "hi": ["भुगतान", "पेमेंट", "बिल", "टैक्स भर", "कर भर"],
+        "en": ["pay", "paying", "payment", "bill", "bills"]
       }
     },
     {
       "id": "shop-establishment-registration",
-      "status": "planned",
+      "status": "ready",
       "category": "licences",
       "office": "civic_centre",
       "titleKey": "svc.shop.title",
@@ -140,28 +145,33 @@
     },
     {
       "id": "marriage-registration",
-      "status": "planned",
+      "status": "ready",
       "category": "marriage",
       "office": "ward_office",
       "titleKey": "svc.marriage.title",
       "descriptionKey": "svc.marriage.desc",
       "triggers": {
-        "gu": ["લગ્ન", "મેરેજ"],
-        "hi": ["विवाह", "शादी", "मैरिज"],
-        "en": ["marriage", "married", "wedding", "lagna", "vivah", "shaadi"]
+        "gu": ["લગ્ન", "મેરેજ", "વિવાહ"],
+        "hi": ["विवाह", "शादी", "मैरिज", "ब्याह"],
+        "en": ["marriage", "married", "wedding", "lagna", "vivah", "shaadi", "shadi"]
       }
     },
     {
       "id": "welfare-schemes",
-      "status": "planned",
+      "status": "ready",
       "category": "welfare",
       "office": "seva_setu",
       "titleKey": "svc.welfare.title",
       "descriptionKey": "svc.welfare.desc",
       "triggers": {
-        "gu": ["યોજના", "પેન્શન", "વિધવા", "સ્વનિધિ"],
-        "hi": ["योजना", "पेंशन", "विधवा", "स्वनिधि"],
-        "en": ["scheme", "schemes", "yojana", "pension", "widow", "svanidhi", "welfare"]
+        "gu": ["યોજના", "પેન્શન", "વિધવા", "સ્વનિધિ", "વૃદ્ધ સહાય", "વૃદ્ધાવસ્થા", "ઘડપણ"],
+        "hi": ["योजना", "पेंशन", "विधवा", "स्वनिधि", "वृद्धा", "बुढ़ापा", "बुजुर्ग"],
+        "en": ["scheme", "schemes", "yojana", "pension", "widow", "svanidhi", "welfare", "old age", "old-age", "elderly"]
+      },
+      "exclude": {
+        "gu": ["આવકનો દાખલો", "આવકના દાખલા", "આવકનું પ્રમાણપત્ર", "આવક પ્રમાણપત્ર", "આવકનો દાખલ"],
+        "hi": ["आय प्रमाण", "आय का प्रमाण", "आमदनी का प्रमाण", "इनकम सर्टिफिकेट"],
+        "en": ["income certificate", "income cert"]
       }
     },
     {

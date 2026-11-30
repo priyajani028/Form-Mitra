@@ -33,7 +33,8 @@ describe('a failed rule check explains the rule and hands off, never a dead end'
     expect(texts(o)).toMatch(/Only one name correction/);
     expect(texts(o)).toMatch(/counter decides/i);
     expect(texts(o)).toMatch(/desk helper/);
-    expect(texts(o)).toMatch(/go back/);
+    expect(texts(o)).toMatch(/change my answer/);
+    expect(texts(o)).toMatch(/back to the start by itself/);
   });
 
   it('every gate in every pack has its own text that ends with "the counter decides"', () => {
@@ -86,7 +87,7 @@ describe('a failed rule check explains the rule and hands off, never a dead end'
     const o = say(blockedAtCorrection(), 'banana');
     expect(o.session.blocked).toBe(true);
     expect(keys(o)).toEqual(['gate.options']);
-    for (const [lang, back, helper] of [['en', 'go back', 'call the helper'], ['gu', 'પાછળ જાઓ', 'સહાયકને બોલાવો'], ['hi', 'वापस जाओ', 'सहायक को बुलाओ']] as [Lang, string, string][]) {
+    for (const [lang, back, helper] of [['en', 'change my answer', 'call the helper'], ['gu', 'જવાબ બદલવો છે', 'સહાયકને બોલાવો'], ['hi', 'जवाब बदलना है', 'सहायक को बुलाओ']] as [Lang, string, string][]) {
       expect(t(lang, 'gate.options')).toContain(back);
       expect(t(lang, 'gate.options')).toContain(helper);
       expect(say(blockedAtCorrection(lang), back).session.blocked, `${lang}: ${back}`).toBe(false);
@@ -128,7 +129,7 @@ describe('a failed rule check explains the rule and hands off, never a dead end'
     const o = say(blockedAtCorrection(), 'help');
     expect(o.session.helper).toBe(true);
     expect(o.session.blocked).toBe(true);
-    expect(keys(o)).toEqual(['helper.calling']);
+    expect(keys(o)).toEqual(['helper.calling', 'gate.after_helper']);
     expect(say(o.session, 'go back').session.blocked).toBe(false);
   });
 

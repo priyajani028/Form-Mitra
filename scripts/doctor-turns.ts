@@ -121,7 +121,7 @@ export const COMPARE_CASES: LabelledCase[] = [
   { id: 'hi-mixed', what: 'answer and question together', said: 'मेरा नाम सीमा पटेल है, यह जानकारी कहाँ जाएगी?', ctx: at('hi', 'FIELDS', INCOME, 'applicant_name'), expect: { intent: 'value', value: 'सीमा पटेल', extra: ['question', 'where'] } },
   { id: 'en-capability', what: 'what Mitra can do', said: 'what can you do for me', ctx: at('en', 'WELCOME', null), expect: { intent: 'question', faq: ['capability', 'services'] } },
   { id: 'en-copy', what: 'request in a long sentence', said: "I lost my son's birth certificate and need a new copy", ctx: at('en', 'WELCOME', null), expect: { intent: 'service', service: 'birth-certificate-copy' } },
-  { id: 'en-planned', what: 'a form Mitra cannot fill yet', said: 'I want to register my marriage', ctx: at('en', 'WELCOME', null), expect: { intent: 'service', service: 'marriage-registration' } },
+  { id: 'en-marriage', what: 'a ward-office form, named in a sentence', said: 'I want to register my marriage', ctx: at('en', 'WELCOME', null), expect: { intent: 'service', service: 'marriage-registration' } },
   { id: 'en-date', what: 'date in a sentence', said: 'she was born on the 15th of August 2019', ctx: at('en', 'FIELDS', BIRTH, 'dob'), expect: { intent: 'value', value: '15 August 2019' } },
   { id: 'en-docs', what: 'papers talk', said: 'I have the Aadhaar and my ID but not the old certificate', ctx: at('en', 'DOCS', BIRTH), expect: { intent: 'doc', docs: { child_aadhaar: true, old_certificate: false } } },
   { id: 'en-where', what: 'where question', said: 'where do I find this on the paper?', ctx: at('en', 'FIELDS', BIRTH, 'dob'), expect: { intent: 'where' } },

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 1000 1414">
+<!-- SAMPLE drawing for the Form Mitra demo. Neutral stamp band, no emblem; made-up names; not a real affidavit. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1c1c22}
+.s{font-family:'Noto Serif','Noto Serif Gujarati','Nirmala UI','Times New Roman',serif;font-size:17px}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.gr{fill:#7a4a14}
+.i{fill:#5a2d82}
+</style>
+<defs>
+<pattern id="gs" width="16" height="10" patternUnits="userSpaceOnUse">
+<rect width="16" height="10" fill="#f6ecdc"/>
+<path d="M0 5q4-5 8 0t8 0" fill="none" stroke="#cfa36a" stroke-width=".8"/>
+<path d="M0 5q4 5 8 0t8 0" fill="none" stroke="#a7b9d6" stroke-width=".6"/>
+</pattern>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+</defs>
+<rect width="1000" height="1414" fill="#fdfcf6"/>
+<rect x="40" y="36" width="920" height="270" fill="url(#gs)"/>
+<rect x="40" y="36" width="920" height="270" fill="none" stroke="#7a4a14" stroke-width="3"/>
+<rect x="48" y="44" width="904" height="254" fill="none" stroke="#7a4a14" stroke-width="1"/>
+<g transform="translate(500 158)">
+<ellipse rx="118" ry="100" fill="#fbf6ee" stroke="#7a4a14" stroke-width="2.5"/>
+<ellipse rx="104" ry="86" fill="none" stroke="#7a4a14" stroke-width="1" stroke-dasharray="3 3"/>
+<g fill="none" stroke="#7a4a14" stroke-opacity=".55" stroke-width="1"><ellipse rx="80" ry="30"/><ellipse rx="80" ry="30" transform="rotate(45)"/><ellipse rx="80" ry="30" transform="rotate(90)"/><ellipse rx="80" ry="30" transform="rotate(135)"/></g>
+<path d="M0-30C6-12 12-6 30 0C12 6 6 12 0 30C-6 12-12 6-30 0C-12-6-6-12 0-30Z" fill="#7a4a14" fill-opacity=".35" stroke="#7a4a14" stroke-width="1.4"/>
+<text y="70" class="m b gr" font-size="13">નમૂનો · SAMPLE</text>
+</g>
+<text x="210" y="122" class="m b gr" font-size="30" letter-spacing="2">NON JUDICIAL</text>
+<text x="210" y="158" class="m gr" font-size="20">નોન જ્યુડિશિયલ</text>
+<text x="210" y="196" class="m gr" font-size="14">STAMP PAPER · સ્ટેમ્પ પેપર</text>
+<text x="790" y="128" class="m b gr" font-size="34" letter-spacing="2">SPECIMEN</text>
+<text x="790" y="166" class="m b gr" font-size="16" letter-spacing="1">AFFIDAVIT PAPER</text>
+<text x="790" y="192" class="m gr" font-size="16">સોગંદનામાનો કાગળ</text>
+<rect x="48" y="262" width="904" height="36" fill="#7a4a14"/>
+<text x="500" y="286" class="m b" font-size="15" letter-spacing="2" style="fill:#fff">SPECIMEN STAMP · DEMO DRAWING · નમૂનો</text>
+<text x="60" y="336" class="b" font-size="15" style="fill:#b3261e">Serial No. CD 000000</text>
+<path d="M110 380V1360" stroke="#d9a0a0" stroke-width="1.5"/>
+<text x="530" y="420" class="m b" font-size="26">સોગંદનામું</text>
+<text x="530" y="462" class="m b s" font-size="32" letter-spacing="4">AFFIDAVIT</text>
+<rect x="440" y="470" width="180" height="2.5" fill="#1c1c22"/>
+<g class="s">
+<text x="130" y="520" class="s">હું, <tspan class="b">રમેશભાઈ કનુભાઈ પટેલ</tspan>, ઉંમર 54, રહે. ખાડિયા, અમદાવાદ, સોગંદ પર જાહેર કરું છું કે:</text>
+<text x="130" y="548" class="s">I, <tspan class="b">Rameshbhai Kanubhai Patel</tspan>, aged 54, residing at Khadia, Ahmedabad, state on oath that:</text>
+<text x="130" y="598" class="s">1. મારો જન્મ <tspan class="b">12/06/1972</tspan> ના રોજ <tspan class="b">ઘરે, ખાડિયા, અમદાવાદ</tspan> ખાતે થયો હતો.</text>
+<text x="150" y="626" class="s">I was born on 12/06/1972 at home in Khadia, Ahmedabad.</text>
+<text x="130" y="674" class="s">2. મારા પિતાનું નામ <tspan class="b">કનુભાઈ ગોવિંદભાઈ પટેલ</tspan> અને માતાનું નામ <tspan class="b">સવિતાબેન</tspan> છે.</text>
+<text x="150" y="702" class="s">My father is Kanubhai Govindbhai Patel and my mother is Savitaben Kanubhai Patel.</text>
+<text x="130" y="750" class="s">3. તે સમયે મારા જન્મની નોંધણી થઈ ન હતી, અને તેની નોંધ મળતી નથી.</text>
+<text x="150" y="778" class="s">My birth was not registered at that time, and no record of it can be found.</text>
+<text x="130" y="826" class="s">4. મારા શાળા છોડ્યાના પ્રમાણપત્રમાં આ જ વિગતો છે, જેની નકલ સાથે જોડી છે.</text>
+<text x="150" y="854" class="s">My school leaving certificate gives the same details; a copy is attached.</text>
+<text x="130" y="902" class="s">5. ઉપરની વિગતો મારી જાણ અને માન્યતા મુજબ સાચી છે.</text>
+<text x="150" y="930" class="s">The above is true to the best of my knowledge and belief.</text>
+</g>
+<text x="130" y="1000" class="s"><tspan class="b">સ્થળ / Place :</tspan> અમદાવાદ / Ahmedabad</text>
+<text x="130" y="1030" class="s"><tspan class="b">તારીખ / Date :</tspan> 10/11/2026</text>
+<path d="M650 1012c6-14 10-24 8-28m2 14c8-14 14-14 12-4s-8 12-10 6m16-6c8-6 10-2 6 4 8-6 14-8 18-2s12-2 22-6" fill="none" stroke="#1f3fa8" stroke-width="2" stroke-linecap="round"/>
+<path d="M600 1030H880" stroke="#6b6b75" stroke-width="1.2"/>
+<text x="740" y="1052" class="m b" font-size="14">સોગંદ લેનારની સહી / DEPONENT</text>
+<g transform="translate(330 1170) rotate(-4)">
+<rect x="-190" y="-62" width="380" height="124" rx="6" fill="none" stroke="#5a2d82" stroke-opacity=".85" stroke-width="2.5"/>
+<text y="-36" class="m b i" font-size="14">NOTARY (SPECIMEN) · નોટરી</text>
+<text y="-12" class="m i" font-size="14">Sworn before me at Ahmedabad</text>
+<text y="10" class="m i" font-size="14">Reg. No. <tspan class="b">N-0000</tspan> · Date 10/11/2026</text>
+<text y="34" class="m i" font-size="13">Identified by the deponent's Aadhaar</text>
+<path d="M118 52c6-12 10-20 8-24m2 12c6-12 12-12 10-4s-6 10-8 6m14-6c6-6 8-2 6 2 8-6 12-6 16-2" fill="none" stroke="#5a2d82" stroke-width="1.8" stroke-linecap="round"/>
+</g>
+<g transform="translate(780 1180) rotate(10)" fill="none" stroke="#5a2d82" stroke-opacity=".8">
+<circle r="56" stroke-width="2.4"/><circle r="36" stroke-width="1.2"/>
+<text y="-3" class="m b" font-size="12" style="fill:#5a2d82;stroke:none">NOTARY</text>
+<text y="13" class="m b" font-size="12" style="fill:#5a2d82;stroke:none">SAMPLE</text>
+</g>
+<text x="500" y="1392" class="m" font-size="12" style="fill:#6b6b75">SAMPLE drawing for a demo: the names, numbers and details are made up. Not a valid affidavit.</text>
+<rect width="1000" height="1414" fill="url(#wm)"/>
+</svg>

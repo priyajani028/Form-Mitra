@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
-import type { Lang, Mood, Say, Session } from '@/lib/types';
+import type { Health, Lang, Mood, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { qrPayload, skillOf } from '@/lib/engine';
 import { clearSpeechCache, loadHealth, speakAll, stopSpeaking } from '@/lib/voice';
+import ServiceNotes from '@/components/ServiceNotes';
 import { PRINT_RETURN_MS } from '@/lib/thresholds';
-import { countdownUp, crossedMark, loadCountdown, markResume, restoreCountdown, SESSION_KEY, wipeStored } from '@/lib/printpage';
+import { countdownUp, crossedMark, loadCountdown, markResume, printDoneLine, printTimerLine, REMIND_AT, restoreCountdown, SESSION_KEY, wipeStored } from '@/lib/printpage';
 import Mitra from '@/components/Mitra';
 import PrintSheet from '@/components/PrintSheet';
 import PrintCountdown from '@/components/PrintCountdown';
@@ -17,10 +18,7 @@ import { BackIcon, PrintIcon, SpeakerIcon } from '@/components/Icons';
 const TOTAL_SECS = Math.round(PRINT_RETURN_MS / 1000);
 /** Mitra says goodbye for the last seconds. */
 const BYE_AT = 10;
-/** The one spoken reminder, for people who cannot read the clock. */
-const REMIND_AT = 30;
 
-const line = (lang: Lang, key: string, vars?: Record<string, number>): Say => ({ key, text: t(lang, key, vars), fixed: !vars });
 
 /**
  * The last screen: the filled SAMPLE sheet, with Mitra (thumbs up, then goodbye) and a two-minute countdown back
@@ -35,6 +33,7 @@ export default function PrintPage() {
   const [said, setSaid] = useState<Say | null>(null);
   const [talking, setTalking] = useState(false);
   const [announce, setAnnounce] = useState('');
+  const [health, setHealth] = useState<Health | null>(null);
   const run = useRef(0);
 
   useEffect(() => {
@@ -61,7 +60,8 @@ export default function PrintPage() {
     const my = ++run.current;
     setSaid(it);
     setTalking(true);
-    void speakAll([it], lang).finally(() => {
+    // Mitra's own voice even when the vendor is slow: nothing else waits here, so the browser voice never stands in.
+    void speakAll([it], lang, { patient: true }).finally(() => {
       if (my === run.current) setTalking(false);
     });
   }, []);
@@ -72,8 +72,9 @@ export default function PrintPage() {
   useEffect(() => {
     if (!lang) return;
     let live = true;
-    void loadHealth().then(() => {
-      if (live) say(line(lang, 'print.done'), lang);
+    void loadHealth().then((h) => {
+      setHealth(h);
+      if (live) say(printDoneLine(lang), lang);
     });
     return () => {
       live = false;
@@ -105,13 +106,13 @@ export default function PrintPage() {
     if (!lang) return;
     if (secs > before) {
       // Started again after printing: back to the opening line.
-      setSaid((x) => (x?.key === 'print.timer_say' ? line(lang, 'print.done') : x));
+      setSaid((x) => (x?.key === 'print.timer_say' ? printDoneLine(lang) : x));
       setAnnounce('');
       return;
     }
     const mark = crossedMark(before, secs);
     if (mark === null) return;
-    const it = line(lang, 'print.timer_say', { seconds: secs });
+    const it = printTimerLine(lang, secs);
     setAnnounce(it.text);
     if (mark === REMIND_AT) say(it, lang);
   }, [secs, lang, say]);
@@ -121,7 +122,7 @@ export default function PrintPage() {
   if (!sk) return null;
 
   const ending = !paused && secs <= BYE_AT;
-  const now = ending ? line(lang, 'print.bye') : said ?? line(lang, 'print.done');
+  const now: Say = ending ? { key: 'print.bye', text: t(lang, 'print.bye'), fixed: true } : said ?? printDoneLine(lang);
   const mood: Mood = ending ? 'hello' : talking && now.key === 'print.timer_say' ? 'asking' : 'thumbs';
 
   return (
@@ -134,6 +135,7 @@ export default function PrintPage() {
             <span>{now.text}</span>
           </div>
         </div>
+        <ServiceNotes lang={lang} uses={['tts']} health={health} />
         <PrintCountdown lang={lang} secs={secs} totalSecs={TOTAL_SECS} paused={paused} announce={announce} onStartNow={wipe} />
         <div className="pp-actions">
           <button type="button" className="pill" onClick={() => window.print()}><PrintIcon size={22} /> {t(lang, 'print.button')}</button>

@@ -1,20 +1,24 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Lang, Mood, Out, Say, Session } from '@/lib/types';
+import type { Health, Lang, Mood, Out, Say, Session } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
 import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
 import { afterHold, asksModel, HOLD_AFTER_MS, interpretTurn, prepareTurn, stepCode, type TurnSource } from '@/lib/turn';
-import { changeChoices, checklist, currentField, describeValue, expectsInput, expectsYesNo, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
+import { changeChoices, checklist, currentField, describeValue, expectsInput, expectsYesNo, failedGate, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, prefetchSpeech, speakAll, speakHold, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import { ACK_IDS, warmModel } from '@/lib/llm';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
-import { resumeFromPrint, wipeStored } from '@/lib/printpage';
+import { printDoneLine, printTimerLine, resumeFromPrint, wipeStored } from '@/lib/printpage';
+import { markService } from '@/lib/status';
+import ServiceNotes from '@/components/ServiceNotes';
+import { resumeFromGate } from '@/lib/gatestop';
 import Mitra from '@/components/Mitra';
 import { reducedMotion, Scene, viewTransition } from '@/components/Motion';
 import { useIdleWipe } from '@/components/useIdleWipe';
+import { useGateCountdown } from '@/components/useGateCountdown';
 import ConfirmWipe from '@/components/ConfirmWipe';
 import Catalogue from '@/components/Catalogue';
 import NameParts from '@/components/NameParts';
@@ -28,12 +32,13 @@ import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
 import { HandoffBar, Handoffs, type HandoffAct } from '@/components/Handoffs';
 import {
-  BackIcon, CalendarIcon, CheckIcon, DocIcon, GridIcon, HashIcon, MicIcon, PersonIcon,
+  BackIcon, CalendarIcon, CheckIcon, ChevronDownIcon, DocIcon, GridIcon, HashIcon, MicIcon, PersonIcon,
   PrintIcon, QrIcon, RestartIcon, SpeakerIcon, XIcon,
 } from '@/components/Icons';
 
 type Phase = 'idle' | 'listening' | 'processing' | 'speaking';
 const KEY = 'formmitra.session';
+const FORMS_ID = 'forms';
 const greetLine = (l: Lang): Say => ({ key: 'greet', text: t(l, 'greet'), fixed: true });
 /** Said once while the model is still working on a turn (lib/turn.ts HOLD_AFTER_MS). */
 const holdLine = (l: Lang): Say => ({ key: 'hold.ok', text: t(l, 'hold.ok'), fixed: true });
@@ -51,7 +56,10 @@ export default function Home() {
   const [heard, setHeard] = useState('');
   const [typed, setTyped] = useState('');
   const [started, setStarted] = useState(false);
+  // An i18n key, so the notice follows the language picked after it showed.
   const [notice, setNotice] = useState('');
+  // What /api/health said (null until it answers): which services have their keys set, for the notes on this screen.
+  const [health, setHealth] = useState<Health | null>(null);
   const [panel, setPanel] = useState(false);
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [helloIdx, setHelloIdx] = useState(0);
@@ -80,8 +88,9 @@ export default function Home() {
   const resumed = useRef<Out | null>(null);
   useEffect(() => {
     // "Go back to edit" on the print page leaves a one-time flag: those answers return to the review (kept in a ref, so
-    // React's second mount in development resumes too). Nothing else is ever resumed.
-    resumed.current ??= resumeFromPrint();
+    // React's second mount in development resumes too). A failed rule check whose countdown is running is resumed with the
+    // time it had left (lib/gatestop.ts). Nothing else is ever resumed.
+    resumed.current ??= resumeFromPrint() ?? resumeFromGate();
     let live = true;
     if (resumed.current) {
       // The review shows at once; Mitra speaks once the voice settings are known (below), so the line is in the chosen voice.
@@ -94,6 +103,7 @@ export default function Home() {
       clearSpeechCache();
     }
     void loadHealth().then((h) => {
+      setHealth(h);
       // The greeting, the holding line and the acknowledgements are ready before the first tap, and the model's instruction
       // for the welcome screen is loaded into its cache.
       const l = sRef.current.lang;
@@ -103,7 +113,7 @@ export default function Home() {
       if (live && resumed.current && sRef.current === resumed.current.session) void apply(resumed.current);
       if (!h.stt && !browserVoiceAvailable(sRef.current.lang) && typeof window !== 'undefined') {
         const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
-        if (!w.SpeechRecognition && !w.webkitSpeechRecognition) setNotice(t(sRef.current.lang, 'ui.no_voice'));
+        if (!w.SpeechRecognition && !w.webkitSpeechRecognition) setNotice('ui.no_voice');
       }
     });
     return () => {
@@ -126,6 +136,17 @@ export default function Home() {
     return () => window.clearInterval(id);
   }, [started]);
 
+  // Welcome on a laptop: the forms sit below the first screenful, and the hint that points to them fades once they are in view.
+  const [formsInView, setFormsInView] = useState(false);
+  useEffect(() => {
+    const el = started ? null : document.getElementById(FORMS_ID);
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setFormsInView(e.isIntersecting), { rootMargin: '0px 0px -15% 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [started]);
+  const toForms = () => document.getElementById(FORMS_ID)?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+
   // Review: keep the row being read aloud in view.
   const readingField = phase === 'speaking' ? reading?.focus : undefined;
   useEffect(() => {
@@ -147,7 +168,9 @@ export default function Home() {
     // While the person answers, the likely replies are made ready: both answers to a yes/no question first, then the holding
     // line and the acknowledgements (already in memory after the first time).
     const likely = expectsYesNo(cur) ? (['yes', 'no'] as const).map((intent) => step(cur, { intent, text: '' })) : [];
-    prefetchSpeech([...likely.map((o) => ({ say: o.say.slice(0, 2), lang: o.session.lang, slow: o.slow })), { say: [holdLine(cur.lang), ...ackLines(cur.lang)], lang: cur.lang }]);
+    // At the review, the print page's lines too: they then play at once there, in Mitra's voice.
+    const toPrint = cur.step === 'REVIEW' ? [{ say: [printDoneLine(cur.lang), printTimerLine(cur.lang)], lang: cur.lang }] : [];
+    prefetchSpeech([...likely.map((o) => ({ say: o.say.slice(0, 2), lang: o.session.lang, slow: o.slow })), { say: [holdLine(cur.lang), ...ackLines(cur.lang)], lang: cur.lang }, ...toPrint]);
     const r = await listen(cur.lang, {
       silenceMs: silenceMsFor(cur, currentField(cur)),
       onPartial: (p) => setHeard(maskPrivateNumbers(p, { allowLong }).text),
@@ -160,16 +183,19 @@ export default function Home() {
     if (r.error === 'unsupported' || r.error === 'denied') {
       setPhase('idle');
       setMood('idle');
-      setNotice(t(cur.lang, 'ui.no_voice'));
+      setNotice(r.error === 'denied' ? 'status.mic_denied' : 'ui.no_voice');
       return;
     }
+    // The microphone works again: its note goes.
+    setNotice((n) => (n === 'status.mic_denied' ? '' : n));
     if (!r.text) {
       silent.current += 1;
       setPhase('idle');
       setMood('confused');
       if (silent.current < 3) {
         const k = silent.current >= 2 ? 'noheard2' : 'noheard';
-        const line: Say[] = [{ key: k, text: t(cur.lang, k), fixed: true }, ...(k === 'noheard2' ? [{ key: 'helper.offer', text: t(cur.lang, 'helper.offer'), fixed: true }] : [])];
+        // The desk helper is offered only if it has not been called already.
+        const line: Say[] = [{ key: k, text: t(cur.lang, k), fixed: true }, ...(k === 'noheard2' && !cur.helper ? [{ key: 'helper.offer', text: t(cur.lang, 'helper.offer'), fixed: true }] : [])];
         setSay(line);
         await speakAll(line, cur.lang);
         if (my === runId.current && silent.current < 2) void doListen();
@@ -243,6 +269,9 @@ export default function Home() {
       window.clearTimeout(holdTimer);
       replyReady.abort();
       turnLog.markInterpret(turn, via, reason);
+      // The model answered, or could not be reached (its note shows until it answers again).
+      if (via === 'llm') markService('llm', true);
+      else if (reason === 'http' || reason === 'error' || reason === 'timeout') markService('llm', false);
       // A holding line already sounding is short: the reply starts when it ends, never over it.
       const held = hold ? await hold : false;
       // Anything since (a wipe, a tap, a new turn) wins: a late model answer must not bring back an old session.
@@ -306,6 +335,12 @@ export default function Home() {
   };
   // Five minutes with no tap and no answer: everything is wiped and the welcome screen returns (lib/thresholds.ts).
   useIdleWipe(started, restart, s);
+  // Stopped at a failed rule check: once Mitra has said why, two minutes back to the start, then everything is wiped as on
+  // the print page. "Change my answer" ends the countdown; calling the helper does not.
+  const gateSecs = useGateCountdown(started && !!failedGate(s), phase === 'idle' || phase === 'listening', () => {
+    wipeStored();
+    restart();
+  });
 
   const onMic = () => {
     if (!started) return void start();
@@ -421,7 +456,7 @@ export default function Home() {
       </div>
       <HandoffBar lang={lang} helper={!!s.helper} onAct={handoff} />
       {started && <ProgressDots s={s} />}
-      {notice && <div className="notice">{notice}</div>}
+      <ServiceNotes lang={lang} uses={['stt', 'tts', 'llm']} health={health} extra={notice} />
 
       {!started ? (
         <div className="main">
@@ -431,8 +466,13 @@ export default function Home() {
               <div className="hello"><Scene kind="text" k={helloLang}><span lang={helloLang}>{t(helloLang, 'hello')}</span></Scene></div>
             </div>
             <div className="sub">{t(lang, 'ui.welcome_sub')}</div>
-            <Catalogue lang={lang} onChoose={chooseService} />
-            <div className="askhint">{t(lang, 'ui.ask_anything')}</div>
+            {/* laptop only (globals.css): the first screenful is Mitra and the mic; this points to the forms below it */}
+            <button type="button" className={`scrollhint${formsInView ? ' gone' : ''}`} onClick={toForms}>
+              <span>{t(lang, 'ui.forms_below')}</span>
+              <ChevronDownIcon size={26} />
+            </button>
+            <Catalogue id={FORMS_ID} lang={lang} onChoose={chooseService} />
+            <div className="askhint">{t(lang, 'ui.ask_anything_welcome')}</div>
           </div>
         </div>
       ) : (
@@ -452,7 +492,7 @@ export default function Home() {
         </div>
 
         <Scene className="main" k={sceneKey(s)} after={sk && s.step === 'FIELDS' ? <FormStrip s={s} /> : null}>
-          <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={askRestart} onType={() => setPanel(true)} onPickLang={pickLang} onSession={commit} />
+          <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={askRestart} onType={() => setPanel(true)} onPickLang={pickLang} onSession={commit} gateSecs={gateSecs} />
 
           {changeView.length > 0 && <ChangePicker lang={lang} options={changeView} onPick={onPickChange} />}
 
@@ -523,7 +563,8 @@ export default function Home() {
       )}
 
       {panel && started && !isReview && (
-        (f?.type === 'regno' || keypadOnly(f)) && s.awaiting === 'value' ? (
+        // The keypad only for a field that takes it; at a rule question or a failed one, the typing box.
+        inFields && (f?.type === 'regno' || keypadOnly(f)) && s.awaiting === 'value' ? (
           <Keypad lang={lang} field={f} onDone={(d) => void handleText(d, { source: 'keypad' })} />
         ) : (
           <form className="sheetpanel" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { const v = typed; setTyped(''); void handleText(v, { source: 'typed' }); } }}>

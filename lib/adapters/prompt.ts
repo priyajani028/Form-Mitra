@@ -93,7 +93,7 @@ intent is one of: ${LLM_INTENTS.join(', ')}, unknown.
 - value: they are giving the answer to the current question.
 - doc: they say which papers they have or do not have. "docs" ${shape.docs}, only for papers they clearly mention.
 - partial: they say they have only some papers (for example "two out of three") without naming which.
-- service: they name the form they want (at the start, or instead of yes or no). Set "service" to one id from FORMS, ready or planned. If the sentence fits two or three forms equally (for example just "birth certificate"), leave "service" empty and put their ids in "choices". When forms were just offered, an answer such as "the second one" or "the copy" picks one of them.
+- service: they name the form they want (at the start, or instead of yes or no). Set "service" to one id from FORMS. If the sentence fits two or three forms equally (for example just "birth certificate"), leave "service" empty and put their ids in "choices". When forms were just offered, an answer such as "the second one" or "the copy" picks one of them.
 - question: they ask something (papers, steps, rules, data safety, what you can do). Set "faq" to the best fit of: ${FAQ_IDS.map((f) => `${f} = ${FAQ_MEANING[f]}`).join('; ')}. Write "answer" (see ANSWERS).
 - why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, ${shape.aboutPaper}; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc". Write "answer" (see ANSWERS).
 - change: they want to change an earlier answer ("change the name", "the date should be the 16th"). Put each detail they want to change in "fields" as ${shape.change}. Leave "value" empty.
@@ -120,7 +120,7 @@ Rules: never decide eligibility, never choose the next step, never fill a value 
 
 Session language: ${language}.
 
-FORMS (id | ready = Mitra fills it, planned = listed only | title | what it is | words people use):
+FORMS (id | status | title | what it is | words people use):
 ${formsBlock(lang)}
 
 TEXTS for every form, you may reword for an answer ([key] text):

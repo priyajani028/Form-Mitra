@@ -3,6 +3,7 @@ import { Lru } from './lru';
 import { MAX_TURN_MS, NO_SPEECH_MS, SILENCE_MS, VOICE_RMS } from './thresholds';
 import { turnLog, type AudioVia, type HeardTiming } from './turnlog';
 import { browserRate, clipRate, rankBrowserVoices, sanitizePrefs, ttsPace, type Pace, type VoicePrefs } from './voices';
+import { markService } from './status';
 
 /**
  * Browser-side voice layer. Everything here works with NO keys:
@@ -299,10 +300,14 @@ async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string |
       body: JSON.stringify({ text, lang, slow, pace, ...(voice ? { voice } : {}) }),
       signal: ctl.signal,
     });
+    // A refused key, used-up credit or a vendor error means the voice service is not reachable; a bad line is not that.
+    markService('tts', r.ok || (r.status >= 400 && r.status < 500 && ![401, 402, 403, 429].includes(r.status)));
     if (!r.ok) return null;
     const j = (await r.json()) as { audio?: string; mime?: string };
     return j.audio ? `data:${j.mime ?? 'audio/wav'};base64,${j.audio}` : null;
   } catch {
+    // No answer at all (no internet, server down); a line called off or cut short by the wait is not counted.
+    if (!ctl.signal.aborted) markService('tts', false);
     return null;
   } finally {
     clearTimeout(timer);
@@ -316,7 +321,8 @@ const audioKey = (text: string, lang: Lang, slow: boolean, voice: string | undef
  * Starts (or reuses) the request for one sentence. A reply line that is still waiting as a prefetch is taken over by the
  * reply: it goes ahead of the other prefetches, and stops with the reply.
  */
-function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace, opts: { fixed?: boolean; prefetch?: boolean } = {}): { url: Promise<string | null>; cached: boolean } {
+/** `patient`: nothing else waits on this line (the print page), so it gets the longest wait rather than the browser voice. */
+function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace, opts: { fixed?: boolean; prefetch?: boolean; patient?: boolean } = {}): { url: Promise<string | null>; cached: boolean } {
   const key = audioKey(text, lang, slow, voice, pace);
   const hit = ttsFixedCache.get(key) ?? ttsCache.get(key);
   if (hit) {
@@ -329,7 +335,7 @@ function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | un
     return { url: hit, cached: true };
   }
   const cache = opts.fixed ? ttsFixedCache : ttsCache;
-  const job = ttsJob(key, cache, (signal, low) => fetchSay(text, lang, slow, voice, pace, signal, low), !!opts.prefetch);
+  const job = ttsJob(key, cache, (signal, low) => fetchSay(text, lang, slow, voice, pace, signal, low || !!opts.patient), !!opts.prefetch);
   cache.set(key, job.url);
   ttsJobs.set(key, job);
   ttsQueue.push(job);
@@ -491,14 +497,14 @@ function browserSay(text: string, lang: Lang, rate: number, uri: string | undefi
 export async function speakAll(
   items: Say[],
   lang: Lang,
-  opts: { slow?: boolean; onItem?: (i: number, s: Say) => void } = {},
+  opts: { slow?: boolean; patient?: boolean; onItem?: (i: number, s: Say) => void } = {},
 ): Promise<boolean> {
   stopSpeaking();
   const myToken = token;
   // The turn this reply answers, for the first-sound timing (none for the greeting or a re-prompt).
   const turn = turnLog.current();
   try {
-    return await speakLines(items, lang, !!opts.slow, getVoicePrefs(), myToken, (i, it, via) => {
+    return await speakLines(items, lang, !!opts.slow, getVoicePrefs(), myToken, !!opts.patient, (i, it, via) => {
       if (via) turnLog.markAudio(turn, via);
       opts.onItem?.(i, it);
     });
@@ -516,7 +522,7 @@ export function previewVoice(text: string, lang: Lang, choice: { server?: string
     browser: { ...p.browser, [lang]: choice.browser },
     pace: choice.pace,
   };
-  return speakLines([{ key: 'voice.sample_line', text, fixed: false }], lang, false, trial, token, () => {});
+  return speakLines([{ key: 'voice.sample_line', text, fixed: false }], lang, false, trial, token, false, () => {});
 }
 
 async function speakLines(
@@ -525,6 +531,7 @@ async function speakLines(
   slow: boolean,
   p: VoicePrefs,
   myToken: number,
+  patient: boolean,
   onStart: (i: number, s: Say, via?: AudioVia) => void,
 ): Promise<boolean> {
   // A clip can only be stretched; when the server voice is on, a slower reply is made slower there instead.
@@ -533,7 +540,7 @@ async function speakLines(
     // A line may carry its own language (for example a name read in English inside a Gujarati session).
     const l = it.lang ?? lang;
     const clip = clips ? clipFor(it, l) : Promise.resolve(null);
-    const audio = clip.then((c) => (c || !health.tts || !it.text ? null : serverAudio(it.text, l, slow, p.server[l], p.pace, { fixed: it.fixed })));
+    const audio = clip.then((c) => (c || !health.tts || !it.text ? null : serverAudio(it.text, l, slow, p.server[l], p.pace, { fixed: it.fixed, patient })));
     return { it, l, clip, audio };
   });
   for (let i = 0; i < plan.length; i++) {
@@ -549,7 +556,7 @@ async function speakLines(
     let done = !!c && token === myToken && (await playUrl(c, clipRate(p.pace, slow), myToken, () => start('clip')));
     if (!done && token === myToken) {
       // A listed clip that failed to play falls back to the server voice, then the browser.
-      const a = (await audio) ?? (c && health.tts && it.text ? serverAudio(it.text, l, slow, p.server[l], p.pace, { fixed: it.fixed }) : null);
+      const a = (await audio) ?? (c && health.tts && it.text ? serverAudio(it.text, l, slow, p.server[l], p.pace, { fixed: it.fixed, patient }) : null);
       const url = await a?.url;
       if (url && token === myToken) done = await playUrl(url, 1, myToken, () => start(a?.cached ? 'cache' : 'server'));
     }
@@ -754,12 +761,14 @@ async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: st
         const r = await fetch('/api/stt', { method: 'POST', body: fd, signal: ctl.signal });
         // The clip was fine but held no words: that is an empty turn, not a broken service.
         if (r.status === 422 && ((await r.json().catch(() => ({}))) as { error?: string }).error === 'no_speech') return resolve({ text: '' });
+        markService('stt', r.ok);
         if (!r.ok) return resolve(null as unknown as ListenResult);
         const j = (await r.json()) as { text?: string };
         // Sarvam's REST response has no confidence field, so none is passed on.
         const text = (j.text ?? '').trim();
         resolve({ text, timing: text ? { speechEnd: lastVoice, eos: eosAt, stt: performance.now(), via: 'server' } : undefined });
       } catch {
+        markService('stt', false);
         resolve(null as unknown as ListenResult);
       } finally {
         clearTimeout(timer);

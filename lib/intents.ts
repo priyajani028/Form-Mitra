@@ -408,6 +408,21 @@ const SAID_WRONG = [
   'ખોટું બોલ', 'ખોટુ બોલ', 'ખોટું કહ', 'ખોટુ કહ', 'ભૂલ', 'गलत बोल', 'गलत कहा', 'गलती', 'भूल से',
 ];
 
+/** "Change my answer" at a rule question: the words on the button of a failed rule check, and the way back it names. */
+const ANSWER_AGAIN = [
+  'change my answer', 'change answer', 'change the answer', 'answer again', 'jawab badal', 'jawab badl', 'javab badal', 'javab badl',
+  'जवाब बदल', 'जवाब फिर', 'फिर से जवाब', 'दोबारा जवाब', 'જવાબ બદલ', 'જવાબ ફરી', 'ફરી જવાબ', 'ફરીથી જવાબ',
+];
+
+/**
+ * "I said it wrong" or "change my answer", in any words around it ("no, I said it wrong", "હા, મારે જવાબ બદલવો છે"): take back
+ * the answer to a rule question. Not a question about it ("what if I said it wrong?"), unless it also says "go back".
+ */
+export function takesBackAnswer(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC');
+  return (has(low, SAID_WRONG) || has(low, ANSWER_AGAIN)) && !(asksInWords(text) && !has(low, BACK));
+}
+
 /** "Wrong" on its own. While stopped at a failed rule check it means "I said it wrong"; at an ordinary question it stays a "no". */
 const WRONG_WORDS = ['galat', 'galt', 'wrong', 'khotu', 'गलत', 'ગલત', 'ખોટું', 'ખોટુ'];
 export function saysWrong(text: string): boolean {
@@ -607,15 +622,15 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
     // At the form question, words about a prepared answer with no yes or no in them ("ઓનલાઇન થાય") are that question.
     const about = ctx.step === 'REQUEST' && !tokYes && !tokNo && !route.pick ? faqTopic(raw) : null;
     if (about) return { ...base, intent: 'question', faq: about };
-    // One clear form (ready or planned) gives its id; several equal matches leave it empty and the engine asks which one.
+    // One clear form gives its id; several equal matches leave it empty and the engine asks which one.
     return { ...base, intent: 'service', value: route.pick ?? '' };
   }
 
   // The desk helper, at any moment. "I said it wrong" at a rule question goes back to it.
   const answering = ctx.inField || (ctx.step === 'FIELDS' && ctx.expectYesNo);
   if (wantsHelper(low, toks, answering ? 'answer' : 'other', !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
-  // "What if I make a mistake?" asks; "I made a mistake" (or "mistake, go back") goes back.
-  if (ctx.step === 'GATES' && has(low, SAID_WRONG) && !(asksInWords(raw) && !has(low, BACK))) return { ...base, intent: 'back' };
+  // "What if I make a mistake?" asks; "I made a mistake", "change my answer" (or "mistake, go back") goes back.
+  if (ctx.step === 'GATES' && takesBackAnswer(raw)) return { ...base, intent: 'back' };
   if (has(low, RESTART)) return { ...base, intent: 'restart' };
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
@@ -769,6 +784,12 @@ const CANCEL_PHRASES = [
 const KEEP_WORDS = new Set(['keep', 'same', 'fine', 'ok', 'okay', 'theek', 'thik', 'sahi', 'barabar', 'barobar', 'chalega', 'chalse', 'wahi', 'vahi', 'ચાલશે', 'બરાબર', 'બરોબર', 'ઠીક', 'એજ', 'सही', 'ठीक', 'चलेगा', 'वही']);
 const KEEP_FILLER = new Set(['it', 'that', 'one', 'old', 'the', 'as', 'is', 'was', 'just', 'please', 'only', 'એ', 'જ', 'છે', 'हो', 'है', 'ही', 'रखो', 'રાખો', 'rakho', 'rakh']);
 
+/** A Gujarati or Hindi phrase found at the start of a word, so "રદ" (cancel) is heard in "રદ કરો" but not inside "સરદાર". */
+const startsAWord = (low: string, p: string): boolean => {
+  for (let i = low.indexOf(p); i >= 0; i = low.indexOf(p, i + 1)) if (i === 0 || !/[\p{L}\p{M}]/u.test(low[i - 1])) return true;
+  return false;
+};
+
 /**
  * True when the person calls off a change: "leave it", "never mind", "no change", "રહેવા દો", "रहने दो". At the question of the
  * detail being changed (`atQuestion`), also "keep it", "it's fine", "same", or a plain yes: none of these is a new value.
@@ -777,7 +798,7 @@ export function keepsAsIs(text: string, atQuestion = false): boolean {
   const low = text.toLowerCase().normalize('NFC').replace(/[’‘]/g, "'");
   const toks = tokenize(low);
   if (!toks.length) return false;
-  if (toks.length <= 6 && CANCEL_PHRASES.some((p) => (/^[a-z' ]+$/.test(p) ? new RegExp(`(?:^|[^a-z'])${p}(?:$|[^a-z'])`).test(low) : low.includes(p)))) return true;
+  if (toks.length <= 6 && CANCEL_PHRASES.some((p) => (/^[a-z' ]+$/.test(p) ? new RegExp(`(?:^|[^a-z'])${p}(?:$|[^a-z'])`).test(low) : startsAWord(low, p)))) return true;
   if (!atQuestion || toks.length > 5) return false;
   if (toks.some((tk) => KEEP_WORDS.has(tk)) && toks.every((tk) => KEEP_WORDS.has(tk) || KEEP_FILLER.has(tk) || YES_NO_FILLER.has(tk) || YES.has(tk) || SOFT_YES.has(tk))) return true;
   return plainYesNo(text) && !toks.some((tk) => NO.has(tk) || NEG.has(tk) || TURNERS.has(tk) || WRONG_WORDS.includes(tk));
