@@ -147,15 +147,19 @@ describe('"which papers don\'t you have?"', () => {
     for (const [lang, said] of [['gu', 'આધાર'], ['hi', 'आधार'], ['en', 'the aadhaar'], ['en', 'aadhaar card']] as [Lang, string][]) {
       const o = say(which(lang), said);
       expect(o.session.docs, `${lang}:${said}`).toEqual({ child_aadhaar: false });
-      expect(o.session.docMode).toBe('rest');
-      expect(keys(o)).toEqual(['docs.noted', 'docs.rest']);
+      expect(keys(o)).toEqual(['alt.offer', 'alt.ask']);
+      const declined = say(o.session, NO[lang]);
+      expect(declined.session.docMode).toBe('rest');
+      expect(keys(declined)).toEqual(['alt.missing', 'doc.where.child_aadhaar', 'docs.rest']);
     }
   });
 
   it('never ends with "you have everything" after naming the missing paper', () => {
-    const o = say(say(which('gu'), 'આધાર').session, 'હા');
+    const o = say(run(which('gu'), 'આધાર', 'ના'), 'હા');
     expect(o.session.step).toBe('FIELDS');
-    expect(keys(o)[0]).toBe('docs.missing');
+    // Named as missing when it was declined: the closing line does not name it again.
+    expect(keys(o)[0]).toBe('docs.go_on');
+    expect(keys(o)).not.toContain('docs.all');
     expect(checklist(o.session).find((c) => c.id === 'child_aadhaar')?.have).toBe(false);
   });
 

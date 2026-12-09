@@ -234,6 +234,65 @@ async function checkAnthropic() {
   }
 }
 
+/** The counter: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (one read of the table, no row printed) and COUNTER_USERS. */
+async function checkCounter() {
+  const url = (env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const key = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  console.log('Counter desk (forms sent to the counter)');
+  if (!url && !key) note('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are empty: forms are kept in the server\'s memory (lost on restart).');
+  else if (!url || !key) bad(`${url ? 'SUPABASE_SERVICE_ROLE_KEY' : 'SUPABASE_URL'} is empty: both are needed. The app uses its in-memory store until then.`);
+  else {
+    try {
+      const res = await fetch(`${url}/rest/v1/counter_submissions?select=id&limit=1`, {
+        headers: { apikey: key, ...(/^eyJ/.test(key) ? { Authorization: `Bearer ${key}` } : {}), Accept: 'application/json' },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (res.ok) {
+        ok(`Supabase answered ${res.status}: the counter_submissions table is there and the key can read it.`);
+        // The save function, called with a time-to-live it refuses, so nothing is written: 400 counter_bad_ttl means it is there.
+        const fn = await fetch(`${url}/rest/v1/rpc/counter_submit`, {
+          method: 'POST',
+          headers: { apikey: key, ...(/^eyJ/.test(key) ? { Authorization: `Bearer ${key}` } : {}), Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_submit_key: '0'.repeat(64), p_skill_id: 'doctor', p_lang: 'en', p_answers: {}, p_papers: [], p_ttl_seconds: 0 }),
+          signal: AbortSignal.timeout(10000),
+        });
+        const said = await fn.json().catch(() => null);
+        if (said?.message === 'counter_bad_ttl') ok('The counter_submit function is there: forms are saved in one transaction.');
+        else bad(`The counter_submit function did not answer as expected (${fn.status}). Run the migration again: supabase/migrations/*_counter_submissions.sql`);
+      } else {
+        bad(`Supabase answered ${res.status}: ${await vendorMessage(res)}`);
+        if (res.status === 401 || res.status === 403) note('The key was refused. Use the service-role (secret) key from Project Settings > API Keys, not the anon or publishable key.');
+        if (res.status === 404) note('The table is missing: run supabase/migrations/*_counter_submissions.sql in the SQL editor.');
+      }
+    } catch (e) {
+      bad(`could not reach ${url.replace(/^https?:\/\//, '')} (${e.name}). Check SUPABASE_URL (https://<project>.supabase.co).`);
+    }
+  }
+  const users = (env.COUNTER_USERS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const path = (env.COUNTER_PATH || '').trim().replace(/^\/+|\/+$/g, '');
+  const pathOk = /^[A-Za-z0-9_-]{8,64}$/.test(path) && !['api', 'token', 'print', 'icons', 'docs', 'audio', 'mitra', '_next', 'counter'].includes(path.toLowerCase());
+  if (!users.length && !path) note('COUNTER_USERS and COUNTER_PATH are empty: there is no counter desk (every address for it is a 404).');
+  else if (!path) bad('COUNTER_USERS is set but COUNTER_PATH is empty: the desk stays off. Set COUNTER_PATH to a secret segment such as desk-k7f3q.');
+  else if (!pathOk) bad('COUNTER_PATH must be one segment of 8 to 64 letters, digits, dashes or underscores: the desk stays off.');
+  else if (!users.length) bad('COUNTER_PATH is set but COUNTER_USERS is empty: the desk stays off.');
+  if (users.length) {
+    const plain = users.filter((u) => !u.slice(u.indexOf(':') + 1).startsWith('scrypt:'));
+    // The address itself is not printed: it is meant to stay unguessable.
+    ok(`COUNTER_USERS lists ${users.length} counter user(s); ${plain.length} with a plain password.${pathOk ? ' Sign in at /<COUNTER_PATH>.' : ''}`);
+    const short = plain.filter((u) => u.slice(u.indexOf(':') + 1).length < 12).map((u) => u.slice(0, Math.max(0, u.indexOf(':'))));
+    if (short.length) bad(`${short.join(', ')}: the password is shorter than 12 characters, so that name cannot sign in.`);
+    if (plain.length) note('To keep a hash instead of the password: npm run hash-password');
+  }
+  const ttl = env.SUBMISSION_TTL_HOURS;
+  if (ttl && !(Number(ttl) >= 1 && Number(ttl) <= 24)) {
+    const n = Number(ttl);
+    bad(`SUBMISSION_TTL_HOURS=${ttl} is not 1 to 24: the app uses ${Number.isFinite(n) ? Math.min(24, Math.max(1, n)) : 24}.`);
+  }
+  const trust = (env.TRUST_PROXY || '').trim();
+  if (trust && !(/^\d+$/.test(trust) && Number(trust) <= 5)) bad(`TRUST_PROXY=${trust} is not a whole number from 0 to 5: the app uses ${env.VERCEL ? 1 : 0}.`);
+  else if (trust && trust !== '0') note(`TRUST_PROXY=${trust}: the rate limits count the address ${trust} hop(s) from the right of X-Forwarded-For. Make sure the app is reachable only through ${trust === '1' ? 'that proxy' : 'those proxies'}.`);
+}
+
 async function loadTs(file) {
   // Runs a TypeScript file of the app through Vite (installed with the test tools).
   const vite = await import('vite').catch(() => null);
@@ -315,6 +374,8 @@ if (cfg.provider !== 'none') {
   note('To try the app\'s own prompt on dummy sentences (timings and cache reads): npm run doctor -- --turns');
   if (cfg.anthropicKey) note('To score Claude settings side by side (accuracy, time, tokens): npm run doctor -- --turns --compare');
 }
+console.log('');
+await checkCounter();
 if (env.RATE_LIMIT_PER_MIN) {
   console.log('');
   note('RATE_LIMIT_PER_MIN is no longer read. Each route has its own limit: RATE_LIMIT_STT_PER_MIN (60), RATE_LIMIT_SAY_PER_MIN (240), RATE_LIMIT_INTERPRET_PER_MIN (120).');

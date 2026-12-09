@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 1000 1414">
+<!-- SAMPLE drawing for the Form Mitra demo. "City Municipal Corporation" is made up; generic seal; dummy data; not a real bill. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#18232e}
+.g{fill:#566472}
+.w{fill:#fff}
+.b{font-weight:700}
+.l{font-size:13px}
+.v{font-size:16px;font-weight:700}
+.n{font-size:15px}
+.r{text-anchor:end}
+.m{text-anchor:middle}
+.k{fill:#0d5f8f}
+.i{fill:#5a2d82}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<pattern id="wave" width="60" height="14" patternUnits="userSpaceOnUse">
+<path d="M0 7q15-7 30 0t30 0" fill="none" stroke="#5fb3dc" stroke-width="2"/>
+</pattern>
+<path id="c" d="M-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/>
+<path id="c2" d="M-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0"/>
+<path id="drop" d="M0-14C6-5 9 0 9 4a9 9 0 0 1-18 0c0-4 3-9 9-18z"/>
+</defs>
+<rect width="1000" height="1414" fill="#fff"/>
+<rect x="20" y="20" width="960" height="1374" fill="none" stroke="#0d5f8f" stroke-width="2.5"/>
+<rect x="26" y="26" width="948" height="1362" fill="none" stroke="#0d5f8f" stroke-width=".8"/>
+<g transform="translate(100 98)" fill="none" stroke="#0d5f8f">
+<circle r="58" stroke-width="3"/><circle r="36" stroke-width="1.4"/>
+<text font-size="11" letter-spacing=".8" class="k" style="stroke:none"><textPath href="#c">CITY MUNICIPAL CORPORATION ★ શહેર મહાનગરપાલિકા ★</textPath></text>
+<use href="#drop" transform="translate(0 2) scale(1.7)" fill="#5fb3dc" fill-opacity=".7" stroke-width=".8"/>
+</g>
+<text x="410" y="68" class="m b k" font-size="24">શહેર મહાનગરપાલિકા</text>
+<text x="410" y="100" class="m b k" font-size="25" letter-spacing="1">CITY MUNICIPAL CORPORATION</text>
+<text x="410" y="124" class="m g" font-size="13">Water Supply &amp; Drainage Department · વોટર સપ્લાય અને ડ્રેનેજ વિભાગ</text>
+<rect x="650" y="40" width="306" height="112" rx="8" fill="#eaf5fb" stroke="#5fb3dc" stroke-width="2.5"/>
+<text x="803" y="70" class="m b" font-size="15">જોડાણ નંબર / Connection No.</text>
+<text x="803" y="112" class="m b" font-size="27" letter-spacing="1" style="fill:#b3261e">WS-0000-0000</text>
+<text x="803" y="138" class="m g l">Quote this number for every payment</text>
+<rect x="40" y="170" width="920" height="44" fill="#0d5f8f"/>
+<text x="500" y="199" class="m b w" font-size="19" letter-spacing="1">પાણી અને ડ્રેનેજ બિલ / WATER &amp; DRAINAGE BILL · 2025-26</text>
+<rect x="40" y="216" width="920" height="14" fill="url(#wave)"/>
+<rect x="40" y="244" width="920" height="70" fill="#f2f8fc" stroke="#c6dfee" stroke-width="1.2"/>
+<path d="M270 244V314M500 244V314M730 244V314" stroke="#c6dfee" stroke-width="1.2"/>
+<text x="56" y="270" class="l g">બિલ નંબર / Bill No.</text><text x="56" y="298" class="v">WD/2025-26/000000</text>
+<text x="286" y="270" class="l g">બિલ સમયગાળો / Bill Period</text><text x="286" y="298" class="v">APR–SEP 2025</text>
+<text x="516" y="270" class="l g">બિલ તારીખ / Bill Date</text><text x="516" y="298" class="v">05-10-2025</text>
+<text x="746" y="270" class="l g">છેલ્લી તારીખ / Due Date</text><text x="746" y="298" class="v" style="fill:#b3261e">05-11-2025</text>
+<text x="56" y="354" class="l g">ગ્રાહકનું નામ / Consumer Name</text>
+<text x="56" y="382" class="b" font-size="20">PATEL MAHENDRABHAI JAYANTILAL</text>
+<text x="56" y="414" class="l g">સરનામું / Address</text>
+<text x="56" y="438" class="n">12, Sample Society, Near City Garden, Ring Road,</text>
+<text x="56" y="460" class="n">Ahmedabad - 380000, Gujarat</text>
+<text x="56" y="492" class="l g">ટેનામેન્ટ નંબર / Tenement No.</text>
+<text x="56" y="514" class="v">0000 0000 0000</text>
+<rect x="590" y="332" width="370" height="196" rx="6" fill="#f7fbfd" stroke="#c6dfee" stroke-width="1.2"/>
+<g class="l">
+<text x="606" y="362" class="l g">ઝોન / Zone</text><text x="944" y="362" class="r b l">WEST</text>
+<text x="606" y="394" class="l g">વોર્ડ / Ward</text><text x="944" y="394" class="r b l">04 - SAMPLE WARD</text>
+<text x="606" y="426" class="l g">જોડાણ પ્રકાર / Connection Type</text><text x="944" y="426" class="r b l">DOMESTIC</text>
+<text x="606" y="458" class="l g">પાઇપ માપ / Pipe Size</text><text x="944" y="458" class="r b l">15 mm (½")</text>
+<text x="606" y="490" class="l g">મીટર નંબર / Meter No.</text><text x="944" y="490" class="r b l">M-000000</text>
+<text x="606" y="516" class="l g">ડ્રેનેજ જોડાણ / Drainage</text><text x="944" y="516" class="r b l">YES</text>
+</g>
+<path d="M606 374H944M606 406H944M606 438H944M606 470H944M606 500H944" stroke="#e1edf4" stroke-width="1"/>
+<rect x="40" y="552" width="560" height="4" fill="#5fb3dc"/>
+<use href="#drop" transform="translate(62 580)" fill="#5fb3dc"/>
+<text x="84" y="588" font-size="18"><tspan class="b">મીટર રીડિંગ / </tspan>METER READING</text>
+<path d="M40 602H600" stroke="#566472" stroke-width="1.2"/>
+<g class="m">
+<text x="110" y="632" class="m l b">Present reading</text><text x="110" y="650" class="m l g">હાલનું રીડિંગ</text>
+<text x="250" y="632" class="m l b">Previous reading</text><text x="250" y="650" class="m l g">અગાઉનું રીડિંગ</text>
+<text x="390" y="632" class="m l b">Water used</text><text x="390" y="650" class="m l g">વપરાયેલ પાણી</text>
+<text x="530" y="632" class="m l b">Days</text><text x="530" y="650" class="m l g">દિવસ</text>
+</g>
+<g fill="none" stroke="#5fb3dc" stroke-width="1.6" stroke-dasharray="4 3"><circle cx="110" cy="708" r="44"/><circle cx="250" cy="708" r="44"/><circle cx="530" cy="708" r="44"/></g>
+<circle cx="390" cy="708" r="44" fill="#dceef8"/>
+<path d="M460 622V752" stroke="#b9cfdc" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="110" y="711" class="m b" font-size="18">1,276</text><text x="110" y="730" class="m" font-size="12">kL</text>
+<text x="250" y="711" class="m b" font-size="18">1,204</text><text x="250" y="730" class="m" font-size="12">kL</text>
+<text x="390" y="711" class="m b" font-size="20">72</text><text x="390" y="730" class="m" font-size="12">kL</text>
+<text x="530" y="715" class="m b" font-size="18">183</text>
+<text x="180" y="715" class="m b" font-size="20">−</text><text x="320" y="715" class="m" font-size="18">=</text>
+<text x="56" y="782" class="l g">Reading dates / રીડિંગ તારીખ: 01-04-2025 → 30-09-2025</text>
+<rect x="624" y="552" width="336" height="4" fill="#5fb3dc"/>
+<text x="640" y="588" font-size="16" class="b">છેલ્લા 6 બિલ / Last 6 bills (kL)</text>
+<path d="M640 602H944" stroke="#566472" stroke-width="1.2"/>
+<path d="M656 760H936" stroke="#9fb6c4" stroke-width="1.2"/>
+<g fill="#9fd0ea">
+<rect x="664" y="676" width="30" height="84"/><rect x="710" y="664" width="30" height="96"/><rect x="756" y="688" width="30" height="72"/>
+<rect x="802" y="652" width="30" height="108"/><rect x="848" y="670" width="30" height="90"/>
+</g>
+<rect x="894" y="676" width="30" height="84" fill="#0d5f8f"/>
+<g font-size="11" class="g">
+<text x="679" y="778" class="m g" font-size="11">'23-1</text><text x="725" y="778" class="m g" font-size="11">'23-2</text><text x="771" y="778" class="m g" font-size="11">'24-1</text>
+<text x="817" y="778" class="m g" font-size="11">'24-2</text><text x="863" y="778" class="m g" font-size="11">'25-1</text><text x="909" y="778" class="m b" font-size="11">Now</text>
+</g>
+<rect x="40" y="812" width="920" height="40" fill="#0d5f8f"/>
+<text x="56" y="838" class="b w" font-size="15">ચાર્જની વિગત / Charge Head</text>
+<text x="660" y="838" class="r b w" font-size="14">Current (₹)</text>
+<text x="800" y="838" class="r b w" font-size="14">Arrears (₹)</text>
+<text x="944" y="838" class="r b w" font-size="14">Total (₹)</text>
+<path d="M40 888H960M40 924H960M40 960H960M40 996H960M40 1032H960" stroke="#dde9f1" stroke-width="1"/>
+<g class="n">
+<text x="56" y="878" class="n">Water Charges / પાણી ચાર્જ</text><text x="660" y="878" class="r n">720.00</text><text x="800" y="878" class="r n">0.00</text><text x="944" y="878" class="r n">720.00</text>
+<text x="56" y="914" class="n">Drainage Charges / ડ્રેનેજ ચાર્જ</text><text x="660" y="914" class="r n">360.00</text><text x="800" y="914" class="r n">0.00</text><text x="944" y="914" class="r n">360.00</text>
+<text x="56" y="950" class="n">Meter Rent / મીટર ભાડું</text><text x="660" y="950" class="r n">30.00</text><text x="800" y="950" class="r n">0.00</text><text x="944" y="950" class="r n">30.00</text>
+<text x="56" y="986" class="n">Interest / વ્યાજ</text><text x="660" y="986" class="r n">0.00</text><text x="800" y="986" class="r n">0.00</text><text x="944" y="986" class="r n">0.00</text>
+<text x="56" y="1022" class="n">Rebate, paid on time / વળતર</text><text x="660" y="1022" class="r n">0.00</text><text x="800" y="1022" class="r n">0.00</text><text x="944" y="1022" class="r n">0.00</text>
+</g>
+<rect x="40" y="1036" width="920" height="38" fill="#eaf5fb"/>
+<path d="M40 1036H960" stroke="#0d5f8f" stroke-width="1.6"/>
+<text x="56" y="1061" class="b" font-size="15">Total / કુલ</text><text x="660" y="1061" class="r b" font-size="15">1,110.00</text><text x="800" y="1061" class="r b" font-size="15">0.00</text><text x="944" y="1061" class="r b" font-size="15">1,110.00</text>
+<rect x="40" y="1092" width="920" height="72" rx="6" fill="#eaf5fb" stroke="#0d5f8f" stroke-width="2"/>
+<text x="60" y="1124" class="b" font-size="18">ભરવાપાત્ર રકમ / AMOUNT PAYABLE</text>
+<text x="60" y="1148" class="g" font-size="12.5">(Rupees One Thousand One Hundred Ten Only)</text>
+<text x="940" y="1140" class="r b" font-size="30">₹ 1,110.00</text>
+<text x="56" y="1196" class="b" font-size="13" style="fill:#b3261e">સૂચના / NOTE:</text>
+<g class="g" font-size="12.5">
+<text x="56" y="1216" class="g" font-size="12.5">1. Pay by the due date to keep the rebate. Report leaks and dirty water at any civic centre.</text>
+<text x="56" y="1234" class="g" font-size="12.5">2. પાણી બચાવો · Save water. Quote the connection number for every payment.</text>
+<text x="56" y="1252" class="g" font-size="12.5">3. SAMPLE drawing for a demo: the corporation, names, numbers and amounts are made up.</text>
+</g>
+<g transform="translate(866 1212) rotate(-8)" fill="none" stroke="#5a2d82" stroke-opacity=".85">
+<circle r="46" stroke-width="2.5"/><circle r="28" stroke-width="1.2"/>
+<text font-size="10" letter-spacing=".5" class="i" style="fill-opacity:.85;stroke:none"><textPath href="#c2">WATER DEPARTMENT ★ CITY MUNICIPAL CORP. ★</textPath></text>
+<text y="4" class="m b i" font-size="10" style="stroke:none">SAMPLE</text>
+</g>
+<path d="M710 1228c6-16 12-30 8-34m2 18c8-18 16-20 14-6s-10 16-12 8m20-8c8-8 12-4 8 4 10-8 16-10 20-4s12-4 26-8" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="760" y="1266" class="m l">Asst. Engineer (Water)</text>
+<path d="M20 1284H980" stroke="#8a9aa6" stroke-width="1.5" stroke-dasharray="10 6"/>
+<rect x="404" y="1274" width="192" height="22" fill="#0d5f8f"/>
+<text x="500" y="1290" class="m b w" font-size="12" letter-spacing="1">PAYMENT COUNTERFOIL</text>
+<text x="56" y="1320" class="l g">જોડાણ નંબર / Connection No.</text><text x="56" y="1342" class="v">WS-0000-0000</text>
+<text x="300" y="1320" class="l g">બિલ નંબર / Bill No.</text><text x="300" y="1342" class="v">WD/2025-26/000000</text>
+<text x="560" y="1320" class="l g">રકમ / Amount</text><text x="560" y="1342" class="v">₹ 1,110.00</text>
+<text x="740" y="1320" class="l g">છેલ્લી તારીખ / Due</text><text x="740" y="1342" class="v">05-11-2025</text>
+<g transform="translate(56 1352) scale(2 26)"><path fill="#2a2f36" d="M0 0h2v1H0zM3 0h1v1H3zM5 0h3v1H5zM9 0h1v1H9zM12 0h2v1h-2zM15 0h1v1h-1zM17 0h1v1h-1zM20 0h3v1h-3zM24 0h1v1h-1zM26 0h2v1h-2zM30 0h1v1h-1zM32 0h3v1h-3zM36 0h1v1h-1zM38 0h2v1h-2zM42 0h1v1h-1zM44 0h1v1h-1zM47 0h3v1h-3zM51 0h1v1h-1zM53 0h2v1h-2zM57 0h1v1h-1zM59 0h3v1h-3zM63 0h1v1h-1zM66 0h2v1h-2zM69 0h1v1h-1zM71 0h3v1h-3zM75 0h1v1h-1zM77 0h2v1h-2zM80 0h1v1h-1zM83 0h3v1h-3zM87 0h1v1h-1zM89 0h2v1h-2zM93 0h1v1h-1zM95 0h3v1h-3zM99 0h1v1h-1zM102 0h2v1h-2zM105 0h1v1h-1zM107 0h3v1h-3zM111 0h1v1h-1zM113 0h2v1h-2zM116 0h1v1h-1z"/></g>
+<text x="944" y="1372" class="r g" font-size="12">Cashier's stamp and signature</text>
+<rect width="1000" height="1414" fill="url(#wm)"/>
+</svg>

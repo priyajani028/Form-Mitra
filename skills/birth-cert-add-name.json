@@ -82,6 +82,7 @@
       "id": "parent_id",
       "labelKey": "doc.parent_id",
       "required": true,
+      "alternatives": ["voter_id", "driving_licence", "passport", "aadhaar_card"],
       "picture": "pan_card",
       "aliases": [
         "id",

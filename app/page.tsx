@@ -6,12 +6,13 @@ import { LANGS, t } from '@/lib/i18n';
 import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
 import { afterHold, asksModel, HOLD_AFTER_MS, interpretTurn, prepareTurn, stepCode, type TurnSource } from '@/lib/turn';
-import { changeChoices, checklist, currentField, describeValue, expectsInput, expectsYesNo, failedGate, missingFields, nameFix, newSession, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
+import { changeChoices, checklist, currentField, describeValue, expectsInput, expectsYesNo, failedGate, missingFields, nameFix, newSession, pickAlt, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
+import { insteadLabel } from '@/lib/papers';
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, prefetchSpeech, speakAll, speakHold, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import { ACK_IDS, warmModel } from '@/lib/llm';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
-import { printDoneLine, printTimerLine, resumeFromPrint, wipeStored } from '@/lib/printpage';
+import { resumeFromPrint, wipeStored } from '@/lib/printpage';
 import { markService } from '@/lib/status';
 import ServiceNotes from '@/components/ServiceNotes';
 import { resumeFromGate } from '@/lib/gatestop';
@@ -31,9 +32,10 @@ import VoiceSheet, { VoiceButton } from '@/components/VoiceSheet';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
 import { HandoffBar, Handoffs, type HandoffAct } from '@/components/Handoffs';
+import PaperPanel, { asksAlts, openPaper, paperAfterTurn, type PaperOpen } from '@/components/PaperPanel';
 import {
-  BackIcon, CalendarIcon, CheckIcon, ChevronDownIcon, DocIcon, GridIcon, HashIcon, MicIcon, PersonIcon,
-  PrintIcon, QrIcon, RestartIcon, SpeakerIcon, XIcon,
+  BackIcon, CalendarIcon, CheckIcon, ChevronDownIcon, DocIcon, GridIcon, HashIcon, KeyboardIcon, MicIcon, PersonIcon,
+  PrintIcon, QrIcon, RestartIcon, SendIcon, SpeakerIcon, XIcon,
 } from '@/components/Icons';
 
 type Phase = 'idle' | 'listening' | 'processing' | 'speaking';
@@ -67,6 +69,8 @@ export default function Home() {
   const [reading, setReading] = useState<Say | null>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  // The paper whose "What is this?" panel is open: from the "?" on its tile, or from a turn about it (Out.paper).
+  const [paper, setPaper] = useState<PaperOpen | null>(null);
   const silent = useRef(0);
   const runId = useRef(0);
 
@@ -124,9 +128,11 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Have the print page ready, so the transition into it does not wait.
+  // Have the token page and the print sheet ready, so the move after the yes does not wait.
   useEffect(() => {
-    if (s.step === 'REVIEW') router.prefetch('/print');
+    if (s.step !== 'REVIEW') return;
+    router.prefetch('/token');
+    router.prefetch('/print');
   }, [s.step, router]);
 
   // Welcome: Mitra says hello in Gujarati, Hindi and English in turn.
@@ -167,10 +173,11 @@ export default function Home() {
     const allowLong = !!currentField(cur)?.allowLongNumbers && !!asked;
     // While the person answers, the likely replies are made ready: both answers to a yes/no question first, then the holding
     // line and the acknowledgements (already in memory after the first time).
+    // (At the review the "yes" reply says nothing: it opens the token page at once.)
     const likely = expectsYesNo(cur) ? (['yes', 'no'] as const).map((intent) => step(cur, { intent, text: '' })) : [];
-    // At the review, the print page's lines too: they then play at once there, in Mitra's voice.
-    const toPrint = cur.step === 'REVIEW' ? [{ say: [printDoneLine(cur.lang), printTimerLine(cur.lang)], lang: cur.lang }] : [];
-    prefetchSpeech([...likely.map((o) => ({ say: o.say.slice(0, 2), lang: o.session.lang, slow: o.slow })), { say: [holdLine(cur.lang), ...ackLines(cur.lang)], lang: cur.lang }, ...toPrint]);
+    // At the review, the token page's first line too ("Saving your form…"), so it plays at once there.
+    const toToken = cur.step === 'REVIEW' ? [{ say: [{ key: 'token.saving', text: t(cur.lang, 'token.saving'), fixed: true }], lang: cur.lang }] : [];
+    prefetchSpeech([...likely.map((o) => ({ say: o.say.slice(0, 2), lang: o.session.lang, slow: o.slow })), { say: [holdLine(cur.lang), ...ackLines(cur.lang)], lang: cur.lang }, ...toToken]);
     const r = await listen(cur.lang, {
       silenceMs: silenceMsFor(cur, currentField(cur)),
       onPartial: (p) => setHeard(maskPrivateNumbers(p, { allowLong }).text),
@@ -209,7 +216,7 @@ export default function Home() {
   }, []);
 
   const apply = useCallback(
-    async (out: Out) => {
+    async (out: Out, opts: { askedAlts?: boolean } = {}) => {
       const before = sRef.current;
       commit(out.session);
       // A form just chosen, or a new language: the model's instruction for it is loaded into its cache before the next sentence.
@@ -217,20 +224,28 @@ export default function Home() {
       if (getHealth().llm && ((n.step === 'REQUEST' && n.skillId !== before.skillId) || n.lang !== before.lang)) void warmModel(n.skillId, n.lang);
       setSay(out.say);
       setMood(out.mood);
+      // A turn about a paper opens its panel; the next turn that is not about it closes it.
+      setPaper((cur) => paperAfterTurn(cur, out, opts.askedAlts));
       setPhase('speaking');
       setTimeout(() => {
         if (phRef.current !== 'listening') setHeard('');
       }, 1800);
       const my = ++runId.current;
+      if (out.navigate) {
+        // The form is confirmed: the next screen opens at once, waiting for no speech. To the token page, which sends the
+        // form to the counter and shows the token number; or, with answers missing, to the print sheet, which marks them
+        // for the employee.
+        stopSpeaking();
+        setPhase('idle');
+        setMood('idle');
+        if (out.navigate === 'submit') viewTransition(() => router.push('/token'), () => !!document.querySelector('.tokenpage'));
+        else viewTransition(() => router.push('/print'), () => !!document.querySelector('.sheet'));
+        return;
+      }
       const done = await speakAll(out.say, out.session.lang, { slow: out.slow, onItem: (_i, it) => my === runId.current && setReading(it) });
       if (my !== runId.current) return;
       setPhase('idle');
       setMood('idle');
-      if (out.navigate === 'print') {
-        // The form slides into the print page where the browser supports View Transitions; elsewhere it just opens.
-        viewTransition(() => router.push('/print'), () => !!document.querySelector('.sheet'));
-        return;
-      }
       // A private number is typed, never listened for: the keypad opens instead of the microphone.
       if (done && out.session.step === 'FIELDS' && out.session.awaiting === 'value' && keypadOnly(currentField(out.session))) setPanel(true);
       else if (done && expectsInput(out.session)) void doListen();
@@ -277,7 +292,7 @@ export default function Home() {
       // Anything since (a wipe, a tap, a new turn) wins: a late model answer must not bring back an old session.
       if (my !== runId.current) return;
       // "Okay…" was just said: the reply does not open with another acknowledgement ("Okay… Got it.").
-      await apply(afterHold(step(cur, interp), held));
+      await apply(afterHold(step(cur, interp), held), { askedAlts: asksAlts(interp) });
     },
     [apply],
   );
@@ -306,11 +321,8 @@ export default function Home() {
     // The previous applicant's read-backs (names, numbers) must not stay in memory.
     clearSpeechCache();
     runId.current++;
-    try {
-      sessionStorage.removeItem(KEY);
-    } catch {
-      /* ignore */
-    }
+    // The session, and the submission id with its token: a new applicant's form must never update this one's record.
+    wipeStored();
     commit(newSession(sRef.current.lang));
     setSay([]);
     setStarted(false);
@@ -319,6 +331,7 @@ export default function Home() {
     setHeard('');
     setTyped('');
     setPanel(false);
+    setPaper(null);
     setConfirmWipe(false);
     setReading(null);
     silent.current = 0;
@@ -383,6 +396,13 @@ export default function Home() {
     commit(toggleDoc(sRef.current, id));
   };
 
+  // "I have this one instead", tapped on an alternative's tile: the same path as a spoken turn (the reply is spoken).
+  const onPickAlt = (docId: string, kind: string) => {
+    stopSpeaking();
+    stopListening();
+    void apply(pickAlt(sRef.current, docId, kind));
+  };
+
   const onSaveName = (local: string, latin: string) => {
     stopSpeaking();
     stopListening();
@@ -439,10 +459,12 @@ export default function Home() {
   const boxes = f?.type === 'regno' ? 11 : f?.type === 'date' ? 8 : f?.type === 'amount' ? 7 : 10;
   const rowIcon = (type: string) => (type === 'regno' || type === 'amount' ? <HashIcon size={20} /> : type === 'date' ? <CalendarIcon size={20} /> : type === 'text' ? <DocIcon size={20} /> : <PersonIcon size={20} />);
   const helloLang = LANGS[(LANGS.findIndex((l) => l.code === lang) + helloIdx) % LANGS.length].code;
+  // Open only while the conversation is on and the paper is one of this form's.
+  const paperView = started && paper && sk?.documents.some((d) => d.id === paper.id) ? paper : null;
   const micIcon = phase === 'listening' ? <Waveform mode="listening" /> : phase === 'speaking' ? <Waveform mode="speaking" /> : <MicIcon size={34} />;
 
   return (
-    <main className={`app ${started ? 'live' : 'intro'}`}>
+    <main className={`app ${started ? 'live' : 'intro'}${paperView ? ' paper-open' : ''}`}>
       <div className="top">
         <div className="brand">{t(lang, 'app.name')}</div>
         <div className="topr">
@@ -498,7 +520,7 @@ export default function Home() {
 
           {s.step === 'WELCOME' && <Catalogue lang={lang} choices={s.choices} onChoose={chooseService} />}
 
-          {sk && s.step === 'DOCS' && <DocCards skill={sk} s={s} onToggle={onToggleDoc} />}
+          {sk && s.step === 'DOCS' && <DocCards skill={sk} s={s} onToggle={onToggleDoc} onInfo={(id) => setPaper(openPaper(id, false, true))} />}
 
           {inFields && f && (
             <Card className="fieldcard">
@@ -552,10 +574,19 @@ export default function Home() {
               </div>
               <div className="bring">
                 <span>{t(lang, 'print.checklist')}</span>
-                {checklist(s).map((c) => (
-                  <Chip key={c.id}><CheckIcon size={12} /> {t(lang, c.labelKey)}</Chip>
-                ))}
+                {checklist(s).map((c) => {
+                  // A paper said to be missing still goes on the list to bring, marked as missing rather than ticked.
+                  const miss = !c.optional && s.docs[c.id] === false;
+                  return (
+                    <Chip key={c.id} miss={miss}>
+                      {miss ? <span aria-hidden="true">✗</span> : <CheckIcon size={12} />} {insteadLabel(lang, c.labelKey, c.alt)}
+                      {miss && <em>· {t(lang, 'print.missing')}</em>}
+                    </Chip>
+                  );
+                })}
               </div>
+              {/* The yes to the review's question ("if everything is correct and true…") is this declaration. */}
+              <p className="review-decl">{t(lang, 'declaration')}</p>
             </Card>
           )}
         </Scene>
@@ -581,8 +612,9 @@ export default function Home() {
           <>
             <div className="printrow">
               <RoundButton label="Repeat" onClick={repeat}><SpeakerIcon size={22} /></RoundButton>
-              <PillButton disabled={missingFields(s).length > 0} onClick={() => void handleText('print', { source: 'tap' })}>
-                <PrintIcon size={22} /> {t(lang, 'print.button')}
+              {/* With answers missing the form cannot be sent: the same button prints it for the employee instead. */}
+              <PillButton onClick={() => void handleText('print', { source: 'tap' })}>
+                {missingFields(s).length > 0 ? <><PrintIcon size={22} /> {t(lang, 'print.button')}</> : <><SendIcon size={22} /> {t(lang, 'submit.button')}</>}
               </PillButton>
             </div>
             <div className="mic-label" style={{ fontSize: 13, color: 'var(--muted)' }}>{phase === 'listening' ? t(lang, 'mic.listening') : ''}</div>
@@ -614,10 +646,16 @@ export default function Home() {
                   </>
                 ) : null}
               </div>
+              {/* At a yes / no question the typing box is still there for a question ("why?", "any other option?"): a quiet
+                  button in the corner, away from Yes and No. It opens and closes the box; listening goes on as before. */}
+              {started && yn && (
+                <button type="button" className="kbquiet" aria-label={t(lang, 'ui.type_here')} aria-expanded={panel} onClick={() => setPanel((v) => !v)}><KeyboardIcon size={20} /></button>
+              )}
             </div>
           </>
         )}
       </div>
+      {paperView && sk && <PaperPanel s={s} skill={sk} open={paperView} onPick={onPickAlt} onClose={() => setPaper(null)} />}
       {confirmWipe && <ConfirmWipe lang={lang} onYes={restart} onNo={() => { setConfirmWipe(false); repeat(); }} />}
       {voiceOpen && <VoiceSheet lang={lang} onClose={() => setVoiceOpen(false)} />}
       <TurnTimings />

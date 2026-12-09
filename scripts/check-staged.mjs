@@ -3,16 +3,26 @@ import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-/** Variable names whose values are secrets. Other values (model names, voices, numbers) are fine to commit. */
-export const SECRET_NAME = /KEY|SECRET|TOKEN|PASSWORD/;
+/**
+ * Variable names whose values are secrets. Other values (model names, voices, numbers) are fine to commit.
+ * COUNTER_USERS holds the counter staff's password hashes ("desk1:scrypt:...") and COUNTER_PATH the desk's unlisted address.
+ */
+export const SECRET_NAME = /KEY|SECRET|TOKEN|PASSWORD|COUNTER_USERS|COUNTER_PATH/;
 
-/** The values of secret-named variables in an env file's text, 8 characters or longer. */
+/** The values of secret-named variables in an env file's text, 8 characters or longer. COUNTER_USERS adds each password too. */
 export function secretValues(envText) {
   const values = new Set();
   for (const line of envText.split('\n')) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.+?)\s*$/);
     const v = m?.[2]?.replace(/^["']|["']$/g, '');
-    if (m && SECRET_NAME.test(m[1]) && v && v.length >= 8) values.add(v);
+    if (!m || !SECRET_NAME.test(m[1]) || !v) continue;
+    if (v.length >= 8) values.add(v);
+    if (m[1] === 'COUNTER_USERS') {
+      for (const entry of v.split(',')) {
+        const pass = entry.slice(entry.indexOf(':') + 1).trim();
+        if (entry.includes(':') && pass.length >= 8) values.add(pass);
+      }
+    }
   }
   return values;
 }
@@ -24,6 +34,9 @@ const patterns = [
   [/sk-(ant-)?[A-Za-z0-9_-]{20,}/, 'API key (sk-...)'],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'private key'],
   [/ghp_[A-Za-z0-9]{30,}/, 'GitHub token'],
+  [/sb_secret_[A-Za-z0-9_-]{16,}/, 'Supabase secret key'],
+  [/eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{20,}/, 'JWT (a Supabase service_role key?)'],
+  [/scrypt:[A-Za-z0-9_-]{16,}:[A-Za-z0-9_-]{40,}/, 'password hash (COUNTER_USERS)'],
 ];
 
 /** What is wrong with one staged file. `localValues` are the secret values from your own env files. */
@@ -40,8 +53,8 @@ export function problemsIn(f, text, localValues) {
   // 4. The example file names secrets but never holds one.
   if (base === '.env.example') {
     for (const line of text.split('\n')) {
-      const m = line.match(/^\s*([A-Z0-9_]*(KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*)\s*=\s*(\S+)/);
-      if (m) problems.push(`.env.example: ${m[1]} must have no value`);
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(\S+)/);
+      if (m && SECRET_NAME.test(m[1])) problems.push(`.env.example: ${m[1]} must have no value`);
     }
   }
   return problems;

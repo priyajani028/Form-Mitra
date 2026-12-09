@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 1000 1414">
+<!-- SAMPLE drawing for the Form Mitra demo. Dummy data; generic seal; no departmental logo; not a real certificate. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#201a1b}
+.s{font-family:'Noto Serif','Noto Serif Gujarati','Nirmala UI','Times New Roman',serif}
+.g{fill:#655a5c}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.k{fill:#7b1e2b}
+.i{fill:#5a2d82}
+.l{font-size:14px;fill:#655a5c}
+.v{font-size:18px;font-weight:700}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="c" d="M-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0"/>
+</defs>
+<rect width="1000" height="1414" fill="#fffdf9"/>
+<rect x="20" y="20" width="960" height="1374" fill="none" stroke="#7b1e2b" stroke-width="3"/>
+<rect x="27" y="27" width="946" height="1360" fill="none" stroke="#7b1e2b" stroke-width=".8"/>
+<g transform="translate(108 108)" fill="none" stroke="#7b1e2b">
+<circle r="50" stroke-width="2.6"/><circle r="38" stroke-width="1.1"/>
+<path d="M0-24C5-10 10-5 24 0C10 5 5 10 0 24C-5 10-10 5-24 0C-10-5-5-10 0-24Z" fill="#7b1e2b" fill-opacity=".2" stroke-width="1.3"/>
+</g>
+<text x="108" y="176" class="m k" font-size="11">નમૂનો · SAMPLE</text>
+<text x="540" y="64" class="m g" font-size="14">ગુજરાત સરકાર · આરોગ્ય અને પરિવાર કલ્યાણ વિભાગ</text>
+<text x="540" y="100" class="m b k" font-size="26">સામૂહિક આરોગ્ય કેન્દ્ર, નમૂના નગર</text>
+<text x="540" y="132" class="m b k" font-size="20" letter-spacing="1">COMMUNITY HEALTH CENTRE, SAMPLE NAGAR</text>
+<text x="540" y="158" class="m g" font-size="13">Ahmedabad - 380000 · Phone: 000-0000 0000 · (Sample)</text>
+<rect x="44" y="190" width="912" height="3" fill="#7b1e2b"/>
+<rect x="44" y="197" width="912" height="1" fill="#7b1e2b"/>
+<text x="60" y="236" class="s" font-size="17"><tspan class="b">નં. / No.</tspan> CHC/MC/2026/000</text>
+<text x="940" y="236" class="s r" font-size="17"><tspan class="b">તારીખ / Date :</tspan> 10-04-2026</text>
+<rect x="790" y="262" width="146" height="180" fill="#e6e3e3" stroke="#a8a0a0" stroke-width="1.4"/>
+<circle cx="863" cy="330" r="36" fill="#9e9799"/>
+<path d="M800 442c3-50 28-74 63-74s60 24 63 74z" fill="#9e9799"/>
+<g transform="translate(800 432) rotate(-14)" fill="none" stroke="#5a2d82" stroke-opacity=".75">
+<circle r="40" stroke-width="2.2"/><circle r="26" stroke-width="1.1"/>
+<text font-size="9" letter-spacing=".5" class="i" style="fill-opacity:.8;stroke:none"><textPath href="#c">MEDICAL OFFICER ★ CHC SAMPLE ★</textPath></text>
+<text y="3" class="m b i" font-size="8.5" style="stroke:none">SAMPLE</text>
+</g>
+<path d="M838 430c6-14 10-24 7-28m2 14c7-14 14-15 12-5s-8 12-10 7m16-7c7-7 10-3 7 3 8-6 13-7 17-3s11-3 22-7" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="410" y="306" class="m b" font-size="28">ઉંમર અંગેનું તબીબી પ્રમાણપત્ર</text>
+<text x="410" y="348" class="m b s" font-size="27" letter-spacing="2">MEDICAL CERTIFICATE OF AGE</text>
+<rect x="196" y="360" width="428" height="2.5" fill="#201a1b"/>
+<text x="410" y="396" class="m g" font-size="14">(સરકારી તબીબી અધિકારી દ્વારા / issued by a Government Medical Officer)</text>
+<text x="60" y="490" font-size="17">આથી પ્રમાણિત કરવામાં આવે છે કે મેં નીચે જણાવેલ વ્યક્તિની જાતે તપાસ કરી છે.</text>
+<text x="60" y="518" class="s" font-size="17">This is to certify that I have personally examined the person named below.</text>
+<rect x="60" y="540" width="880" height="358" fill="none" stroke="#c9b9bb" stroke-width="1.4"/>
+<rect x="60" y="540" width="270" height="358" fill="#f8f0f0"/>
+<path d="M60 596H940M60 652H940M60 708H940M60 772H940M60 852H940" stroke="#e3d6d7" stroke-width="1"/>
+<path d="M330 540V898M620 708V772" stroke="#e3d6d7" stroke-width="1"/>
+<rect x="60" y="540" width="880" height="358" fill="none" stroke="#c9b9bb" stroke-width="1.4"/>
+<text x="76" y="564" class="b" font-size="15">નામ</text><text x="76" y="584" class="l">Name</text>
+<text x="346" y="566" class="v">જયંતિલાલ કાનજીભાઈ પટેલ</text><text x="346" y="588" font-size="15">Shri JAYANTILAL KANJIBHAI PATEL</text>
+<text x="76" y="620" class="b" font-size="15">પિતાનું નામ</text><text x="76" y="640" class="l">Father's Name</text>
+<text x="346" y="630" class="v">KANJIBHAI PATEL</text>
+<text x="76" y="676" class="b" font-size="15">સરનામું</text><text x="76" y="696" class="l">Address</text>
+<text x="346" y="686" font-size="17">7, Old Sample Pol, Ahmedabad - 380000</text>
+<text x="76" y="736" class="b" font-size="15">જાતિ</text><text x="76" y="756" class="l">Sex</text>
+<text x="346" y="748" class="v">પુરુષ / Male</text>
+<text x="636" y="732" class="l">અંદાજિત ઉંમર / Estimated Age</text>
+<text x="636" y="760" class="b" font-size="22" style="fill:#b3261e">about 64 years</text>
+<text x="76" y="804" class="b" font-size="15">ઓળખ ચિહ્ન</text><text x="76" y="824" class="l">Identification Marks</text>
+<text x="346" y="804" font-size="16">1. A black mole on the left cheek.</text>
+<text x="346" y="832" font-size="16">2. An old scar on the right forearm.</text>
+<text x="76" y="872" class="b" font-size="15">તપાસનો આધાર</text><text x="76" y="890" class="l">Basis</text>
+<text x="346" y="882" font-size="16">Physical examination and X-ray of bones</text>
+<text x="60" y="950" class="b" font-size="17">ઉપરોક્ત તપાસના આધારે તેમની ઉંમર આશરે 64 (ચોસઠ) વર્ષ જણાય છે.</text>
+<text x="60" y="980" class="s" font-size="17">On the basis of the above examination, his age appears to be about <tspan class="b">64 (Sixty-Four)</tspan> years.</text>
+<rect x="60" y="1022" width="370" height="170" fill="none" stroke="#c9b9bb" stroke-width="1.2"/>
+<path d="M96 1110c6-14 10-26 7-30m2 15c7-15 14-16 12-5s-8 13-10 7m17-7c7-7 10-3 7 3 8-7 13-8 17-3s11-3 22-7" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M80 1126H250" stroke="#8a7f80" stroke-width="1"/>
+<g transform="translate(340 1098)" fill="none" stroke="#2c3550" stroke-opacity=".6" stroke-width="1.5">
+<ellipse rx="24" ry="32"/><ellipse rx="17" ry="24"/><ellipse rx="10" ry="16"/><ellipse rx="4" ry="8"/>
+</g>
+<text x="80" y="1154" class="l">તપાસ કરાવનારની સહી / અંગૂઠો</text>
+<text x="80" y="1174" class="l">Signature / thumb of the person</text>
+<g transform="translate(586 1076) rotate(-6)">
+<rect x="-126" y="-40" width="252" height="80" rx="4" fill="none" stroke="#5a2d82" stroke-opacity=".8" stroke-width="2.2"/>
+<text y="-14" class="m b i" font-size="14" style="fill-opacity:.85">MEDICAL OFFICER</text>
+<text y="6" class="m i" font-size="12" style="fill-opacity:.85">Community Health Centre</text>
+<text y="24" class="m i" font-size="12" style="fill-opacity:.85">Sample Nagar, Ahmedabad</text>
+</g>
+<path d="M770 1100c6-16 12-30 8-34m2 18c8-18 16-20 14-6s-10 16-12 8m20-8c8-8 12-4 8 4 10-8 16-10 20-4s12-4 26-8" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="940" y="1144" class="r b" font-size="16">તબીબી અધિકારી / Medical Officer</text>
+<text x="940" y="1166" class="r" font-size="14">Dr. B. Sample, MBBS</text>
+<text x="940" y="1186" class="r l">Reg. No. G-00000</text>
+<g transform="translate(866 1270) rotate(-10)" fill="none" stroke="#5a2d82" stroke-opacity=".8">
+<circle r="50" stroke-width="2.5"/><circle r="30" stroke-width="1.2"/>
+<text font-size="10" letter-spacing=".8" class="i" style="fill-opacity:.85;stroke:none"><textPath href="#c">CHC SAMPLE NAGAR ★ AHMEDABAD ★</textPath></text>
+<text y="4" class="m b i" font-size="10" style="stroke:none">SAMPLE</text>
+</g>
+<text x="60" y="1250" class="g" font-size="14">નોંધ: આ પ્રમાણપત્ર ઉંમરનો તબીબી અંદાજ છે.</text>
+<text x="60" y="1272" class="g" font-size="14">Note: This certificate gives a medical estimate of age.</text>
+<text x="500" y="1364" class="m g" font-size="12">SAMPLE drawing for a demo: the names, numbers and details are made up. Not a valid certificate.</text>
+<rect width="1000" height="1414" fill="url(#wm)"/>
+</svg>

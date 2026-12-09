@@ -1,16 +1,17 @@
 import type { Answer, EditReturn, FaqId, Interp, Lang, Mood, Out, Say, Session, Skill, SkillDoc, SkillField } from './types';
 import { t } from './i18n';
-import { catalogueEntry, getSkill, matchSkill, officeKey, pickFromChoices, READY_SKILLS, routeRequest } from './skills';
+import { catalogueEntry, getSkill, matchSkill, officeKey, paperKind, pickFromChoices, READY_SKILLS, routeRequest } from './skills';
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { asksInWords, faqSays, faqTopic, matchFaq, saidAsWritten } from './faq';
-import { askKindOf, changeCue, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity, takesBackAnswer } from './intents';
+import { askKindOf, asksForOther, changeCue, docsFromText, insteadOf, saysAll, saysBoth, saysInstead, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity, takesBackAnswer } from './intents';
 import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
 import { isAckId } from './llm';
 import { correctDate, correctName, meansWholeName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
 import { groundedIn } from './grounding';
 import type { NameSpot } from './types';
 import { KB_EXTRA, kbKey, kbMatch } from './kb';
+import { allKinds, altsOf, formAlts, inline, kindLabel, kindsHeard, ownKind, paperStates, papersTaking } from './papers';
 
 export function newSession(lang: Lang): Session {
   return {
@@ -206,6 +207,370 @@ const docName = (s: Session, id: string): string => {
   return d ? t(s.lang, d.labelKey) : id;
 };
 const undecidedDocs = (s: Session): string[] => skillOf(s)?.documents.filter((d) => s.docs[d.id] === undefined).map((d) => d.id) ?? [];
+const docOf = (sk: Skill | null, id: string | null | undefined): SkillDoc | null => (id ? sk?.documents.find((d) => d.id === id) ?? null : null);
+
+/* ---------- what can be brought instead of a paper (docs/papers-sources.md, lib/papers.ts) ---------- */
+
+/** A paper's name and a kind's name inside a sentence ("Noted: ration card instead of address proof"). */
+const docIn = (s: Session, id: string): string => inline(s.lang, docName(s, id));
+const kindIn = (lang: Lang, kind: string): string => inline(lang, kindLabel(lang, kind));
+
+/** The kinds listed in place of a paper, for one sentence: "voter ID, passport or ration card". */
+function altList(lang: Lang, d: SkillDoc): string {
+  const names = altsOf(d).map((k) => kindIn(lang, k));
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t(lang, 'alt.or')} ${names[names.length - 1]}` : names[0] ?? '';
+}
+
+/**
+ * What can be brought instead of a paper, then "Do you have one of these?" (the screen shows them as tiles): in one short
+ * line when the paper has just been said to be missing, or with the paper's own text (`long`) when the person asked what
+ * else they can bring. Asked about one kind ("will a ration card do?"): that it is listed, then "Do you have the ration
+ * card?". Asked again after "yes" to several: "Which one do you have?".
+ */
+function offerSays(s: Session, d: SkillDoc, long = false): Say[] {
+  const hint = s.altAsk?.hint;
+  if (s.altAsk?.which) return [sayK(s.lang, 'alt.which')];
+  if (hint && s.altAsk?.also) return [alsoSay(s, d, hint)];
+  if (hint && altsOf(d).includes(hint)) {
+    const alt = kindIn(s.lang, hint);
+    return [sayK(s.lang, 'alt.listed', { alt, doc: docIn(s, d.id) }), sayK(s.lang, 'alt.ask_one', { alt })];
+  }
+  const what = long ? sayK(s.lang, kbKey(d, 'alt')) : sayK(s.lang, 'alt.offer', { alts: altList(s.lang, d) });
+  return [what, sayK(s.lang, 'alt.ask')];
+}
+
+/** The offer's question alone, after a question was answered in between (the tiles are still on screen). */
+function offerAgain(s: Session): Say[] {
+  const a = s.altAsk;
+  if (!a) return [];
+  if (a.which) return [sayK(s.lang, 'alt.which')];
+  const d = docOf(skillOf(s), a.doc);
+  if (a.hint && a.also && d) return [alsoSay(s, d, a.hint)];
+  return a.hint ? [sayK(s.lang, 'alt.ask_one', { alt: kindIn(s.lang, a.hint) })] : [sayK(s.lang, 'alt.ask')];
+}
+
+/** "The passport can also be brought instead of the age proof. Note it for that one too?": a kind already brought for another paper. */
+const alsoSay = (s: Session, d: SkillDoc, kind: string): Say => sayK(s.lang, 'alt.also', { alt: kindIn(s.lang, kind), doc: docIn(s, d.id) });
+
+/** A kind this paper may be replaced by that the person already brings for another paper (the passport, for the ID). */
+const usedKind = (s: Session, d: SkillDoc): string | undefined => altsOf(d).find((k) => Object.entries(s.alts ?? {}).some(([id, v]) => id !== d.id && v === k));
+
+/**
+ * A kind of paper said for one paper ("yes, the passport"): it covers that paper; with "both" ("the passport, for both")
+ * also every other paper that takes it and is not there; else, when another paper said to be missing takes it too, the
+ * person is asked once whether it serves that one as well. Then the papers step goes on.
+ */
+function coverWith(s: Session, sk: Skill, d: SkillDoc, kind: string, text: string, lead: Say[] = []): Out {
+  const said = [...lead, cover(s, d, kind)];
+  const others = papersTaking(sk, kind).filter((x) => x.id !== d.id && s.docs[x.id] !== true && !optionalDoc(x));
+  if (others.length && saysBoth(text)) return docsNext(s, sk, [...said, ...others.map((x) => cover(s, x, kind))]);
+  // Not while another paper's offer is waiting: that one is answered first.
+  const next = others.find((x) => s.docs[x.id] === false);
+  if (next && (!s.altAsk || s.altAsk.doc === next.id)) {
+    s.altAsk = { doc: next.id, hint: kind, also: true };
+    return mk(s, [...said, alsoSay(s, next, kind)], 'speaking', { paper: next.id });
+  }
+  return docsNext(s, sk, said);
+}
+
+/** A paper with nothing listed in its place: that, in one short line (or the paper's own text when asked), and where it is obtained. */
+const noneSays = (lang: Lang, d: SkillDoc, long = false): Say[] => [sayK(lang, long ? kbKey(d, 'alt') : 'alt.none'), sayK(lang, kbKey(d, 'where'))];
+
+const markSeen = (s: Session, id: string) => {
+  s.altSeen = Array.from(new Set([...(s.altSeen ?? []), id]));
+};
+
+/**
+ * One paper the person does not have, after its offer: "Okay, the Aadhaar goes on your checklist" the first time at this
+ * papers step, and only "Noted: you don't have …" after that.
+ */
+function missingSay(s: Session, d: SkillDoc): Say {
+  markSeen(s, d.id);
+  if (s.listSaid) return sayK(s.lang, 'docs.noted', { missing: docIn(s, d.id) });
+  s.listSaid = true;
+  return sayK(s.lang, 'alt.missing', { doc: docIn(s, d.id) });
+}
+
+/**
+ * One paper has just been said to be missing: what can be brought in its place, in one short line, and "Do you have one of
+ * these?"; with nothing listed, it only goes on the checklist, and the papers step goes on. An optional
+ * paper is only "that's fine, it is not required".
+ */
+function offerMissing(s: Session, sk: Skill, d: SkillDoc, lead: Say[]): Out {
+  markSeen(s, d.id);
+  if (optionalDoc(d)) return docsNext(s, sk, [...lead, sayK(s.lang, 'docs.optional', { docs: docName(s, d.id) })]);
+  if (altsOf(d).length) {
+    // A kind they already bring for another paper: asked once whether it serves this one too, not offered again.
+    const used = usedKind(s, d);
+    s.altAsk = used ? { doc: d.id, hint: used, also: true } : { doc: d.id };
+    return mk(s, [...lead, ...offerSays(s, d)], 'speaking', { paper: d.id });
+  }
+  s.altAsk = null;
+  // Nothing listed in its place: only noted on the checklist. "Is there another?" and "Where do I get it?" say the rest when asked.
+  return docsNext(s, sk, [...lead, missingSay(s, d)]);
+}
+
+/** A paper said to be there or not: anything noted in its place is dropped. */
+function setDoc(s: Session, id: string, v: boolean): void {
+  s.docs[id] = v;
+  if (s.alts?.[id]) delete s.alts[id];
+}
+
+/** The paper is covered by a kind of paper brought in its place: "Noted: ration card instead of address proof." */
+function cover(s: Session, d: SkillDoc, kind: string): Say {
+  s.docs[d.id] = true;
+  s.alts = { ...(s.alts ?? {}), [d.id]: kind };
+  markSeen(s, d.id);
+  if (s.altAsk?.doc === d.id) s.altAsk = null;
+  return sayK(s.lang, 'alt.noted', { alt: kindIn(s.lang, kind), doc: docIn(s, d.id) });
+}
+
+/** The paper the person is being asked about right now at the papers step: the one whose alternatives are offered, or the one asked by name. */
+function contextDoc(s: Session): SkillDoc | null {
+  const sk = skillOf(s);
+  if (s.altAsk) return docOf(sk, s.altAsk.doc);
+  return s.step === 'DOCS' && s.docMode === 'each' ? sk?.documents[s.docIdx] ?? null : null;
+}
+
+/** A kind of paper the question is about that is not one of the form's own papers ("what is a city survey copy?"). */
+function kindAsked(sk: Skill, i: Interp): string | null {
+  if (i.alt && i.alt !== 'any' && paperKind(i.alt)) return i.alt;
+  if (!i.text || kbMatch(sk, i.text)?.doc) return null;
+  return kindsHeard(i.text, formAlts(sk)).sort((a, b) => b.at - a.at)[0]?.kind.id ?? null;
+}
+
+/**
+ * "I have a ration card instead", "I have a voter ID instead of the light bill": the kind of paper, the form's paper it is
+ * brought in place of (`doc`, null when none of the form's papers is meant), whether that paper takes it (`listed`), and the
+ * papers it replaces (`targets`: never to be marked as had). Null when the sentence brings nothing in place of a paper.
+ */
+interface Instead {
+  kind: string;
+  doc: SkillDoc | null;
+  listed: boolean;
+  targets: string[];
+}
+
+function altStatement(s: Session, sk: Skill, i: Interp): Instead | null {
+  const kind = i.alt;
+  if (!kind || kind === 'any' || !paperKind(kind) || ASKING.has(i.intent) || i.intent === 'no' || i.intent === 'dont_have') return null;
+  const takers = papersTaking(sk, kind);
+  // "Instead of the light bill": the paper named with "instead" is the one it replaces (the paper itself, by its own kind, is not).
+  const named = insteadOf(sk, i.text, kind).map((id) => docOf(sk, id)).filter((d): d is SkillDoc => !!d && ownKind(d) !== kind);
+  if (named.length) {
+    const doc = named.find((d) => takers.includes(d)) ?? named[0];
+    return { kind, doc, listed: takers.includes(doc), targets: named.map((d) => d.id) };
+  }
+  // A kind that is also one of the form's own papers ("Aadhaar card") stands in only for a paper that is missing or offered.
+  const isOwn = sk.documents.some((d) => ownKind(d) === kind);
+  const said = i.docs ?? {};
+  const doc =
+    takers.find((d) => said[d.id] === false) ?? takers.find((d) => d.id === s.altAsk?.doc) ?? takers.find((d) => s.docs[d.id] === false) ??
+    (isOwn ? undefined : takers.find((d) => s.docs[d.id] === undefined) ?? takers[0]);
+  if (doc) return { kind, doc, listed: true, targets: [doc.id] };
+  if (isOwn) return null;
+  // A kind none of the form's papers takes: about the paper offered, or the one said to be lacking, if there is one.
+  const lacking = Object.keys(said).map((id) => (said[id] === false ? docOf(sk, id) : null)).find((d): d is SkillDoc => !!d) ?? null;
+  if (!saysInstead(i.text) && !s.altAsk && !lacking) return null;
+  const target = docOf(sk, s.altAsk?.doc) ?? lacking;
+  return { kind, doc: target, listed: false, targets: target ? [target.id] : [] };
+}
+
+/** "{alt} is not on the list for {doc}", or, with no paper meant, that none of this form's papers takes it. */
+function notListedSay(s: Session, x: Instead): Say {
+  const alt = kindLabel(s.lang, x.kind);
+  return x.doc ? sayK(s.lang, 'alt.not_listed', { alt, doc: docIn(s, x.doc.id) }) : sayK(s.lang, 'alt.not_taken', { alt });
+}
+
+/**
+ * A kind of paper said as brought in place of one, at the papers step: a listed one covers the paper; one that is not listed
+ * is said to be not on the list, the paper it replaces is noted as missing (never as had), and what is listed is offered, or,
+ * with nothing listed, that is said with where to get the paper. Other papers said in the same sentence are kept.
+ */
+function insteadTurn(s: Session, sk: Skill, i: Interp, x: Instead): Out {
+  for (const [id, v] of Object.entries(i.docs ?? {})) if (docOf(sk, id) && !x.targets.includes(id)) setDoc(s, id, v);
+  if (x.doc && x.listed) return coverWith(s, sk, x.doc, x.kind, i.text);
+  const lead = [notListedSay(s, x)];
+  if (!x.doc) return mk(s, [...lead, ...promptFor(s)]);
+  for (const id of x.targets) setDoc(s, id, false);
+  return offerMissing(s, sk, x.doc, lead);
+}
+
+/** "Is there any other option?", "રેશન કાર્ડ ચાલશે?": a question about what can be brought instead, and the paper it is about. */
+interface AltAsked {
+  doc: SkillDoc | null;
+  kind?: string;
+  /** The same sentence says the paper is lacking ("I don't have the bill, what else?"). */
+  lacking?: boolean;
+}
+
+function asksAlt(s: Session, sk: Skill, i: Interp): AltAsked | null {
+  if (!ASKING.has(i.intent) || (i.faq && i.faq !== 'unknown' && !i.alt)) return null;
+  const kind = i.alt && i.alt !== 'any' && paperKind(i.alt) ? i.alt : undefined;
+  const named = docOf(sk, i.doc) ?? docOf(sk, saidLacking(sk, i)[0]) ?? docOf(sk, Object.keys(i.docs ?? {})[0]);
+  const m = i.text ? kbMatch(sk, i.text, named?.id ?? contextDoc(s)?.id) : null;
+  // A kind named with "what is it?" or "where do I get it?" is a question about that kind (helpFor); with "will it do?" it asks
+  // whether it can be brought instead.
+  if (m?.topic !== 'alt' && i.alt !== 'any' && !(kind && i.intent === 'question')) return null;
+  let doc = named ?? (m?.topic === 'alt' ? m.doc : null);
+  if (!doc && kind) {
+    const takers = papersTaking(sk, kind);
+    doc = takers.find((d) => d.id === s.altAsk?.doc) ?? takers.find((d) => s.docs[d.id] === false) ?? takers.find((d) => s.docs[d.id] === undefined) ?? takers[0] ?? null;
+    // "Will the electricity bill do?" for a form whose address proof is the electricity bill: that paper itself.
+    doc ??= sk.documents.find((d) => ownKind(d) === kind) ?? null;
+  }
+  doc ??= contextDoc(s);
+  if (!doc) {
+    const miss = sk.documents.filter((d) => s.docs[d.id] === false && !optionalDoc(d));
+    if (miss.length === 1) doc = miss[0];
+  }
+  if (!doc && s.step === 'FIELDS') doc = docOf(sk, currentField(s)?.where?.doc);
+  // "Is there an alternative to the Aadhaar?": the paper's own kind, named with words that ask for something else, is not
+  // "will the Aadhaar do?" but what can be brought in its place.
+  if (kind && doc && kind === ownKind(doc) && asksForOther(i.text ?? '')) return { doc };
+  return { doc, kind };
+}
+
+/**
+ * A kind of paper from the model is kept only when its words are in the sentence, or when it is the one Mitra just asked
+ * about ("Do you have the ration card?" "haan ji"). Otherwise a question asking for something else stays one ("any"), and
+ * anything else has no kind: a plain "yes" never brings a passbook nobody mentioned.
+ */
+function groundedAlt(s: Session, i: Interp): Interp {
+  if (!i.alt || i.alt === 'any') return i;
+  if (paperKind(i.alt) && (kindsHeard(i.text ?? '', [i.alt]).length > 0 || s.altAsk?.hint === i.alt)) return i;
+  const rest: Interp = { ...i };
+  delete rest.alt;
+  return ASKING.has(i.intent) && asksForOther(i.text ?? '') ? { ...rest, alt: 'any' } : rest;
+}
+
+/** Text keys of what can be brought instead of a paper: kb.<paper>.alt, or a form's own (kb.aadhaar.alt_required). */
+const isAltKey = (k: string): boolean => /^kb\.[^.]+\.alt(?:_|$)/.test(k);
+
+/**
+ * "I don't have the electricity bill, what else?": a paper said to be missing, with words or a model answer that ask what can
+ * be brought instead. Whatever label the sentence got (a question, why, a paper, "don't have"), it is that question about
+ * that paper. Null when a kind of paper is named ("I'll bring the ration card instead" says what is brought, and "will a
+ * ration card do?" is asked with that kind), or when nothing asks for something else.
+ */
+function lackingAsksAlt(sk: Skill, i: Interp): SkillDoc | null {
+  if (i.alt && i.alt !== 'any') return null;
+  const off = saidLacking(sk, i).map((id) => docOf(sk, id)).filter((d): d is SkillDoc => !!d);
+  const d = off.find((x) => !optionalDoc(x)) ?? off[0];
+  if (!d) return null;
+  const cue = i.alt === 'any' || asksForOther(i.text) || [...(i.sources ?? []), ...(i.extra?.sources ?? [])].some(isAltKey);
+  return cue && !kindsHeard(i.text, altsOf(d)).length ? d : null;
+}
+
+/**
+ * The papers a sentence says are lacking. For a question, only what its own words say ("I don't have the bill, what else?"):
+ * a model's paper ids on a question name what it is about, not what the person has or lacks. A statement as labelled.
+ */
+function saidLacking(sk: Skill, i: Interp): string[] {
+  const words = i.text ? docsFromText(sk, i.text) : {};
+  const inWords = Object.keys(words).filter((id) => words[id] === false);
+  if (ASKING.has(i.intent)) return inWords;
+  return Array.from(new Set([...Object.keys(i.docs ?? {}).filter((id) => i.docs?.[id] === false && docOf(sk, id)), ...inWords]));
+}
+
+/**
+ * At the papers step, what the same sentence said about papers is kept before the alternatives are offered: the paper they
+ * lack is noted as missing (its offer decides what happens to it), and, for a statement, the others as said ("I have the
+ * Aadhaar but not the bill"). A question changes nothing but what its words say is lacking: never a paper as had.
+ */
+function keepSaidDocs(s: Session, sk: Skill, i: Interp, lacking: SkillDoc | null): void {
+  if (ASKING.has(i.intent)) {
+    for (const id of saidLacking(sk, i)) if (docOf(sk, id)) setDoc(s, id, false);
+  } else {
+    for (const [id, v] of Object.entries(i.docs ?? {})) if (docOf(sk, id) && !(v && id === lacking?.id)) setDoc(s, id, v);
+  }
+  if (lacking) setDoc(s, lacking.id, false);
+}
+
+/**
+ * A question about what can be brought instead. At the papers step: the alternatives, shown and offered ("Do you have one of
+ * these?"), or, with none listed, that said plainly with where to get the paper, and the paper goes on the checklist. At a
+ * rule question, a detail or the review: the answer, then the waiting question; the screen shows the alternatives to tap.
+ * Null when there is nothing to say about one paper here (the usual answer is given).
+ */
+function altTurn(s: Session, sk: Skill, a: AltAsked): Out | null {
+  const lang = s.lang;
+  const d = a.doc;
+  if (!d) {
+    // A kind none of this form's papers takes ("पासबुक चलेगी?" for the marriage form): said so, and nothing changes.
+    if (a.kind) {
+      const said = [sayK(lang, 'alt.not_taken', { alt: kindLabel(lang, a.kind) })];
+      return mk(s, [...said, ...resume(s, said)]);
+    }
+    if (s.step !== 'DOCS') return null;
+    s.altAsk = null;
+    s.docMode = 'which';
+    return mk(s, [sayK(lang, 'docs.which')]);
+  }
+  const alts = altsOf(d);
+  const resumed = (said: Say[], shows = false): Out =>
+    mk(s, [...said, ...resume(s, said).filter((r) => !said.some((x) => x.key === r.key))], 'speaking', { paper: s.altAsk?.doc ?? d.id, ...(shows ? { alts: d.id } : {}) });
+  // The paper's own kind is the paper: what it is.
+  if (a.kind && a.kind === ownKind(d) && !alts.includes(a.kind)) return resumed([sayK(lang, kbKey(d, 'what'))]);
+  const listed = a.kind && alts.includes(a.kind) ? a.kind : undefined;
+  const notListed = a.kind && !listed ? [sayK(lang, 'alt.not_listed', { alt: kindLabel(lang, a.kind), doc: docIn(s, d.id) })] : [];
+  if (s.step === 'DOCS' && !optionalDoc(d)) {
+    if (a.lacking) markSeen(s, d.id);
+    // Asked, so always said in full: what the paper's own text says can be brought instead.
+    if (alts.length) {
+      s.altAsk = { doc: d.id, ...(listed ? { hint: listed } : {}) };
+      return mk(s, [...notListed, ...offerSays(s, d, true)], 'speaking', { paper: d.id });
+    }
+    s.altAsk = null;
+    // Asked only ("is there an alternative to the Aadhaar?"): the answer, and nothing changes.
+    if (!a.lacking) return resumed([...notListed, ...noneSays(lang, d, true)]);
+    setDoc(s, d.id, false);
+    return docsNext(s, sk, [...notListed, ...noneSays(lang, d, true), missingSay(s, d)]);
+  }
+  if (listed) return resumed([sayK(lang, 'alt.listed', { alt: kindIn(lang, listed), doc: docIn(s, d.id) })], true);
+  return resumed([...notListed, ...(alts.length || optionalDoc(d) ? [sayK(lang, kbKey(d, 'alt'))] : noneSays(lang, d, true))], alts.length > 0);
+}
+
+/**
+ * The papers step goes on: an offer still waiting for its answer is asked again; else the papers not yet answered are asked,
+ * or the papers step ends (finishDocs).
+ */
+function docsNext(s: Session, sk: Skill, lead: Say[]): Out {
+  // An offer still waiting for its answer (a tile tapped for another paper meanwhile): asked again.
+  const waiting = s.altAsk ? docOf(sk, s.altAsk.doc) : null;
+  if (waiting && s.docs[waiting.id] !== true) return mk(s, [...lead, ...(lead.length ? offerAgain(s) : offerSays(s, waiting))], 'speaking', { paper: waiting.id });
+  s.altAsk = null;
+  const left = undecidedDocs(s);
+  if (left.length) {
+    if (s.docMode === 'each') s.docIdx = sk.documents.findIndex((d) => d.id === left[0]);
+    // "And the other papers?" only once some paper has been answered; before that the papers question as it was.
+    else if (Object.keys(s.docs).length) s.docMode = 'rest';
+    return mk(s, [...lead, ...promptFor(s)]);
+  }
+  return finishDocs(s, sk, lead);
+}
+
+/**
+ * The papers step ends: the missing papers not named yet at this step ("Missing: …. I'll note it on your checklist."), the
+ * checklist said once, or the optional ones ("that's fine, it is not required"), or "You have everything", and the details
+ * start.
+ */
+function finishDocs(s: Session, sk: Skill, said: Say[]): Out {
+  const lang = s.lang;
+  const missing = sk.documents.filter((d) => s.docs[d.id] === false && !optionalDoc(d));
+  const spare = sk.documents.filter((d) => s.docs[d.id] === false && optionalDoc(d));
+  const unsaid = missing.filter((d) => !s.altSeen?.includes(d.id));
+  const names = (ds: SkillDoc[]) => ds.map((d) => docName(s, d.id)).join(', ');
+  let close: Say[];
+  if (!missing.length) close = [spare.length ? sayK(lang, 'docs.optional_ok', { docs: names(spare) }) : sayK(lang, 'docs.all')];
+  else if (!unsaid.length) close = [sayK(lang, s.listSaid ? 'docs.go_on' : 'docs.on_list')];
+  else if (s.listSaid) close = [sayK(lang, 'docs.noted', { missing: unsaid.map((d) => docIn(s, d.id)).join(', ') }), sayK(lang, 'docs.go_on')];
+  else close = [sayK(lang, 'docs.missing', { missing: names(unsaid) })];
+  if (missing.length) s.listSaid = true;
+  for (const d of missing) markSeen(s, d.id);
+  const before = close[0].key === 'docs.optional_ok' ? said.filter((x) => x.key !== 'docs.optional') : said;
+  return mk(s, [...before, ...close, ...startFields(s)], missing.length ? 'speaking' : 'happy');
+}
 
 export function promptFor(s: Session): Say[] {
   const lang = s.lang;
@@ -219,6 +584,8 @@ export function promptFor(s: Session): Say[] {
     case 'GATES':
       return sk && sk.gates[s.gateIdx] ? [sayK(lang, sk.gates[s.gateIdx].askKey)] : [];
     case 'DOCS': {
+      const offered = s.altAsk ? docOf(sk, s.altAsk.doc) : null;
+      if (offered) return offerSays(s, offered);
       if (s.docMode === 'which') return [sayK(lang, 'docs.which')];
       if (s.docMode === 'rest') return [sayK(lang, 'docs.rest')];
       if (s.docMode === 'each') {
@@ -373,17 +740,45 @@ function helpFor(s: Session, kind: HelpKind, i: Interp): Say[] {
   const paper = sk?.documents.find((d) => d.id === docId);
   const forField = (f: SkillField): Say => sayK(lang, kind === 'why' ? f.whyKey : kind === 'what' ? f.whatKey : f.whereKey ?? f.whatKey);
   // "What if the Aadhaar is lost?", "is a photocopy fine?": the paper's own answer, before the field's or the paper's usual help.
-  const kb = paperAnswer(s, i);
+  const kb = aboutKindOnly(i) ? null : paperAnswer(s, i);
   if (kb) return kb;
   if (named) return [forField(named)];
-  if (paper) return [sayK(lang, kbKey(paper, kind))];
+  // "What is it?" about a paper: what it is and where it is obtained.
+  const forPaper = (d: SkillDoc): Say[] => (kind === 'what' ? [sayK(lang, kbKey(d, 'what')), sayK(lang, kbKey(d, 'where'))] : [sayK(lang, kbKey(d, kind))]);
+  if (paper) return forPaper(paper);
+  // "What is a city survey copy?": a kind of paper that may be brought instead of one of the form's papers.
+  const kindId = sk ? kindAsked(sk, i) : null;
+  const k = kindId ? paperKind(kindId) : null;
+  if (sk && k) {
+    if (kind === 'what') return [sayK(lang, k.whatKey), sayK(lang, k.whereKey)];
+    if (kind === 'where') return [sayK(lang, k.whereKey)];
+    const instead = papersTaking(sk, k.id)[0];
+    if (instead) return [sayK(lang, kbKey(instead, 'alt'))];
+  }
   if (s.step === 'FIELDS') {
     const f = currentField(s);
     if (f) return [forField(f)];
   }
   if (s.step === 'GATES') return [sayK(lang, kind === 'why' ? 'help.why.gate' : 'help.what.gate')];
-  if (s.step === 'DOCS') return [sayK(lang, `help.${kind}.docs`)];
+  if (s.step === 'DOCS') {
+    const here = contextDoc(s);
+    return here ? forPaper(here) : [sayK(lang, `help.${kind}.docs`)];
+  }
   return [sayK(lang, 'help.default')];
+}
+
+/**
+ * The paper a question is about, for the screen to show it: the paper whose alternatives are being offered, else the one
+ * named, else the one a kind of paper stands in for, else the one being asked about at the papers step.
+ */
+function paperAbout(s: Session, i: Interp): Pick<Out, 'paper'> {
+  const sk = skillOf(s);
+  if (!sk || !['GATES', 'DOCS', 'FIELDS', 'REVIEW'].includes(s.step)) return {};
+  if (s.altAsk) return { paper: s.altAsk.doc };
+  const named = docOf(sk, i.doc ?? Object.keys(i.docs ?? {})[0]) ?? (i.text ? kbMatch(sk, i.text)?.doc ?? null : null);
+  const kind = named ? null : kindAsked(sk, i);
+  const d = named ?? (kind ? papersTaking(sk, kind)[0] ?? null : null) ?? (s.step === 'DOCS' ? contextDoc(s) : null);
+  return d ? { paper: d.id } : {};
 }
 
 /** Remembers values the person gave before their turn (a name and a date in one breath), after checking each with its parser. */
@@ -409,6 +804,8 @@ function faqFor(s: Session, i: Interp): Say[] {
 }
 
 const ASKING = new Set(['question', 'why', 'what', 'where']);
+/** A question about a kind of paper alone ("what is an index copy?"), not about one of the form's papers. */
+const aboutKindOnly = (i: Interp): boolean => !!i.alt && i.alt !== 'any' && !i.doc && !Object.keys(i.docs ?? {}).length;
 
 /** Prepared texts named by key and said as written: the offline answer to a question about one paper or field (lib/intents.ts). */
 function preparedSays(lang: Lang, keys: string[] | undefined): Say[] | null {
@@ -422,7 +819,7 @@ function preparedSays(lang: Lang, keys: string[] | undefined): Say[] | null {
  * every question is answered from the prepared answers. Nothing here changes the session.
  */
 function answerQuestion(s: Session, q: Interp): Say[] {
-  const written = modelAnswer(q) ?? (q.answer ? null : preparedSays(s.lang, q.sources)) ?? paperAnswer(s, q);
+  const written = modelAnswer(q) ?? (q.answer ? null : preparedSays(s.lang, q.sources)) ?? (aboutKindOnly(q) ? null : paperAnswer(s, q));
   if (written) return written;
   // "What is this?" at the form question: what that form is, from the catalogue.
   const about = q.intent === 'what' && s.step === 'REQUEST' ? catalogueEntry(s.skillId)?.descriptionKey : undefined;
@@ -447,6 +844,7 @@ function resume(s: Session, said: Say[]): Say[] {
     return [s.choices?.length ? whichOne(s.lang, s.choices) : sayK(s.lang, 'faq.ask_form')];
   }
   if (s.step === 'REVIEW') return reviewSays(s).slice(-1);
+  if (s.step === 'DOCS' && s.altAsk) return offerAgain(s);
   const f = currentField(s);
   // A value heard unsurely is still asked as "Did you say …?".
   if (s.step === 'FIELDS' && f && s.awaiting === 'confirm' && s.pending && s.unsure?.field === f.id && s.unsure.pending) return doubtReadback(s, f);
@@ -483,7 +881,20 @@ function nameParsed(p: Parsed): Parsed {
  * are handled exactly like the offline rules' labels. Values are still parsed, read back from the templates and confirmed.
  */
 export function step(s0: Session, i0: Interp): Out {
-  return withQuestion(s0, i0, withAck(s0, i0, turn(s0, i0)));
+  return withAlts(withQuestion(s0, i0, withAck(s0, i0, turn(s0, i0))));
+}
+
+/** Lines that offer or say what can be brought instead of a paper (besides its kb.<paper>.alt text). */
+const ALT_LINES = new Set(['alt.ask', 'alt.ask_one', 'alt.which', 'alt.listed', 'alt.not_listed', 'alt.offer', 'alt.none', 'alt.also', 'alt.not_taken']);
+
+/**
+ * Out.alts: the paper whose alternatives are on offer after this reply (the screen brings them into view). Set where an
+ * answer says them away from the papers step (altTurn); at the papers step, whenever the reply is about the paper whose offer
+ * is waiting for its answer.
+ */
+function withAlts(out: Out): Out {
+  const waiting = out.session.step === 'DOCS' ? out.session.altAsk?.doc : undefined;
+  return !out.alts && waiting && out.paper === waiting ? { ...out, alts: waiting } : out;
 }
 
 /**
@@ -494,6 +905,10 @@ export function step(s0: Session, i0: Interp): Out {
 function withQuestion(s0: Session, i: Interp, out: Out): Out {
   const x = i.extra;
   if (!x || !ASKING.has(x.intent) || i.masked || ASKING.has(i.intent) || s0.step === 'PRINT') return out;
+  // "I don't have it, is there another option?": the alternatives just said or offered answer it; they are not said twice
+  // (once in the model's words, once as written).
+  const saysAlts = out.say.some((y) => isAltKey(y.key) || ALT_LINES.has(y.key));
+  if (saysAlts && ((x.intent === 'question' && (!x.faq || x.faq === 'unknown' || x.faq === 'docs')) || (x.sources ?? []).some(isAltKey))) return out;
   const at: Session = { ...clone(s0), lang: out.session.lang, skillId: s0.skillId ?? out.session.skillId };
   const q: Interp = { intent: x.intent, text: '', faq: x.faq, answer: x.answer, sources: x.sources };
   const said = answerQuestion(at, q).filter((a) => !out.say.some((b) => b.key === a.key));
@@ -532,7 +947,7 @@ function turn(s0: Session, i0: Interp): Out {
     s.privacyWarned = true;
     return mk(s, say);
   }
-  let i = i0;
+  let i = groundedAlt(s, i0);
   if (i.intent === 'service' && s.step !== 'WELCOME' && s.step !== 'REQUEST') i = { ...i, intent: 'unknown' };
 
   // ---- global intents ----
@@ -551,9 +966,22 @@ function turn(s0: Session, i0: Interp): Out {
   }
   // "Start again" by voice points to the button; it never wipes the session by itself.
   if (i.intent === 'restart') return mk(s, [sayK(lang, 'restart.hint'), ...askAgain(s)]);
+  // "Is there any other option?", "will a ration card do?": what can be brought instead of one of the form's papers.
+  // "I don't have the bill, what else?" is that question about the bill, whatever its label; at the papers step the bill is
+  // then noted as missing (and anything else said about papers), and its alternatives are offered once.
+  if (sk && !s.blocked && (s.step === 'GATES' || s.step === 'DOCS' || s.step === 'FIELDS' || s.step === 'REVIEW')) {
+    const lacking = lackingAsksAlt(sk, i);
+    const asked: AltAsked | null = lacking ? { doc: lacking, lacking: true } : asksAlt(s, sk, i);
+    if (asked && s.step === 'DOCS') {
+      if (asked.doc && saidLacking(sk, i).includes(asked.doc.id)) asked.lacking = true;
+      keepSaidDocs(s, sk, i, asked.lacking ? asked.doc : null);
+    }
+    const out = asked && altTurn(s, sk, asked);
+    if (out) return out;
+  }
   // A question is answered wherever the person is, and the question that was waiting is then asked again. Nothing else changes.
   // Before a form is under way (and after printing), "what is a non-availability certificate?" is a question like any other.
-  if (i.intent === 'question' || (ASKING.has(i.intent) && (s.step === 'WELCOME' || s.step === 'REQUEST' || s.step === 'PRINT'))) return mk(s, answered(s, i));
+  if (i.intent === 'question' || (ASKING.has(i.intent) && (s.step === 'WELCOME' || s.step === 'REQUEST' || s.step === 'PRINT'))) return mk(s, answered(s, i), 'speaking', paperAbout(s, i));
   if (s.step === 'PRINT') return mk(s, [], 'idle');
   if (s.blocked) return blockedStep(s, i);
   if (i.intent === 'repeat') return mk(s, promptFor(s));
@@ -589,7 +1017,21 @@ function turn(s0: Session, i0: Interp): Out {
   if (i.fields || (s.step === 'FIELDS' && s.awaiting === 'value')) absorb(s, sk, i);
 
   // ---- help and navigation that work everywhere ----
-  if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, answered(s, i));
+  if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, answered(s, i), 'speaking', paperAbout(s, i));
+  // "I have a ration card instead" during the details or at the review: noted in place of that paper. A kind that paper does
+  // not take is said to be not on the list, with what is; nothing changes.
+  if (s.step !== 'DOCS' && i.intent === 'doc') {
+    const x = altStatement(s, sk, i);
+    if (x?.doc && x.listed) {
+      const said = [cover(s, x.doc, x.kind)];
+      return mk(s, [...said, ...resume(s, said)], 'speaking', { paper: x.doc.id });
+    }
+    if (x) {
+      const d = x.doc;
+      const said = [notListedSay(s, x), ...(d ? (altsOf(d).length ? [sayK(lang, 'alt.offer', { alts: altList(lang, d) })] : noneSays(lang, d)) : [])];
+      return mk(s, [...said, ...resume(s, said)], 'speaking', d ? { paper: d.id, ...(altsOf(d).length ? { alts: d.id } : {}) } : {});
+    }
+  }
   // ---- changing a detail: at any time during the fields or at the review ----
   if (s.step === 'FIELDS' || s.step === 'REVIEW') {
     const ch = changeStep(s, sk, i);
@@ -687,11 +1129,20 @@ function turn(s0: Session, i0: Interp): Out {
   }
 
   // ---- review ----
+  // "Yes", or send / submit / done / print said at the review: the form is confirmed and goes to the counter. The step stays
+  // PRINT (the end of the form); the token page sends it, and offers the print sheet if sending fails. A form with answers
+  // missing (skipped, or never confirmed) is not sent: the server would refuse it. It goes to the print sheet, which marks
+  // what is missing for the employee (review.missing has said one will help).
+  // Nothing is said between the yes and the next screen, so the token shows one save after the yes: the review's question
+  // already carried the declaration ("if everything is correct and true…"), the review card shows it in full, and the
+  // token screen (or the print sheet) speaks for itself.
   if (s.step === 'REVIEW') {
     if (i.intent === 'yes' || i.intent === 'print') {
       s.step = 'PRINT';
-      return mk(s, [sayK(lang, 'declaration'), sayK(lang, 'print.ready')], 'happy', { navigate: 'print' });
+      return mk(s, [], 'happy', { navigate: missingFields(s).length ? 'print' : 'submit' });
     }
+    // Neither a send nor a change ("send me a copy", "let me check first", "done?"): how to send, or what to change.
+    if (i.intent === 'unknown') return mk(s, [sayK(lang, 'review.confirm')]);
     return mk(s, [sayK(lang, 'review.change')]);
   }
 
@@ -1289,15 +1740,9 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   /** The papers said to be missing, by name: the needed ones, or the optional ones ("that's fine, it is not required"). */
   const lacking = (optional: boolean, only?: string[]): string =>
     sk.documents.filter((d) => s.docs[d.id] === false && optionalDoc(d) === optional && (!only || only.includes(d.id))).map((d) => docName(s, d.id)).join(', ');
-  const finish = (): Out => {
-    const missing = lacking(false);
-    const spare = lacking(true);
-    const first = missing ? sayK(lang, 'docs.missing', { missing }) : spare ? sayK(lang, 'docs.optional_ok', { docs: spare }) : sayK(lang, 'docs.all');
-    return mk(s, [first, ...startFields(s)], missing ? 'speaking' : 'happy');
-  };
   const askEach = (): Out => {
     const u = undecidedDocs(s);
-    if (!u.length) return finish();
+    if (!u.length) return docsNext(s, sk, []);
     s.docMode = 'each';
     s.docIdx = sk.documents.findIndex((d) => d.id === u[0]);
     return mk(s, promptFor(s));
@@ -1306,18 +1751,31 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
     for (const id of undecidedDocs(s)) s.docs[id] = v;
   };
 
+  // "Do you have one of these?": the answer to an offer of alternatives.
+  if (s.altAsk) {
+    const out = offerAnswer(s, sk, i);
+    if (out) return out;
+  }
+  // "I have a ration card instead": noted in place of the paper it stands in for; anything else said about papers is kept too.
+  const instead = altStatement(s, sk, i);
+  if (instead) return insteadTurn(s, sk, i, instead);
   if (i.intent === 'doc' && i.docs) {
     let said = i.docs;
     // Asked "which papers don't you have?", a paper named with no "not" ("આધાર", "the Aadhaar") is one they lack.
     if (s.docMode === 'which' && !Object.values(said).includes(false) && !saysNot(i.text)) said = Object.fromEntries(Object.keys(said).map((id) => [id, false]));
-    for (const [id, v] of Object.entries(said)) if (sk.documents.some((d) => d.id === id)) s.docs[id] = v;
-    const left = undecidedDocs(s);
-    if (!left.length) return finish();
-    const miss = lacking(false);
+    const before = { ...s.docs };
+    for (const [id, v] of Object.entries(said)) if (docOf(sk, id)) setDoc(s, id, v);
     // An optional paper said to be missing just now: "that's fine, it is not required".
     const spare = lacking(true, Object.keys(said));
-    s.docMode = 'rest';
-    return mk(s, [...(miss ? [sayK(lang, 'docs.noted', { missing: miss })] : []), ...(spare ? [sayK(lang, 'docs.optional', { docs: spare })] : []), ...promptFor(s)]);
+    const lead = spare ? [sayK(lang, 'docs.optional', { docs: spare })] : [];
+    const now = sk.documents.filter((d) => said[d.id] === false && before[d.id] !== false && !optionalDoc(d));
+    // One paper just said to be missing: what can be brought in its place. Several: noted, as before; the person can ask about any.
+    if (now.length === 1) return offerMissing(s, sk, now[0], lead);
+    if (now.length > 1 && undecidedDocs(s).length) {
+      for (const d of now) markSeen(s, d.id);
+      return docsNext(s, sk, [sayK(lang, 'docs.noted', { missing: now.map((d) => docIn(s, d.id)).join(', ') }), ...lead]);
+    }
+    return docsNext(s, sk, lead);
   }
   // "Only two" is never "I have them all", whatever label the sentence got: ask which ones are missing.
   if (i.intent === 'partial' || onlySome(i.text, sk.documents.length)) {
@@ -1330,12 +1788,14 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
 
   if (s.docMode === 'each') {
     const d = sk.documents[s.docIdx];
-    if (d) s.docs[d.id] = yes;
-    return askEach();
+    if (d) setDoc(s, d.id, yes);
+    // "No" to a needed paper: what can be brought in its place. "No" to an optional one: the next paper, as before.
+    if (d && !yes && !optionalDoc(d)) return offerMissing(s, sk, d, []);
+    return docsNext(s, sk, []);
   }
   if (yes) {
     setUndecided(true);
-    return finish();
+    return docsNext(s, sk, []);
   }
   // "No" to all, to "which are missing" or to "the rest": go through what is still open, one by one.
   if (s.docMode === 'all' && Object.keys(s.docs).length === 0) {
@@ -1345,13 +1805,109 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   return askEach();
 }
 
+/**
+ * The answer to "Do you have one of these?" (or "Do you have the ration card?", "Which one do you have?"): one of them by
+ * name, or a "yes" when there is only one it can be, covers the paper; "yes" to several asks which; "no" puts the paper on
+ * the checklist, with one line on where to get it, and the papers step goes on. The paper itself said to be there after
+ * all is noted as there. Null for anything else, which is handled as usual.
+ */
+function offerAnswer(s: Session, sk: Skill, i: Interp): Out | null {
+  const lang = s.lang;
+  const ask = s.altAsk!;
+  const d = docOf(sk, ask.doc);
+  if (!d) {
+    s.altAsk = null;
+    return null;
+  }
+  const alts = altsOf(d);
+  const no = i.intent === 'no' || i.intent === 'dont_have' || i.docs?.[d.id] === false;
+  const heard = no || saysNot(i.text) ? [] : kindsHeard(i.text, alts).sort((a, b) => a.at - b.at);
+  const chosen = i.alt && alts.includes(i.alt) ? i.alt : heard[0]?.kind.id;
+  if (chosen) {
+    for (const [id, v] of Object.entries(i.docs ?? {})) if (id !== d.id && docOf(sk, id)) setDoc(s, id, v);
+    return coverWith(s, sk, d, chosen, i.text);
+  }
+  // The paper itself after all ("I found the light bill"): only when the words name it, not a model's "every paper is there".
+  if (i.docs?.[d.id] === true && docsFromText(sk, i.text)[d.id] === true) {
+    for (const [id, v] of Object.entries(i.docs)) if (docOf(sk, id)) setDoc(s, id, v);
+    s.altAsk = null;
+    return docsNext(s, sk, []);
+  }
+  // A kind that is not on the list ("I have a PAN card"): said so, and the offer asked again.
+  const other = i.alt && i.alt !== 'any' && paperKind(i.alt) ? i.alt : no ? undefined : kindsHeard(i.text, allKinds()).find((h) => ownKind(d) !== h.kind.id)?.kind.id;
+  if (other && !alts.includes(other) && !ASKING.has(i.intent)) {
+    return mk(s, [sayK(lang, 'alt.not_listed', { alt: kindLabel(lang, other), doc: docIn(s, d.id) }), ...offerAgain(s)], 'speaking', { paper: d.id });
+  }
+  // "Yes, I have all the papers" while this offer waits: the other papers are noted as there, and the offer stays open.
+  if ((i.intent === 'yes' || i.intent === 'doc') && !no && saysAll(i.text)) {
+    const rest = undecidedDocs(s).filter((id) => id !== d.id);
+    for (const id of rest) setDoc(s, id, true);
+    return mk(s, rest.length ? [sayK(lang, 'alt.rest_noted'), ...offerAgain(s)] : offerSays(s, d), 'speaking', { paper: d.id });
+  }
+  if (i.intent === 'yes') {
+    const one = ask.hint && alts.includes(ask.hint) ? ask.hint : alts.length === 1 ? alts[0] : null;
+    if (one) return coverWith(s, sk, d, one, i.text);
+    s.altAsk = { doc: d.id, which: true };
+    return mk(s, [sayK(lang, 'alt.which')], 'speaking', { paper: d.id });
+  }
+  if (no) {
+    // "No" to the one kind asked about: the others, if there are any.
+    if (ask.hint && !ask.which && alts.some((a) => a !== ask.hint)) {
+      s.altAsk = { doc: d.id };
+      return mk(s, offerSays(s, d), 'speaking', { paper: d.id });
+    }
+    s.altAsk = null;
+    for (const [id, v] of Object.entries(i.docs ?? {})) if (id !== d.id && docOf(sk, id)) setDoc(s, id, v);
+    // Offered after a question only ("any other option for the bill?"): "no" says nothing about the paper itself.
+    if (s.docs[d.id] !== false && i.docs?.[d.id] !== false && i.intent !== 'dont_have') return docsNext(s, sk, []);
+    setDoc(s, d.id, false);
+    return docsNext(s, sk, [missingSay(s, d), sayK(lang, kbKey(d, 'where'))]);
+  }
+  // Other papers named in the meantime ("and I have the PAN"): kept, and the offer asked again.
+  if (i.intent === 'doc' && i.docs) {
+    const instead = altStatement(s, sk, i);
+    for (const [id, v] of Object.entries(i.docs)) if (id !== d.id && docOf(sk, id)) setDoc(s, id, v);
+    const said = instead?.doc && instead.listed && instead.doc.id !== d.id ? [cover(s, instead.doc, instead.kind)] : [];
+    return mk(s, [...said, ...offerAgain(s)], 'speaking', { paper: d.id });
+  }
+  return mk(s, [sayK(lang, 'yesno.unclear'), ...offerSays(s, d)], 'confused', { paper: d.id });
+}
+
 /** A tap on a paper tile: unknown -> missing -> have -> missing. Quiet: it changes the screen and says nothing. */
 export function toggleDoc(s0: Session, id: string): Session {
   const sk = skillOf(s0);
   if (s0.step !== 'DOCS' || !sk || !sk.documents.some((d) => d.id === id)) return s0;
   const s = clone(s0);
-  s.docs[id] = s.docs[id] === false ? true : false;
+  setDoc(s, id, s.docs[id] === false);
+  // The paper itself is there: an offer of alternatives for it is over, and it is offered again if it goes missing later.
+  if (s.docs[id]) {
+    s.altSeen = s.altSeen?.filter((x) => x !== id);
+    if (s.altAsk?.doc === id) s.altAsk = null;
+  }
   return s;
+}
+
+/**
+ * A tap on an alternative's tile ("I have this one instead"): the paper is covered by that kind of paper, as if it were said.
+ * At the papers step the step goes on; elsewhere the waiting question is asked again. Anywhere else nothing changes.
+ */
+export function pickAlt(s0: Session, docId: string, kind: string): Out {
+  const s = clone(s0);
+  const sk = skillOf(s);
+  const d = docOf(sk, docId);
+  if (!sk || !d || !altsOf(d).includes(kind) || !['GATES', 'DOCS', 'FIELDS', 'REVIEW'].includes(s.step)) return mk(s, [], 'idle');
+  if (s.step === 'DOCS') return coverWith(s, sk, d, kind, '');
+  const said = [cover(s, d, kind)];
+  if (s.blocked) return mk(s, said, 'speaking', { paper: d.id });
+  return mk(s, [...said, ...resume(s, said)], 'speaking', { paper: d.id });
+}
+
+/**
+ * Where each of the form's papers stands: there, covered by something brought instead (`alt`, a kind id from
+ * skills/papers.json), missing, or not answered yet. In the form's order. For anything that records the outcome.
+ */
+export function paperStatus(s: Session): { id: string; status: 'have' | 'alt' | 'missing' | 'unknown'; alt?: string }[] {
+  return paperStates(skillOf(s), s);
 }
 
 /** The desk helper has come: the "Helper needed" state ends. Quiet, like a tile tap. */
@@ -1362,11 +1918,17 @@ export function helperDone(s0: Session): Session {
   return s;
 }
 
-/** The papers to bring, for the print page and the review card. `optional` marks a paper needed only if the person has it. */
-export function checklist(s: Session): { id: string; labelKey: string; have: boolean; optional?: boolean }[] {
+/**
+ * The papers to bring, for the print page and the review card. `optional` marks a paper needed only if the person has it;
+ * `alt` the kind of paper they bring in its place ("Ration card (instead of Address proof)").
+ */
+export function checklist(s: Session): { id: string; labelKey: string; have: boolean; optional?: boolean; alt?: string }[] {
   const sk = skillOf(s);
   if (!sk) return [];
-  return sk.documents.map((d) => ({ id: d.id, labelKey: d.labelKey, have: s.docs[d.id] === true, ...(optionalDoc(d) ? { optional: true } : {}) }));
+  return paperStates(sk, s).map((p, n) => {
+    const d = sk.documents[n];
+    return { id: d.id, labelKey: d.labelKey, have: p.status === 'have' || p.status === 'alt', ...(optionalDoc(d) ? { optional: true } : {}), ...(p.alt ? { alt: p.alt } : {}) };
+  });
 }
 
 export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {
@@ -1386,7 +1948,8 @@ export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {
 }
 
 /**
- * "Go back to edit" on the print page: the same answers return to the review, which asks what to change.
+ * "Go back to edit" on the token page (or the print page): the same answers return to the review, which asks what to change.
+ * Sent again from there, the form keeps its token (the token page sends the same submission id).
  * Only a session at the print step moves; any other comes back as it was, with nothing to say.
  * Any edit in progress from before the print (an `edit` return point, should the session carry one) is dropped, so a
  * stale return cannot carry over into the reopened review.

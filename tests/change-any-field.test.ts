@@ -391,7 +391,7 @@ describe('keep it as it was: nothing confirmed is ever wiped', () => {
     const review = run(atDob('en'), '15 August 2019', 'yes');
     const back = say(say(review, 'change the date').session, 'back');
     expect(back.session.step).toBe('REVIEW');
-    expect(texts(back)).toBe('OK, I kept it as it was. Everything is right. Let\'s print!');
+    expect(texts(back)).toBe('OK, I kept it as it was. If everything is correct and true, shall I send it to the counter? An employee will verify it.');
   });
 
   it('"I don\'t know" at a confirmed value asked again after "go back" keeps it', () => {

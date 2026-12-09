@@ -322,7 +322,7 @@ describe('go back to edit', () => {
     expect(change.session.step).toBe('FIELDS');
     const again = step(back, { intent: 'print', text: '' });
     expect(again.session.step).toBe('PRINT');
-    expect(again.navigate).toBe('print');
+    expect(again.navigate).toBe('submit');
   });
 });
 

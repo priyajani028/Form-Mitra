@@ -63,3 +63,71 @@ describe('translations', () => {
     }
   });
 });
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import deskGu from '../i18n/desk.gu.json';
+import deskHi from '../i18n/desk.hi.json';
+import deskEn from '../i18n/desk.en.json';
+
+/** The counter desk's texts live in their own files, loaded only under the desk's route (app/[desk]/text.ts). */
+describe('desk translations', () => {
+  const desk = { gu: deskGu, hi: deskHi, en: deskEn } as Record<string, Record<string, unknown>>;
+  const DESK_DIR = join(__dirname, '..', 'app', '[desk]');
+  const sources = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? sources(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [readFileSync(join(dir, e.name), 'utf8')] : [],
+    );
+
+  it('has the same keys, the same {placeholders} and no empty strings in Gujarati, Hindi and English', () => {
+    expect(keysOf(desk.gu)).toEqual(keysOf(desk.en));
+    expect(keysOf(desk.hi)).toEqual(keysOf(desk.en));
+    for (const k of Object.keys(desk.en)) {
+      expect(k.startsWith('desk.'), k).toBe(true);
+      for (const lang of ['gu', 'hi', 'en']) {
+        expect(desk[lang][k], `${lang}:${k}`).toBeTypeOf('string');
+        expect((desk[lang][k] as string).trim().length, `${lang}:${k}`).toBeGreaterThan(0);
+        expect(placeholders(desk[lang][k]), `${lang}:${k}`).toBe(placeholders(desk.en[k]));
+      }
+    }
+  });
+
+  it('keeps every desk text out of the applicant files, and no key in both', () => {
+    for (const [lang, d] of Object.entries(dicts)) {
+      expect(Object.keys(d).filter((k) => k.startsWith('desk.')), lang).toEqual([]);
+      expect(Object.keys(desk[lang]).filter((k) => k in d), lang).toEqual([]);
+    }
+  });
+
+  it('has every desk key the desk uses, and uses every desk key', () => {
+    const text = sources(DESK_DIR).join('\n');
+    const expand: Record<string, string[]> = { id: ['aadhaar', 'parent_id'], f: ['new', 'all', 'done'], lang: ['gu', 'hi', 'en'], status: ['new', 'seen', 'done'] };
+    const used = new Set<string>();
+    for (const m of text.matchAll(/['`](desk\.[a-z_]+)(\$\{[\w.]+\})?['`]/g)) {
+      if (!m[2]) used.add(m[1]);
+      else {
+        const v = m[2].slice(2, -1).split('.').pop()!;
+        const values = expand[v === 'f' ? 'f' : v];
+        expect(values, `${m[0]}: unknown template`).toBeDefined();
+        for (const x of values) used.add(m[1] + x);
+      }
+    }
+    expect(used.size).toBeGreaterThan(30);
+    for (const k of used) expect(desk.en[k], `missing ${k}`).toBeTypeOf('string');
+    for (const k of Object.keys(desk.en)) expect(used.has(k), `unused ${k}`).toBe(true);
+  });
+
+  it('is imported only under the desk route', () => {
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) {
+          if (!['node_modules', '.next', '.git', 'tests', '[desk]'].includes(e.name)) walk(p);
+        } else if (/\.(tsx?|mjs)$/.test(e.name) && /i18n\/desk\./.test(readFileSync(p, 'utf8'))) offenders.push(p);
+      }
+    };
+    walk(join(__dirname, '..'));
+    expect(offenders.filter((p) => !p.endsWith('check-chunks.mjs'))).toEqual([]);
+  });
+});

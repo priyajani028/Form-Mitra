@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700">
+<!-- SAMPLE drawing for the Form Mitra demo. Dummy data; generic seal and date stamp; no departmental logo; not a real passbook. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Devanagari','Noto Sans Gujarati','Nirmala UI',sans-serif;fill:#1e1a1a}
+.g{fill:#665b5b}
+.w{fill:#fff}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.k{fill:#a51c24}
+.l{font-size:13px;fill:#665b5b}
+.v{font-size:17px;font-weight:700}
+.n{font-size:14px}
+.p{fill:#2b2d6e}
+</style>
+<defs>
+<linearGradient id="spine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a1010" stop-opacity="0"/><stop offset=".5" stop-color="#5a1010" stop-opacity=".25"/><stop offset="1" stop-color="#5a1010" stop-opacity="0"/></linearGradient>
+<pattern id="guil" width="24" height="12" patternUnits="userSpaceOnUse">
+<path d="M0 6q6-6 12 0t12 0" fill="none" stroke="#f0c9c9" stroke-width=".9"/>
+</pattern>
+<pattern id="wm" width="420" height="260" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="30" y="150" font-size="72" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="top" d="M-37 0a37 37 0 0 1 74 0"/>
+<path id="bot" d="M-38 0a38 38 0 0 0 76 0"/>
+</defs>
+<rect x="6" y="6" width="988" height="688" rx="18" fill="#a51c24" stroke="#6e0f15" stroke-width="2"/>
+<rect x="30" y="26" width="470" height="648" fill="#fffaf6"/>
+<rect x="500" y="26" width="470" height="648" fill="#fffaf6"/>
+<rect x="30" y="26" width="940" height="648" fill="url(#guil)" opacity=".5"/>
+<rect x="470" y="26" width="60" height="648" fill="url(#spine)"/>
+<path d="M500 40V660" stroke="#a51c24" stroke-width="1.5" stroke-dasharray="10 8"/>
+<rect x="46" y="42" width="438" height="136" rx="6" fill="#a51c24"/>
+<rect x="46" y="182" width="438" height="6" fill="#f2b630"/>
+<g transform="translate(102 110)">
+<circle r="40" fill="#fff"/>
+<circle r="33" fill="none" stroke="#a51c24" stroke-width="2.5"/>
+<rect x="-20" y="-13" width="40" height="27" rx="3" fill="none" stroke="#a51c24" stroke-width="3"/>
+<path d="M-20-11L0 4 20-11" fill="none" stroke="#a51c24" stroke-width="3" stroke-linejoin="round"/>
+</g>
+<text x="158" y="86" class="b w" font-size="27">डाकघर बचत बैंक</text>
+<text x="158" y="116" class="w" font-size="19">ડાકઘર બચત બેંક</text>
+<text x="158" y="146" class="b w" font-size="18" letter-spacing="1">POST OFFICE SAVINGS BANK</text>
+<text x="265" y="236" class="m b k" font-size="30" letter-spacing="2">पास बुक · PASS BOOK</text>
+<text x="265" y="262" class="m g" font-size="14">બચત ખાતું · Savings Account</text>
+<path d="M60 282H470" stroke="#e6c9c9" stroke-width="1.2"/>
+<text x="60" y="314" class="b k" font-size="15">જમાકર્તા માટે સૂચના / Instructions to depositors</text>
+<g class="n">
+<text x="60" y="348" class="n">1. Keep this passbook safe. Do not fold it.</text>
+<text x="60" y="376" class="n">2. Bring it for every deposit and withdrawal.</text>
+<text x="60" y="404" class="n">3. Check each entry before leaving the counter.</text>
+<text x="60" y="432" class="n">4. Tell the post office at once if it is lost.</text>
+<text x="60" y="466" class="n">1. પાસબુક સાચવીને રાખો.</text>
+<text x="60" y="494" class="n">2. દરેક વ્યવહાર વખતે પાસબુક સાથે લાવો.</text>
+<text x="60" y="522" class="n">3. ખોવાય તો તરત પોસ્ટ ઓફિસને જાણ કરો.</text>
+</g>
+<rect x="60" y="560" width="410" height="66" rx="6" fill="#fdeeee" stroke="#e6c9c9" stroke-width="1.2"/>
+<text x="76" y="586" class="l">પોસ્ટ ઓફિસ / Post Office</text>
+<text x="76" y="612" class="v">Sample Nagar S.O., Ahmedabad - 380000</text>
+<text x="265" y="652" class="m g" font-size="12">नमूना · SAMPLE drawing for a demo</text>
+<text x="737" y="62" class="m b k" font-size="19">ખાતાની વિગત / ACCOUNT DETAILS</text>
+<rect x="522" y="76" width="428" height="3" fill="#a51c24"/>
+<rect x="822" y="96" width="122" height="146" fill="#e7e3e3" stroke="#c9c1c1" stroke-width="1.2"/>
+<circle cx="883" cy="152" r="30" fill="#a39a9a"/>
+<path d="M830 242c2-42 24-62 53-62s51 20 53 62z" fill="#a39a9a"/>
+<text x="526" y="108" class="l">ખાતા નંબર / Account No.</text>
+<text x="526" y="138" class="b" font-size="25" letter-spacing="2" style="fill:#b3261e">0000000000</text>
+<text x="526" y="172" class="l">ખાતાનો પ્રકાર / Account Type</text>
+<text x="526" y="194" class="v">SB · Savings</text>
+<text x="526" y="228" class="l">ગ્રાહક નં. / CIF ID</text>
+<text x="526" y="250" class="v">000000000</text>
+<path d="M522 268H950" stroke="#eedada" stroke-width="1.2"/>
+<text x="526" y="296" class="l">ખાતેદારનું નામ / Name of Depositor</text>
+<text x="526" y="322" class="v" style="font-size:20px">પૂજા પટેલ</text>
+<text x="526" y="346" class="v">POOJA PATEL</text>
+<text x="526" y="380" class="l">સરનામું / Address</text>
+<text x="526" y="402" class="n">B-4, Sample Flats, Naranpura,</text>
+<text x="526" y="422" class="n">Ahmedabad - 380000</text>
+<text x="526" y="456" class="l">ખાતું ખોલ્યું / Opened on</text>
+<text x="526" y="478" class="v">10/06/2016</text>
+<text x="716" y="456" class="l">નોમિની / Nominee</text>
+<text x="716" y="478" class="v">Registered</text>
+<path d="M522 500H950" stroke="#eedada" stroke-width="1.2"/>
+<path d="M540 584c6-14 10-26 7-30m2 15c7-15 14-16 12-5s-8 13-10 7m17-7c7-7 10-3 7 3 8-7 13-8 17-3s11-3 22-7" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M526 600H680" stroke="#8a7f7f" stroke-width="1"/>
+<text x="526" y="620" class="l">ખાતેદારની સહી</text>
+<text x="526" y="638" class="l">Depositor's signature</text>
+<g transform="translate(788 574) rotate(-14)" fill="none" stroke="#2b2d6e" stroke-opacity=".85">
+<circle r="48" stroke-width="2.2"/><circle r="30" stroke-width="1.2"/>
+<text font-size="10" letter-spacing=".6" class="p" style="stroke:none"><textPath href="#top" startOffset="50%" text-anchor="middle">SAMPLE NAGAR S.O.</textPath></text>
+<path d="M-30-9H30M-30 9H30" stroke-width="1.2"/>
+<text y="4" class="m b p" font-size="10.5" style="stroke:none">10 JUN 2016</text>
+<text y="43" class="m b p" font-size="10" style="stroke:none">380000</text>
+</g>
+<path d="M852 600c6-14 10-26 7-30m2 15c7-15 14-16 12-5s-8 13-10 7m17-7c7-7 10-3 7 3 8-7 13-8 17-3s11-3 22-7" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="944" y="634" class="r l">Postmaster</text>
+<text x="944" y="652" class="r l">પોસ્ટમાસ્તર</text>
+<rect width="1000" height="700" fill="url(#wm)"/>
+</svg>

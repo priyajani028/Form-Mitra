@@ -26,3 +26,9 @@ export function monthNames(lang: Lang): string[] {
   const m = dict[lang]['months'];
   return Array.isArray(m) ? (m as string[]) : [];
 }
+
+/** The words for 0 to 9 ("શૂન્ય", "एक", "two"), so a token number is said digit by digit in the person's language. */
+export function digitWords(lang: Lang): string[] {
+  const d = dict[lang]['token.digits'];
+  return Array.isArray(d) && d.length === 10 ? (d as string[]) : [];
+}

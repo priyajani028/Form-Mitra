@@ -50,7 +50,7 @@ describe('sanitize: what survives of the model\'s answer', () => {
     const g: FetchLike = async () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }], usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 40, cachedContentTokenCount: 800 } });
     const gem = await createInterpret(readEnv({ LLM_PROVIDER: 'gemini', GEMINI_API_KEY: 'k' }), g).interpret('is my data safe?', birth);
     expect(gem).toMatchObject({ intent: 'question', faq: 'privacy', answer: '', sources: [], ack: '', usage: { input: 100, output: 40, cacheRead: 800 } });
-    const good = { ...reply, answer: 'Your answers stay only in this browser tab and are cleared after 5 minutes without use.' };
+    const good = { ...reply, answer: 'Your confirmed answers are kept only for the counter staff and deleted within 24 hours.' };
     const q: FetchLike = async () => Response.json({ choices: [{ message: { content: JSON.stringify(good) } }], usage: { prompt_tokens: 1200, completion_tokens: 30, prompt_tokens_details: { cached_tokens: 1024 } } });
     const groq = await createInterpret(readEnv({ LLM_PROVIDER: 'groq', GROQ_API_KEY: 'k' }), q).interpret('is my data safe?', birth);
     expect(groq).toMatchObject({ answer: good.answer, sources: ['faq.privacy'], usage: { input: 176, cacheRead: 1024 } });
@@ -136,7 +136,7 @@ describe('prompt caching on Claude (fake network)', () => {
   });
   it('asks for a fixed schema with the answer, its sources, the acknowledgement id, the mixed turn\'s question and the choices', () => {
     const props = (ANTHROPIC_SCHEMA as { properties: Record<string, { enum?: string[]; properties?: Record<string, { enum?: string[] }> }> }).properties;
-    expect(Object.keys(props)).toEqual(['intent', 'value', 'fields', 'docs', 'service', 'choices', 'faq', 'sources', 'answer', 'ack', 'extra', 'confidence']);
+    expect(Object.keys(props)).toEqual(['intent', 'value', 'fields', 'docs', 'alt', 'service', 'choices', 'faq', 'sources', 'answer', 'ack', 'extra', 'confidence']);
     expect(props.ack.enum).toEqual(['', 'ok', 'thanks', 'got_it', 'noted', 'good']);
     expect(Object.keys(props.extra.properties!)).toEqual(['intent', 'faq', 'sources', 'answer']);
     expect(props.extra.properties!.intent.enum).toEqual(['', 'question', 'why', 'what', 'where']);

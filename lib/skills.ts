@@ -11,7 +11,8 @@ import waterConnection from '../skills/water-drainage-connection.json';
 import shopRegistration from '../skills/shop-establishment-registration.json';
 import oldAgePension from '../skills/welfare-schemes.json';
 import index from '../skills/index.json';
-import type { Lang, Skill } from './types';
+import papers from '../skills/papers.json';
+import type { Lang, PaperKind, Skill } from './types';
 
 export const SKILLS: Skill[] = [
   birth as unknown as Skill,
@@ -32,6 +33,14 @@ export const READY_SKILLS: Skill[] = SKILLS.filter((s) => s.status === 'ready');
 export function getSkill(id: string | null): Skill | null {
   if (!id) return null;
   return SKILLS.find((s) => s.id === id) ?? null;
+}
+
+/** Every kind of paper a form may take in place of one of its own (skills/papers.json), shared by all forms. */
+export const PAPER_KINDS: PaperKind[] = (papers as unknown as { kinds: PaperKind[] }).kinds;
+
+export function paperKind(id: string | null | undefined): PaperKind | null {
+  if (!id) return null;
+  return PAPER_KINDS.find((k) => k.id === id) ?? null;
 }
 
 /* ---------- the catalogue: every civic-centre service on the welcome screen; 'ready' = its pack in skills/ fills it ---------- */

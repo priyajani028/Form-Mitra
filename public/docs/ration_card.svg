@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700">
+<!-- SAMPLE drawing for the Form Mitra demo. Dummy data; generic seal; no departmental logo; not a real ration card. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1f1a14}
+.g{fill:#6b5d4a}
+.w{fill:#fff}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.k{fill:#7a2e0e}
+.l{font-size:13px;fill:#6b5d4a}
+.v{font-size:17px;font-weight:700}
+.t{font-size:14px;font-weight:700}
+.e{font-size:12px;fill:#6b5d4a}
+.ink{fill:#1f3fa8}
+</style>
+<defs>
+<linearGradient id="spine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b4a12" stop-opacity="0"/><stop offset=".5" stop-color="#6b4a12" stop-opacity=".28"/><stop offset="1" stop-color="#6b4a12" stop-opacity="0"/></linearGradient>
+<pattern id="wm" width="420" height="260" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="30" y="150" font-size="72" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="c" d="M-30 0a30 30 0 1 1 60 0a30 30 0 1 1-60 0"/>
+</defs>
+<rect x="6" y="6" width="988" height="688" rx="18" fill="#e0b13a" stroke="#a87c12" stroke-width="2"/>
+<rect x="30" y="26" width="470" height="648" fill="#fffcf2"/>
+<rect x="500" y="26" width="470" height="648" fill="#fffcf2"/>
+<rect x="470" y="26" width="60" height="648" fill="url(#spine)"/>
+<path d="M500 40V660" stroke="#a87c12" stroke-width="1.5" stroke-dasharray="10 8"/>
+<rect x="30" y="26" width="940" height="648" fill="none" stroke="#c99a2e" stroke-width="1"/>
+<g transform="translate(80 82)" fill="none" stroke="#7a2e0e">
+<circle r="38" stroke-width="2.5"/><circle r="24" stroke-width="1.2"/>
+<text font-size="8.5" letter-spacing=".4" class="k" style="stroke:none"><textPath href="#c">ગુજરાત ★ SAMPLE ★ નમૂનો ★ RATION ★</textPath></text>
+<path d="M0-15C3-6 6-3 15 0C6 3 3 6 0 15C-3 6-6 3-15 0C-6-3-3-6 0-15Z" fill="#e0b13a" fill-opacity=".6" stroke-width="1.1"/>
+</g>
+<text x="292" y="62" class="m b k" font-size="21">ગુજરાત સરકાર</text>
+<text x="292" y="86" class="m" font-size="13.5">અન્ન, નાગરિક પુરવઠા અને ગ્રાહક બાબતો વિભાગ</text>
+<text x="292" y="106" class="m g" font-size="12">Food, Civil Supplies &amp; Consumer Affairs Department</text>
+<rect x="48" y="130" width="434" height="50" fill="#7a2e0e"/>
+<text x="265" y="163" class="m b w" font-size="24" letter-spacing=".5">રેશન કાર્ડ · RATION CARD</text>
+<text x="56" y="214" class="l">રેશન કાર્ડ નંબર / Card No.</text>
+<text x="56" y="244" class="b" font-size="24" letter-spacing="1.5" style="fill:#b3261e">0000 0000 0000</text>
+<rect x="362" y="198" width="112" height="138" fill="#e7e3da" stroke="#c9c1b0" stroke-width="1.2"/>
+<circle cx="418" cy="250" r="28" fill="#a19a8c"/>
+<path d="M370 336c2-40 22-58 48-58s46 18 48 58z" fill="#a19a8c"/>
+<text x="56" y="282" class="l">કુટુંબના વડાનું નામ / Head of Family</text>
+<text x="56" y="306" class="v">મહેન્દ્રભાઈ જયંતિલાલ પટેલ</text>
+<text x="56" y="326" font-size="14">MAHENDRABHAI J. PATEL</text>
+<text x="56" y="364" class="l">સરનામું / Address</text>
+<text x="56" y="386" font-size="15">12, સેમ્પલ સોસાયટી, રિંગ રોડ,</text>
+<text x="56" y="406" font-size="14">12, Sample Society, Ring Road, Ahmedabad - 380000</text>
+<path d="M48 424H482" stroke="#e3d6b6" stroke-width="1.2"/>
+<text x="56" y="450" class="l">વાજબી ભાવની દુકાન / Fair Price Shop</text>
+<text x="56" y="472" font-size="15" class="b">No. 000, Ring Road</text>
+<text x="300" y="450" class="l">કુલ સભ્યો / Members</text>
+<text x="300" y="472" font-size="15" class="b">4</text>
+<text x="56" y="508" class="l">તાલુકો / Taluka</text>
+<text x="56" y="530" font-size="15" class="b">Ahmedabad City</text>
+<text x="300" y="508" class="l">આપ્યા તારીખ / Issued on</text>
+<text x="300" y="530" font-size="15" class="b">01/04/2020</text>
+<path d="M88 616c6-14 10-26 7-30m2 15c7-15 14-16 12-5s-8 13-10 7m17-7c7-7 10-3 7 3 8-7 13-8 17-3s11-3 22-7" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="56" y="640" class="e">મામલતદાર / ઝોનલ અધિકારી</text>
+<text x="56" y="656" class="e">Mamlatdar / Zonal Officer</text>
+<g transform="translate(410 604) rotate(-12)" fill="none" stroke="#5a2d82" stroke-opacity=".8">
+<circle r="44" stroke-width="2.4"/><circle r="28" stroke-width="1.2"/>
+<text y="-2" class="m b" font-size="10" style="fill:#5a2d82;stroke:none">નમૂનો</text>
+<text y="12" class="m b" font-size="10" style="fill:#5a2d82;stroke:none">SAMPLE</text>
+</g>
+<text x="737" y="64" class="m b k" font-size="19">કુટુંબના સભ્યોની વિગત</text>
+<text x="737" y="86" class="m g b" font-size="13" letter-spacing="1.5">FAMILY MEMBERS</text>
+<rect x="522" y="104" width="428" height="40" fill="#f3e2c4"/>
+<rect x="522" y="104" width="428" height="320" fill="none" stroke="#a88a52" stroke-width="1.4"/>
+<path d="M522 144H950M522 184H950M522 224H950M522 264H950M522 304H950M522 344H950M522 384H950" stroke="#d9c8a4" stroke-width="1"/>
+<path d="M560 104V424M772 104V424M880 104V424" stroke="#d9c8a4" stroke-width="1"/>
+<text x="541" y="122" class="m t">ક્રમ</text><text x="541" y="137" class="m e">No.</text>
+<text x="572" y="122" class="t">સભ્યનું નામ</text><text x="572" y="137" class="e">Name of Member</text>
+<text x="784" y="122" class="t">સંબંધ</text><text x="784" y="137" class="e">Relation</text>
+<text x="915" y="122" class="m t">ઉંમર</text><text x="915" y="137" class="m e">Age</text>
+<text x="541" y="169" class="m" font-size="14">1</text>
+<text x="572" y="162" class="t">મહેન્દ્રભાઈ જે. પટેલ</text><text x="572" y="178" class="e">Mahendrabhai J. Patel</text>
+<text x="784" y="162" class="t">વડા</text><text x="784" y="178" class="e">Head</text>
+<text x="915" y="169" class="m b" font-size="15">38</text>
+<text x="541" y="209" class="m" font-size="14">2</text>
+<text x="572" y="202" class="t">કવિતા એમ. પટેલ</text><text x="572" y="218" class="e">Kavita M. Patel</text>
+<text x="784" y="202" class="t">પત્ની</text><text x="784" y="218" class="e">Wife</text>
+<text x="915" y="209" class="m b" font-size="15">35</text>
+<text x="541" y="249" class="m" font-size="14">3</text>
+<text x="572" y="242" class="t">રુદ્ર એમ. પટેલ</text><text x="572" y="258" class="e">Rudra M. Patel</text>
+<text x="784" y="242" class="t">પુત્ર</text><text x="784" y="258" class="e">Son</text>
+<text x="915" y="249" class="m b" font-size="15">7</text>
+<text x="541" y="289" class="m" font-size="14">4</text>
+<text x="572" y="282" class="t">જયંતિલાલ કે. પટેલ</text><text x="572" y="298" class="e">Jayantilal K. Patel</text>
+<text x="784" y="282" class="t">પિતા</text><text x="784" y="298" class="e">Father</text>
+<text x="915" y="289" class="m b" font-size="15">64</text>
+<text x="541" y="329" class="m g" font-size="14">5</text>
+<text x="541" y="369" class="m g" font-size="14">6</text>
+<text x="541" y="409" class="m g" font-size="14">7</text>
+<text x="522" y="452" class="t k">જથ્થાની નોંધ / Ration Record</text>
+<rect x="522" y="462" width="428" height="32" fill="#f3e2c4"/>
+<rect x="522" y="462" width="428" height="158" fill="none" stroke="#a88a52" stroke-width="1.4"/>
+<path d="M522 494H950M522 536H950M522 578H950" stroke="#d9c8a4" stroke-width="1"/>
+<path d="M610 462V620M700 462V620M790 462V620M870 462V620" stroke="#d9c8a4" stroke-width="1"/>
+<text x="566" y="483" class="m t">માસ / Month</text>
+<text x="655" y="483" class="m t">ઘઉં / Wheat</text>
+<text x="745" y="483" class="m t">ચોખા / Rice</text>
+<text x="830" y="483" class="m t">ખાંડ / Sugar</text>
+<text x="910" y="483" class="m t">સહી / Sign</text>
+<g class="ink" font-size="15">
+<text x="566" y="521" class="m ink" font-size="15">JAN-26</text><text x="655" y="521" class="m ink" font-size="15">10 kg</text><text x="745" y="521" class="m ink" font-size="15">5 kg</text><text x="830" y="521" class="m ink" font-size="15">1 kg</text>
+<text x="566" y="563" class="m ink" font-size="15">FEB-26</text><text x="655" y="563" class="m ink" font-size="15">10 kg</text><text x="745" y="563" class="m ink" font-size="15">5 kg</text><text x="830" y="563" class="m ink" font-size="15">1 kg</text>
+<text x="566" y="605" class="m ink" font-size="15">MAR-26</text><text x="655" y="605" class="m ink" font-size="15">10 kg</text><text x="745" y="605" class="m ink" font-size="15">5 kg</text><text x="830" y="605" class="m ink" font-size="15">1 kg</text>
+</g>
+<path d="M890 521c4-8 8-12 10-6s4 6 8-2 6-4 10 0M890 563c4-8 8-12 10-6s4 6 8-2 6-4 10 0M890 605c4-8 8-12 10-6s4 6 8-2 6-4 10 0" fill="none" stroke="#1f3fa8" stroke-width="1.8" stroke-linecap="round"/>
+<text x="737" y="652" class="m g" font-size="12">નમૂનો · SAMPLE drawing for a demo. Not a real ration card.</text>
+<rect width="1000" height="700" fill="url(#wm)"/>
+</svg>

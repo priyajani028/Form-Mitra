@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { correctDate, correctName, spellWord, type NameCorrection, type CorrectOpts } from '../lib/corrections';
 import { nameForms } from '../lib/parsers';
 
@@ -192,6 +192,13 @@ describe('corrections: dates', () => {
     expect(correctDate('2019-02-15', 'the 31st')).toBeNull();
     expect(correctDate('2019-08-15', 'no')).toBeNull();
     expect(correctDate('2019-08-15', 'the 15th')).toBeNull();
-    expect(correctDate(`${new Date().getFullYear()}-01-01`, 'December')).toBeNull();
+    // A correction that lands in the future is refused. The clock is fixed so this holds in December too.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-06-15T12:00:00'));
+    try {
+      expect(correctDate('2026-01-01', 'December')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

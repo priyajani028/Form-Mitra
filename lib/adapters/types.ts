@@ -90,6 +90,8 @@ export interface InterpretContext {
   readback?: string;
   /** Forms just offered after a request that fitted several (catalogue ids). */
   choices?: string[];
+  /** At the papers step: the paper whose alternatives Mitra just offered ("Do you have one of these?"). */
+  altFor?: string | null;
 }
 
 /** Token counts from the vendor, for the server log and the doctor. Never sent to the browser. */
@@ -111,6 +113,8 @@ export interface InterpretResult {
   value: string;
   fields: Record<string, string>;
   docs: Record<string, boolean>;
+  /** A kind of paper from skills/papers.json brought instead of one of the form's papers, or "any" with a question. Absent otherwise. */
+  alt?: string;
   service: string;
   /** Two or three catalogue ids when a request fits several forms equally; otherwise empty. */
   choices: string[];

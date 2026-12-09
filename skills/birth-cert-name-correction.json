@@ -85,6 +85,7 @@
       "labelKey": "doc.child_aadhaar",
       "picture": "aadhaar_card",
       "required": true,
+      "alternatives": ["school_leaving_certificate", "passport"],
       "aliases": [
         "aadhaar",
         "aadhar",
@@ -99,6 +100,7 @@
       "labelKey": "doc.parent_id",
       "picture": "pan_card",
       "required": true,
+      "alternatives": ["voter_id", "driving_licence", "passport", "aadhaar_card"],
       "aliases": [
         "id",
         "identity",

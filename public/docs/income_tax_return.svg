@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 1000 1414">
+<!-- SAMPLE drawing for the Form Mitra demo. Dummy data; generic seal; no departmental logo; not a real acknowledgement. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Devanagari','Noto Sans Gujarati','Nirmala UI',sans-serif;fill:#16161a}
+.g{fill:#55555c}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.l{font-size:14px;font-weight:700}
+.v{font-size:15px}
+.n{font-size:14.5px}
+.k{fill:#2a3796}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+</defs>
+<rect width="1000" height="1414" fill="#fff"/>
+<rect x="50" y="50" width="900" height="124" fill="none" stroke="#2b2b30" stroke-width="1.6"/>
+<g transform="translate(110 112)" fill="none" stroke="#2a3796">
+<circle r="36" stroke-width="2.4"/><circle r="28" stroke-width="1"/>
+<path d="M0-21C5-9 9-5 21 0C9 5 5 9 0 21C-5 9-9 5-21 0C-9-5-5-9 0-21Z" fill="#2a3796" fill-opacity=".25" stroke-width="1.2"/>
+</g>
+<text x="110" y="164" class="m k" font-size="10">नमूना · SAMPLE</text>
+<text x="470" y="88" class="m b" font-size="22" letter-spacing=".3">INDIAN INCOME TAX RETURN ACKNOWLEDGEMENT</text>
+<text x="470" y="114" class="m b k" font-size="17">भारतीय आयकर विवरणी पावती · आयकर विभाग</text>
+<text x="470" y="138" class="m g" font-size="11.5">[Where the data of the Return of Income in Form ITR-1 (SAHAJ), ITR-2, ITR-3, ITR-4 (SUGAM) filed and verified]</text>
+<text x="470" y="156" class="m g" font-size="11.5">(Please see Rule 12 of the Income-tax Rules, 1962)</text>
+<rect x="796" y="62" width="142" height="100" fill="#f1f1f3" stroke="#2b2b30" stroke-width="1.4"/>
+<text x="867" y="92" class="m b" font-size="15">Assessment Year</text>
+<text x="867" y="112" class="m g" font-size="12">निर्धारण वर्ष</text>
+<text x="867" y="146" class="m b" font-size="26">2025-26</text>
+<rect x="50" y="190" width="900" height="252" fill="none" stroke="#2b2b30" stroke-width="1.4"/>
+<rect x="50" y="190" width="240" height="252" fill="#f1f1f3"/>
+<rect x="500" y="334" width="210" height="72" fill="#f1f1f3"/>
+<path d="M50 226H950M50 262H950M50 298H950M50 334H950M50 370H950M50 406H950" stroke="#9a9aa2" stroke-width="1"/>
+<path d="M290 190V442M500 334V406M710 334V406" stroke="#9a9aa2" stroke-width="1"/>
+<rect x="50" y="190" width="900" height="252" fill="none" stroke="#2b2b30" stroke-width="1.4"/>
+<text x="62" y="214" class="l">PAN</text><text x="306" y="214" class="v b" letter-spacing="1">ABCDE1234F</text>
+<text x="62" y="250" class="l">Name</text><text x="306" y="250" class="v b">MAHENDRABHAI JAYANTILAL PATEL</text>
+<text x="62" y="286" class="l">Address</text><text x="306" y="286" class="v">12, SAMPLE SOCIETY, RING ROAD, AHMEDABAD, GUJARAT - 380000</text>
+<text x="62" y="322" class="l">Status</text><text x="306" y="322" class="v">Individual</text>
+<text x="62" y="358" class="l">Form Number</text><text x="306" y="358" class="v b">ITR-1</text>
+<text x="512" y="358" class="l">e-Filing Ack. Number</text><text x="726" y="358" class="v b" letter-spacing="1">000000000000000</text>
+<text x="62" y="394" class="l">Filed u/s</text><text x="306" y="394" class="v">139(1) - On or before</text>
+<text x="512" y="394" class="l">Date of e-Filing</text><text x="726" y="394" class="v b">31-07-2025</text>
+<text x="62" y="430" class="l">Financial Year</text><text x="306" y="430" class="v">2024-25</text>
+<rect x="50" y="466" width="900" height="36" fill="#2b2b30"/>
+<text x="64" y="490" class="b" font-size="15" style="fill:#fff">Taxable Income and Tax Details</text>
+<text x="936" y="490" class="r b" font-size="14" style="fill:#fff">Amount (₹)</text>
+<rect x="50" y="502" width="900" height="510" fill="none" stroke="#2b2b30" stroke-width="1.4"/>
+<path d="M50 536H950M50 570H950M50 604H950M50 638H950M50 672H950M50 706H950M50 740H950M50 774H950M50 808H950M50 842H950M50 876H950M50 910H950M50 944H950M50 978H950" stroke="#c4c4ca" stroke-width="1"/>
+<rect x="98" y="536" width="852" height="34" fill="#f1f1f3"/>
+<rect x="98" y="774" width="852" height="34" fill="#f1f1f3"/>
+<path d="M98 502V1012M760 502V1012" stroke="#9a9aa2" stroke-width="1"/>
+<g class="n">
+<text x="74" y="525" class="m n">1</text><text x="112" y="525" class="n">Current Year business loss, if any</text><text x="936" y="525" class="r n">0</text>
+<text x="74" y="559" class="m n">2</text><text x="112" y="559" class="n b">Total Income</text><text x="936" y="559" class="r n b">1,77,000</text>
+<text x="74" y="593" class="m n">3</text><text x="112" y="593" class="n">Book Profit under MAT, where applicable</text><text x="936" y="593" class="r n">0</text>
+<text x="74" y="627" class="m n">4</text><text x="112" y="627" class="n">Adjusted Total Income under AMT, where applicable</text><text x="936" y="627" class="r n">0</text>
+<text x="74" y="661" class="m n">5</text><text x="112" y="661" class="n">Net tax payable</text><text x="936" y="661" class="r n">0</text>
+<text x="74" y="695" class="m n">6</text><text x="112" y="695" class="n">Interest and Fee Payable</text><text x="936" y="695" class="r n">0</text>
+<text x="74" y="729" class="m n">7</text><text x="112" y="729" class="n">Total tax, interest and Fee payable</text><text x="936" y="729" class="r n">0</text>
+<text x="74" y="763" class="m n">8</text><text x="112" y="763" class="n">Taxes Paid</text><text x="936" y="763" class="r n">0</text>
+<text x="74" y="797" class="m n">9</text><text x="112" y="797" class="n b">(+) Tax Payable / (-) Refundable (7-8)</text><text x="936" y="797" class="r n b">0</text>
+<text x="74" y="831" class="m n">10</text><text x="112" y="831" class="n">Accreted Income as per section 115TD</text><text x="936" y="831" class="r n">0</text>
+<text x="74" y="865" class="m n">11</text><text x="112" y="865" class="n">Additional Tax payable u/s 115TD</text><text x="936" y="865" class="r n">0</text>
+<text x="74" y="899" class="m n">12</text><text x="112" y="899" class="n">Interest payable u/s 115TE</text><text x="936" y="899" class="r n">0</text>
+<text x="74" y="933" class="m n">13</text><text x="112" y="933" class="n">Additional Tax and interest payable</text><text x="936" y="933" class="r n">0</text>
+<text x="74" y="967" class="m n">14</text><text x="112" y="967" class="n">Tax and interest paid</text><text x="936" y="967" class="r n">0</text>
+<text x="74" y="1001" class="m n">15</text><text x="112" y="1001" class="n">(+) Tax Payable / (-) Refundable (13-14)</text><text x="936" y="1001" class="r n">0</text>
+</g>
+<rect x="50" y="1032" width="900" height="112" fill="#fafafb" stroke="#2b2b30" stroke-width="1.4"/>
+<g font-size="14">
+<text x="66" y="1062" font-size="14">Income Tax Return submitted electronically on 31-07-2025 10:15:20 from IP address 0.0.0.0 and</text>
+<text x="66" y="1084" font-size="14">verified by <tspan class="b">MAHENDRABHAI JAYANTILAL PATEL</tspan> having PAN <tspan class="b">ABCDE1234F</tspan> on 31-07-2025</text>
+<text x="66" y="1106" font-size="14">using Electronic Verification Code <tspan class="b">XXXXXXXXXX</tspan> generated through Aadhaar OTP mode.</text>
+<text x="66" y="1130" font-size="12.5" class="g">System generated acknowledgement. No signature is needed.</text>
+</g>
+<text x="500" y="1176" class="m g" font-size="12">System Generated Barcode</text>
+<g transform="translate(268 1186) scale(1.2 64)"><path fill="#16161a" d="M0 0h2v1h-2zM3 0h3v1h-3zM7 0h3v1h-3zM11 0h2v1h-2zM15 0h2v1h-2zM18 0h1v1h-1zM21 0h2v1h-2zM24 0h1v1h-1zM28 0h1v1h-1zM30 0h1v1h-1zM33 0h2v1h-2zM36 0h1v1h-1zM40 0h2v1h-2zM45 0h1v1h-1zM47 0h3v1h-3zM53 0h1v1h-1zM56 0h3v1h-3zM62 0h2v1h-2zM67 0h3v1h-3zM71 0h1v1h-1zM74 0h3v1h-3zM80 0h2v1h-2zM84 0h3v1h-3zM90 0h2v1h-2zM93 0h1v1h-1zM96 0h1v1h-1zM99 0h2v1h-2zM104 0h3v1h-3zM110 0h3v1h-3zM115 0h2v1h-2zM120 0h2v1h-2zM123 0h1v1h-1zM125 0h3v1h-3zM131 0h1v1h-1zM134 0h2v1h-2zM139 0h2v1h-2zM143 0h3v1h-3zM147 0h2v1h-2zM150 0h2v1h-2zM155 0h2v1h-2zM159 0h3v1h-3zM163 0h1v1h-1zM166 0h1v1h-1zM170 0h2v1h-2zM175 0h3v1h-3zM181 0h2v1h-2zM186 0h1v1h-1zM190 0h2v1h-2zM193 0h3v1h-3zM197 0h3v1h-3zM203 0h1v1h-1zM205 0h1v1h-1zM208 0h3v1h-3zM213 0h2v1h-2zM216 0h3v1h-3zM222 0h1v1h-1zM225 0h3v1h-3zM230 0h1v1h-1zM232 0h1v1h-1zM234 0h1v1h-1zM236 0h3v1h-3zM241 0h3v1h-3zM245 0h3v1h-3zM249 0h3v1h-3zM254 0h1v1h-1zM258 0h1v1h-1zM262 0h2v1h-2zM266 0h3v1h-3zM272 0h2v1h-2zM275 0h3v1h-3zM280 0h1v1h-1zM284 0h3v1h-3zM288 0h1v1h-1zM290 0h2v1h-2zM293 0h2v1h-2zM297 0h3v1h-3zM303 0h3v1h-3zM308 0h3v1h-3zM314 0h3v1h-3zM318 0h1v1h-1zM321 0h1v1h-1zM323 0h2v1h-2zM327 0h1v1h-1zM329 0h3v1h-3zM334 0h3v1h-3zM340 0h3v1h-3zM345 0h1v1h-1zM348 0h1v1h-1zM351 0h1v1h-1zM355 0h2v1h-2zM358 0h3v1h-3zM362 0h1v1h-1zM366 0h1v1h-1zM368 0h2v1h-2zM371 0h2v1h-2zM376 0h1v1h-1zM380 0h1v1h-1zM383 0h2v1h-2zM388 0h1v1h-1z"/></g>
+<text x="500" y="1272" class="m" font-size="13" letter-spacing="2">ABCDE1234F05000000000000000</text>
+<text x="500" y="1318" class="m b" font-size="16">DO NOT SEND THIS ACKNOWLEDGEMENT TO CPC</text>
+<text x="500" y="1374" class="m g" font-size="12">SAMPLE drawing for a demo: the names, numbers and amounts are made up. Not a valid acknowledgement.</text>
+<rect width="1000" height="1414" fill="url(#wm)"/>
+</svg>

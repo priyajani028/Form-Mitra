@@ -3,11 +3,11 @@
 # Form Mitra · ફોર્મ મિત્ર · फ़ॉर्म मित्र
 
 **A voice-first form helper for India's civic centres.**
-Speak in Gujarati, Hindi or English. Mitra asks one question at a time, shows you where to look on your papers, spells every name back to you, and prints a ready-to-check form with the list of papers to bring.
+Speak in Gujarati, Hindi or English. Mitra asks one question at a time, shows you where to look on your papers, spells every name back to you, and sends the confirmed form to the counter with a 4-digit token (or prints it), with the list of papers to bring.
 
 [**Try it live**](https://form-mitra-alpha.vercel.app/) · [Demo video](https://youtu.be/jXG3mmYQz1Q) · [Pitch deck (PDF)](docs/Form-Mitra-Pitch-Deck.pdf) · [Run it in one command](#run-it-in-one-command)
 
-![Next.js 14](https://img.shields.io/badge/Next.js-14-000?logo=nextdotjs) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white) ![Tests](https://img.shields.io/badge/tests-1001%20passing-2ea44f) ![Docker](https://img.shields.io/badge/docker%20compose-up-2496ed?logo=docker&logoColor=white) ![No keys needed](https://img.shields.io/badge/keys-none%20required-f5a623)
+![Next.js 14](https://img.shields.io/badge/Next.js-14-000?logo=nextdotjs) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white) ![Tests](https://img.shields.io/badge/tests-1068%20passing-2ea44f) ![Docker](https://img.shields.io/badge/docker%20compose-up-2496ed?logo=docker&logoColor=white) ![No keys needed](https://img.shields.io/badge/keys-none%20required-f5a623)
 
 <img src="docs/images/welcome.jpg" alt="Form Mitra welcome screen in Gujarati: Mitra says Namaste, with one large microphone button" width="820">
 
@@ -29,12 +29,13 @@ Form Mitra puts the conversation people already have with the clerk into their o
 
 1. **Say what you need.** "મારે જન્મ દાખલામાં નામ સુધારવું છે." Mitra recognises the service and confirms it.
 2. **Check you can apply.** Short yes/no rules. If one fails, Mitra says why, offers the desk helper, and lets you change your answer.
-3. **See the papers.** Each required paper is drawn as a SAMPLE specimen. Say or tap the one you don't have; it goes on the checklist.
+3. **See the papers.** Each required paper is drawn as a SAMPLE specimen. Say or tap the one you don't have. If the form takes something else in its place (a ration card or a water bill for the light bill), Mitra says so in one line and asks if you have one; say or tap it and the checklist reads "Ration card (instead of address proof)". Otherwise the paper goes on the checklist. Several papers said missing at once are only noted; ask about any of them to hear what else it takes. The "?" on a paper says what it is, why this form needs it and where to get it.
 4. **One question at a time.** The part of the paper to read from is highlighted. Answer aloud, or use the keypad or date picker.
 5. **Hear it back.** Every value is read back, and names are spelled: *"R-U-D-R-A, Rudra Mahendrabhai Patel. Correct?"* Nothing is kept without a yes. The name is shown in Gujarati and English, each correctable.
 6. **Interrupt any time.** "Why do you need this?", "I don't have the old certificate", "change the name", "slowly", "Hindi" all work mid-form.
 7. **Declaration, aloud.** Read before signing.
-8. **Print.** A SAMPLE-marked form with a box for a signature or thumb impression, a QR code for the clerk (no Aadhaar or mobile numbers), and the papers checklist. The session is wiped two minutes later.
+8. **Send to the counter.** The confirmed form goes to the counter and Mitra shows and says a 4-digit token: *"Your token number is 4, 8, 2, 1."* The person tells the clerk the number; the clerk opens the whole form on the counter desk. The screen lists the papers to bring (missing ones in red) and wipes the session three minutes later. If sending fails, Mitra says so plainly and offers to try again or to print instead.
+9. **Or print.** A SAMPLE-marked form with a box for a signature or thumb impression, a QR code for the clerk (no Aadhaar or mobile numbers), and the papers checklist.
 
 ### In Gujarati and Hindi
 
@@ -47,6 +48,10 @@ Every question, help text, read-back and printout follows the citizen's language
 <p align="center"><img src="docs/images/print.jpg" alt="The print page: the filled sample application form with QR code, papers checklist and signature box, beside a two-minute countdown" width="820"></p>
 
 **For the clerk:** a structured, read-back-confirmed application to verify, instead of a form to explain.
+
+### At the counter
+
+The clerk keeps the **counter desk** open on a laptop or tablet: a box to type the token, the waiting forms newest first (new ones appear within seconds, with an optional soft chime), and each form in full with its papers marked has / bringing another / missing, the applicant's language and the time. **Mark done** and **Print** are one tap each. The desk is in English, Gujarati or Hindi and needs a staff sign-in. It lives at an unlisted address that each centre picks (`COUNTER_PATH`), is linked from nowhere, and does not exist at all unless both `COUNTER_USERS` and `COUNTER_PATH` are set: until then its address answers exactly like any unknown page.
 
 ## Services: 2 working today, 10 planned
 
@@ -79,6 +84,15 @@ Open **http://localhost:3000**. No `.env` and no keys are needed. Without Docker
 
 Use Chrome or Edge and allow the microphone. Press the big mic and speak, or tap a service from the list. Everything also works by tapping, the keypad and the typing box.
 
+To try the counter desk too, make a password hash (type a password of 12 or more characters; it is not shown), then start with it:
+
+```bash
+node scripts/hash-password.mjs          # or: npm run hash-password. Prints scrypt:<salt>:<hash>
+COUNTER_USERS='desk1:scrypt:<salt>:<hash>' COUNTER_PATH='<your-own-segment>' docker compose up --build
+```
+
+`COUNTER_PATH` is the desk's address, one segment of 8 to 64 letters, digits, `-` or `_` that you make up (say `desk-` and a few random characters). Then sign in at **http://localhost:3000/&lt;your-own-segment&gt;** as `desk1` with that password. Without Supabase settings the sent forms are kept in the server's memory (lost on restart); see [Counter desk and Supabase](#counter-desk-and-supabase).
+
 ## What it depends on, and what happens if it goes away
 
 Every vendor is an optional upgrade behind an adapter in [`lib/adapters`](lib/adapters). **The default is the fallback**, so a missing key, an expired quota or an outage never stops a citizen mid-form.
@@ -108,16 +122,19 @@ flowchart LR
   E --> R["Read back and spell<br/>from language files"]
   R --> S["Speak<br/>Sarvam or browser"]
   S --> P
-  E -- "all confirmed" --> PR["Print: SAMPLE form,<br/>QR, checklist"]
+  E -- "all confirmed" --> SUB["Send to the counter<br/>checked again on the server,<br/>4-digit token"]
+  SUB --> DB[("Supabase, or memory<br/>deleted within 24 h")]
+  DB --> DESK["Counter desk<br/>staff sign-in"]
+  SUB -. "if it fails" .-> PR["Print: SAMPLE form,<br/>QR, checklist"]
 ```
 
 | | |
 |---|---|
-| **Stack** | Next.js 14 (App Router), TypeScript, plain CSS. No database |
-| **Tests** | 1001 tests in 55 files: engine, parsers, speller, every form pack, translation completeness, adapter contracts, privacy, routing. A 77-phrase Gujarati/Hindi/English set must pass 90% (passes 100%) |
+| **Stack** | Next.js 14 (App Router), TypeScript, plain CSS. Supabase (optional, over its REST API) holds forms waiting at the counter; without it they are kept in the server's memory |
+| **Tests** | 1250 tests in 63 files: engine, parsers, speller, every form pack, translation completeness, adapter contracts (the Supabase store against exact PostgREST requests), the counter's sign-in and routes, privacy, routing, paper help and alternatives. A 509-phrase Gujarati/Hindi/English set must pass 90% (passes 508) |
 | **CI** | Typecheck, lint, tests, a production build with no environment, and the Docker container started with no `.env` |
-| **Privacy** | Session in `sessionStorage` only, wiped after printing, after 5 idle minutes or for a new applicant. Audio, transcripts and personal values are never logged. Aadhaar and mobile numbers are keypad-only and never in the QR, URL or logs |
-| **Security** | Keys only on the server, an origin check on API routes, per-route rate limits, CSP and a microphone-only permissions policy |
+| **Privacy** | The conversation lives in `sessionStorage`, wiped after the token or print screen, after 5 idle minutes or for a new applicant. Only the confirmed answers and the papers list go to the counter, and they are deleted within 24 hours (an hour after the clerk marks them done). Audio, transcripts and personal values are never logged. Aadhaar and mobile numbers are keypad-only and never sent to the counter, put in the QR or URL, or logged |
+| **Security** | Keys only on the server, an origin check on API routes, per-route rate limits, CSP and a microphone-only permissions policy. Every sent form is checked again on the server. The counter desk needs a staff sign-in (scrypt or constant-time password check, rate-limited, a signed httpOnly cookie), and its table has row level security with no policies, so only the server's key can read it |
 
 ## Demo
 
@@ -147,16 +164,18 @@ The rest of this file is for people working on the code.
 |---|---|
 | Welcome and request | Mitra greets; the person says what they need. With a model key, the model picks the form from the whole catalogue; without one, keywords in all three languages do. Either way the app confirms it, says honestly when a form is only listed, or asks which one when several fit |
 | Gates | Yes/no eligibility questions. A "no" explains why and stops |
-| Documents | One card with the three papers. "Do you have these?" A missing paper goes on the checklist |
+| Documents | One card with the three papers. "Do you have these?" For a missing paper, what the form lists in its place is said and shown as tiles ("Do you have one of these?"), one paper at a time; one said or tapped covers the paper. A "no", or a paper with nothing listed in its place (said plainly, with where to get it), goes on the checklist |
 | Fields | One question at a time, with the document drawn and the asked part highlighted. Registration number, child's name (shown in Gujarati and English, with two boxes to correct either by hand) and date of birth; for the income certificate also the amount and purpose. Every value is read back and needs a yes before it is kept. A value said early (a name and a date in one sentence) is remembered and read back when its turn comes |
 | Review | The whole form with ticks. Tap or say "change the name" to go back to one field |
-| Print | A SAMPLE-marked form with a box to sign (or a thumb impression), date and place, a QR code of non-sensitive fields, and a checklist of papers. Mitra says to take it to the counter. A two-minute countdown on screen then returns to the start and wipes the session (it pauses while the print dialog is open and starts again when it closes); "Start now" does it at once, and "Go back to edit" returns to the review with the answers kept. Only the sheet prints |
+| Send | "Send to the counter" (or saying send, submit, done or print in any of the three languages, as a short command or a plain confirmation such as "no changes, send it"; not a question, "read it again first", "send me a copy" or "don't send yet") posts the confirmed answers and the papers list to `/api/submit`. The server checks them again (a known form, only its fields, only confirmed values, parsed again by the engine's parsers, no private number) and answers with a 4-digit token, unique among the forms waiting. The token screen shows and says it digit by digit, lists the papers with the missing ones marked, and returns to the start after three minutes, wiping the session. "Go back to edit", offered for the first minute so the next person cannot reopen it, returns to the review; sending again keeps the same token and tells the counter the form changed. A random id kept in `sessionStorage` makes a repeat send (a reload, a double tap, a retry) update the same record instead of making a second one. If saving fails, the screen says why (no connection, a fault on our side, too many sends) and offers Try again and Print instead; when no answer came back in time it says the form may not have been saved and that trying again is safe |
+| Print | The fallback, and for centres without the counter desk: a SAMPLE-marked form with a box to sign (or a thumb impression), date and place, a QR code of non-sensitive fields, and a checklist of papers. A two-minute countdown on screen then returns to the start and wipes the session (it pauses while the print dialog is open and starts again when it closes); "Start now" does it at once, and "Go back to edit" returns to the review with the answers kept. Only the sheet prints |
+| Counter desk | `/<COUNTER_PATH>`, for the staff: sign in, type the token or pick from the waiting forms (polled every 3 s; filters New, All, Done; a "2 new" badge and an optional chime), see every field with its label, the papers, the language, the times and who handled it, then Mark done or Print. Opening a form marks it seen (the 3 s refresh never does). If the applicant sent the form again after the clerk opened it, Mark done is refused and the desk shows the new version with "changed since you opened it". English by default, Gujarati and Hindi from the desk's own language files |
 
 At any point the person can say "what is this?", "why?", "I don't have it", "go back", "repeat" or "slowly", or switch language. Aadhaar and mobile numbers are never asked for by voice.
 
 ## Architecture
 
-One Next.js app. The browser does the conversation; the server only wraps optional vendors.
+One Next.js app. The browser does the conversation; the server wraps optional vendors and keeps sent forms for the counter.
 
 ```mermaid
 flowchart LR
@@ -165,13 +184,16 @@ flowchart LR
     engine["Conversation engine<br/>lib/engine.ts (state machine)"]
     local["Local understanding<br/>intents, parsers, speller"]
     voice["Voice layer<br/>lib/voice.ts"]
-    store[("sessionStorage<br/>wiped 2 min after print")]
+    store[("sessionStorage<br/>wiped after the token screen")]
   end
-  subgraph server["Next.js server (optional features only)"]
+  subgraph server["Next.js server"]
     mw["middleware.ts<br/>origin check"]
     api["API routes<br/>health, stt, say, interpret"]
+    sub["/api/submit<br/>checks the form again"]
+    capi["/COUNTER_PATH/api/*<br/>staff sign-in"]
     ad["Adapters<br/>lib/adapters"]
   end
+  desk["Counter desk at /COUNTER_PATH<br/>app/[desk] (staff)"]
   ui --> engine
   engine --> local
   ui --> voice
@@ -182,6 +204,11 @@ flowchart LR
   api --> ad
   ad --> sarvam["Sarvam<br/>speech to text, text to speech"]
   ad --> llm["Claude, Gemini or Groq<br/>understand each sentence"]
+  ui -->|"confirmed form"| sub
+  sub --> ad
+  desk --> capi
+  capi --> ad
+  ad --> db[("Supabase table, or memory<br/>deleted within 24 h")]
 ```
 
 | Part | Where | Job |
@@ -191,7 +218,8 @@ flowchart LR
 | Text | `i18n/{gu,hi,en}.json` | Every spoken and shown sentence |
 | Understanding | `lib/intents.ts`, `lib/parsers.ts`, `lib/speller.ts` | Offline matching and the Gujarati/Hindi to Latin name speller |
 | Voice | `lib/voice.ts` | Browser listening and speaking, with the server voices as an upgrade and the browser as the fallback |
-| Adapters | `lib/adapters` | One file per vendor job (`stt`, `tts`, `interpret`), each with an interface, a no-key version and a test double |
+| Adapters | `lib/adapters` | One file per vendor job (`stt`, `tts`, `interpret`, `store`), each with an interface, a no-key version and a test double |
+| Counter | `lib/submission.ts`, `lib/adapters/store.ts`, `app/token`, `app/[desk]`, `app/api/submit`, `lib/counter.ts` | The payload and its server check, the token, the store (Supabase over PostgREST, or memory), the token screen, and the staff desk with its sign-in (`lib/counterauth.ts`). The desk is one top-level segment, `app/[desk]`, that answers 404 unless it equals `COUNTER_PATH`; its API is under it (`app/[desk]/api`) and its words are in `i18n/desk.{gu,hi,en}.json`, loaded only there |
 | Config | `lib/env.ts` | Typed, validated environment. Every value optional |
 | Guard | `middleware.ts`, `next.config.mjs` | Origin check on API calls; CSP, HSTS and a microphone-only permission policy |
 
@@ -214,11 +242,11 @@ Each turn's timings (end of speech, speech to text, interpretation, holding line
 - **Code decides; the model reads and rewords.** Eligibility, validation, state changes, read-backs and the printout are plain, tested code. A model may label a sentence, copy out what was said, and reword prepared texts it cites; nothing more.
 - **Works with no keys.** A civic-services tool should not stop because a vendor key expired or a quota ran out. Every upgrade has a fallback, and the fallback is the default.
 - **Skills are data.** A new form is a JSON file and its sentences. The engine and screens do not change.
-- **Private by design.** The session lives in `sessionStorage`, is wiped when the print page's two-minute countdown ends (or at once with "Start now"), after five idle minutes, or for a new applicant, and is never sent to a database. Audio and transcripts are never written to logs. Aadhaar and mobile numbers are keypad-only and are never put in the QR code.
+- **Private by design.** The conversation lives in `sessionStorage` and is wiped when the token or print screen's countdown ends (or at once with "Start now"), after five idle minutes, or for a new applicant. What reaches the counter is only what the person confirmed: the answers (never an Aadhaar or mobile number), the papers list, the language and the token. No audio, no transcript, nothing unconfirmed. It is deleted within 24 hours (`SUBMISSION_TTL_HOURS`, at most 24), or an hour after the clerk marks it done, and only the server and signed-in staff can read it. Audio and transcripts are never written to logs. Aadhaar and mobile numbers are keypad-only and are never put in the QR code.
 - **One question at a time, always confirmed.** A wrong spelling on a certificate is expensive, so nothing is stored until it is read back and confirmed.
 - **Vendors behind adapters.** Swapping a vendor, or testing without one, is a one-file change.
 
-Considered and not chosen: a database or user accounts (the promise is that nothing is kept), a real-time voice agent (each turn is one short request, which survives poor mobile data), a model that fills the form itself (it could invent a value), and letting the browser call vendors directly (it would expose keys).
+Considered and not chosen: accounts for applicants, or keeping forms longer than a day (the counter needs a form only until the person reaches it, so nothing else is kept), letting the browser write to the database (it would need a key in the page; the server writes, with row level security shutting everyone else out), a real-time voice agent (each turn is one short request, which survives poor mobile data), a model that fills the form itself (it could invent a value), and letting the browser call vendors directly (it would expose keys).
 
 ## Before this goes live
 
@@ -230,6 +258,7 @@ The demo shape is the one to keep. These should change before real centres rely 
 4. **Consent notice** before the microphone opens, in the person's language.
 5. **Accessibility audit** with real users: low literacy, low vision, older adults.
 6. **Optional record of completions** (counts only, no personal data) to measure time saved and corrections avoided.
+7. **Counter desk for real centres.** Serve it over https only, give each clerk their own name in `COUNTER_USERS` (hashed with `npm run hash-password`), and give each centre its own deployment or table, since every signed-in clerk sees every waiting form. The rate limits are per server process: behind several instances, put limits at the proxy too.
 
 ## Setup and environment
 
@@ -250,8 +279,42 @@ Nothing is required. To turn on the optional upgrades, copy `.env.example` to `.
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq understanding of every sentence but the fast path | `openai/gpt-oss-20b` |
 | `LLM_TIMEOUT_MS` | How long the server waits for the model before falling back to local matching. The browser reads it from `/api/health` and waits 1 s longer | `6000` |
 | `RATE_LIMIT_STT_PER_MIN`, `RATE_LIMIT_SAY_PER_MIN`, `RATE_LIMIT_INTERPRET_PER_MIN` | Calls per minute per address, each route with its own bucket: listening (`/api/stt`), the server voice (`/api/say`, one call per line Mitra says) and the model (`/api/interpret`). The defaults cover one fast session on a tablet behind a shared address. The old shared `RATE_LIMIT_PER_MIN` is no longer read | `60`, `240`, `120` |
+| `TRUST_PROXY` | How many proxies in front of the app add themselves to `X-Forwarded-For`, 0 to 5. The per-address limits count the address that many hops from the right, never the left one a client can write; see [Behind a proxy](#behind-a-proxy) | `1` on Vercel, else `0` |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Keeping forms sent to the counter in a Supabase table (both or neither). The URL is `https://<project>.supabase.co`; the key is the project's secret (service-role) key, server only | none: kept in the server's memory |
+| `COUNTER_USERS` | Staff who can sign in to the desk: `desk1:scrypt:...,desk2:scrypt:...`, each hash from `npm run hash-password`. A password written out in place of a hash must be at least 12 characters; a shorter one cannot sign in | none: no counter desk |
+| `COUNTER_PATH` | The desk's unlisted address, `/<COUNTER_PATH>`: one segment of 8 to 64 letters, digits, `-` or `_`, picked by you and kept out of commits (the commit guard treats it as a secret). The desk exists only when this and `COUNTER_USERS` are both set; otherwise that address, and every other one, is an ordinary 404 | none: no counter desk |
+| `COUNTER_SESSION_SECRET` | Signs the desk's sign-in cookie; at least 32 characters | derived from `COUNTER_USERS` |
+| `SUBMISSION_TTL_HOURS` | How long a sent form is kept, 1 to 24 hours (a form marked done goes an hour later) | `24` |
 
 Keys stay on the server. Nothing here starts with `NEXT_PUBLIC_`.
+
+### Counter desk and Supabase
+
+The token screen and the counter desk work with no setup: forms are kept in the server's memory. That is fine for a demo or one container, but they are lost on a restart and not shared between server instances (a serverless host runs several). For anything else, use Supabase:
+
+1. Create a Supabase project. In the SQL editor, run [`supabase/migrations/20261209000000_counter_submissions.sql`](supabase/migrations/20261209000000_counter_submissions.sql) (or `supabase db push`). It makes the `counter_submissions` table with a unique token, row level security on and no policies, the `counter_submit` function that saves a form in one transaction (only the secret key may call it), and the `pg_cron` purge that keeps the 24-hour promise (see [Deleting forms](#deleting-forms)). Run it again after updating the app: it is safe to repeat.
+2. In Project Settings → API Keys, copy the project URL and the **secret** key (`sb_secret_…`, or the legacy `service_role` key). Never the publishable or anon key, and never in a variable starting with `NEXT_PUBLIC_`.
+3. Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `COUNTER_USERS` and `COUNTER_PATH` in `.env` or the host's environment, and restart.
+4. Run `npm run doctor`: it reads the table once with the key (no row is printed), checks that the `counter_submit` function is there, and checks `COUNTER_USERS` and `COUNTER_PATH` (without printing either).
+5. Open `/<COUNTER_PATH>` and sign in. Send a form from the main screen; it appears on the desk within a few seconds.
+
+### Behind a proxy
+
+The per-address limits (listening, voice, model, sending a form, signing in) need the address the request really came from. A client can put anything in `X-Forwarded-For`, so the app never reads its left end: `middleware.ts` sets the header aside, Next fills it with the connection's own address, and `TRUST_PROXY` says how many proxies in front of the app each appended the address they saw. The app counts the address that many hops from the right.
+
+- Reached directly (`next start`, `docker compose up` with the port published): leave `TRUST_PROXY` unset (`0`). With Docker Desktop's port publishing every client may arrive from the same gateway address; the per-address limits then act as one shared limit.
+- Behind one reverse proxy (nginx, Caddy, a cloud load balancer) that appends to `X-Forwarded-For`: `TRUST_PROXY=1`, and make sure the app can be reached only through the proxy. Two proxies in a row: `2`.
+- On Vercel the default is `1`.
+
+Some limits do not depend on the address at all: wrong passwords per staff name and for all names together (20 and 100 in 10 minutes), and sent forms for all addresses together (100 a minute, 1,000 an hour). They are per server process, like the others.
+
+### Deleting forms
+
+"Deleted within 24 hours" depends on a purge that runs whether or not anyone uses the app. The migration sets it up: it turns on `pg_cron` where the database allows it (Supabase does) and schedules a delete of expired rows every 15 minutes (job `form-mitra-purge`). Where `pg_cron` cannot be turned on, the SQL editor shows a notice instead: turn it on in Database → Extensions and run the migration again. Without it, expired rows are deleted only when the desk is used (its list or a token lookup), so a form sent before a quiet weekend could stay longer than promised. The in-memory store (no Supabase) deletes on use too, and loses everything on a restart.
+
+Backups are outside this promise. Supabase's backups (daily backups and point-in-time recovery, on the plans that have them) keep copies of the database for their own retention period, so a deleted form can still sit in a backup for that long. Check your plan's retention, say so in the centre's privacy notice, and keep this table in a project of its own if other data needs longer backups.
+
+The desk is meant for https: over https the sign-in cookie is `Secure`; on plain http (local development, a LAN demo) it cannot be, so it is left off there.
 
 ## Checks
 
@@ -267,22 +330,23 @@ npm run doctor -- --turns --compare   # about 25 labelled dummy turns on several
                              # --configs "haiku:off:low,sonnet:adaptive:low,haiku:off:low+sonnet" picks the setups; --repeat 3; --no-warm
                              # --set hard: about 30 messy turns from the audit (or --set all); --show-answers prints each setup's
                              # answers and acknowledgement ids per turn, and what the guards dropped and why
+npm run hash-password        # asks for a counter password and prints the scrypt hash to put in COUNTER_USERS
 npm run typecheck
 npm run lint
 npm test
 ```
 
-`npm test` runs the logic tests, the translation checks (every key present in all three languages, with the same placeholders, and every text a skill refers to), the adapter contract tests with a fake network, the origin check, and the phrase set. CI runs these plus a production build with no environment, and starts the container.
+`npm test` runs the logic tests, the translation checks (every key present in all three languages, with the same placeholders, and every text a skill refers to), the adapter contract tests with a fake network (the Supabase store against exact PostgREST requests), the counter's sign-in and routes, the origin check, and the phrase set. CI runs these plus a production build with no environment, and starts the container.
 
 ### The phrase set
 
-`tests/phrases.json` holds 77 phrases in Gujarati, Hindi and English with what each should produce: requests, yes/no, interruptions, language switches, registration numbers (typed, spoken, keyed, in Gujarati and Devanagari digits), dates and names. It must pass at least 90%, and passes all 77 today. `npm run eval` runs it alone and lists each miss. The phrases are typed, so grow them from real recordings.
+`tests/phrases.json` holds 509 phrases in Gujarati, Hindi and English with what each should produce: requests, yes/no, interruptions, language switches, registration numbers (typed, spoken, keyed, in Gujarati and Devanagari digits), dates and names. It must pass at least 90%, and passes 508 of 509 today. `npm run eval` runs it alone and lists each miss. The phrases are typed, so grow them from real recordings.
 
 Two git hooks switch on with `npm install`: a secret check before each commit, and the three checks above before each push.
 
 ## Add a form
 
-1. Add `skills/<form>.json` (gates, documents with the words people use for them, fields, print layout) and its texts in `i18n/`.
+1. Add `skills/<form>.json` (gates, documents with the words people use for them, fields, print layout) and its texts in `i18n/`. A document may list `alternatives`: kinds of paper from `skills/papers.json` the counter may take in its place, only as [`docs/papers-sources.md`](docs/papers-sources.md) records them, and said with a `kb.<paper>.alt` text that ends "the counter decides".
 2. Register it in `lib/skills.ts`.
 3. List it in `skills/index.json`, the catalogue on the welcome screen: category, office, `status` and the words people use for it. A service that is only listed (`"planned"`, no pack) gets an honest "I can't fill this yet; the counter can help", never rules or papers.
 4. Add its sentences to `i18n/gu.json`, `hi.json` and `en.json`. `npm test` fails if one is missing.
@@ -304,7 +368,7 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 ## Layout
 
 ```
-app/               screens (page.tsx, print/), manifest, API routes (app/api)
+app/               screens (page.tsx, token/, print/), the staff desk ([desk]/, at /<COUNTER_PATH>), manifest, API routes (app/api)
 components/        Mitra character, Waveform, field and document widgets, shared UI, icons
 lib/engine.ts      the state machine
 lib/intents.ts     offline intent matching          lib/parsers.ts   numbers, dates, names
@@ -313,7 +377,8 @@ lib/speller.ts     Gujarati/Hindi to Latin          lib/voice.ts     browser voi
 lib/adapters/      one file per vendor job          lib/env.ts       typed environment
 skills/            one JSON file per form           i18n/            sentences per language
 tests/             unit, contract and phrase-set tests
-scripts/           commit guard and hook setup      docs/            build spec and plan
+scripts/           commit guard, doctor, hashing    docs/            build spec and plan
+supabase/          the counter table's migration
 ```
 
 ## Rules that hold everywhere
@@ -321,7 +386,8 @@ scripts/           commit guard and hook setup      docs/            build spec 
 - Vendor keys live only in server environment variables.
 - Audio and transcripts are never written to logs.
 - A model's output is untrusted input; it can never change state, validation or eligibility.
-- Aadhaar and mobile numbers are never asked by voice and never put in the QR.
+- Aadhaar and mobile numbers are never asked by voice, never put in the QR and never sent to the counter.
+- What the counter keeps is deleted within 24 hours, and only the server can read the table.
 - Each vendor sits behind one adapter, so a fallback or a test double is a one-file swap.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for commits and branches, and [docs/](docs) for the build spec and the plan.
@@ -332,4 +398,4 @@ A person can ask anything at any step: "which papers do I need?", "is my data sa
 
 The answers come from prepared texts in `i18n/`: the prepared answers (`faq.*`), the form's field help and paper texts, its rule texts and the catalogue's descriptions (`lib/adapters/sources.ts`). With a key, the model may reword the ones that fit into a short answer to the exact question, in the session language, and must cite their keys; the server keeps it only if every key was supplied and it passes the guards, otherwise the prepared text is said as written. Questions only the counter can answer truthfully (the fee, time taken, office hours, where exactly to go, an application's status, applying online, someone else applying, anything else) each get an honest prepared line that sends the person to the employee, said exactly as written, never in a model's words (`COUNTER_FAQ` in `lib/faq.ts`). Without a key, word lists in Gujarati, Hindi, English and Hinglish choose the prepared text.
 
-The same holds for papers. "I have only two of the three" makes Mitra ask which one is missing; "I don't have the old certificate" is understood in one go; a tap on a paper tile marks it missing, and the tick confirms the rest.
+The same holds for papers. "I have only two of the three" makes Mitra ask which one is missing; "I don't have the old certificate" is understood in one go; a tap on a paper tile marks it missing, and the tick confirms the rest. "Why do you need the light bill?", "what is the income proof?", "where do I get it?" and "what is an index copy?" are answered from the paper's prepared texts, and the paper's panel opens beside the conversation (picture, what it is, why, where, and what may be brought instead). "I don't have the bill, what else?", "is there any other option?" and "રેશન કાર્ડ ચાલશે?" are about what can be brought instead: at the papers step Mitra offers those alternatives, once, whatever label the model gave the sentence (one paper just said to be missing gets the same offer in one short line; several at once are only noted); at a rule question, a detail or the review it says them and asks the waiting question again, and the tiles can be tapped there too. "I have a ration card instead" is noted in place of that paper. Only what `docs/papers-sources.md` lists is offered, always with "the counter decides"; a paper with nothing listed says so plainly. The model sends the kind of paper as `alt` (an id from `skills/papers.json`, or `any` for "what else?"), checked like every other id; offline, word lists in all three languages find the same. "I have a voter ID instead of the light bill", with the voter ID not on its list, is said to be not on the list and never marks the bill as had; a question never changes what is marked. At a yes/no question a small keyboard button beside the dock opens and closes the typing box, so these questions can be typed too; the panel never takes focus from it, and taps go through the panel's backdrop.

@@ -71,7 +71,8 @@ async function post(req: Request) {
       awaiting === 'confirm' && typeof c.readback === 'string' && c.readback && !keypadOnly(field)
         ? maskPrivateNumbers(c.readback.slice(0, 80), { allowLong: longNumbersAllowed(skillId, fieldId) }).text
         : undefined;
-    const ctx: InterpretContext = { lang, step: short(c.step), awaiting, skillId, fieldId, gateId, readback, choices };
+    const altFor = typeof c.altFor === 'string' && skill?.documents.some((d) => d.id === c.altFor && d.alternatives?.length) ? c.altFor : null;
+    const ctx: InterpretContext = { lang, step: short(c.step), awaiting, skillId, fieldId, gateId, readback, choices, ...(altFor ? { altFor } : {}) };
     // The browser already hides Aadhaar- and mobile-shaped numbers; hiding them again here means a model never sees one (D9).
     // Whether the asked field takes long numbers comes from the skill pack, never from a flag in the request.
     const allowLong = ctx.awaiting === 'value' && longNumbersAllowed(ctx.skillId, ctx.fieldId);

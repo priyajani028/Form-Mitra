@@ -30,7 +30,11 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {
-    return [{ source: '/(.*)', headers: securityHeaders }];
+    return [
+      // The counter desk sets its own noindex and no-store, only in its answers and only when it is on (app/[desk]):
+      // a header here would mark its address even when the desk is off.
+      { source: '/(.*)', headers: securityHeaders },
+    ];
   },
 };
 

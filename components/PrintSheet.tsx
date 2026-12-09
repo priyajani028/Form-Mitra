@@ -2,6 +2,7 @@ import type { Session, Skill } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { checklist, rowDisplay } from '@/lib/engine';
 import { paperNoteKey } from '@/lib/printpage';
+import { insteadLabel } from '@/lib/papers';
 
 /** A checklist row; `optional` marks a paper that is only needed if the person has it. */
 type Paper = ReturnType<typeof checklist>[number] & { optional?: boolean };
@@ -40,7 +41,7 @@ export default function PrintSheet({ s, sk, qr }: { s: Session; sk: Skill; qr: s
           const note = paperNoteKey(c);
           return (
             <li key={c.id}>
-              {c.have ? '☑' : '☐'} {t(lang, c.labelKey)}{note ? ` (${t(lang, note)})` : ''}
+              {c.have ? '☑' : '☐'} {insteadLabel(lang, c.labelKey, c.alt)}{note ? ` (${t(lang, note)})` : ''}
             </li>
           );
         })}

@@ -123,7 +123,7 @@ describe('marriage registration, end to end', () => {
     expect(s.answers.husband_name).toMatchObject({ latin: 'ROHAN KIRITBHAI MEHTA', confirmed: true });
     expect(s.answers.marriage_date.value).toBe('2026-02-15');
     expect(checklist(s).map((c) => [c.id, c.have])).toEqual([['marriage_ids', true], ['marriage_age_proof', true], ['marriage_invitation', true]]);
-    expect(say(s, 'yes').navigate).toBe('print');
+    expect(say(s, 'yes').navigate).toBe('submit');
     expect(JSON.parse(qrPayload(s))).toEqual({
       service: ID, husband_name: 'ROHAN KIRITBHAI MEHTA', wife_name: 'PRIYA SURESHBHAI DESAI', marriage_date: '2026-02-15',
       marriage_place: 'Sample Party Plot, Navrangpura', witness_name: 'MEENA SHAH', sample: 'true',
@@ -141,7 +141,7 @@ describe('marriage registration, end to end', () => {
     expect(s.step).toBe('REVIEW');
     expect(s.answers.wife_name).toMatchObject({ value: 'પ્રિયા દેસાઈ', latin: 'PRIYA DESAI' });
     expect(checklist(s).find((c) => c.id === 'marriage_invitation')?.have).toBe(false);
-    expect(say(s, 'હા').navigate).toBe('print');
+    expect(say(s, 'હા').navigate).toBe('submit');
   });
 
   it('answers questions about the papers from the knowledge base, in Hindi and English', () => {
@@ -150,7 +150,8 @@ describe('marriage registration, end to end', () => {
     expect(keys(say(hi, 'कार्ड खो गया तो?'))).toEqual(['kb.marriage_invitation.lost', 'docs.ask']);
     expect(say(hi, 'जन्म प्रमाणपत्र नहीं है').session.docs).toEqual({ marriage_age_proof: false });
     const en = atPapers('en');
-    expect(keys(say(en, 'is a PAN card accepted?'))[0]).toBe('kb.marriage_ids.alt');
+    // A PAN card is not listed in place of the Aadhaar: said plainly, then what is listed, and "Do you have one of these?".
+    expect(keys(say(en, 'is a PAN card accepted?'))).toEqual(['alt.not_listed', 'kb.marriage_ids.alt', 'alt.ask']);
     expect(say(en, "I don't have the Aadhaar card").session.docs).toEqual({ marriage_ids: false });
   });
 

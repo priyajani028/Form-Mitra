@@ -130,13 +130,14 @@ describe('old-age pension, end to end', () => {
     expect(s.step).toBe('REVIEW');
     expect(s.answers.welfare_dob.value).toBe('1958-03-14');
     const printed = say(s, 'हाँ');
-    expect(printed.navigate).toBe('print');
+    expect(printed.navigate).toBe('submit');
     expect(Object.keys(JSON.parse(qrPayload(printed.session))).sort()).toEqual(['sample', 'service', 'welfare_bank', 'welfare_dob', 'welfare_name', 'welfare_relative']);
   });
 
   it('goes from the card to print in English, with a "why?" and a missing paper', () => {
     let s = toPapers('en');
-    s = run(s, "I don't have the passbook", 'yes');
+    // The post office passbook is offered in its place; "no" keeps the passbook on the checklist.
+    s = run(s, "I don't have the passbook", 'no', 'yes');
     expect(s.step).toBe('FIELDS');
     expect(texts(say(s, 'why?'))).toMatch(/pension is given in this name/);
     s = run(s, 'Ramanbhai Patel', 'yes');
@@ -146,7 +147,7 @@ describe('old-age pension, end to end', () => {
     expect(rowDisplay(s, sk().fields[3])).toBe('City Sample Bank, Ring Road branch');
     expect(checklist(s).find((c) => c.id === 'welfare_passbook')?.have).toBe(false);
     expect(currentField(say(s, "change the father's name").session)?.id).toBe('welfare_relative');
-    expect(say(s, 'yes').navigate).toBe('print');
+    expect(say(s, 'yes').navigate).toBe('submit');
   });
 
   it('stops when the applicant is under 60, or already gets another government pension', () => {

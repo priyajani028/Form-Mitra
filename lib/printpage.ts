@@ -1,9 +1,10 @@
 import type { Lang, Out, Say, Session } from './types';
 import { reopenReview } from './engine';
 import { t } from './i18n';
+import { SUBMIT_KEY } from './submission';
 
 /**
- * Helpers for the print page: the countdown back to the welcome screen (pure, and kept in sessionStorage so a reload
+ * Helpers for the token page and the print page: the countdown back to the welcome screen (pure, and kept in sessionStorage so a reload
  * resumes it), and the one-time "go back to edit" flag. Nothing here changes the conversation: a resumed session is moved back to the review by `reopenReview`
  * in lib/engine.ts.
  */
@@ -177,13 +178,17 @@ export function resumeFromPrint(store?: Store): Out | null {
   return out?.session.step === 'REVIEW' ? out : null;
 }
 
-/** Start now, the end of the countdown and the end of an applicant: the session, its countdown and any flag are removed. */
+/**
+ * Start now, the end of the countdown and the end of an applicant: the session, its countdown, any flag and the submission
+ * id (with its token) are removed, so the next person's form can never update this one's record.
+ */
 export function wipeStored(store?: Store): void {
   try {
     const st = storage(store);
     st.removeItem(SESSION_KEY);
     st.removeItem(RESUME_KEY);
     st.removeItem(COUNTDOWN_KEY);
+    st.removeItem(SUBMIT_KEY);
   } catch {
     /* storage blocked: nothing was kept there */
   }

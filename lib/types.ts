@@ -49,6 +49,26 @@ export interface SkillDoc {
    * a different reason when a name is corrected than when one is added. See lib/kb.ts.
    */
   kb?: Partial<Record<KbTopic, string>>;
+  /**
+   * Kinds of paper (ids in skills/papers.json) the counter may take in this paper's place, only where a source lists one
+   * (docs/papers-sources.md). Absent or empty: nothing else is listed, and Mitra says so.
+   */
+  alternatives?: string[];
+}
+
+/**
+ * A kind of paper a person may bring in place of one of a form's own (skills/papers.json): a voter ID, a ration card, an
+ * index copy. Shared by every form. Its picture id in public/docs/index.json is its own id.
+ */
+export interface PaperKind {
+  id: string;
+  labelKey: string;
+  picture: string;
+  /** What it is, and where it is obtained in Gujarat: said when asked, and offered to the model to reword. */
+  whatKey: string;
+  whereKey: string;
+  /** Words people use for it: Gujarati and Devanagari script, romanised Hindi and Gujarati, and English, in lower case. */
+  aliases: string[];
 }
 
 /**
@@ -123,6 +143,18 @@ export interface Session {
    * go back to once it is kept or left.
    */
   edit?: { field: string | null; back: EditReturn; offer?: string[]; from?: string } | null;
+  /** Papers the person has something else for: paper id -> the kind of paper they bring instead (skills/papers.json). */
+  alts?: Record<string, string>;
+  /**
+   * At the papers step, "Do you have one of these?" waits about this paper's alternatives (`which`: "Which one?" after a
+   * plain yes; `hint`: the kind they asked about, taken by a plain yes; `also`: the hint is a kind they already bring for
+   * another paper, and the question is whether it serves this one too).
+   */
+  altAsk?: { doc: string; which?: boolean; hint?: string; also?: boolean } | null;
+  /** Papers already said to be missing at this papers step (offered, noted or named): the closing line does not name them again. */
+  altSeen?: string[];
+  /** "It goes on your checklist" was said at this papers step: it is said once. */
+  listSaid?: boolean;
 }
 
 /** Where the person was when they asked to change another detail: the question or read-back they were on, or the review. */
@@ -175,6 +207,12 @@ export interface Interp {
   docs?: Record<string, boolean>;
   /** For why / what / where: the paper the question is about, when it names one. */
   doc?: string;
+  /**
+   * A kind of paper from skills/papers.json the person says they have in place of one of the form's papers ("I have a ration
+   * card instead", "yes, the ration card"), or asks about with a question ("will a ration card do?"). "any" with a question:
+   * they ask what can be brought instead at all ("is there any other option?").
+   */
+  alt?: string;
   /** For intent 'question': which prepared answer fits. Said when the model wrote no answer, or its answer failed the guards. */
   faq?: FaqId;
   /**
@@ -216,7 +254,15 @@ export interface Out {
   say: Say[];
   mood: Mood;
   slow?: boolean;
-  navigate?: 'print';
+  /**
+   * The form is confirmed. 'submit': the screen goes to the token page, which sends it to the counter (app/token).
+   * 'print': answers are missing, so it goes to the print sheet for an employee instead (app/print).
+   */
+  navigate?: 'submit' | 'print';
+  /** The paper this turn was about (a question about it, or its alternatives offered): the screen opens its panel. */
+  paper?: string;
+  /** The paper whose alternatives this reply offers or says: the screen brings them into view in that paper's panel. */
+  alts?: string;
 }
 
 export interface Health {

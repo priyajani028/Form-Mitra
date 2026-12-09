@@ -30,6 +30,7 @@ export const PrintIcon = ({ size }: P) => (
 export const RestartIcon = ({ size }: P) => (
   <S size={size}><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" /></S>
 );
+export const SendIcon = ({ size }: P) => <S size={size}><path d="M4 12l16-8-6 17-3-7-7-2z" /><path d="M11 14l4-4" /></S>;
 export const BackIcon = ({ size }: P) => <S size={size}><path d="M15 5l-7 7 7 7" strokeWidth="3" /></S>;
 export const ChevronDownIcon = ({ size }: P) => <S size={size}><path d="M5 9l7 7 7-7" strokeWidth="3" /></S>;
 export const SearchIcon = ({ size }: P) => <S size={size}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l5 5" /></S>;

@@ -21,6 +21,6 @@ export function PillButton({ children, onClick, disabled, type = 'button' }: { c
   return <button className="pill" type={type} onClick={onClick} disabled={disabled}>{children}</button>;
 }
 
-export function Chip({ children }: { children: ReactNode }) {
-  return <span className="c">{children}</span>;
+export function Chip({ children, miss }: { children: ReactNode; miss?: boolean }) {
+  return <span className={miss ? 'c miss' : 'c'}>{children}</span>;
 }

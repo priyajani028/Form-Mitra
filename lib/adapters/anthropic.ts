@@ -58,6 +58,8 @@ export const ANTHROPIC_SCHEMA = item({
   value: { type: 'string' },
   fields: { type: 'array', items: item({ id: { type: 'string' }, value: { type: 'string' } }) },
   docs: { type: 'array', items: item({ id: { type: 'string' }, has: { type: 'boolean' } }) },
+  // A kind id from skills/papers.json, "any", or "": checked by sanitize(), like every other id.
+  alt: { type: 'string' },
   service: { type: 'string' },
   choices: { type: 'array', items: { type: 'string' } },
   // A plain string, as before: sanitize() keeps only known ids, and an enum with an empty value is one more thing to compile.

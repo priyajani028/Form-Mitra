@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 1000 1414">
+<!-- SAMPLE drawing for the Form Mitra demo. Dummy data; generic format; no departmental logo; not a real declaration. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1c1c22}
+.g{fill:#5d6270}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.l{font-size:16px}
+.e{fill:#5d6270}
+.ink{font-family:'Bradley Hand','Segoe Print','Comic Sans MS','Noto Sans Gujarati',cursive;fill:#1f3fa8}
+.d{stroke:#8a8f9c;stroke-width:1.2;stroke-dasharray:2 3;fill:none}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+</defs>
+<rect width="1000" height="1414" fill="#fdfdfa"/>
+<rect x="40" y="40" width="920" height="1334" fill="none" stroke="#3a3d46" stroke-width="1.6"/>
+<text x="76" y="80" class="e" font-size="14">પરિશિષ્ટ - ૧ / Annexure - 1</text>
+<rect x="772" y="70" width="152" height="186" fill="#e4e6ea" stroke="#9aa0ab" stroke-width="1.4"/>
+<circle cx="848" cy="140" r="36" fill="#9a9ea6"/>
+<path d="M782 256c3-52 28-76 66-76s63 24 66 76z" fill="#9a9ea6"/>
+<path d="M752 250c8-18 14-34 10-40m2 22c10-22 20-24 18-8s-12 20-16 10m24-10c10-10 16-6 12 4 12-10 20-12 26-6s16-4 40-10" fill="none" stroke="#1f3fa8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="848" y="280" class="m e" font-size="12">ફોટો / Photo</text>
+<text x="410" y="146" class="m b" font-size="30">આવક અંગેનું સ્વ-ઘોષણાપત્ર</text>
+<text x="410" y="186" class="m b" font-size="24" letter-spacing="2">SELF-DECLARATION OF INCOME</text>
+<text x="410" y="216" class="m g" font-size="15">(આવકના દાખલા માટે / for an income certificate)</text>
+<rect x="76" y="300" width="848" height="2" fill="#3a3d46"/>
+<text x="76" y="348" class="l">હું, નીચે સહી કરનાર / I, the undersigned,</text>
+<text x="76" y="398" class="l">નામ / Name :</text>
+<path class="d" d="M210 404H924"/>
+<text x="220" y="398" class="ink" font-size="22">Mahendrabhai Jayantilal Patel</text>
+<text x="76" y="448" class="l">ઉંમર / Age :</text>
+<path class="d" d="M200 454H360"/>
+<text x="214" y="448" class="ink" font-size="22">38 years</text>
+<text x="390" y="448" class="l">વ્યવસાય / Occupation :</text>
+<path class="d" d="M580 454H924"/>
+<text x="592" y="448" class="ink" font-size="22">Private job</text>
+<text x="76" y="498" class="l">સરનામું / Address :</text>
+<path class="d" d="M244 504H924M76 552H924"/>
+<text x="256" y="498" class="ink" font-size="22">12, Sample Society, Ring Road,</text>
+<text x="90" y="546" class="ink" font-size="22">Ahmedabad - 380000, Gujarat</text>
+<text x="76" y="604" class="l">આથી જાહેર કરું છું કે મારા કુટુંબની તમામ સ્ત્રોતમાંથી વાર્ષિક આવક નીચે મુજબ છે :</text>
+<text x="76" y="630" class="e" font-size="15">hereby declare that the yearly income of my family from all sources is as follows:</text>
+<rect x="76" y="656" width="848" height="52" fill="#eceef2"/>
+<rect x="76" y="656" width="848" height="312" fill="none" stroke="#3a3d46" stroke-width="1.4"/>
+<path d="M76 708H924M76 760H924M76 812H924M76 864H924M76 916H924" stroke="#9aa0ab" stroke-width="1"/>
+<path d="M136 656V916M432 656V916M572 656V916M744 656V968" stroke="#9aa0ab" stroke-width="1"/>
+<text x="106" y="678" class="m b" font-size="14">ક્રમ</text><text x="106" y="698" class="m e" font-size="12">No.</text>
+<text x="150" y="678" class="b" font-size="14">સભ્યનું નામ</text><text x="150" y="698" class="e" font-size="12">Name of Member</text>
+<text x="446" y="678" class="b" font-size="14">સંબંધ</text><text x="446" y="698" class="e" font-size="12">Relation</text>
+<text x="586" y="678" class="b" font-size="14">વ્યવસાય</text><text x="586" y="698" class="e" font-size="12">Occupation</text>
+<text x="910" y="678" class="r b" font-size="14">વાર્ષિક આવક (₹)</text><text x="910" y="698" class="r e" font-size="12">Yearly Income (₹)</text>
+<text x="106" y="742" class="m l">1</text><text x="150" y="742" class="ink" font-size="20">Mahendrabhai J. Patel</text><text x="446" y="742" class="ink" font-size="20">Self</text><text x="586" y="742" class="ink" font-size="20">Private job</text><text x="910" y="742" class="r ink" font-size="20">2,52,000</text>
+<text x="106" y="794" class="m l">2</text><text x="150" y="794" class="ink" font-size="20">Kavita M. Patel</text><text x="446" y="794" class="ink" font-size="20">Wife</text><text x="586" y="794" class="ink" font-size="20">Housewife</text><text x="910" y="794" class="r ink" font-size="20">0</text>
+<text x="106" y="846" class="m l">3</text><text x="150" y="846" class="ink" font-size="20">Rudra M. Patel</text><text x="446" y="846" class="ink" font-size="20">Son</text><text x="586" y="846" class="ink" font-size="20">Student</text><text x="910" y="846" class="r ink" font-size="20">0</text>
+<text x="106" y="898" class="m l">4</text><text x="150" y="898" class="ink" font-size="20">Jayantilal K. Patel</text><text x="446" y="898" class="ink" font-size="20">Father</text><text x="586" y="898" class="ink" font-size="20">Retired</text><text x="910" y="898" class="r ink" font-size="20">0</text>
+<rect x="76" y="916" width="848" height="52" fill="#eceef2" fill-opacity=".6"/>
+<path d="M744 916V968" stroke="#9aa0ab" stroke-width="1"/>
+<text x="92" y="948" class="b l">કુલ વાર્ષિક આવક / Total Yearly Income</text>
+<text x="910" y="950" class="r ink b" font-size="22">2,52,000</text>
+<text x="76" y="1008" class="l">શબ્દોમાં / In words :</text>
+<path class="d" d="M236 1014H924"/>
+<text x="248" y="1008" class="ink" font-size="22">Two lakh fifty two thousand only</text>
+<text x="76" y="1068" class="l">ઉપર જણાવેલ માહિતી મારી જાણ અને માન્યતા મુજબ સાચી છે. માહિતી ખોટી જણાશે તો</text>
+<text x="76" y="1094" class="l">કાયદા મુજબની કાર્યવાહી માટે હું જવાબદાર રહીશ.</text>
+<text x="76" y="1124" class="e" font-size="15">The above is true to the best of my knowledge and belief. If it is found false,</text>
+<text x="76" y="1146" class="e" font-size="15">I am liable for action as per law.</text>
+<text x="76" y="1222" class="l">સ્થળ / Place :</text><text x="200" y="1222" class="ink" font-size="22">Ahmedabad</text>
+<text x="76" y="1266" class="l">તારીખ / Date :</text><text x="200" y="1266" class="ink" font-size="22">02-04-2026</text>
+<rect x="470" y="1176" width="120" height="110" fill="none" stroke="#9aa0ab" stroke-width="1.2"/>
+<g transform="translate(530 1228)" fill="none" stroke="#2c3550" stroke-opacity=".6" stroke-width="1.6">
+<ellipse rx="26" ry="34"/><ellipse rx="19" ry="26"/><ellipse rx="12" ry="18"/><ellipse rx="6" ry="10"/>
+</g>
+<text x="530" y="1304" class="m e" font-size="12">અંગૂઠાનું નિશાન</text>
+<text x="530" y="1320" class="m e" font-size="12">Thumb impression</text>
+<path d="M690 1250c8-18 14-34 10-40m2 22c10-22 20-24 18-8s-12 20-16 10m24-10c10-10 16-6 12 4 12-10 20-12 26-6s16-4 40-10" fill="none" stroke="#1f3fa8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M650 1266H924" stroke="#3a3d46" stroke-width="1.2"/>
+<text x="787" y="1290" class="m b" font-size="15">અરજદારની સહી</text>
+<text x="787" y="1310" class="m e" font-size="14">Signature of Applicant</text>
+<text x="500" y="1358" class="m g" font-size="12">નમૂનો · SAMPLE drawing for a demo: the names and amounts are made up. Not a valid declaration.</text>
+<rect width="1000" height="1414" fill="url(#wm)"/>
+</svg>

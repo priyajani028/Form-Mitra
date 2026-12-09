@@ -94,7 +94,7 @@ describe('copy of a death certificate, end to end', () => {
     expect(s.answers.death_date.value).toBe('2024-02-03');
     expect(s.answers.death_place.value).toBe('નગર હૉસ્પિટલ');
     expect(s.answers.death_relation.value).toBe('દીકરી');
-    expect(say(s, 'હા').navigate).toBe('print');
+    expect(say(s, 'હા').navigate).toBe('submit');
     expect(Object.keys(JSON.parse(qrPayload(s))).sort()).toEqual(['death_date', 'death_name', 'death_place', 'death_relation', 'sample', 'service']);
   });
 

@@ -20,6 +20,8 @@ jobs:
       - run: npm test
       # The build must succeed with no environment variables set.
       - run: npm run build
+      # No script of the applicant's pages may carry the counter desk's texts.
+      - run: npm run check:chunks
 
   docker:
     runs-on: ubuntu-latest

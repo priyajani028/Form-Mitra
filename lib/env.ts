@@ -3,7 +3,7 @@
  * A bad value (for example an unknown LLM_PROVIDER) is reported in `problems` and falls back to a safe default.
  * Server only: never import this from client code, and never prefix a secret with NEXT_PUBLIC_.
  */
-import { LLM_TIMEOUT_DEFAULT_MS } from './thresholds';
+import { LLM_TIMEOUT_DEFAULT_MS, TRUST_PROXY_MAX } from './thresholds';
 import { DEFAULT_VOICES, findVoice } from './voices';
 import type { Lang } from './types';
 
@@ -83,7 +83,73 @@ export interface Env {
   llmTimeoutMs: number;
   /** Calls per minute per address on each vendor route (RATE_LIMIT_STT_PER_MIN, RATE_LIMIT_SAY_PER_MIN, RATE_LIMIT_INTERPRET_PER_MIN). */
   rateLimits: Record<RateRoute, number>;
+  /**
+   * Where confirmed forms are kept for the counter (lib/adapters/store.ts): SUPABASE_URL (https://<project>.supabase.co) and
+   * SUPABASE_SERVICE_ROLE_KEY, used by the server only. Both empty: an in-memory store in the server process (lost on restart).
+   */
+  supabaseUrl: string;
+  supabaseServiceKey: string;
+  /**
+   * The counter staff who may sign in, as COUNTER_USERS="desk1:scrypt:...,desk2:scrypt:..." (hashes from `npm run
+   * hash-password`; a written-out password of 12 or more characters also works). Parsed in lib/counterauth.ts.
+   */
+  counterUsers: string;
+  /**
+   * The desk's secret address, one path segment (COUNTER_PATH, for example desk-k7f3q): the desk is at /<it>, its API under
+   * /<it>/api. The desk exists only when this and COUNTER_USERS are both set; otherwise every desk address is a plain 404.
+   */
+  counterPath: string;
+  /** Optional key that signs the counter staff's sign-in cookie. Empty: one is derived from COUNTER_USERS. */
+  counterSessionSecret: string;
+  /** How long a sent form is kept for the counter, in hours: 1 to SUBMISSION_TTL_MAX_HOURS (the privacy answer promises that). */
+  submissionTtlHours: number;
+  /**
+   * How many proxies in front of the app add themselves to X-Forwarded-For (TRUST_PROXY, 0 to 5). The rate limits take the
+   * address that many hops from the right (lib/server.ts clientIp), never the left one a client can write. 0: the app is
+   * reached directly and only the connection's own address counts. Default 1 on Vercel (its edge sets the header), else 0.
+   */
+  trustProxy: number;
   problems: string[];
+}
+
+/** The longest a sent form may be kept. faq.privacy in every language says "deleted within 24 hours": keep them in step. */
+export const SUBMISSION_TTL_MAX_HOURS = 24;
+export const SUBMISSION_TTL_DEFAULT_HOURS = 24;
+
+/** SUPABASE_URL: an https address (http only for a local stand-in), with no path. Anything else is reported and ignored. */
+function supabaseUrlFrom(v: string | undefined, problems: string[]): string {
+  if (!v) return '';
+  try {
+    const u = new URL(v.trim());
+    const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === 'host.docker.internal';
+    if (u.protocol === 'https:' || (u.protocol === 'http:' && local)) return u.origin;
+  } catch {
+    /* reported below */
+  }
+  problems.push('SUPABASE_URL must be an https address, such as https://<project>.supabase.co');
+  return '';
+}
+
+/** Hours inside [1, SUBMISSION_TTL_MAX_HOURS]; unset uses the default, a number outside is reported and clamped, and anything else is reported. */
+function ttlHours(v: string | undefined, problems: string[]): number {
+  if (v === undefined || v === '') return SUBMISSION_TTL_DEFAULT_HOURS;
+  const n = Number(v);
+  if (Number.isFinite(n) && n >= 1 && n <= SUBMISSION_TTL_MAX_HOURS) return n;
+  problems.push(`SUBMISSION_TTL_HOURS must be between 1 and ${SUBMISSION_TTL_MAX_HOURS}`);
+  if (!Number.isFinite(n)) return SUBMISSION_TTL_DEFAULT_HOURS;
+  return Math.min(SUBMISSION_TTL_MAX_HOURS, Math.max(1, n));
+}
+
+export { TRUST_PROXY_MAX };
+
+/** TRUST_PROXY: a whole number of proxies, 0 to TRUST_PROXY_MAX. Unset: 1 on Vercel, else 0. Anything else is reported and uses that default. */
+function trustProxyFrom(src: Source, problems: string[]): number {
+  const fallback = src.VERCEL ? 1 : 0;
+  const v = (src.TRUST_PROXY ?? '').trim();
+  if (v === '') return fallback;
+  if (/^\d+$/.test(v) && Number(v) <= TRUST_PROXY_MAX) return Number(v);
+  problems.push(`TRUST_PROXY must be a whole number from 0 to ${TRUST_PROXY_MAX}: how many proxies stand in front of the app`);
+  return fallback;
 }
 
 type Source = Record<string, string | undefined>;
@@ -117,6 +183,35 @@ function speakersFrom(src: Source, problems: string[]): Record<Lang, string> {
     out[l] = own && findVoice(own) ? own : src.SARVAM_TTS_SPEAKER || DEFAULT_VOICES[l];
   }
   return out;
+}
+
+/** COUNTER_PATH: 8 to 64 letters, digits, dashes or underscores, and not a path the app already uses. */
+export const COUNTER_PATH_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const TAKEN_PATHS = new Set(['api', 'token', 'print', 'icons', 'docs', 'audio', 'mitra', '_next', 'counter']);
+
+function counterPathFrom(v: string | undefined, problems: string[]): string {
+  const p = (v ?? '').trim().replace(/^\/+|\/+$/g, '');
+  if (!p) return '';
+  if (COUNTER_PATH_RE.test(p) && !TAKEN_PATHS.has(p.toLowerCase())) return p;
+  problems.push('COUNTER_PATH must be one path segment of 8 to 64 letters, digits, dashes or underscores (for example desk-k7f3q); the desk stays off');
+  return '';
+}
+
+/** The store and the counter staff's sign-in. A half-set Supabase pair is reported: the app then keeps forms in memory. */
+function storeAndCounter(src: Source, problems: string[]): Pick<Env, 'supabaseUrl' | 'supabaseServiceKey' | 'counterUsers' | 'counterPath' | 'counterSessionSecret' | 'submissionTtlHours'> {
+  const supabaseUrl = supabaseUrlFrom(src.SUPABASE_URL, problems);
+  const supabaseServiceKey = (src.SUPABASE_SERVICE_ROLE_KEY ?? '').trim();
+  if (!!src.SUPABASE_URL !== !!supabaseServiceKey) problems.push('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set together; forms are kept in memory until both are');
+  const counterSessionSecret = (src.COUNTER_SESSION_SECRET ?? '').trim();
+  if (counterSessionSecret && counterSessionSecret.length < 32) problems.push('COUNTER_SESSION_SECRET must be at least 32 characters; one is derived from COUNTER_USERS instead');
+  return {
+    supabaseUrl: supabaseUrl && supabaseServiceKey ? supabaseUrl : '',
+    supabaseServiceKey: supabaseUrl && supabaseServiceKey ? supabaseServiceKey : '',
+    counterUsers: (src.COUNTER_USERS ?? '').trim(),
+    counterPath: counterPathFrom(src.COUNTER_PATH, problems),
+    counterSessionSecret: counterSessionSecret.length >= 32 ? counterSessionSecret : '',
+    submissionTtlHours: ttlHours(src.SUBMISSION_TTL_HOURS, problems),
+  };
 }
 
 export function readEnv(src: Source = process.env): Env {
@@ -155,6 +250,8 @@ export function readEnv(src: Source = process.env): Env {
       say: num(src.RATE_LIMIT_SAY_PER_MIN, RATE_LIMIT_DEFAULTS.say, 'RATE_LIMIT_SAY_PER_MIN', problems),
       interpret: num(src.RATE_LIMIT_INTERPRET_PER_MIN, RATE_LIMIT_DEFAULTS.interpret, 'RATE_LIMIT_INTERPRET_PER_MIN', problems),
     },
+    ...storeAndCounter(src, problems),
+    trustProxy: trustProxyFrom(src, problems),
     problems,
   };
 }

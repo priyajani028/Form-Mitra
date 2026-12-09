@@ -24,7 +24,8 @@ describe('papers: "I have two of the three"', () => {
     const o2 = say(s, 'I do not have the old certificate');
     expect(o2.session.docs).toEqual({ old_certificate: false });
     expect(o2.session.docMode).toBe('rest');
-    expect(texts(o2)).toMatch(/Noted/);
+    // One paper said to be missing, with nothing listed in its place: only noted on the checklist, in one short line.
+    expect(texts(o2)).toMatch(/^Okay, .* goes on your checklist\. And do you have the other papers\?$/);
   });
 
   it('understands which papers are missing in one sentence, in each language', () => {
@@ -125,7 +126,7 @@ describe('ask anything, any time', () => {
   });
 
   it('answers privacy and "is this real" questions', () => {
-    expect(texts(say(birthFields(), 'is my data safe?'))).toMatch(/browser tab/i);
+    expect(texts(say(birthFields(), 'is my data safe?'))).toMatch(/counter staff alone, and deleted within 24 hours/i);
     expect(texts(say(birthFields(), 'is this an official form?'))).toMatch(/demo/i);
   });
 

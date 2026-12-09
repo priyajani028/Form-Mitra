@@ -97,7 +97,7 @@ describe('non-availability certificate, end to end', () => {
     expect(s.answers.nac_name).toMatchObject({ value: 'રમેશભાઈ પટેલ', confirmed: true });
     expect(s.answers.nac_date.value).toBe('1972-06-12');
     expect(s.answers.nac_parent.confirmed).toBe(true);
-    expect(say(s, 'હા').navigate).toBe('print');
+    expect(say(s, 'હા').navigate).toBe('submit');
     expect(Object.keys(JSON.parse(qrPayload(s))).sort()).toEqual(['nac_date', 'nac_event', 'nac_name', 'nac_parent', 'nac_place', 'sample', 'service']);
   });
 

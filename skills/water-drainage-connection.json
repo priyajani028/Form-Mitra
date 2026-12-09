@@ -60,6 +60,7 @@
       "id": "property_tax_bill",
       "labelKey": "doc.property_tax_bill",
       "required": true,
+      "alternatives": ["tax_receipt"],
       "picture": "property_tax_bill",
       "kb": {
         "why": "kb.water_tax_bill.why",
@@ -90,6 +91,7 @@
       "id": "sale_deed",
       "labelKey": "doc.sale_deed",
       "required": true,
+      "alternatives": ["index_copy", "city_survey_copy"],
       "picture": "sale_deed",
       "kb": {
         "why": "kb.water_deed.why",

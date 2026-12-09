@@ -49,6 +49,7 @@
       "labelKey": "doc.aadhaar",
       "kb": {"why": "kb.aadhaar.why_copy", "match": "kb.aadhaar.match_copy"},
       "required": true,
+      "alternatives": ["voter_id", "driving_licence", "passport"],
       "picture": "aadhaar_card",
       "aliases": [
         "aadhaar",

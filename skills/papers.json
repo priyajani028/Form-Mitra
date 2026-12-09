@@ -1,0 +1,440 @@
+{
+  "$comment": "Kinds of paper a form may take in place of one of its own (alternatives in skills/*.json). The picture id is the kind id (public/docs/index.json). Aliases: Gujarati and Devanagari script, romanised Hindi and Gujarati, and English, lower case. Sources: docs/papers-sources.md.",
+  "kinds": [
+    {
+      "id": "voter_id",
+      "labelKey": "paper.voter_id",
+      "picture": "voter_id",
+      "whatKey": "paper.what.voter_id",
+      "whereKey": "paper.where.voter_id",
+      "aliases": [
+        "voter id",
+        "voter card",
+        "election card",
+        "election id",
+        "epic card",
+        "chuntani card",
+        "chutni card",
+        "matdar card",
+        "ચૂંટણી કાર્ડ",
+        "ચૂંટણીકાર્ડ",
+        "મતદાર કાર્ડ",
+        "મતદાર ઓળખપત્ર",
+        "वोटर कार्ड",
+        "वोटर आईडी",
+        "मतदाता पहचान पत्र",
+        "चुनाव कार्ड"
+      ]
+    },
+    {
+      "id": "passport",
+      "labelKey": "paper.passport",
+      "picture": "passport",
+      "whatKey": "paper.what.passport",
+      "whereKey": "paper.where.passport",
+      "aliases": [
+        "passport",
+        "pasport",
+        "paasport",
+        "પાસપોર્ટ",
+        "पासपोर्ट"
+      ]
+    },
+    {
+      "id": "ration_card",
+      "labelKey": "paper.ration_card",
+      "picture": "ration_card",
+      "whatKey": "paper.what.ration_card",
+      "whereKey": "paper.where.ration_card",
+      "aliases": [
+        "ration card",
+        "rashan card",
+        "રેશન કાર્ડ",
+        "રેશનકાર્ડ",
+        "राशन कार्ड",
+        "राशनकार्ड"
+      ]
+    },
+    {
+      "id": "water_bill",
+      "labelKey": "paper.water_bill",
+      "picture": "water_bill",
+      "whatKey": "paper.what.water_bill",
+      "whereKey": "paper.where.water_bill",
+      "aliases": [
+        "water bill",
+        "pani bill",
+        "pani nu bill",
+        "pani ka bill",
+        "paani ka bill",
+        "paani bill",
+        "પાણીનું બિલ",
+        "પાણી બિલ",
+        "પાણીના બિલ",
+        "पानी का बिल",
+        "पानी बिल",
+        "पानी के बिल"
+      ]
+    },
+    {
+      "id": "income_tax_return",
+      "labelKey": "paper.income_tax_return",
+      "picture": "income_tax_return",
+      "whatKey": "paper.what.income_tax_return",
+      "whereKey": "paper.where.income_tax_return",
+      "aliases": [
+        "income tax return",
+        "tax return",
+        "itr",
+        "aavakvera return",
+        "aaykar return",
+        "આવકવેરા રિટર્ન",
+        "ઇન્કમ ટેક્સ રિટર્ન",
+        "આઈટીઆર",
+        "ટેક્સ રિટર્ન",
+        "आयकर रिटर्न",
+        "इनकम टैक्स रिटर्न",
+        "आईटीआर",
+        "टैक्स रिटर्न"
+      ]
+    },
+    {
+      "id": "employer_certificate",
+      "labelKey": "paper.employer_certificate",
+      "picture": "employer_certificate",
+      "whatKey": "paper.what.employer_certificate",
+      "whereKey": "paper.where.employer_certificate",
+      "aliases": [
+        "employer certificate",
+        "employer's certificate",
+        "employer letter",
+        "employer's letter",
+        "letter from the employer",
+        "letter from my employer",
+        "salary certificate",
+        "company letter",
+        "malik no patra",
+        "company no patra",
+        "naukri ka patra",
+        "નોકરીદાતાનું પ્રમાણપત્ર",
+        "નોકરીદાતાનો પત્ર",
+        "માલિકનો પત્ર",
+        "માલિકનું પ્રમાણપત્ર",
+        "પગાર પ્રમાણપત્ર",
+        "કંપનીનો પત્ર",
+        "नियोक्ता का प्रमाणपत्र",
+        "नियोक्ता का पत्र",
+        "वेतन प्रमाणपत्र",
+        "कंपनी का पत्र",
+        "मालिक का पत्र"
+      ]
+    },
+    {
+      "id": "income_self_declaration",
+      "labelKey": "paper.income_self_declaration",
+      "picture": "income_self_declaration",
+      "whatKey": "paper.what.income_self_declaration",
+      "whereKey": "paper.where.income_self_declaration",
+      "aliases": [
+        "self declaration",
+        "self-declaration",
+        "swaghoshna",
+        "swa ghoshna",
+        "સ્વ-ઘોષણાપત્ર",
+        "સ્વ-ઘોષણા",
+        "સ્વઘોષણા",
+        "સ્વ ઘોષણા",
+        "स्व-घोषणा पत्र",
+        "स्व-घोषणा",
+        "स्वघोषणा",
+        "स्व घोषणा"
+      ]
+    },
+    {
+      "id": "hospital_birth_record",
+      "labelKey": "paper.hospital_birth_record",
+      "picture": "hospital_birth_record",
+      "whatKey": "paper.what.hospital_birth_record",
+      "whereKey": "paper.where.hospital_birth_record",
+      "aliases": [
+        "hospital record",
+        "hospital paper",
+        "hospital papers",
+        "hospital certificate",
+        "hospital no record",
+        "hospital ka record",
+        "discharge card",
+        "discharge summary",
+        "હૉસ્પિટલ રેકોર્ડ",
+        "હોસ્પિટલ રેકોર્ડ",
+        "હૉસ્પિટલનો રેકોર્ડ",
+        "હોસ્પિટલનો રેકોર્ડ",
+        "હૉસ્પિટલના કાગળ",
+        "હોસ્પિટલના કાગળ",
+        "દવાખાનાના કાગળ",
+        "अस्पताल रिकॉर्ड",
+        "अस्पताल का रिकॉर्ड",
+        "अस्पताल का कागज",
+        "अस्पताल के कागज"
+      ]
+    },
+    {
+      "id": "index_copy",
+      "labelKey": "paper.index_copy",
+      "picture": "index_copy",
+      "whatKey": "paper.what.index_copy",
+      "whereKey": "paper.where.index_copy",
+      "aliases": [
+        "index copy",
+        "index two",
+        "index-2",
+        "ઇન્ડેક્સ નકલ",
+        "इंडेक्स कॉपी"
+      ]
+    },
+    {
+      "id": "city_survey_copy",
+      "labelKey": "paper.city_survey_copy",
+      "picture": "city_survey_copy",
+      "whatKey": "paper.what.city_survey_copy",
+      "whereKey": "paper.where.city_survey_copy",
+      "aliases": [
+        "city survey copy",
+        "city survey",
+        "survey copy",
+        "property card",
+        "સિટી સર્વે નકલ",
+        "સિટી સર્વે",
+        "સીટી સર્વે",
+        "સર્વે નકલ",
+        "પ્રોપર્ટી કાર્ડ",
+        "सिटी सर्वे कॉपी",
+        "सिटी सर्वे",
+        "सर्वे कॉपी",
+        "प्रॉपर्टी कार्ड"
+      ]
+    },
+    {
+      "id": "post_office_passbook",
+      "labelKey": "paper.post_office_passbook",
+      "picture": "post_office_passbook",
+      "whatKey": "paper.what.post_office_passbook",
+      "whereKey": "paper.where.post_office_passbook",
+      "aliases": [
+        "post office passbook",
+        "post passbook",
+        "postal passbook",
+        "પોસ્ટ ઑફિસની પાસબુક",
+        "પોસ્ટ ઓફિસની પાસબુક",
+        "પોસ્ટની પાસબુક",
+        "डाकघर की पासबुक",
+        "post office ki passbook",
+        "post office ni passbook",
+        "પોસ્ટ ઓફિસ પાસબુક",
+        "डाकघर पासबुक",
+        "पोस्ट ऑफिस की पासबुक"
+      ]
+    },
+    {
+      "id": "medical_age_certificate",
+      "labelKey": "paper.medical_age_certificate",
+      "picture": "medical_age_certificate",
+      "whatKey": "paper.what.medical_age_certificate",
+      "whereKey": "paper.where.medical_age_certificate",
+      "aliases": [
+        "medical certificate of age",
+        "medical certificate",
+        "age certificate",
+        "doctor certificate",
+        "doctor's certificate",
+        "medical board",
+        "ઉંમરનું તબીબી પ્રમાણપત્ર",
+        "ઉંમરનું પ્રમાણપત્ર",
+        "ડૉક્ટરનું પ્રમાણપત્ર",
+        "ડોક્ટરનું પ્રમાણપત્ર",
+        "તબીબી પ્રમાણપત્ર",
+        "મેડિકલ સર્ટિફિકેટ",
+        "उम्र का चिकित्सा प्रमाणपत्र",
+        "उम्र का प्रमाणपत्र",
+        "डॉक्टर का प्रमाणपत्र",
+        "मेडिकल सर्टिफिकेट",
+        "चिकित्सा प्रमाणपत्र"
+      ]
+    },
+    {
+      "id": "aadhaar_card",
+      "labelKey": "paper.aadhaar_card",
+      "picture": "aadhaar_card",
+      "whatKey": "paper.what.aadhaar_card",
+      "whereKey": "paper.where.aadhaar_card",
+      "aliases": [
+        "aadhaar card",
+        "aadhar card",
+        "aadhaar",
+        "aadhar",
+        "adhar",
+        "adhaar",
+        "e-aadhaar",
+        "આધાર કાર્ડ",
+        "આધાર",
+        "आधार कार्ड",
+        "आधार"
+      ]
+    },
+    {
+      "id": "driving_licence",
+      "labelKey": "paper.driving_licence",
+      "picture": "driving_licence",
+      "whatKey": "paper.what.driving_licence",
+      "whereKey": "paper.where.driving_licence",
+      "aliases": [
+        "driving licence",
+        "driving license",
+        "ડ્રાઇવિંગ લાઇસન્સ",
+        "ड्राइविंग लाइसेंस",
+        "ડ્રાઈવિંગ લાઇસન્સ",
+        "ड्राइविंग लाइसेन्स"
+      ]
+    },
+    {
+      "id": "pan_card",
+      "labelKey": "paper.pan_card",
+      "picture": "pan_card",
+      "whatKey": "paper.what.pan_card",
+      "whereKey": "paper.where.pan_card",
+      "aliases": [
+        "pan card",
+        "pancard",
+        "e-pan",
+        "પાન કાર્ડ",
+        "પાનકાર્ડ",
+        "પેન કાર્ડ",
+        "पैन कार्ड",
+        "पैनकार्ड"
+      ]
+    },
+    {
+      "id": "school_leaving_certificate",
+      "labelKey": "paper.school_leaving_certificate",
+      "picture": "school_leaving_certificate",
+      "whatKey": "paper.what.school_leaving_certificate",
+      "whereKey": "paper.where.school_leaving_certificate",
+      "aliases": [
+        "school leaving certificate",
+        "school leaving",
+        "leaving certificate",
+        "school certificate",
+        "slc",
+        "શાળા છોડ્યાનું પ્રમાણપત્ર",
+        "શાળા છોડ્યાનો દાખલો",
+        "શાળા છોડ્યા",
+        "લીવિંગ સર્ટિફિકેટ",
+        "स्कूल छोड़ने का प्रमाणपत्र",
+        "स्कूल लीविंग",
+        "लीविंग सर्टिफिकेट"
+      ]
+    },
+    {
+      "id": "tax_receipt",
+      "labelKey": "paper.tax_receipt",
+      "picture": "tax_receipt",
+      "whatKey": "paper.what.tax_receipt",
+      "whereKey": "paper.where.tax_receipt",
+      "aliases": [
+        "property tax receipt",
+        "tax receipt",
+        "paid receipt",
+        "vera pavti",
+        "વેરાની પાવતી",
+        "વેરા પાવતી",
+        "कर रसीद",
+        "टैक्स रसीद"
+      ]
+    },
+    {
+      "id": "property_tax_bill",
+      "labelKey": "paper.property_tax_bill",
+      "picture": "property_tax_bill",
+      "whatKey": "paper.what.property_tax_bill",
+      "whereKey": "paper.where.property_tax_bill",
+      "aliases": [
+        "property tax bill",
+        "property tax",
+        "tax bill",
+        "vera bill",
+        "verabill",
+        "મિલકત વેરાનું બિલ",
+        "વેરા બિલ",
+        "વેરાબિલ",
+        "વેરાનું બિલ",
+        "મિલકત વેરો",
+        "संपत्ति कर का बिल",
+        "संपत्ति कर",
+        "प्रॉपर्टी टैक्स",
+        "टैक्स बिल",
+        "कर बिल"
+      ]
+    },
+    {
+      "id": "sale_deed",
+      "labelKey": "paper.sale_deed",
+      "picture": "sale_deed",
+      "whatKey": "paper.what.sale_deed",
+      "whereKey": "paper.where.sale_deed",
+      "aliases": [
+        "sale deed",
+        "bainama",
+        "વેચાણ દસ્તાવેજ",
+        "વેચાણખત",
+        "સેલ ડીડ",
+        "बैनामा",
+        "सेल डीड",
+        "विक्रय पत्र"
+      ]
+    },
+    {
+      "id": "electricity_bill",
+      "labelKey": "paper.electricity_bill",
+      "picture": "electricity_bill",
+      "whatKey": "paper.what.electricity_bill",
+      "whereKey": "paper.where.electricity_bill",
+      "aliases": [
+        "electricity bill",
+        "light bill",
+        "bijli bill",
+        "bijli ka bill",
+        "light nu bill",
+        "લાઇટ બિલ",
+        "લાઈટ બિલ",
+        "લાઇટનું બિલ",
+        "વીજળી બિલ",
+        "વીજળીનું બિલ",
+        "बिजली का बिल",
+        "बिजली बिल",
+        "लाइट बिल"
+      ]
+    },
+    {
+      "id": "bank_passbook",
+      "labelKey": "paper.bank_passbook",
+      "picture": "bank_passbook",
+      "whatKey": "paper.what.bank_passbook",
+      "whereKey": "paper.where.bank_passbook",
+      "aliases": [
+        "bank passbook",
+        "passbook",
+        "pass book",
+        "bank book",
+        "bank ni passbook",
+        "bank ki passbook",
+        "બેંક પાસબુક",
+        "બેન્ક પાસબુક",
+        "બેંકની પાસબુક",
+        "પાસબુક",
+        "बैंक पासबुक",
+        "बैंक की पासबुक",
+        "पासबुक"
+      ]
+    }
+  ]
+}

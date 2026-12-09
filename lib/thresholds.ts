@@ -26,6 +26,13 @@ export const LLM_ACK = true;
 export const IDLE_WIPE_MS = 5 * 60 * 1000;
 /** The print page counts this long down on screen, then wipes the session and returns to the welcome screen. */
 export const PRINT_RETURN_MS = 120_000;
+/**
+ * The token screen counts this long down, then wipes the session and returns to the welcome screen. Longer than the print
+ * page: the person has to take in a four-digit number (hear it, perhaps write it down or ask for it again) before walking to
+ * the counter, and the screen shows only the number and the papers, no answers. Short enough that the next person in the
+ * queue does not find it still up on a shared tablet.
+ */
+export const TOKEN_RETURN_MS = 180_000;
 
 /** How long the server waits for the language model, unless LLM_TIMEOUT_MS says otherwise (lib/env.ts). */
 export const LLM_TIMEOUT_DEFAULT_MS = 6000;
@@ -75,3 +82,6 @@ export function silenceMsFor(
   }
   return SILENCE_MS.default;
 }
+
+/** The most proxies TRUST_PROXY may name: more than this is a mistake, not a real chain. middleware.ts keeps one more hop than this. */
+export const TRUST_PROXY_MAX = 5;

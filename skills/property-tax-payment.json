@@ -65,6 +65,7 @@
       "id": "property_tax_bill",
       "labelKey": "doc.property_tax_bill",
       "required": true,
+      "alternatives": ["tax_receipt"],
       "picture": "property_tax_bill",
       "kb": {
         "why": "kb.taxpay_bill.why",

@@ -28,6 +28,7 @@
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
       "picture": "aadhaar_card",
+      "kb": {"alt": "kb.aadhaar.alt_required"},
       "required": true,
       "aliases": [
         "aadhaar",
@@ -43,6 +44,7 @@
       "labelKey": "doc.address_proof",
       "picture": "electricity_bill",
       "required": true,
+      "alternatives": ["ration_card", "water_bill", "bank_passbook"],
       "aliases": [
         "address",
         "residence",
@@ -83,6 +85,7 @@
       "labelKey": "doc.income_proof",
       "picture": "salary_slip",
       "required": true,
+      "alternatives": ["income_tax_return", "employer_certificate", "income_self_declaration"],
       "aliases": [
         "income",
         "salary",

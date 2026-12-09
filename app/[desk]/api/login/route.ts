@@ -1,0 +1,37 @@
+import { isHttps, makeSession, sessionCookie, sessionKey, verifyLogin } from '@/lib/counterauth';
+import { deskGate, deskJson, OTHER_METHODS } from '@/lib/counter';
+import { addHit, clientIp, isOver, LOGIN_FAILS_ALL, LOGIN_FAILS_PER_NAME, LOGIN_TRIES, LOGIN_WINDOW_MS, overLimit, readJson, timed } from '@/lib/server';
+
+export const dynamic = 'force-dynamic';
+
+/** The name a try is counted under: trimmed and lower-cased, so "Desk1 " and "desk1" share one count. */
+const nameKey = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase().slice(0, 64) : '');
+
+/**
+ * { user, password } -> a signed, httpOnly session cookie for the desk's address. Three limits, all in LOGIN_WINDOW_MS:
+ * LOGIN_TRIES per address (right or wrong), and LOGIN_FAILS_PER_NAME wrong passwords for one name and LOGIN_FAILS_ALL for
+ * all names together, from any address, so changing the address does not buy more guesses.
+ */
+async function post(req: Request): Promise<Response> {
+  const gate = deskGate(req);
+  if (gate instanceof Response) return gate;
+  const busy = () => deskJson({ error: 'rate_limited' }, { status: 429 });
+  if (overLimit('login', clientIp(req), LOGIN_TRIES, LOGIN_WINDOW_MS)) return busy();
+  if (isOver('login-fail', '*', LOGIN_FAILS_ALL, LOGIN_WINDOW_MS)) return busy();
+  const body = await readJson(req, 2048);
+  if (!body.ok) return deskJson({ error: 'bad_json' }, { status: 400 });
+  const b = (body.value ?? {}) as { user?: unknown; password?: unknown };
+  const name = nameKey(b.user);
+  if (isOver('login-fail-name', name, LOGIN_FAILS_PER_NAME, LOGIN_WINDOW_MS)) return busy();
+  const user = await verifyLogin(gate.users, b.user, b.password);
+  if (!user) {
+    addHit('login-fail', '*', LOGIN_WINDOW_MS);
+    addHit('login-fail-name', name, LOGIN_WINDOW_MS);
+    return deskJson({ error: 'bad_login' }, { status: 401 });
+  }
+  return deskJson({ user }, { headers: { 'Set-Cookie': sessionCookie(makeSession(user, sessionKey(gate.env)), isHttps(req), gate.path) } });
+}
+
+export const POST = timed('desk/login', post);
+/** The other methods: the same answers as a missing route where there is no desk (lib/counter.ts OTHER_METHODS). */
+export const { GET, PUT, PATCH, DELETE, OPTIONS } = OTHER_METHODS;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RATE_LIMIT_DEFAULTS, readEnv } from '../lib/env';
-import { rateLimited } from '../lib/server';
+import { clientIp, rateLimited } from '../lib/server';
 
 /** Each vendor route has its own per-address bucket, so the voice for every line never uses up the model's or the listener's calls. */
 vi.mock('../lib/adapters', () => ({
@@ -64,5 +64,39 @@ describe('per-route rate limits', () => {
     expect((await callInterpret(ip)).status).toBe(200);
     expect((await callInterpret(ip)).status).toBe(429);
     expect((await callStt(ip)).status).toBe(200);
+  });
+});
+
+describe('the address the limits count', () => {
+  const r = (h: Record<string, string>) => new Request('http://app.test/api/say', { headers: h });
+  it('with no proxy (TRUST_PROXY=0) it is the connection address Next puts last, never a client-written entry', () => {
+    expect(clientIp(r({ 'x-forwarded-for': '10.1.1.1' }), 0)).toBe('10.1.1.1');
+    expect(clientIp(r({ 'x-fm-forwarded-for': '203.0.113.5, 198.51.100.4', 'x-forwarded-for': '10.1.1.1' }), 0)).toBe('10.1.1.1');
+    expect(clientIp(r({ 'x-forwarded-for': '203.0.113.5, 10.1.1.1' }), 0)).toBe('10.1.1.1');
+    expect(clientIp(r({}), 0)).toBe('local');
+  });
+  it('behind N proxies it is N hops left of the connection address, and the leftmost when the chain is shorter', () => {
+    const h = { 'x-fm-forwarded-for': 'spoofed, 203.0.113.5, 10.0.0.2', 'x-forwarded-for': '10.0.0.1' };
+    expect(clientIp(r(h), 1)).toBe('10.0.0.2');
+    expect(clientIp(r(h), 2)).toBe('203.0.113.5');
+    expect(clientIp(r({ 'x-fm-forwarded-for': '203.0.113.5', 'x-forwarded-for': '10.0.0.1' }), 3)).toBe('203.0.113.5');
+  });
+  it('TRUST_PROXY: 0 to 5; unset is 1 on Vercel, else 0; anything else is reported', () => {
+    expect(readEnv({}).trustProxy).toBe(0);
+    expect(readEnv({ VERCEL: '1' }).trustProxy).toBe(1);
+    expect(readEnv({ TRUST_PROXY: '2' }).trustProxy).toBe(2);
+    expect(readEnv({ TRUST_PROXY: '0', VERCEL: '1' }).trustProxy).toBe(0);
+    for (const bad of ['6', '-1', '1.5', 'yes']) {
+      const e = readEnv({ TRUST_PROXY: bad });
+      expect(e.trustProxy).toBe(0);
+      expect(e.problems.join(' ')).toMatch(/TRUST_PROXY/);
+    }
+  });
+  it('changing the left of X-Forwarded-For on every call does not reset a route\'s limit', async () => {
+    const at = `rot-${Math.random()}`;
+    const rotate = (i: number) =>
+      say(new Request('http://app.test/api/say', { method: 'POST', headers: { 'content-type': 'application/json', 'x-fm-forwarded-for': `203.0.113.${i % 250}`, 'x-forwarded-for': at }, body: JSON.stringify({ text: 'नमस्ते', lang: 'hi' }) }));
+    for (let i = 0; i < RATE_LIMIT_DEFAULTS.say; i++) expect((await rotate(i)).status).not.toBe(429);
+    expect((await rotate(999)).status).toBe(429);
   });
 });

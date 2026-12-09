@@ -18,7 +18,7 @@ const INCOME = 'income-certificate';
 const PROPERTY = 'property-name-transfer';
 
 /** Where the utterance is said: a step, or a field of the form (asked, read back, or "which part is wrong?" for a name). */
-export type Where = 'welcome' | 'confirm' | 'gate' | 'blocked' | 'docs' | 'docs_which' | 'review' | `field:${string}` | `rb:${string}` | `which:${string}`;
+export type Where = 'welcome' | 'confirm' | 'gate' | 'blocked' | 'docs' | 'docs_which' | 'docs_alt' | 'review' | `field:${string}` | `rb:${string}` | `which:${string}`;
 
 export interface RoutingCase {
   at: Where;
@@ -75,6 +75,14 @@ export const CORPUS: RoutingCase[] = [
   c('docs', 'en', 'is my data safe?', 'llm'),
   c('docs_which', 'gu', 'આધાર', 'llm', { note: 'audit #6' }),
   c('docs_which', 'en', 'the old certificate', 'llm'),
+  // Papers help: what can be brought instead (the child's Aadhaar is missing, its alternatives are offered)
+  c('docs', 'en', 'is there any other option?', 'llm'),
+  c('docs', 'gu', 'રેશન કાર્ડ ચાલશે?', 'llm', { skill: INCOME }),
+  c('docs_alt', 'gu', 'હા', 'fast'),
+  c('docs_alt', 'en', 'no', 'fast'),
+  c('docs_alt', 'hi', 'हाँ, पासपोर्ट है', 'llm'),
+  c('docs_alt', 'gu', 'school leaving certificate che', 'llm'),
+  c('docs_alt', 'en', 'will a passport do?', 'llm'),
   // Registration number
   c('field:reg_no', 'en', 'B 2019 04821', 'fast'),
   c('field:reg_no', 'gu', 'બી ૨૦૧૯ ૦૪૮૨૧', 'fast'),
@@ -147,6 +155,15 @@ export const CORPUS: RoutingCase[] = [
   c('review', 'en', 'yes', 'fast'),
   c('review', 'en', "don't print yet, change the date", 'llm', { note: 'was "print"' }),
   c('review', 'hi', 'नाम बदलना है', 'llm'),
+  c('review', 'en', 'send it to the counter', 'fast'),
+  c('review', 'hi', 'जमा कर दो', 'fast'),
+  c('review', 'gu', 'મોકલી દો', 'fast'),
+  c('review', 'en', "don't send it yet", 'llm'),
+  c('review', 'en', 'no changes, send it', 'fast'),
+  c('review', 'gu', 'કંઈ બદલવું નથી, મોકલી દો', 'fast'),
+  c('review', 'en', 'done?', 'llm', { note: 'was a fast send' }),
+  c('review', 'en', 'read it again before you send it', 'llm', { note: 'was a send' }),
+  c('review', 'hi', 'मुझे एक कॉपी भेज दो', 'llm', { note: 'was a send' }),
 ];
 
 const SAMPLE: Record<FieldType, Record<Lang, string>> = {
@@ -173,6 +190,11 @@ export function sessionAt(at: Where, lang: Lang, skillId = BIRTH): Session {
   for (const g of sk.gates) s = go(s, { intent: g.pass ? 'yes' : 'no' });
   if (at === 'docs') return s;
   if (at === 'docs_which') return go(s, { intent: 'no' });
+  if (at === 'docs_alt') {
+    const missing = sk.documents.find((d) => d.alternatives?.length);
+    if (!missing) throw new Error(`no paper with alternatives in ${skillId}`);
+    return go(s, { intent: 'doc', docs: { [missing.id]: false } });
+  }
   s = go(s, { intent: 'yes' });
   for (const f of sk.fields) {
     if (at === `field:${f.id}`) return s;

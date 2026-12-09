@@ -1,7 +1,8 @@
 import type { FieldType, Interp, Lang, Skill, Step } from './types';
-import { routeRequest } from './skills';
+import { paperKind, routeRequest } from './skills';
 import { askingParts, asksInWords, COUNTER_FAQ, faqTopic, looksLikeQuestion, matchFaq } from './faq';
 import { KB_EXTRA, kbMatch, papersHeard } from './kb';
+import { allKinds, formAlts, kindsHeard } from './papers';
 import { t } from './i18n';
 import { mentionsNamePart } from './corrections';
 
@@ -116,6 +117,149 @@ const WRONG_CUES = new Set(['wrong', 'incorrect', 'mistake', 'galat', 'galt', 'g
 const SET_CUES = ['करो', 'कर दो', 'कीजिए', 'करें', 'लिखो', 'लिखिए', 'કરો', 'કરી દો', 'કરજો', 'લખો', 'karo', 'kar do', 'kardo', 'kijiye', 'likho', 'lakho', 'make', 'put', 'write'];
 const SPELL = ['spell', 'spelling', 'letters', 'સ્પેલ', 'સ્પેલિંગ', 'અક્ષર', 'स्पेल', 'स्पेलिंग', 'अक्षर'];
 const PRINT = ['છાપો', 'છાપ', 'प्रिंट', 'print', 'पिंट'];
+
+/* ---- sending at the review ---- */
+
+const nfc = (words: string[]) => new Set(words.map((w) => w.normalize('NFC')));
+/**
+ * Words that send the form at the review (or print it), matched as whole words only: "Jamalpur" is not "jama", "જમાઈ"
+ * is not "જમા", "भेजने" is not "भेज".
+ */
+const SEND_TOKENS = nfc([
+  'send', 'submit', 'done', 'finish', 'finished', 'print', 'printout',
+  'bhej', 'bhejo', 'bhejdo', 'bhejiye', 'bhejie', 'bhejna', 'jama', 'mokal', 'mokli', 'moklo', 'mokalo', 'moklido', 'mokaldo', 'moklijo', 'moklavu', 'mokalvu',
+  'भेज', 'भेजो', 'भेजिए', 'भेजिये', 'भेजें', 'भेजना', 'भेजदो', 'जमा', 'सबमिट', 'प्रिंट', 'पिंट',
+  'મોકલ', 'મોકલો', 'મોકલી', 'મોકલજો', 'મોકલશો', 'મોકલવું', 'મોકલવાનું', 'જમા', 'સબમિટ', 'છાપો', 'છાપ', 'છાપી', 'પ્રિન્ટ',
+]);
+/** Send words that only say something is finished: they send the whole form, not "done with the name, now the income". */
+const COMPLETION_TOKENS = nfc(['done', 'finish', 'finished']);
+/** "Next", "agla", "अगला", "આગળ": moving on to another part, so "done" there is not the whole form. */
+const NEXT_CUES = nfc(['next', 'agla', 'agle', 'agli', 'अगला', 'अगली', 'अगले', 'આગળ', 'આગળનું', 'પછીનું']);
+/** Words naming one detail of a form ("done with the name"), whatever the form. */
+const DETAIL_WORDS = nfc([
+  'name', 'surname', 'income', 'date', 'birth', 'dob', 'address', 'number', 'purpose', 'place', 'amount', 'year', 'field', 'detail', 'details',
+  'registration', 'father', 'mother', 'parent', 'husband', 'wife', 'child', 'village', 'ward', 'paper', 'papers', 'document', 'documents',
+  'naam', 'aay', 'aavak', 'avak', 'tarikh', 'tareekh', 'pata', 'sarnamu', 'nambar', 'hetu', 'karan', 'vigat', 'jankari',
+  'नाम', 'उपनाम', 'आय', 'आमदनी', 'तारीख', 'तारीख़', 'जन्म', 'पता', 'नंबर', 'कारण', 'उद्देश्य', 'जानकारी', 'कागज़', 'कागज',
+  'નામ', 'અટક', 'આવક', 'તારીખ', 'જન્મ', 'સરનામું', 'નંબર', 'હેતુ', 'કારણ', 'વિગત', 'માહિતી', 'કાગળ',
+]);
+/** Words for the whole form: "all the details are right, done" is the whole form after all. */
+const WHOLE_WORDS = nfc(['all', 'everything', 'every', 'whole', 'entire', 'form', 'sab', 'sabhi', 'saari', 'sari', 'sara', 'poora', 'pura', 'puri', 'badhu', 'badha', 'aakhu', 'सब', 'सभी', 'सारी', 'सारा', 'पूरा', 'पूरी', 'फ़ॉर्म', 'फॉर्म', 'બધું', 'બધી', 'બધા', 'આખું', 'ફોર્મ']);
+/** Two words that send together, and only together: "ho gaya", "થઈ ગયું", "हो गया". */
+const SEND_PHRASES = [['ho', 'gaya'], ['ho', 'gya'], ['thai', 'gayu'], ['thai', 'gyu'], ['thai', 'gaya'], ['हो', 'गया'], ['થઈ', 'ગયું'], ['થઇ', 'ગયું']].map((p) => p.map((w) => w.normalize('NFC')));
+const PHRASE_TOKENS = new Set(SEND_PHRASES.flat());
+/** "Before", "then", "first", "pehle", "phir", "बाद", "પછી": a send that comes after something else is not a send now. */
+const SEQUENCE_CUES = nfc([
+  'before', 'then', 'first', 'after', 'afterwards', 'pehle', 'pahle', 'pehla', 'pahla', 'phir', 'fir', 'baad', 'badme', 'pachhi', 'pachi', 'pela', 'pehlan',
+  'पहले', 'फिर', 'फ़िर', 'बाद', 'પહેલાં', 'પહેલા', 'પછી',
+]);
+/** "Read it again", "पढ़कर सुनाओ", "ફરી વાંચી સંભળાવો": the form read out once more. */
+const READ_CUES = nfc([
+  'read', 'reread', 'repeat', 'again', 'padh', 'padho', 'padhkar', 'padhke', 'padhiye', 'sunao', 'sunaiye', 'sunado', 'dobara', 'dubara',
+  'vanch', 'vancho', 'vanchi', 'vanchine', 'sambhlavo', 'sambhalavo', 'fari', 'farithi',
+  'पढ़', 'पढ़ो', 'पढ़कर', 'पढ़के', 'पढ़िए', 'पढ़ें', 'सुनाओ', 'सुनाइए', 'सुनाएं', 'दोबारा', 'दुबारा',
+  'વાંચ', 'વાંચો', 'વાંચી', 'વાંચીને', 'વાંચજો', 'સંભળાવો', 'સંભળાવ', 'સંભળાવશો', 'ફરી', 'ફરીથી',
+]);
+/** "Let me check", "I haven't finished checking", "dekhna hai", "ચેક કરવું છે": still looking. */
+const CHECK_CUES = nfc([
+  'check', 'checking', 'checked', 'verify', 'look', 'looking', 'dekh', 'dekhna', 'dekhne', 'dekho', 'dekhlu', 'chek', 'joi', 'jou', 'jovu', 'tapas',
+  'चेक', 'जांच', 'जाँच', 'जांचना', 'देख', 'देखना', 'देखने', 'देखो', 'देखूं', 'ચેક', 'જોઉં', 'જોવું', 'જોઈ', 'તપાસ', 'તપાસી',
+]);
+/** "Send me a copy", "send it to my son", "मुझे भेजो", "મને મોકલો": sent somewhere else, not to the counter. */
+const RECIPIENT_CUES = nfc([
+  'me', 'my', 'mine', 'myself', 'him', 'her', 'them', 'his', 'copy', 'copies', 'whatsapp', 'email', 'mail', 'sms', 'message',
+  'mujhe', 'mujhko', 'mere', 'meri', 'mera', 'usko', 'unko', 'mane', 'mara', 'mari', 'maru', 'maro', 'nakal', 'kopi',
+  'मुझे', 'मुझको', 'मेरे', 'मेरी', 'मेरा', 'उसे', 'उसको', 'उनको', 'कॉपी', 'कापी', 'प्रति',
+  'મને', 'મારા', 'મારી', 'મારો', 'મારું', 'તેને', 'એને', 'કોપી', 'નકલ',
+]);
+/** "Don't send it yet", "abhi mat bhejo", "હમણાં ના મોકલો", "I haven't": not now. */
+const NOT_NOW = nfc([
+  'mat', 'मत', 'yet', 'wait', 'hold', 'later', 'ruko', 'ruk', 'रुको', 'रुकिए', 'રોકો', 'થોભો',
+  "haven't", 'havent', "didn't", 'didnt', "isn't", 'isnt', "can't", 'cant', 'never',
+]);
+/**
+ * "No changes", "nothing to change", "no, everything is correct", "कुछ नहीं बदलना", "કંઈ બદલવું નથી": nothing to change.
+ * Taken out before the rest is read, so their "no" or "nahi" does not stop the send that follows ("no changes, send it").
+ */
+const NO_CHANGE: RegExp[] = [
+  /\b(?:no|nothing)\s+(?:more\s+)?(?:changes?|corrections?)(?:\s+needed)?\b/giu,
+  /\bnothing\s+(?:to|i\s+want\s+to|needs\s+to\s+be)\s+(?:change|correct)(?:ed)?\b/giu,
+  /\bno\s+need\s+to\s+change\b/giu,
+  /^\s*no\b[\s,.!-]*(?=(?:everything|all|it|it's|its|that's|thats|this)\b[^.]*\b(?:correct|fine|right|ok|okay|good|perfect)\b)/giu,
+  /\b(?:kuch|kuchh|kuchhu)\s+(?:nahi|nahin|nai)\s+badal\w*(?:\s+(?:hai|he))?/giu,
+  /\bkoi\s+(?:badlav|badlaav|change|sudhar)\s+(?:nahi|nahin|nai)(?:\s+(?:hai|he))?/giu,
+  /कुछ\s+(?:भी\s+)?(?:नहीं|नही)\s+बदल\S*(?:\s+है)?/gu,
+  /कोई\s+(?:बदलाव|परिवर्तन|सुधार|चेंज)\s+(?:नहीं|नही)(?:\s+है)?/gu,
+  /\b(?:kai|kain|kashu|kasu|kai\s+pan)\s+badal\w*\s+(?:nathi|nai)\b/giu,
+  /\bkoi\s+ferfar\s+nathi\b/giu,
+  /(?:કંઈ|કઈ|કશું|કાંઈ|કંઈ\s+પણ)\s+બદલ\S*\s+નથી/gu,
+  /કોઈ\s+ફેરફાર\s+નથી/gu,
+];
+
+/** The sentence without its "nothing to change" parts, and whether there were any. */
+function withoutNoChange(raw: string): { rest: string; noChange: boolean } {
+  let rest = raw.normalize('NFC');
+  for (const re of NO_CHANGE) rest = rest.replace(re, ' , ');
+  return { rest, noChange: rest !== raw.normalize('NFC') };
+}
+
+/** A send word, or a two-word send phrase, among these words. */
+function sendWordIn(toks: string[]): boolean {
+  if (toks.some((tk) => SEND_TOKENS.has(tk))) return true;
+  return SEND_PHRASES.some(([a, b]) => toks.some((tk, i) => tk === a && toks[i + 1] === b));
+}
+
+/** Words that go with a plain send without adding anything: "please send it to the counter", "हाँ, भेज दो", "હા, મોકલી દો". */
+const SEND_COMPANIONS = nfc([
+  'please', 'it', 'now', 'do', 'the', 'form', 'go', 'ahead', 'everything', 'all', 'is', 'fine', 'good', 'ok', 'okay', 'yes', 'haan', 'ji', 'karo', 'kar', 'kijiye', 'sab', 'theek', 'hai',
+  'to', 'counter', 'i', 'am', "i'm", 'we', 'are', 'de', 'dijiye', 'kari', 'karjo', 'aapo', 'badhu', 'barabar', 'che', 'chhe', 'have', 'par', 'pe', 'correct', 'right',
+  'हाँ', 'हां', 'करो', 'कर', 'दो', 'दीजिए', 'कीजिए', 'करें', 'जी', 'सब', 'ठीक', 'है', 'अब', 'काउंटर', 'पर', 'को', 'सही',
+  'હા', 'કરો', 'આપો', 'જી', 'બધું', 'બરાબર', 'છે', 'હવે', 'કરી', 'દો', 'કાઉન્ટર', 'પર', 'ને', 'સાચું',
+]);
+
+export interface SendCheck {
+  /** The form should go now. */
+  send: boolean;
+  /** The person asked for the form to be read out again first. */
+  read: boolean;
+  /**
+   * Something in the sentence says "not yet" (a sequence, a read or check cue): a yes in it is not a send either
+   * ("ok, let me check first"). A question mark or "me" / "a copy" stop only a send word, not a plain yes.
+   */
+  holdsYes: boolean;
+  /** A send word that something above stops ("ok, don't send it yet", "yes, send me a copy"): no yes either. */
+  held: boolean;
+  /** Short and nothing but a send ("send it", "done", "મોકલી દો", "no changes, submit"): code answers with no model call. */
+  plain: boolean;
+}
+
+/**
+ * What a sentence said at the review means for sending the form. A send word counts only as a whole word, and not with:
+ * a sequence ("read it before you send it", "pehle check karna hai phir bhejna"), a read or check cue, someone else to
+ * send it to ("send me a copy", "send it to my son"), a question ("done?"), a negation ("don't send it yet", "I haven't
+ * finished checking"), a change or "wrong", or a call for the helper. "Done" alone (no send verb) does not send one part:
+ * "done with the name, now the income", "નામ થઈ ગયું, હવે આવક", "done, next the date". "No changes" and its like are taken out first, so
+ * "no changes, send it" and "કંઈ બદલવું નથી, મોકલી દો" send.
+ */
+export function sendCheck(text: string): SendCheck {
+  const raw = text.trim();
+  const { rest, noChange } = withoutNoChange(raw);
+  const toks = tokenize(rest);
+  const low = rest.toLowerCase();
+  const hasSend = sendWordIn(toks);
+  const read = toks.some((tk) => READ_CUES.has(tk)) || /\b(?:once more|one more time)\b|फिर से|फ़िर से|ફરી\s+એક\s+વાર/u.test(low);
+  const holdsYes = read || toks.some((tk) => SEQUENCE_CUES.has(tk) || CHECK_CUES.has(tk));
+  const blocked =
+    holdsYes || /[?？]/.test(raw) || toks.some((tk) => RECIPIENT_CUES.has(tk) || NEG.has(tk) || NOT_NOW.has(tk)) ||
+    changeCue(rest) || saysWrong(rest) || asksInWords(rest) || wordHit(low, toks, CALL_WORDS);
+  // Only "done" / "ho gaya" with a next part or one named detail, and no word for the whole form: that part is done, not the form.
+  const explicit = toks.some((tk) => SEND_TOKENS.has(tk) && !COMPLETION_TOKENS.has(tk));
+  const partial = hasSend && !explicit && (toks.some((tk) => NEXT_CUES.has(tk)) || (toks.some((tk) => DETAIL_WORDS.has(tk)) && !toks.some((tk) => WHOLE_WORDS.has(tk))));
+  const send = hasSend && !blocked && !partial;
+  const plain = send && toks.length <= (noChange ? 5 : 6) && toks.every((tk) => SEND_TOKENS.has(tk) || PHRASE_TOKENS.has(tk) || SEND_COMPANIONS.has(tk));
+  return { send, read, holdsYes, held: hasSend && !send, plain };
+}
+
 /** "Is it needed?": with a paper's name and no "have" or "not", the sentence asks about the paper. */
 const NEED = ['જોઈએ', 'જોઇએ', 'જરૂરી', 'चाहिए', 'ज़रूरी', 'जरूरी', 'need', 'required', 'chahiye', 'chaiye', 'joie', 'joiye', 'jaruri', 'zaroori'];
 
@@ -337,17 +481,149 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
   const out: Record<string, boolean> = {};
   const clauses = text.toLowerCase().normalize('NFC').split(CLAUSE_SPLIT).map((c) => c.trim()).filter(Boolean);
   let carry = false;
+  let last: string[] = [];
   for (const clause of clauses) {
     const tokens = tokenize(clause);
     const neg = tokens.some((tk) => NEG.has(tk));
     const hits = papersHeard(skill, clause).map((p) => p.doc);
     // "I don't have Aadhaar and ID": the negation carries into a bare follow-on clause.
     const verbless = tokens.length <= 3;
-    for (const d of hits) out[d.id] = !(neg || (carry && verbless));
+    // Decided per paper: once a clause says a paper is lacking, words heard elsewhere in the sentence ("I don't have the light
+    // bill, will a ration card do?", where "ration" is also one of its words) do not make it had.
+    for (const d of hits) out[d.id] = out[d.id] === false ? false : !(neg || (carry && verbless));
+    // "I'm leaving my passbook at home, I don't have it": a "not" about "it" is about the paper just named.
+    if (!hits.length && neg && tokens.some((tk) => BACK_REF.has(tk))) for (const id of last) out[id] = false;
     if (hits.length === 0 && neg) carry = true;
     else carry = neg && hits.length > 0;
+    if (hits.length) last = hits.map((d) => d.id);
   }
   return out;
+}
+
+/** Words that point back to the paper just named: "it", "that one", "એ", "તે", "वो", "वह". */
+const BACK_REF = new Set(['it', 'that', 'this', 'one', 'them', 'those', 'e', 'te', 'ae', 'એ', 'તે', 'એય', 'woh', 'vo', 'wo', 'वो', 'वह', 'यह', 'ये', 'वे']);
+
+/* ---- something brought instead of a paper (docs/papers-sources.md) ---- */
+
+/** Latin words match whole words, Latin phrases whole words in a row; Gujarati and Devanagari match anywhere. */
+function saysAny(low: string, toks: string[], words: string[]): boolean {
+  return words.some((w) => (/^[a-z']+$/.test(w) ? toks.includes(w) : /^[a-z' ]+$/.test(w) ? new RegExp(`(^|[^a-z])${w}($|[^a-z])`).test(low) : low.includes(w)));
+}
+/** "Instead", "any other option", "बदले में", "તેના બદલે": a paper in place of another. */
+const INSTEAD_WORDS = [
+  'instead', 'alternative', 'alternatives', 'alternate', 'in place of', 'in its place', 'substitute', 'replacement', 'other option', 'another option', 'any option',
+  'other options', 'other document', 'another document', 'other paper', 'another paper', 'other proof', 'another proof', 'badle', 'badale', 'badla', 'badlama', 'badle ma',
+  'bajay', 'bajaye', 'ki jagah', 'ni jagyae', 'vikalp', 'option chhe', 'option che', 'option hai',
+  'बदले', 'बजाय', 'की जगह', 'विकल्प', 'ऑप्शन', 'दूसरा कागज', 'दूसरा दस्तावेज', 'और कोई कागज',
+  'બદલે', 'બદલામાં', 'ની જગ્યાએ', 'વિકલ્પ', 'ઓપ્શન', 'બીજો કાગળ', 'બીજો દસ્તાવેજ', 'બીજું ડોક્યુમેન્ટ', 'બીજો પુરાવો',
+];
+/** "Something else", "koi aur", "biju kai": with "will it do" or "can I bring", a question about what else is taken. */
+const OTHER_WORDS = [
+  'something else', 'anything else', 'what else', 'any other', 'koi aur', 'aur koi', 'koi dusra', 'koi doosra', 'dusra koi', 'aur kya', 'biju kai', 'bijo kai', 'biju kain',
+  'biju shu', 'bijo koi', 'biju koi', 'koi biju',
+  'कोई और', 'और कोई', 'कोई दूसरा', 'दूसरा कोई', 'और क्या', 'બીજું કંઈ', 'બીજુ કંઈ', 'બીજું કાંઈ', 'બીજો કોઈ', 'બીજું કોઈ', 'કોઈ બીજું', 'બીજું શું', 'બીજા કયા',
+];
+/** "Will it do?": "chalega", "ચાલશે", "accepted". */
+const WILL_DO_WORDS = [
+  'chalega', 'chalegi', 'chalenge', 'chal jayega', 'chalse', 'chalshe', 'chale', 'will do', 'will it do', 'would do', 'will work', 'would work', 'accepted', 'acceptable', 'allowed',
+  'चलेगा', 'चलेगी', 'चलेंगे', 'चल जाएगा', 'चल जायेगा', 'ચાલશે', 'ચાલે', 'ચાલી જશે',
+];
+/** "Can I bring": "la sakte", "લાવી શકું". */
+const BRING_WORDS = ['bring', 'la sakte', 'la sakta', 'la sakti', 'lau', 'laun', 'lavu', 'laavu', 'lavi', 'लाऊं', 'लाऊँ', 'ला सकते', 'ला सकता', 'ला सकती', 'लाना', 'लाएं', 'લાવું', 'લાવી', 'લાવવું', 'લાવીએ'];
+/** "Document", "કાગળ", "कागज़": a paper in general. */
+const PAPER_WORDS = ['document', 'documents', 'paper', 'papers', 'proof', 'kagal', 'kagaz', 'kagad', 'dastavej', 'purava', 'puravo', 'कागज', 'दस्तावेज', 'प्रमाण', 'કાગળ', 'દસ્તાવેજ', 'પુરાવો', 'પુરાવા', 'ડોક્યુમેન્ટ'];
+
+/**
+ * Words that ask for something in place of a paper: "instead", "any other option", "what else", "બીજું શું", "और कोई". With a
+ * paper said to be missing ("I don't have the bill, what else?") they ask what can be brought instead of it (the engine
+ * offers its alternatives whatever label the sentence got).
+ */
+export function asksForOther(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC');
+  const toks = tokenize(text);
+  return saysAny(low, toks, INSTEAD_WORDS) || saysAny(low, toks, OTHER_WORDS);
+}
+
+/** "All", "બધા", "सब": every paper ("yes, I have all the papers"). */
+const ALL_WORDS = ['all', 'everything', 'all of them', 'sab', 'sabhi', 'saare', 'sare', 'badha', 'badhu', 'badhaj', 'सब', 'सभी', 'सारे', 'બધા', 'બધું', 'બધાં', 'બધાય'];
+/** "Both", "બંને", "दोनों": a kind of paper for two papers at once ("the passport, for both"). */
+const BOTH_WORDS = ['both', 'dono', 'donon', 'banne', 'bane', 'banney', 'दोनों', 'दोनो', 'બંને', 'બન્ને', 'બેઉ'];
+
+/** "Yes, I have all the papers": the word for every paper. */
+export function saysAll(text: string): boolean {
+  // "All right", "બધું બરાબર", "सब ठीक": fine, not every paper.
+  const low = text.toLowerCase().normalize('NFC').replace(/\ball (right|ok|okay|fine|good)\b|alright|બધું બરાબર|सब ठीक|badhu barabar|sab th[ie]+k/g, ' ');
+  return saysAny(low, tokenize(low), ALL_WORDS);
+}
+
+/** "For both", "બંને માટે", "दोनों के लिए": a kind of paper meant for every paper that takes it. */
+export function saysBoth(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC');
+  return saysAny(low, tokenize(text), BOTH_WORDS);
+}
+
+/** "Instead", "in place of", "બદલે", "की जगह": something brought in place of a paper (not "any other option?"). */
+export function saysInstead(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC');
+  return saysAny(low, tokenize(text), INSTEAD_WORDS);
+}
+
+/** The sentence with the given words taken out, so a kind's own words ("ration card") do not also name a form's paper. */
+const without = (text: string, words: string[]): string => words.reduce((t, w) => t.split(w).join(' '), text.toLowerCase().normalize('NFC'));
+
+/**
+ * "I have a voter ID instead of the light bill": the form's papers named in the part of the sentence that says "instead",
+ * with the kind's own words taken out. Those are the papers it replaces, never papers the person has. Empty with no "instead".
+ */
+export function insteadOf(skill: Skill, text: string, kindId: string): string[] {
+  if (!saysInstead(text)) return [];
+  const rest = without(text, paperKind(kindId)?.aliases.map((a) => a.toLowerCase()) ?? []);
+  const clause = rest.split(CLAUSE_SPLIT).find((c) => saysAny(c, tokenize(c), INSTEAD_WORDS)) ?? rest;
+  return Array.from(new Set(papersHeard(skill, clause).filter((p) => p.specific).map((p) => p.doc.id)));
+}
+
+/**
+ * Something brought instead of one of the form's papers, said offline (the model sends the same as "alt"):
+ * - a question about it: "is there any other option?", "biju kai chale?", "बदले में क्या ला सकते हैं", "રેશન કાર્ડ ચાલશે?";
+ * - a kind of paper said as had in place of one ("I have a ration card instead", "yes, the ration card"), at the papers step,
+ *   or anywhere with "instead". A kind that is also one of the form's own papers ("Aadhaar card") counts only with "instead".
+ * Null for anything else. "Can someone else come for me?" stays the prepared answer about that.
+ */
+function altSaid(skill: Skill, raw: string, ctx: IntentCtx): Interp | null {
+  const low = raw.toLowerCase().normalize('NFC');
+  const toks = tokenize(raw);
+  const instead = saysAny(low, toks, INSTEAD_WORDS);
+  // "Will a bank passbook do?", "would the ration card work?": the words around the kind's name.
+  const willDo = saysAny(low, toks, WILL_DO_WORDS) || /\b(will|would|does|can)\b.*\b(do|work|suffice)\b/.test(low);
+  const other = saysAny(low, toks, OTHER_WORDS);
+  const paperWord = saysAny(low, toks, PAPER_WORDS);
+  const heard = kindsHeard(raw, allKinds()).sort((a, b) => a.at - b.at);
+  const formKinds = formAlts(skill);
+  const isOwn = (id: string) => skill.documents.some((d) => (d.picture ?? d.id) === id);
+  // The first kind named that the form lists in place of a paper, else one that is not one of its own papers.
+  const kind = heard.find((h) => formKinds.includes(h.kind.id)) ?? heard.find((h) => !isOwn(h.kind.id));
+  const kindWords = kind ? kind.kind.aliases.map((a) => a.toLowerCase()) : [];
+  const papers = papersHeard(skill, kind ? without(raw, kindWords) : raw).filter((p) => p.specific);
+  const doc = papers.sort((a, b) => b.at - a.at)[0]?.doc.id;
+  const asks = asksQuestion(raw) || asksInWords(raw) || willDo;
+  // "Can someone else come for me?": the prepared answer, unless a paper is what is asked about.
+  const aboutPerson = faqTopic(raw) === 'proxy' && !paperWord && !kind && !doc && !willDo;
+  if (asks && !aboutPerson && (kind ? instead || willDo || other : instead || (other && (willDo || paperWord || saysAny(low, toks, BRING_WORDS))))) {
+    return { text: raw, intent: 'question', faq: 'unknown', alt: kind?.kind.id ?? 'any', ...(doc ? { doc } : {}) };
+  }
+  // A kind the form lists in place of one of its papers, or any known kind said with "instead" ("I have a voter ID instead
+  // of the light bill"): the engine says whether that paper takes it. Never the paper it replaces as one they have.
+  if (!kind || asks || (!formKinds.includes(kind.kind.id) && !instead)) return null;
+  // Said as had: not in a clause that says "not".
+  const clause = low.split(CLAUSE_SPLIT).find((c) => kind.kind.aliases.some((a) => c.includes(a.toLowerCase())));
+  if (clause && tokenize(clause).some((tk) => NEG.has(tk) || TURNERS.has(tk))) return null;
+  if (!instead && (ctx.step !== 'DOCS' || isOwn(kind.kind.id))) return null;
+  // During the details, "instead" also needs "I have" or "I'll bring": a purpose ("for a ration card instead") is a value.
+  if (ctx.step === 'FIELDS' && !toks.some((tk) => DOC_YES.has(tk)) && !saysAny(low, toks, BRING_WORDS)) return null;
+  const docs = docsFromText(skill, without(raw, kindWords));
+  const replaced = insteadOf(skill, raw, kind.kind.id);
+  for (const id of replaced) docs[id] = false;
+  return { text: raw, intent: 'doc', alt: kind.kind.id, ...(replaced.length ? { doc: replaced[0] } : {}), ...(Object.keys(docs).length ? { docs } : {}) };
 }
 
 /** Question tags that end a spoken question with no "?": "ચાલશે કે નહીં", "चलेगा या नहीं", "or not". */
@@ -557,6 +833,19 @@ function answerAndQuestion(raw: string, ctx: IntentCtx): Interp | null {
   const question = asked.join(' ');
   const q = interpretOne(question, { ...ctx, expectYesNo: false, inField: false });
   if (!ASKING.has(q.intent)) return null;
+  // "I don't have the Aadhaar, is there any other option?": one question about what can be brought instead of that paper.
+  if (q.alt && ctx.step !== 'WELCOME' && ctx.step !== 'REQUEST') {
+    const named = Object.keys(interpretOne(said.join(', '), ctx).docs ?? {})[0];
+    return { ...q, text: raw, ...(q.doc || !named ? {} : { doc: named }) };
+  }
+  // "I don't have the electricity bill, what else?": "what else" alone asks nothing about a paper, but after a paper said to be
+  // missing it asks what can be brought instead of that one (the engine offers it, seeing the words). Not "what is it?" about
+  // the paper. Said as a statement, so what else it says about papers ("I have the Aadhaar but not the bill") is kept.
+  if (ctx.skill && ctx.step !== 'WELCOME' && ctx.step !== 'REQUEST' && asksForOther(question)) {
+    const docs = interpretOne(said.join(', '), ctx).docs ?? {};
+    const lacking = Object.keys(docs).find((id) => docs[id] === false);
+    if (lacking) return { text: raw, intent: 'doc', docs };
+  }
   const answer = said.join(', ');
   // A part that tells the knowledge base what is wrong with a paper ("the name on the Aadhaar is different, what do I do?")
   // belongs to the question: the sentence is one question.
@@ -626,6 +915,13 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
     return { ...base, intent: 'service', value: route.pick ?? '' };
   }
 
+  // At the review, "send it to the counter", "submit", "done", "print", "મોકલી દો", "जमा कर दो", "no changes, send it": the
+  // form goes (sendCheck says when it does not). Checked before the helper and the prepared answers, so "counter" or
+  // "employee" in it is not taken as a question or a call. "Read it again before you send it" reads the form out again;
+  // "ok, let me check first" is not a yes.
+  const review = ctx.step === 'REVIEW' ? sendCheck(raw) : null;
+  if (review?.send) return { ...base, intent: 'print' };
+  if (review?.read && !changeCue(raw) && !saysWrong(raw)) return { ...base, intent: 'repeat' };
   // The desk helper, at any moment. "I said it wrong" at a rule question goes back to it.
   const answering = ctx.inField || (ctx.step === 'FIELDS' && ctx.expectYesNo);
   if (wantsHelper(low, toks, answering ? 'answer' : 'other', !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
@@ -633,14 +929,23 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
   if (ctx.step === 'GATES' && takesBackAnswer(raw)) return { ...base, intent: 'back' };
   if (has(low, RESTART)) return { ...base, intent: 'restart' };
 
+  // Something brought instead of one of the form's papers: asked about, or said as had (see altSaid).
+  if (ctx.skill && (ctx.step === 'GATES' || ctx.step === 'DOCS' || ctx.step === 'FIELDS' || ctx.step === 'REVIEW') && !nameOnly) {
+    const alt = altSaid(ctx.skill, raw, ctx);
+    if (alt) return alt;
+  }
+
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
   if (ctx.skill && ctx.step !== 'PRINT') {
     const docHits = Object.keys(docsFromText(ctx.skill, raw));
     // "Is a photocopy of the Aadhaar fine?", "the name on it is different", "what if the bill is lost?": a question about one
     // paper that the knowledge base answers (lib/kb.ts). Photocopy and name words ask by themselves, unless a value or a
     // correction is being given ("no, the spelling is as on the Aadhaar"); the others need a question.
-    const kb = kbMatch(ctx.skill, raw);
-    const extra = kb && KB_EXTRA.includes(kb.topic) && ((kb.sure && !answering) || asksQuestion(raw)) ? kb : null;
+    // A kind of paper named that is not one of the form's own ("what is an index copy?"): its words name no paper and no topic.
+    const skill = ctx.skill;
+    const kindHit = kindsHeard(raw, allKinds()).find((h) => !skill.documents.some((d) => (d.picture ?? d.id) === h.kind.id));
+    const kb = kbMatch(ctx.skill, kindHit ? without(raw, kindHit.kind.aliases.map((a) => a.toLowerCase())) : raw);
+    const extra = kb && (KB_EXTRA.includes(kb.topic) || kb.accept) && ((kb.sure && !answering) || asksQuestion(raw)) ? kb : null;
     const kind = nameOnly ? null : askKind(low, toks) ?? (extra ? 'what' : null);
     const aboutPlace = /\b(?:office|offices|address|counter|centre|center|branch|timing|timings)\b|ઓફિસ|સરનામ|કાઉન્ટર|ऑफिस|दफ्तर|पता |काउंटर|ऑफ़िस/u.test(low);
     // "When will I get it?" ("kab milega", "ક્યારે મળશે") is about time, not where to get a paper: only the counter knows.
@@ -651,10 +956,12 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
       let rest = low;
       for (const d of ctx.skill.documents.filter((x) => docHits.includes(x.id))) for (const a of [...d.aliases].sort((x, y) => y.length - x.length)) rest = rest.split(a.toLowerCase()).join(' ');
       const field = extra ? undefined : fieldByWords(ctx.skill, rest);
-      const doc = extra?.doc.id ?? docHits[0];
+      // "What is a ration card?": about that kind of paper, even if one of the form's papers lists the same words.
+      const aboutKind = !field && !extra && kindHit;
+      const doc = extra?.doc.id ?? (aboutKind ? undefined : docHits[0]);
       // Not about one paper or field, but about a prepared answer ("what if I make a mistake?", "what are the rules?"): that answer.
-      if (!field && !doc && topic && topic !== 'docs' && topic !== 'services') return { ...base, intent: 'question', faq: topic };
-      return { ...base, intent: kind, ...(field ? { field } : {}), ...(doc ? { doc } : {}) };
+      if (!field && !doc && !aboutKind && topic && topic !== 'docs' && topic !== 'services') return { ...base, intent: 'question', faq: topic };
+      return { ...base, intent: kind, ...(field ? { field } : {}), ...(doc ? { doc } : {}), ...(aboutKind && !doc ? { alt: kindHit.kind.id } : {}) };
     }
   }
 
@@ -688,9 +995,8 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
   }
 
   if (ctx.expectYesNo) {
-    if (ctx.step === 'REVIEW' && has(low, PRINT)) return { ...base, intent: 'print' };
     if (tokNo && !tokYes) return { ...base, intent: 'no' };
-    if (tokYes && !tokNo) return { ...base, intent: 'yes' };
+    if (tokYes && !tokNo && !review?.holdsYes && !review?.held) return { ...base, intent: 'yes' };
   }
 
   if (has(low, SPELL) && toks.length <= 4) return { ...base, intent: 'spell' };

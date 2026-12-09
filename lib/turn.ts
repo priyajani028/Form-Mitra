@@ -1,6 +1,6 @@
 import type { FaqId, Interp, Say, Session } from './types';
 import { currentField, expectsYesNo, skillOf } from './engine';
-import { hearsYesNo, localInterpret, plainYesNo, pureCommand } from './intents';
+import { hearsYesNo, localInterpret, plainYesNo, pureCommand, sendCheck } from './intents';
 import { monthFromToken, normalizeDigits, parseByType, WORD_DIGITS } from './parsers';
 import { keypadOnly, maskPrivateNumbers } from './privacy';
 import { ASK_BELOW, isLlmIntent } from './thresholds';
@@ -145,18 +145,6 @@ const LANG_COMPANIONS = new Set([
 /** Only a language name, perhaps with "in" or "speak": a sentence that mentions one ("English medium school") is not a switch. */
 const bareLanguage = (text: string): boolean => tokensOf(text).filter((tk) => !LANG_COMPANIONS.has(tk)).length === 1;
 
-/** Print and words that only go with it: "print", "print it please", "everything is fine, print". Not "don't print yet". */
-const PRINT_WORDS = new Set(['print', 'printout', 'प्रिंट', 'पिंट', 'છાપો', 'છાપ', 'છાપી', 'પ્રિન્ટ']);
-const PRINT_COMPANIONS = new Set([
-  'please', 'it', 'now', 'do', 'the', 'form', 'go', 'ahead', 'everything', 'all', 'is', 'fine', 'good', 'ok', 'okay', 'yes', 'haan', 'ji', 'karo', 'kar', 'kijiye', 'sab', 'theek', 'hai',
-  'हाँ', 'हां', 'करो', 'कर', 'दो', 'दीजिए', 'कीजिए', 'करें', 'जी', 'सब', 'ठीक', 'है', 'अब',
-  'હા', 'કરો', 'આપો', 'જી', 'બધું', 'બરાબર', 'છે', 'હવે', 'કરી', 'દો',
-]);
-const plainPrint = (text: string): boolean => {
-  const toks = tokensOf(text);
-  return toks.length <= 6 && toks.some((tk) => PRINT_WORDS.has(tk)) && toks.every((tk) => PRINT_WORDS.has(tk) || PRINT_COMPANIONS.has(tk));
-};
-
 /** Why a value or an unplaceable sentence needs the model, by what is being asked. */
 function valueReason(s: Session): ModelReason {
   if (s.step === 'WELCOME' || s.step === 'REQUEST') return 'request';
@@ -175,7 +163,8 @@ function valueReason(s: Session): ModelReason {
  * - a plain yes or no where one is expected ("haan ji", "ના", "no, that's wrong"; not "no, it is Aarav")
  * - a bare language name ("Hindi", "ગુજરાતીમાં"), a language Mitra does not speak, a request for the desk helper
  * - a command and nothing else: repeat, slowly, back ("please say it again", "ધીમે બોલો"; not "ધીરેન પટેલ"), start again
- * - print at the review, said plainly ("print it"; not "don't print yet")
+ * - send (or print) at the review, said plainly and nothing else ("send it", "done", "no changes, submit"; not "done?",
+ *   "don't send it yet" or "send me a copy")
  * - a registration number, digit string, date or amount in digits that the field's parser accepts, with nothing else said
  */
 export function routeTurn(s: Session, text: string, local: Interp, source: TurnSource): Route {
@@ -197,7 +186,7 @@ export function routeTurn(s: Session, text: string, local: Interp, source: TurnS
     case 'restart':
       return tokensOf(text).length <= 6 ? fast('restart') : model('command_plus');
     case 'print':
-      return s.step === 'REVIEW' && plainPrint(text) ? fast('print') : model('print_plus');
+      return s.step === 'REVIEW' && sendCheck(text).plain ? fast('print') : model('print_plus');
     case 'yes':
     case 'no':
       if (!expectsYesNo(s)) return model(s.step === 'FIELDS' ? valueReason(s) : 'not_yes_no');
@@ -241,7 +230,7 @@ export const asksModel = (p: PreparedTurn, enabled: boolean): boolean => enabled
 
 /**
  * A short code for where the conversation is, for the turn log and the routing report: welcome, confirm, gate, blocked,
- * docs (docs_which, docs_rest, docs_each), a field's type while its value is asked (regno, name, date, amount, text, digits),
+ * docs (docs_which, docs_rest, docs_each, docs_alt while alternatives are offered), a field's type while its value is asked (regno, name, date, amount, text, digits),
  * rb_<type> at its read-back, which_part and fix_word while a name is corrected, review. Never a value.
  */
 export function stepCode(s: Session): string {
@@ -254,6 +243,7 @@ export function stepCode(s: Session): string {
     case 'GATES':
       return 'gate';
     case 'DOCS':
+      if (s.altAsk) return 'docs_alt';
       return s.docMode === 'all' ? 'docs' : `docs_${s.docMode}`;
     case 'FIELDS': {
       const type = currentField(s)?.type ?? 'field';
@@ -311,6 +301,7 @@ export function modelContext(s: Session): Record<string, unknown> {
     gateId: s.step === 'GATES' ? sk?.gates[s.gateIdx]?.id ?? null : null,
     ...(confirming ? { readback: maskPrivateNumbers(s.pending ?? '', { allowLong: !!f?.allowLongNumbers }).text } : {}),
     ...(s.step === 'WELCOME' && s.choices?.length ? { choices: s.choices } : {}),
+    ...(s.step === 'DOCS' && s.altAsk ? { altFor: s.altAsk.doc } : {}),
   };
 }
 
@@ -320,6 +311,8 @@ export interface ModelReply {
   value: string;
   fields: Record<string, string>;
   docs: Record<string, boolean>;
+  /** A kind of paper brought instead (skills/papers.json), or "any" with a question. Checked again by the engine. */
+  alt?: string;
   service: string;
   choices: string[];
   faq: FaqId | '';
@@ -350,6 +343,7 @@ export function readReply(raw: unknown): ModelReply | null {
     value: str(j.value, 80),
     fields: record(j.fields, (x): x is string => typeof x === 'string'),
     docs: record(j.docs, (x): x is boolean => typeof x === 'boolean'),
+    ...(str(j.alt, 40) ? { alt: str(j.alt, 40) } : {}),
     service: str(j.service, 60),
     choices: strings(j.choices).slice(0, 3),
     faq: isFaqId(j.faq) ? j.faq : '',
@@ -381,6 +375,12 @@ export function labelFits(s: Session, p: PreparedTurn, intent: string, confidenc
   if (confidence < ASK_BELOW) return false;
   if (AT_START[s.step] && !AT_START[s.step].has(intent)) return false;
   if (s.step === 'GATES' && (intent === 'yes' || intent === 'no') && !hearsYesNo(p.text)) return false;
+  // At the review a yes sends the form, which cannot be taken back: not when the words hold it back ("ok, read it again
+  // first", "let me check, then send", "done?", "send me a copy"), whatever the model says.
+  if (s.step === 'REVIEW' && (intent === 'yes' || intent === 'print')) {
+    const c = sendCheck(p.text);
+    if (c.holdsYes || c.held) return false;
+  }
   return true;
 }
 
@@ -437,6 +437,7 @@ export function mergeReply(s: Session, p: PreparedTurn, j: ModelReply | null): I
       doc: ask ? paper ?? (named ? undefined : i.doc) : i.doc,
       fields: nonEmpty(said.fields),
       docs: nonEmpty(j.docs) ?? i.docs,
+      alt: j.alt || i.alt,
       faq: j.faq || undefined,
       choices,
       answer: j.answer || undefined,

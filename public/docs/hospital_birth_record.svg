@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 1000 1414">
+<!-- SAMPLE drawing for the Form Mitra demo. "City Hospital" is made up; generic seal; dummy data; not a real hospital record. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#22191f}
+.g{fill:#6a5c66}
+.w{fill:#fff}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.k{fill:#8a2c62}
+.l{font-size:13px;fill:#6a5c66}
+.v{font-size:16px;font-weight:700}
+.n{font-size:15px}
+.h{font-size:15px;font-weight:700;fill:#8a2c62;letter-spacing:.5px}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="c" d="M-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0"/>
+</defs>
+<rect width="1000" height="1414" fill="#fff"/>
+<rect x="0" y="0" width="1000" height="12" fill="#8a2c62"/>
+<circle cx="98" cy="94" r="48" fill="#8a2c62"/>
+<circle cx="98" cy="94" r="40" fill="none" stroke="#fff" stroke-width="2" stroke-opacity=".6"/>
+<path d="M88 66h20v18h18v20h-18v18H88v-18H70V84h18z" fill="#fff"/>
+<text x="166" y="88" class="b k" font-size="36" letter-spacing="1">CITY HOSPITAL</text>
+<text x="166" y="120" font-size="18">નગર હૉસ્પિટલ · Maternity &amp; General Hospital</text>
+<text x="944" y="66" class="r g" font-size="14">Ward 4, Ring Road,</text>
+<text x="944" y="86" class="r g" font-size="14">Ahmedabad - 380000</text>
+<text x="944" y="106" class="r g" font-size="14">Phone: 000-0000 0000</text>
+<text x="944" y="126" class="r g" font-size="14">Regn. No. CH/0000/SAMPLE</text>
+<rect x="40" y="160" width="920" height="48" fill="#8a2c62"/>
+<text x="500" y="192" class="m b w" font-size="21" letter-spacing="1">DISCHARGE SUMMARY · BIRTH RECORD</text>
+<text x="500" y="236" class="m b k" font-size="17">રજા ચિઠ્ઠી · જન્મની નોંધ</text>
+<rect x="40" y="256" width="920" height="232" fill="#fcf6f9" stroke="#e2c5d4" stroke-width="1.2"/>
+<path d="M40 314H960M40 372H960M40 430H960" stroke="#ecd9e3" stroke-width="1"/>
+<path d="M620 256V488" stroke="#ecd9e3" stroke-width="1"/>
+<text x="56" y="278" class="l">માતાનું નામ / Mother's Name</text><text x="56" y="302" class="v">KAVITA MAHENDRABHAI PATEL</text>
+<text x="636" y="278" class="l">ઉંમર / Age</text><text x="636" y="302" class="v">28 years</text>
+<text x="786" y="278" class="l">IPD No.</text><text x="786" y="302" class="v">IPD/2019/0000</text>
+<text x="56" y="336" class="l">પતિનું નામ / Husband's Name</text><text x="56" y="360" class="v">MAHENDRABHAI JAYANTILAL PATEL</text>
+<text x="636" y="336" class="l">MRD No.</text><text x="636" y="360" class="v">000000</text>
+<text x="786" y="336" class="l">વોર્ડ / Ward-Bed</text><text x="786" y="360" class="v">Maternity-12</text>
+<text x="56" y="394" class="l">સરનામું / Address</text><text x="56" y="418" class="n">12, Sample Society, Ring Road, Ahmedabad - 380000</text>
+<text x="636" y="394" class="l">ડૉક્ટર / Consultant</text><text x="636" y="418" class="n">Dr. A. Sample, MS (Obs &amp; Gyn)</text>
+<text x="56" y="452" class="l">દાખલ તારીખ / Date of Admission</text><text x="56" y="476" class="v">14/08/2019  09:30 PM</text>
+<text x="636" y="452" class="l">રજા તારીખ / Date of Discharge</text><text x="636" y="476" class="v">17/08/2019  11:00 AM</text>
+<rect x="40" y="512" width="920" height="40" fill="#f3e1ea"/>
+<text x="56" y="538" class="h">જન્મની વિગત / BIRTH DETAILS</text>
+<rect x="40" y="552" width="920" height="176" fill="none" stroke="#e2c5d4" stroke-width="1.2"/>
+<path d="M40 640H960" stroke="#ecd9e3" stroke-width="1"/>
+<path d="M270 552V728M500 552V728M730 552V728" stroke="#ecd9e3" stroke-width="1"/>
+<text x="56" y="580" class="l">જન્મ તારીખ / Date of Birth</text><text x="56" y="618" class="b" font-size="24" style="fill:#b3261e">15/08/2019</text>
+<text x="286" y="580" class="l">સમય / Time of Birth</text><text x="286" y="618" class="b" font-size="24">10:24 AM</text>
+<text x="516" y="580" class="l">બાળકની જાતિ / Sex of Baby</text><text x="516" y="618" class="b" font-size="24">Male</text>
+<text x="746" y="580" class="l">વજન / Birth Weight</text><text x="746" y="618" class="b" font-size="24">3.1 kg</text>
+<text x="56" y="668" class="l">પ્રસૂતિ / Type of Delivery</text><text x="56" y="702" class="v">Normal (FTND)</text>
+<text x="286" y="668" class="l">APGAR (1 / 5 min)</text><text x="286" y="702" class="v">8 / 9</text>
+<text x="516" y="668" class="l">જન્મ ક્રમ / Birth Order</text><text x="516" y="702" class="v">1</text>
+<text x="746" y="668" class="l">બાળકની સ્થિતિ / Baby</text><text x="746" y="702" class="v">Healthy</text>
+<text x="40" y="784" class="h">નિદાન / DIAGNOSIS</text>
+<path d="M40 794H960" stroke="#e2c5d4" stroke-width="1.2"/>
+<text x="56" y="822" class="n">Full-term pregnancy (39 weeks) in labour. Delivered a live male child by normal delivery.</text>
+<text x="40" y="874" class="h">સારવાર / TREATMENT GIVEN</text>
+<path d="M40 884H960" stroke="#e2c5d4" stroke-width="1.2"/>
+<text x="56" y="912" class="n">Labour monitoring, normal delivery and routine care after delivery for mother and baby.</text>
+<text x="40" y="964" class="h">બાળકને રસી / VACCINES GIVEN TO BABY</text>
+<path d="M40 974H960" stroke="#e2c5d4" stroke-width="1.2"/>
+<text x="56" y="1002" class="n">BCG, OPV-0 and Hepatitis B (birth dose) on 15/08/2019.</text>
+<text x="40" y="1054" class="h">રજા સમયે સ્થિતિ / CONDITION AT DISCHARGE</text>
+<path d="M40 1064H960" stroke="#e2c5d4" stroke-width="1.2"/>
+<text x="56" y="1092" class="n">Mother and baby are stable and healthy.</text>
+<text x="40" y="1144" class="h">સલાહ / ADVICE</text>
+<path d="M40 1154H960" stroke="#e2c5d4" stroke-width="1.2"/>
+<text x="56" y="1182" class="n">1. Breastfeed the baby. Follow the vaccination card.   2. Come back for a check-up after 7 days.</text>
+<text x="56" y="1208" class="n">3. Register the birth at the municipal birth and death office within 21 days.</text>
+<g transform="translate(560 1282) rotate(-10)" fill="none" stroke="#8a2c62" stroke-opacity=".8">
+<circle r="50" stroke-width="2.5"/><circle r="30" stroke-width="1.2"/>
+<text font-size="11" letter-spacing="1.4" style="fill:#8a2c62;fill-opacity:.85;stroke:none"><textPath href="#c">CITY HOSPITAL ★ AHMEDABAD ★</textPath></text>
+<text y="4" class="m b" font-size="10" style="fill:#8a2c62;stroke:none">SAMPLE</text>
+</g>
+<path d="M56 1284c6-14 10-26 7-30m2 15c7-15 14-16 12-5s-8 13-10 7m17-7c7-7 10-3 7 3 8-7 13-8 17-3s11-3 22-7" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="56" y="1314" class="n b">Staff Nurse</text>
+<text x="56" y="1334" class="l">Prepared by</text>
+<path d="M762 1280c6-16 12-30 8-34m2 18c8-18 16-20 14-6s-10 16-12 8m20-8c8-8 12-4 8 4 10-8 16-10 20-4s12-4 26-8" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="944" y="1314" class="r n b">Dr. A. Sample, MS (Obs &amp; Gyn)</text>
+<text x="944" y="1334" class="r l">Reg. No. G-00000 · Consultant</text>
+<rect x="0" y="1356" width="1000" height="58" fill="#8a2c62"/>
+<text x="500" y="1382" class="m w" font-size="13">24×7 Emergency · Maternity · Children · Laboratory</text>
+<text x="500" y="1401" class="m w" font-size="12">SAMPLE drawing for a demo: the hospital, names and numbers are made up. Not a valid record.</text>
+<rect width="1000" height="1414" fill="url(#wm)"/>
+</svg>

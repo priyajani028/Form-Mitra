@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 1000 1414">
+<!-- SAMPLE drawing for the Form Mitra demo. "Shree Sample Traders" is made up; generic seal; dummy data; not a real certificate. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#1c1f24}
+.s{font-family:'Noto Serif','Noto Serif Gujarati','Nirmala UI','Times New Roman',serif;font-size:18px}
+.g{fill:#5b636e}
+.w{fill:#fff}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.k{fill:#127c7a}
+.n{font-size:16px}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="c" d="M-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0"/>
+</defs>
+<rect width="1000" height="1414" fill="#fff"/>
+<rect x="0" y="0" width="1000" height="14" fill="#127c7a"/>
+<rect x="56" y="48" width="88" height="88" rx="14" fill="#127c7a"/>
+<text x="100" y="106" class="m b w" font-size="40">ST</text>
+<text x="166" y="88" font-size="32" class="b">SHREE SAMPLE TRADERS</text>
+<text x="166" y="122" font-size="21" class="b k">શ્રી સેમ્પલ ટ્રેડર્સ</text>
+<text x="944" y="66" class="r g" font-size="14">Plot 12, Industrial Estate,</text>
+<text x="944" y="86" class="r g" font-size="14">Naroda Road, Ahmedabad - 380000</text>
+<text x="944" y="106" class="r g" font-size="14">Phone: 000-0000 0000</text>
+<text x="944" y="126" class="r g" font-size="14">hr@sampletraders.example</text>
+<rect x="56" y="156" width="888" height="5" fill="#127c7a"/>
+<rect x="56" y="164" width="888" height="2" fill="#e3a63c"/>
+<text x="100" y="222" class="s"><tspan class="b">Ref. No.:</tspan> SST/HR/2026/000</text>
+<text x="900" y="222" class="s r"><tspan class="b">Date:</tspan> 02-04-2026</text>
+<text x="500" y="296" class="m b s" style="font-size:30px" letter-spacing="4">SALARY CERTIFICATE</text>
+<rect x="292" y="308" width="416" height="2.5" fill="#1c1f24"/>
+<text x="500" y="338" class="m b k" font-size="18">પગાર પ્રમાણપત્ર</text>
+<text x="500" y="392" class="m b s" font-size="18" letter-spacing="1">TO WHOM IT MAY CONCERN</text>
+<g class="s">
+<text x="100" y="446" class="s">This is to certify that <tspan class="b">Mr. MAHENDRABHAI JAYANTILAL PATEL</tspan>, Employee Code</text>
+<text x="100" y="476" class="s"><tspan class="b">EMP-0042</tspan>, is working with our company as a <tspan class="b">MACHINE OPERATOR</tspan> in the</text>
+<text x="100" y="506" class="s">Production department since <tspan class="b">01/06/2015</tspan>. He is a permanent employee.</text>
+<text x="100" y="550" class="s">His salary for the financial year 2025-26 (April 2025 to March 2026) is as under:</text>
+</g>
+<rect x="100" y="574" width="800" height="40" fill="#127c7a"/>
+<text x="118" y="600" class="b w n">Particulars / વિગત</text>
+<text x="700" y="600" class="r b w n">Per Month (₹)</text>
+<text x="882" y="600" class="r b w n">Per Year (₹)</text>
+<rect x="100" y="574" width="800" height="400" fill="none" stroke="#9fb7b6" stroke-width="1.4"/>
+<path d="M100 654H900M100 694H900M100 734H900M100 774H900M100 814H900M100 894H900M100 934H900" stroke="#d6e3e2" stroke-width="1"/>
+<rect x="100" y="814" width="800" height="40" fill="#e3f2f1"/>
+<rect x="100" y="934" width="800" height="40" fill="#e3f2f1"/>
+<path d="M540 574V974M720 574V974" stroke="#d6e3e2" stroke-width="1"/>
+<g class="n">
+<text x="118" y="640" class="n">Basic Salary</text><text x="700" y="640" class="r n">12,000.00</text><text x="882" y="640" class="r n">1,44,000.00</text>
+<text x="118" y="680" class="n">House Rent Allowance</text><text x="700" y="680" class="r n">4,800.00</text><text x="882" y="680" class="r n">57,600.00</text>
+<text x="118" y="720" class="n">Conveyance Allowance</text><text x="700" y="720" class="r n">1,600.00</text><text x="882" y="720" class="r n">19,200.00</text>
+<text x="118" y="760" class="n">Special Allowance</text><text x="700" y="760" class="r n">2,100.00</text><text x="882" y="760" class="r n">25,200.00</text>
+<text x="118" y="800" class="n">Overtime (average)</text><text x="700" y="800" class="r n">500.00</text><text x="882" y="800" class="r n">6,000.00</text>
+<text x="118" y="840" class="n b">Gross Salary / કુલ પગાર</text><text x="700" y="840" class="r n b">21,000.00</text><text x="882" y="840" class="r n b">2,52,000.00</text>
+<text x="118" y="880" class="n">Less: Provident Fund (PF)</text><text x="700" y="880" class="r n">1,440.00</text><text x="882" y="880" class="r n">17,280.00</text>
+<text x="118" y="920" class="n">Less: Professional Tax</text><text x="700" y="920" class="r n">200.00</text><text x="882" y="920" class="r n">2,400.00</text>
+<text x="118" y="960" class="n b">Net Salary / ચોખ્ખો પગાર</text><text x="700" y="960" class="r n b">19,360.00</text><text x="882" y="960" class="r n b">2,32,320.00</text>
+</g>
+<g class="s">
+<text x="100" y="1024" class="s">His total gross salary for the year is <tspan class="b">₹ 2,52,000</tspan> (Rupees Two Lakh Fifty Two Thousand</text>
+<text x="100" y="1054" class="s">only). This certificate is issued at his request to apply for an income certificate.</text>
+</g>
+<text x="100" y="1110" class="s b">For SHREE SAMPLE TRADERS</text>
+<g transform="translate(330 1196) rotate(-10)" fill="none" stroke="#127c7a" stroke-opacity=".85">
+<circle r="50" stroke-width="2.5"/><circle r="30" stroke-width="1.2"/>
+<text font-size="10.5" letter-spacing=".3" style="fill:#127c7a;fill-opacity:.85;stroke:none"><textPath href="#c">SHREE SAMPLE TRADERS ★ AHMEDABAD ★</textPath></text>
+<text y="4" class="m b" font-size="10" style="fill:#127c7a;stroke:none">SAMPLE</text>
+</g>
+<path d="M112 1192c6-16 12-30 8-34m2 18c8-18 16-20 14-6s-10 16-12 8m20-8c8-8 12-4 8 4 10-8 16-10 20-4s12-4 26-8" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="100" y="1238" class="s b">Authorised Signatory</text>
+<text x="100" y="1262" class="s g">HR Manager</text>
+<text x="500" y="1318" class="m g" font-size="12">SAMPLE drawing for a demo: the company, names and amounts are made up. Not a valid certificate.</text>
+<rect x="0" y="1346" width="1000" height="68" fill="#127c7a"/>
+<rect x="0" y="1340" width="1000" height="3" fill="#e3a63c"/>
+<text x="500" y="1376" class="m w" font-size="13">GSTIN: 24AAAAA0000A1Z0  ·  CIN: U00000GJ0000PTC000000</text>
+<text x="500" y="1396" class="m w" font-size="13">www.sampletraders.example  ·  Ahmedabad, Gujarat</text>
+<rect width="1000" height="1414" fill="url(#wm)"/>
+</svg>

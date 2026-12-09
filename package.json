@@ -11,7 +11,9 @@
     "test": "vitest run",
     "eval": "vitest run tests/eval.test.ts",
     "prepare": "node scripts/setup-hooks.mjs",
-    "doctor": "node scripts/check-keys.mjs"
+    "doctor": "node scripts/check-keys.mjs",
+    "hash-password": "node scripts/hash-password.mjs",
+    "check:chunks": "node scripts/check-chunks.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

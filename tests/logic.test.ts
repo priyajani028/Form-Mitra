@@ -76,7 +76,7 @@ describe('engine', () => {
     s = say(s, 'yes').session;
     expect(s.step).toBe('REVIEW');
     expect(missingFields(s)).toEqual([]);
-    expect(say(s, 'yes').navigate).toBe('print');
+    expect(say(s, 'yes').navigate).toBe('submit');
   });
 
   it('never puts private numbers in the QR payload', () => {

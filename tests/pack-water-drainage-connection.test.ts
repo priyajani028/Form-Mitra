@@ -94,7 +94,7 @@ describe('water or drainage connection, end to end', () => {
     expect(s.answers.water_kind).toMatchObject({ value: 'water only', confirmed: true });
 
     const done = say(s, 'yes');
-    expect(done.navigate).toBe('print');
+    expect(done.navigate).toBe('submit');
     expect(JSON.parse(qrPayload(done.session))).toEqual({
       service: ID, tenement_no: '061407123456', water_owner: 'JAYANTILAL PATEL', water_kind: 'water only', water_plumber: 'NILESH SHAH', sample: 'true',
     });

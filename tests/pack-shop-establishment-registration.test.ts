@@ -124,7 +124,7 @@ describe('shop registration (Gumasta), end to end', () => {
     expect(s.step).toBe('REVIEW');
     expect(s.answers.shop_address.value).toBe('Shop 7, Sample Market, CG Road');
     const printed = say(s, 'yes');
-    expect(printed.navigate).toBe('print');
+    expect(printed.navigate).toBe('submit');
     expect(Object.keys(JSON.parse(qrPayload(printed.session))).sort()).toEqual(['sample', 'service', 'shop_address', 'shop_business', 'shop_name', 'shop_owner_name']);
   });
 
@@ -132,13 +132,15 @@ describe('shop registration (Gumasta), end to end', () => {
     let s = toPapers('gu');
     const missing = say(s, 'ભાડા કરાર નથી');
     expect(missing.session.docs).toEqual({ shop_place: false });
-    s = run(missing.session, 'હા');
+    // One paper said to be missing: what can be brought instead, in one line; "no" keeps the paper on the checklist.
+    expect(missing.say.map((x) => x.key)).toEqual(['alt.offer', 'alt.ask']);
+    s = run(missing.session, 'ના', 'હા');
     expect(s.step).toBe('FIELDS');
     s = run(s, 'શ્રી ગણેશ કરિયાણા', 'હા', 'નિરવ દેસાઈ', 'હા', 'દુકાન ૪, સેમ્પલ કોમ્પ્લેક્સ, રિંગ રોડ', 'હા', 'કરિયાણું', 'હા');
     expect(s.step).toBe('REVIEW');
     expect(s.answers.shop_owner_name).toMatchObject({ confirmed: true });
     expect(checklist(s).map((c) => [c.id, c.have])).toEqual([['aadhaar', true], ['shop_pan', true], ['shop_place', false]]);
-    expect(say(s, 'હા').navigate).toBe('print');
+    expect(say(s, 'હા').navigate).toBe('submit');
   });
 
   it('changes the shop name, not the owner name, when "the shop name" is said at the review', () => {

@@ -5,6 +5,7 @@ import { LANGS, t } from '@/lib/i18n';
 import type { ValueView } from '@/lib/engine';
 import { keypadExample, keypadKeys } from '@/lib/keypad';
 import { GENERIC_PICTURE, NO_ZOOM, cleanBox, getPicture, pictureOf, whereZoom, type Box, type Picture } from '@/lib/pictures';
+import { inline } from '@/lib/papers';
 import { CheckIcon, DocIcon, SearchIcon, XIcon } from './Icons';
 import { reducedMotion } from './Motion';
 
@@ -21,22 +22,31 @@ export function LangChips({ lang, onPick }: { lang: Lang; onPick: (l: Lang) => v
 }
 
 /* ---------- paper tiles: each paper's own picture ---------- */
-export function DocCards({ skill, s, onToggle }: { skill: Skill; s: Session; onToggle: (id: string) => void }) {
+/** A tap on a tile marks the paper missing (or back); the "?" in its corner, a separate button, opens the paper's panel. */
+export function DocCards({ skill, s, onToggle, onInfo }: { skill: Skill; s: Session; onToggle: (id: string) => void; onInfo?: (id: string) => void }) {
   return (
     <div className="card">
       <div className="docs" style={{ gridTemplateColumns: `repeat(${Math.min(skill.documents.length, 3)}, 1fr)` }}>
         {skill.documents.map((d, i) => {
           const focus = s.docMode === 'each' && s.docIdx === i;
           const state = s.docs[d.id];
+          const name = t(s.lang, d.labelKey);
           return (
-            <button key={d.id} type="button" className={`doc ${focus ? 'focus' : ''}`} onClick={() => onToggle(d.id)} aria-pressed={state === true}>
-              <div className="docbox">
-                <DocPicture pic={pictureOf(skill.documents, d.id)} />
-                {state === true && <span className="badge ok"><CheckIcon size={14} /></span>}
-                {state === false && <span className="badge no"><XIcon size={14} /></span>}
-              </div>
-              <span>{t(s.lang, d.labelKey)}</span>
-            </button>
+            <div key={d.id} className="docslot">
+              <button type="button" className={`doc ${focus ? 'focus' : ''}`} onClick={() => onToggle(d.id)} aria-pressed={state === true}>
+                <div className="docbox">
+                  <DocPicture pic={pictureOf(skill.documents, d.id)} />
+                  {state === true && <span className="badge ok"><CheckIcon size={14} /></span>}
+                  {state === false && <span className="badge no"><XIcon size={14} /></span>}
+                </div>
+                <span>{name}</span>
+              </button>
+              {onInfo && (
+                <button type="button" className="docinfo" data-paper-info={d.id} aria-label={t(s.lang, 'ui.paper_info', { doc: inline(s.lang, name) })} onClick={() => onInfo(d.id)}>
+                  <span className="docinfo-mark" aria-hidden="true">?</span>
+                </button>
+              )}
+            </div>
           );
         })}
       </div>
@@ -67,7 +77,7 @@ export function NameEdit({ lang, local, latin, onSave }: { lang: Lang; local: st
 
 /* ---------- a paper's picture: a photo or a drawing from public/docs, always stamped SAMPLE ---------- */
 /** Draws the picture at its own shape. Children are placed in percent of the picture. */
-function DocPicture({ pic, style, children }: { pic: Picture; style?: CSSProperties; children?: ReactNode }) {
+export function DocPicture({ pic, style, children }: { pic: Picture; style?: CSSProperties; children?: ReactNode }) {
   const [broken, setBroken] = useState(false);
   const p = broken ? getPicture(GENERIC_PICTURE) : pic;
   const diag = Math.hypot(p.width, p.height);

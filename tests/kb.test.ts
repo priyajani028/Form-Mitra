@@ -92,7 +92,10 @@ describe('answering offline: a paper and a topic in the words', () => {
     ['income-certificate', 'hi', 'पुराना बिजली का बिल चलेगा?', 'kb.address_proof.recent'],
     ['income-certificate', 'hi', 'वेतन पर्ची के बदले क्या ला सकते हैं?', 'kb.income_proof.alt'],
     ['income-certificate', 'gu', 'આધાર ખોવાઈ ગયું છે તો શું કરવું?', 'kb.aadhaar.lost'],
-    ['income-certificate', 'gu', 'લાઇટ બિલ ચાલશે?', 'kb.address_proof.alt'],
+    // "Will the light bill do?": the light bill is the address proof itself; a ration card is something brought instead.
+    ['income-certificate', 'gu', 'લાઇટ બિલ ચાલશે?', 'doc.what.address_proof'],
+    ['income-certificate', 'gu', 'રેશન કાર્ડ ચાલશે?', 'kb.address_proof.alt'],
+    ['income-certificate', 'hi', 'राशन कार्ड चलेगा?', 'kb.address_proof.alt'],
     ['income-certificate', 'gu', 'લાઇટ બિલ પપ્પાના નામે છે', 'kb.address_proof.match'],
     ['income-certificate', 'gu', 'આવકના પુરાવાની ઝેરોક્ષ ચાલશે?', 'kb.income_proof.copy'],
     ['income-certificate', 'en', 'aadhaar kho gaya to kya karu', 'kb.aadhaar.lost'],
@@ -151,19 +154,27 @@ const model = (s: Session, i: Omit<Interp, 'confidence'>): Out => step(s, { conf
 
 describe('paper questions in the conversation', () => {
   it('answers at the papers step from the knowledge base, changes nothing, and asks the papers question again', () => {
-    for (const [lang, said, key] of [
-      ['gu', 'આધાર ખોવાઈ ગયું છે તો શું કરવું?', 'kb.aadhaar.lost'],
-      ['hi', 'आधार की फोटोकॉपी चलेगी?', 'kb.aadhaar.copy'],
-      ['en', 'what else can I bring instead of a salary slip?', 'kb.income_proof.alt'],
-      ['en', 'the light bill is in my father\'s name', 'kb.address_proof.match'],
-      ['gu', 'લાઇટ બિલ ચાલશે કે નહીં', 'kb.address_proof.alt'],
-    ] as [Lang, string, string][]) {
+    for (const [lang, said, answer] of [
+      ['gu', 'આધાર ખોવાઈ ગયું છે તો શું કરવું?', ['kb.aadhaar.lost']],
+      ['hi', 'आधार की फोटोकॉपी चलेगी?', ['kb.aadhaar.copy']],
+      ['en', 'the light bill is in my father\'s name', ['kb.address_proof.match']],
+      // "Will the light bill do?": the light bill is the address proof itself.
+      ['gu', 'લાઇટ બિલ ચાલશે કે નહીં', ['doc.what.address_proof', 'doc.where.address_proof']],
+    ] as [Lang, string, string[]][]) {
       const s = atDocs('income-certificate', lang);
       const o = say(s, said);
-      expect(keys(o), said).toEqual([key, 'docs.ask']);
+      expect(keys(o), said).toEqual([...answer, 'docs.ask']);
       expect(o.session.docs, said).toEqual({});
       expect(o.session.step).toBe('DOCS');
     }
+  });
+
+  it('offers what can be brought instead at the papers step, and waits for the answer', () => {
+    const o = say(atDocs('income-certificate'), 'what else can I bring instead of a salary slip?');
+    expect(keys(o)).toEqual(['kb.income_proof.alt', 'alt.ask']);
+    expect(o.session.docs).toEqual({});
+    expect(o.session.altAsk).toEqual({ doc: 'income_proof' });
+    expect(o.paper).toBe('income_proof');
   });
 
   it('still takes a plain statement about a paper as an answer', () => {

@@ -5989,5 +5989,862 @@
    "field": "welfare_bank"
   },
   "skill": "welfare-schemes"
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "is there any other option",
+  "expect": {
+   "intent": "question",
+   "alt": "any"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "is there any other option for the light bill?",
+  "expect": {
+   "intent": "question",
+   "alt": "any",
+   "doc": "address_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "biju kai chale?",
+  "expect": {
+   "intent": "question",
+   "alt": "any"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "light bill na badle biju kai chale?",
+  "expect": {
+   "intent": "question",
+   "alt": "any",
+   "doc": "address_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "बदले में क्या ला सकते हैं",
+  "expect": {
+   "intent": "question",
+   "alt": "any"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "बिजली के बिल के बदले में क्या ला सकते हैं?",
+  "expect": {
+   "intent": "question",
+   "alt": "any",
+   "doc": "address_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "રેશન કાર્ડ ચાલશે?",
+  "expect": {
+   "intent": "question",
+   "alt": "ration_card"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "राशन कार्ड चलेगा?",
+  "expect": {
+   "intent": "question",
+   "alt": "ration_card"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "ration card chalega?",
+  "expect": {
+   "intent": "question",
+   "alt": "ration_card"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "I have a ration card instead",
+  "expect": {
+   "intent": "doc",
+   "alt": "ration_card"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "yes, the ration card",
+  "expect": {
+   "intent": "doc",
+   "alt": "ration_card"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "હા, રેશન કાર્ડ છે",
+  "expect": {
+   "intent": "doc",
+   "alt": "ration_card"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "हाँ, राशन कार्ड है",
+  "expect": {
+   "intent": "doc",
+   "alt": "ration_card"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "પાણીનું બિલ છે",
+  "expect": {
+   "intent": "doc",
+   "alt": "water_bill"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "I don't have the light bill, is there any alternative?",
+  "expect": {
+   "intent": "question",
+   "alt": "any",
+   "doc": "address_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "લાઇટ બિલ નથી, બીજો કોઈ વિકલ્પ છે?",
+  "expect": {
+   "intent": "question",
+   "alt": "any",
+   "doc": "address_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "बिजली का बिल नहीं है, कोई और कागज़ चलेगा?",
+  "expect": {
+   "intent": "question",
+   "alt": "any",
+   "doc": "address_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "where do I get a ration card?",
+  "expect": {
+   "intent": "where",
+   "alt": "ration_card"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "ration card kahan banta hai?",
+  "expect": {
+   "intent": "where",
+   "alt": "ration_card"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "why do you need the light bill?",
+  "expect": {
+   "intent": "why",
+   "doc": "address_proof",
+   "alt": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "લાઇટ બિલ કેમ જોઈએ?",
+  "expect": {
+   "intent": "why",
+   "doc": "address_proof",
+   "alt": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "આવકનો પુરાવો શું છે?",
+  "expect": {
+   "intent": "what",
+   "doc": "income_proof",
+   "alt": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "મારી જગ્યાએ બીજું કોઈ આવી શકે?",
+  "expect": {
+   "intent": "question",
+   "faq": "proxy",
+   "alt": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "मेरी जगह कोई और आ सकता है?",
+  "expect": {
+   "intent": "question",
+   "faq": "proxy",
+   "alt": ""
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "property-name-transfer"
+  },
+  "say": "what is an index copy?",
+  "expect": {
+   "intent": "what",
+   "alt": "index_copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "property-name-transfer"
+  },
+  "say": "દસ્તાવેજ નથી, ઇન્ડેક્સ નકલ ચાલશે?",
+  "expect": {
+   "intent": "question",
+   "alt": "index_copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "will a passport do instead of the aadhaar?",
+  "expect": {
+   "intent": "question",
+   "alt": "passport",
+   "doc": "child_aadhaar"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "I have a voter ID",
+  "expect": {
+   "intent": "doc",
+   "alt": "voter_id"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "welfare-schemes"
+  },
+  "say": "post office ni passbook chalse?",
+  "expect": {
+   "intent": "question",
+   "alt": "post_office_passbook"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "welfare-schemes"
+  },
+  "say": "डाकघर की पासबुक चलेगी?",
+  "expect": {
+   "intent": "question",
+   "alt": "post_office_passbook"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "I have a ration card instead",
+  "expect": {
+   "intent": "doc",
+   "alt": "ration_card"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "is there any other option for the income proof?",
+  "expect": {
+   "intent": "question",
+   "alt": "any",
+   "doc": "income_proof"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "read it again before you send it",
+  "expect": {
+   "intent": "repeat"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "भेजने से पहले एक बार पढ़कर सुनाओ",
+  "expect": {
+   "intent": "repeat"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "મોકલતા પહેલાં ફરી વાંચી સંભળાવો",
+  "expect": {
+   "intent": "repeat"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "send me a copy",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "send a copy to my son",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "let me check first, then send",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "pehle check karna hai phir bhejna",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "I haven't finished checking",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "my address is Jamalpur",
+  "expect": {
+   "intent": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "મારો જમાઈ આવશે",
+  "expect": {
+   "intent": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "done?",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "થઈ ગયું?",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "ok, don't send it yet",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "no changes, send it",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "no, everything is correct, send it",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "nothing to change, submit",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "कुछ नहीं बदलना, भेज दो",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "kuch nahi badalna, bhej do",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "કંઈ બદલવું નથી, મોકલી દો",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "kai badalvu nathi, mokli do",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "મોકલી દો",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "जमा कर दो",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "I'm done",
+  "expect": {
+   "intent": "print"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "done with the name, now the income",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "done, next the date",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "नाम हो गया, अब आय",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "naam ho gaya, ab income",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "નામ થઈ ગયું, હવે આવક",
+  "expect": {
+   "intent": "unknown"
+  }
  }
 ]

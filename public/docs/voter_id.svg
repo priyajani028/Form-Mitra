@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="856" height="540" viewBox="0 0 856 540">
+<!-- SAMPLE drawing for the Form Mitra demo. Dummy data; generic seal; no departmental logo; not a real card. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#141418}
+.h{font-family:'Noto Serif','Noto Serif Gujarati','Noto Serif Devanagari','Nirmala UI','Times New Roman',serif;fill:#1b2a6b}
+.l{fill:#3b4a80;font-size:16px}
+.e{fill:#5d6890;font-size:13px}
+.v{font-size:21px;font-weight:700}
+.n{font-size:17px}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+</style>
+<defs>
+<clipPath id="card"><rect width="856" height="540" rx="24"/></clipPath>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdf4ec"/><stop offset=".45" stop-color="#f7ebf3"/><stop offset="1" stop-color="#e4edf9"/></linearGradient>
+<linearGradient id="holo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9b8e0"/><stop offset=".5" stop-color="#eef3f7"/><stop offset="1" stop-color="#a9cbe0"/></linearGradient>
+<pattern id="wm" width="360" height="220" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="30" y="130" font-size="60" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+</defs>
+<g clip-path="url(#card)">
+<rect width="856" height="540" fill="url(#bg)"/>
+<g transform="translate(560 360)" fill="none" stroke="#7a4f9a" stroke-opacity=".08" stroke-width="1.2">
+<ellipse rx="190" ry="76"/><ellipse rx="190" ry="76" transform="rotate(30)"/><ellipse rx="190" ry="76" transform="rotate(60)"/><ellipse rx="190" ry="76" transform="rotate(90)"/><ellipse rx="190" ry="76" transform="rotate(120)"/><ellipse rx="190" ry="76" transform="rotate(150)"/>
+</g>
+<g transform="translate(130 470)" fill="none" stroke="#c0682a" stroke-opacity=".08" stroke-width="1.4">
+<circle r="40"/><circle r="70"/><circle r="100"/><circle r="130"/>
+</g>
+<rect y="122" width="856" height="46" fill="#1b2a6b"/>
+<rect y="168" width="856" height="4" fill="#e9893a"/>
+</g>
+<rect x="1" y="1" width="854" height="538" rx="23" fill="none" stroke="#b8b0d2" stroke-width="2"/>
+<g transform="translate(74 62)" fill="none" stroke="#1b2a6b">
+<circle r="38" stroke-width="2.5"/><circle r="30" stroke-width="1"/>
+<path d="M0-23C5-10 10-5 23 0C10 5 5 10 0 23C-5 10-10 5-23 0C-10-5-5-10 0-23Z" fill="#1b2a6b" fill-opacity=".25" stroke-width="1.3"/>
+</g>
+<text x="74" y="114" class="m" font-size="11" style="fill:#1b2a6b">નમૂનો · SAMPLE</text>
+<text x="470" y="58" class="m h b" font-size="34" font-weight="700">ભારતનું ચૂંટણી પંચ</text>
+<text x="470" y="100" class="m h" font-size="27" font-weight="700" letter-spacing="1">ELECTION COMMISSION OF INDIA</text>
+<text x="428" y="153" class="m" font-size="20" font-weight="700" letter-spacing=".5" style="fill:#fff">મતદાર ફોટો ઓળખપત્ર · ELECTOR PHOTO IDENTITY CARD</text>
+<rect x="38" y="194" width="178" height="218" fill="#e3e6eb" stroke="#c4c9d2" stroke-width="1.5"/>
+<circle cx="127" cy="282" r="44" fill="#9a9ea6"/>
+<path d="M50 412c3-62 34-90 77-90s74 28 77 90z" fill="#9a9ea6"/>
+<circle cx="204" cy="398" r="26" fill="url(#holo)" fill-opacity=".85" stroke="#9c8fbf" stroke-width="1"/>
+<g transform="translate(204 398)" fill="none" stroke="#7d6fa8" stroke-opacity=".6"><circle r="16"/><circle r="8"/></g>
+<text x="250" y="204" class="l">ઓળખપત્ર નંબર / EPIC No.</text>
+<text x="250" y="242" font-size="32" font-weight="700" letter-spacing="3" style="fill:#1b2a6b">XXX0000000</text>
+<g transform="translate(600 196) scale(2.6 44)"><path fill="#26262b" d="M0 0h2v1H0zM3 0h1v1H3zM5 0h3v1H5zM9 0h1v1H9zM12 0h2v1h-2zM15 0h1v1h-1zM17 0h1v1h-1zM20 0h3v1h-3zM24 0h1v1h-1zM26 0h2v1h-2zM30 0h1v1h-1zM32 0h3v1h-3zM36 0h1v1h-1zM38 0h2v1h-2zM42 0h1v1h-1zM44 0h1v1h-1zM47 0h3v1h-3zM51 0h1v1h-1zM53 0h2v1h-2zM57 0h1v1h-1zM59 0h3v1h-3zM63 0h1v1h-1zM66 0h2v1h-2zM69 0h1v1h-1zM71 0h3v1h-3zM75 0h1v1h-1zM77 0h2v1h-2zM80 0h1v1h-1z"/></g>
+<path d="M250 262H818" stroke="#c7bfdc" stroke-width="1.5"/>
+<text x="250" y="292" class="l">નામ</text><text x="250" y="312" class="e">Name</text>
+<text x="420" y="294" class="v">મહેન્દ્રભાઈ જયંતિલાલ પટેલ</text>
+<text x="420" y="318" class="n">MAHENDRABHAI JAYANTILAL PATEL</text>
+<text x="250" y="356" class="l">પિતાનું નામ</text><text x="250" y="376" class="e">Father's Name</text>
+<text x="420" y="358" class="v">જયંતિલાલ કાનજીભાઈ પટેલ</text>
+<text x="420" y="382" class="n">JAYANTILAL KANJIBHAI PATEL</text>
+<text x="250" y="420" class="l">જાતિ</text><text x="250" y="440" class="e">Gender</text>
+<text x="420" y="426" class="v">પુરુષ / Male</text>
+<text x="590" y="420" class="l">જન્મ તારીખ</text><text x="590" y="440" class="e">Date of Birth</text>
+<text x="700" y="426" class="v">01/01/1988</text>
+<rect x="38" y="430" width="62" height="76" fill="#e3e6eb" fill-opacity=".6"/>
+<circle cx="69" cy="462" r="16" fill="#9a9ea6" fill-opacity=".45"/>
+<path d="M42 506c1-22 12-32 27-32s26 10 27 32z" fill="#9a9ea6" fill-opacity=".45"/>
+<text x="114" y="458" class="e">જારી તારીખ / Issued</text>
+<text x="114" y="482" class="n" font-weight="700">01/01/2024</text>
+<path d="M600 494c6-14 10-26 7-30m2 15c7-15 14-16 12-5s-8 13-10 7m17-7c7-7 10-3 7 3 8-7 13-8 17-3s11-3 22-7" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="820" y="490" class="r e">મતદાર નોંધણી અધિકારી</text>
+<text x="820" y="510" class="r e">Electoral Registration Officer</text>
+<rect width="856" height="540" fill="url(#wm)" clip-path="url(#card)"/>
+</svg>

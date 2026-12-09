@@ -1,0 +1,62 @@
+// After `next build`: checks that no browser file of the applicant's pages carries the counter desk's texts.
+// The desk's words live in i18n/desk.<lang>.json and are imported only under app/[desk]; if one leaked into a shared
+// chunk, anyone could read the desk's screens from the main page's scripts. Run: npm run build && npm run check:chunks
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = join(import.meta.dirname, '..');
+const next = join(root, '.next');
+const manifestPath = join(next, 'app-build-manifest.json');
+if (!existsSync(manifestPath)) {
+  console.error('check-chunks: no .next/app-build-manifest.json. Run `npm run build` first.');
+  process.exit(1);
+}
+
+const read = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
+const main = ['en', 'gu', 'hi'].map((l) => read(`i18n/${l}.json`));
+const desk = ['en', 'gu', 'hi'].map((l) => read(`i18n/desk.${l}.json`));
+const mainText = JSON.stringify(main);
+
+// What gives the desk away: its keys, and each of its sentences that the applicant's files do not also use.
+const needles = new Set();
+for (const d of desk) {
+  for (const [k, v] of Object.entries(d)) {
+    needles.add(k);
+    const s = JSON.stringify(v).slice(1, -1); // as the string appears in a bundle
+    if (s.length >= 10 && !mainText.includes(s)) needles.add(s);
+  }
+}
+
+const { pages } = JSON.parse(readFileSync(manifestPath, 'utf8'));
+// Only the desk page itself may carry them: app/[desk]/[...rest] answers every unknown deep address, so it counts as the applicant's.
+const isDesk = (route) => route === '/[desk]/page';
+const deskRoutes = Object.keys(pages).filter(isDesk);
+const applicant = Object.keys(pages).filter((r) => !isDesk(r));
+if (!deskRoutes.length || !applicant.length) {
+  console.error(`check-chunks: expected desk and applicant routes in the manifest, found ${Object.keys(pages).join(', ')}`);
+  process.exit(1);
+}
+
+const problems = [];
+let checked = 0;
+const seen = new Set();
+for (const route of applicant) {
+  for (const file of pages[route]) {
+    if (!file.endsWith('.js') || seen.has(file)) continue;
+    seen.add(file);
+    const text = readFileSync(join(next, file), 'utf8');
+    checked++;
+    const hit = [...needles].find((n) => text.includes(n));
+    if (hit) problems.push(`${file} (${route}) carries a desk text: ${hit.slice(0, 40)}`);
+  }
+}
+
+// The desk's own chunks must carry them (otherwise this check proves nothing).
+const deskText = deskRoutes.flatMap((r) => pages[r].filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(next, f), 'utf8'))).join('\n');
+if (!deskText.includes('desk.signin_title')) problems.push('the desk route chunks do not carry desk.signin_title: the check is looking in the wrong place');
+
+if (problems.length) {
+  console.error(`check-chunks: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`);
+  process.exit(1);
+}
+console.log(`check-chunks: ${checked} applicant script(s) across ${applicant.length} route(s) carry none of ${needles.size} desk texts.`);

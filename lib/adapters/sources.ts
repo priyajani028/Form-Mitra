@@ -1,7 +1,7 @@
 import type { Lang } from '../types';
 import { t } from '../i18n';
 import { citableFaq } from '../faq';
-import { CATALOGUE, getSkill } from '../skills';
+import { CATALOGUE, getSkill, paperKind } from '../skills';
 import { kbSources } from '../kb';
 
 const cache = new Map<string, Record<string, string>>();
@@ -35,6 +35,13 @@ export function sourcesFor(skillId: string | null, lang: Lang): Record<string, s
     for (const g of skill.gates) {
       add(g.askKey);
       add(g.failKey);
+    }
+    // What each kind of paper listed in place of the form's papers is, and where it is obtained.
+    for (const id of new Set(skill.documents.flatMap((d) => d.alternatives ?? []))) {
+      const k = paperKind(id);
+      if (!k) continue;
+      add(k.whatKey);
+      add(k.whereKey);
     }
     add('help.why.gate');
     add('help.what.gate');

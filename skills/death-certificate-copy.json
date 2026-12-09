@@ -54,6 +54,7 @@
       "labelKey": "doc.aadhaar",
       "kb": {"why": "kb.death_copy.why_aadhaar", "match": "kb.death_copy.match_aadhaar"},
       "required": true,
+      "alternatives": ["voter_id", "driving_licence", "passport"],
       "picture": "aadhaar_card",
       "aliases": [
         "aadhaar",

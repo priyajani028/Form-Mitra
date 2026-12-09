@@ -1,0 +1,33 @@
+import { clerkFrom, deskJson, detail, storeFailure, timeParam, OTHER_METHODS } from '@/lib/counter';
+import { readJson, timed } from '@/lib/server';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * { id, updatedAt } -> marked done by this clerk, if the form is still the version they saw (`updatedAt`, as opened).
+ * Sent again with changes since then: 409 { error: 'changed', entry } with the new version, which the desk shows instead,
+ * and nothing is marked. A done form is deleted an hour later, or at its own expiry if that comes first.
+ */
+async function post(req: Request): Promise<Response> {
+  const c = clerkFrom(req);
+  if (c instanceof Response) return c;
+  const body = await readJson(req, 512);
+  if (!body.ok) return deskJson({ error: 'bad_json' }, { status: 400 });
+  const b = (body.value ?? {}) as { id?: unknown; updatedAt?: unknown };
+  const id = typeof b.id === 'string' ? b.id : '';
+  if (!id) return deskJson({ error: 'bad_id' }, { status: 400 });
+  const seen = timeParam(typeof b.updatedAt === 'string' ? b.updatedAt : null);
+  if (!seen) return deskJson({ error: 'bad_version' }, { status: 400 });
+  try {
+    const r = await c.store.markDone(id, c.user, seen);
+    if (r.status === 'gone') return deskJson({ error: 'not_found' }, { status: 404 });
+    if (r.status === 'changed') return deskJson({ error: 'changed', entry: detail(r.submission) }, { status: 409 });
+    return deskJson({ entry: detail(r.submission) });
+  } catch (e) {
+    return storeFailure(e, deskJson);
+  }
+}
+
+export const POST = timed('desk/done', post);
+/** The other methods: the same answers as a missing route where there is no desk (lib/counter.ts OTHER_METHODS). */
+export const { GET, PUT, PATCH, DELETE, OPTIONS } = OTHER_METHODS;

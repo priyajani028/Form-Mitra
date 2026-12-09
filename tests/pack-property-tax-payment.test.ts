@@ -125,7 +125,7 @@ describe('property tax payment, end to end', () => {
     expect(s.answers.taxpay_ward).toMatchObject({ value: 'પશ્ચિમ ઝોન, વોર્ડ 5', confirmed: true });
 
     const done = say(s, 'હા');
-    expect(done.navigate).toBe('print');
+    expect(done.navigate).toBe('submit');
     expect(JSON.parse(qrPayload(done.session))).toEqual({
       service: ID, tenement_no: '061407123456', taxpay_owner: expect.stringMatching(/PATEL$/), taxpay_ward: 'પશ્ચિમ ઝોન, વોર્ડ 5', taxpay_period: '2025-26', sample: 'true',
     });
@@ -145,7 +145,7 @@ describe('property tax payment, end to end', () => {
     expect(currentField(change.session)?.id).toBe('taxpay_period');
     s = run(change.session, '2024-25 and 2025-26', 'yes');
     expect(s.answers.taxpay_period.value).toBe('2024-25 and 2025-26');
-    expect(say(s, 'yes').navigate).toBe('print');
+    expect(say(s, 'yes').navigate).toBe('submit');
   });
 
   it('stops at the rule when the property is not in the city, and offers the desk helper', () => {

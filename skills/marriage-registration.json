@@ -61,6 +61,7 @@
       "labelKey": "doc.marriage_ids",
       "picture": "aadhaar_card",
       "required": true,
+      "alternatives": ["voter_id", "driving_licence", "passport"],
       "aliases": [
         "aadhaar",
         "aadhar",
@@ -88,7 +89,7 @@
         "આધાર",
         "આધાર કાર્ડ",
         "ઓળખ",
-        "ઓળખપત્ર",
+        "ઓળખપત્ર", "આઈડી", "આઈડી કાર્ડ",
         "ચૂંટણી કાર્ડ",
         "મતદાર",
         "લાઇસન્સ",
@@ -101,7 +102,7 @@
         "आधार",
         "आधार कार्ड",
         "पहचान",
-        "पहचान पत्र",
+        "पहचान पत्र", "आईडी", "आइडी", "आईडी कार्ड",
         "वोटर",
         "वोटर कार्ड",
         "मतदाता",
@@ -120,6 +121,7 @@
       "labelKey": "doc.marriage_age_proof",
       "picture": "birth_certificate",
       "required": true,
+      "alternatives": ["school_leaving_certificate", "passport"],
       "aliases": [
         "age",
         "age proof",

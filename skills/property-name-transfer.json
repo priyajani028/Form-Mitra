@@ -74,6 +74,7 @@
       "id": "property_tax_bill",
       "labelKey": "doc.property_tax_bill",
       "required": true,
+      "alternatives": ["tax_receipt"],
       "picture": "property_tax_bill",
       "aliases": [
         "tax bill",
@@ -97,6 +98,7 @@
       "id": "sale_deed",
       "labelKey": "doc.sale_deed",
       "required": true,
+      "alternatives": ["index_copy", "city_survey_copy"],
       "picture": "sale_deed",
       "aliases": [
         "sale deed",
@@ -124,6 +126,7 @@
       "labelKey": "doc.aadhaar",
       "kb": {"why": "kb.aadhaar.why_property", "match": "kb.aadhaar.match_property"},
       "required": true,
+      "alternatives": ["voter_id", "driving_licence", "passport"],
       "picture": "aadhaar_card",
       "aliases": [
         "aadhaar",

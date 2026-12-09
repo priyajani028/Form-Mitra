@@ -16,7 +16,7 @@ export const isFaqId = (v: unknown): v is FaqId => typeof v === 'string' && (FAQ
 export const FAQ_MEANING: Record<FaqId, string> = {
   docs: 'which papers/documents to bring',
   eligibility: 'who can apply, the conditions, the rules',
-  next: 'what happens next, after printing, how it is submitted',
+  next: 'what happens next, after sending the form, the token number, how it reaches the counter',
   privacy: 'is my data safe, stored, saved, who sees it',
   official: 'is this a real/official form or a demo',
   services: 'which forms or services are available',
@@ -111,7 +111,8 @@ const KEYWORDS: [FaqId, string[]][] = [
   ]],
   ['next', [
     'what happens', 'what next', 'next step', 'next steps', 'after this', 'after that', 'after printing', 'after print', 'submit*', 'then what', 'process', 'steps',
-    'agla', 'aage kya', 'phir kya', 'uske baad', 'pachhi shu', 'pachi shu', 'aagal shu', 'print ke baad',
+    'agla', 'aage kya', 'phir kya', 'uske baad', 'pachhi shu', 'pachi shu', 'aagal shu', 'print ke baad', 'after sending', 'token', 'bhejne ke baad', 'mokalya pachi',
+    'ટોકન', 'મોકલ્યા પછી', 'टोकन', 'भेजने के बाद',
     'આગળ શું', 'પછી શું', 'પ્રક્રિયા', 'જમા', 'પ્રિન્ટ પછી', 'आगे क्या', 'फिर क्या', 'उसके बाद', 'प्रक्रिया', 'जमा', 'प्रिंट के बाद',
   ]],
   ['how', [

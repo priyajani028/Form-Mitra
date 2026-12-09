@@ -109,7 +109,7 @@ describe('copy of a birth certificate, end to end', () => {
     expect(s.step).toBe('REVIEW');
     expect(s.answers.copy_name).toMatchObject({ latin: 'MEERA SHAH', confirmed: true });
     expect(s.answers.copy_place.value).toBe('Civil Hospital');
-    expect(say(s, 'yes').navigate).toBe('print');
+    expect(say(s, 'yes').navigate).toBe('submit');
     expect(Object.keys(JSON.parse(qrPayload(s))).sort()).toEqual(['copy_dob', 'copy_name', 'copy_parent', 'copy_place', 'sample', 'service']);
   });
 });
@@ -139,7 +139,8 @@ describe('property tax name transfer, end to end', () => {
     expect(s.step).toBe('DOCS');
     const missing = say(s, 'વેચાણ દસ્તાવેજ નથી');
     expect(missing.session.docs).toEqual({ sale_deed: false });
-    s = run(missing.session, 'હા');
+    expect(missing.say.map((x) => x.key)).toEqual(['alt.offer', 'alt.ask']);
+    s = run(missing.session, 'ના', 'હા');
     expect(s.step).toBe('FIELDS');
     expect(currentField(s)?.id).toBe('tenement_no');
     s = run(s, '૦૬૧૪ ૦૭૧૨ ૩૪૫૬');

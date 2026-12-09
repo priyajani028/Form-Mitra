@@ -23,7 +23,8 @@ interface Case {
   pending?: string;
   say: string;
   /** `faq`: the prepared answer chosen; `extra`: the kind of question asked along with the answer. */
-  expect: { intent?: string; value?: string; lang?: string; field?: string; doc?: string; docs?: Record<string, boolean>; faq?: string; extra?: string; latin?: string; part?: number; unclear?: boolean };
+  /** `alt`: a kind of paper brought instead, or "any"; "" checks that none was heard. */
+  expect: { intent?: string; value?: string; lang?: string; field?: string; doc?: string; docs?: Record<string, boolean>; faq?: string; extra?: string; alt?: string; latin?: string; part?: number; unclear?: boolean };
 }
 
 /** A spoken correction at a read-back: the new English spelling or date, the word pointed at, or unclear. */
@@ -45,8 +46,8 @@ function run(c: Case): { ok: boolean; got: string } {
     const id = c.skill ?? skillId;
     const r = localInterpret(c.say, id ? { ...ctx, skill: getSkill(id) } : ctx);
     const e = c.expect;
-    const got = JSON.stringify({ intent: r.intent, ...(e.value !== undefined ? { value: r.value ?? '' } : {}), ...(e.lang ? { lang: r.lang } : {}), ...(e.field ? { field: r.field } : {}), ...(e.doc ? { doc: r.doc } : {}), ...(e.docs ? { docs: r.docs } : {}), ...(e.faq ? { faq: r.faq } : {}), ...(e.extra ? { extra: r.extra?.intent } : {}) });
-    const want = JSON.stringify({ intent: e.intent, ...(e.value !== undefined ? { value: e.value } : {}), ...(e.lang ? { lang: e.lang } : {}), ...(e.field ? { field: e.field } : {}), ...(e.doc ? { doc: e.doc } : {}), ...(e.docs ? { docs: e.docs } : {}), ...(e.faq ? { faq: e.faq } : {}), ...(e.extra ? { extra: e.extra } : {}) });
+    const got = JSON.stringify({ intent: r.intent, ...(e.value !== undefined ? { value: r.value ?? '' } : {}), ...(e.lang ? { lang: r.lang } : {}), ...(e.field ? { field: r.field } : {}), ...(e.doc ? { doc: r.doc } : {}), ...(e.docs ? { docs: r.docs } : {}), ...(e.faq ? { faq: r.faq } : {}), ...(e.extra ? { extra: r.extra?.intent } : {}), ...(e.alt !== undefined ? { alt: r.alt ?? '' } : {}) });
+    const want = JSON.stringify({ intent: e.intent, ...(e.value !== undefined ? { value: e.value } : {}), ...(e.lang ? { lang: e.lang } : {}), ...(e.field ? { field: e.field } : {}), ...(e.doc ? { doc: e.doc } : {}), ...(e.docs ? { docs: e.docs } : {}), ...(e.faq ? { faq: e.faq } : {}), ...(e.extra ? { extra: e.extra } : {}), ...(e.alt !== undefined ? { alt: e.alt } : {}) });
     return { ok: got === want, got: `${got} want ${want}` };
   }
   const r = parseByType(c.type!, c.say);

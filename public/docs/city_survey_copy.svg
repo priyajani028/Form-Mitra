@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1414" viewBox="0 0 1000 1414">
+<!-- SAMPLE drawing for the Form Mitra demo. Dummy data; generic seal; no departmental logo; not a real property card. -->
+<style>
+text{font-family:'Noto Sans','Noto Sans Gujarati','Noto Sans Devanagari','Nirmala UI',sans-serif;fill:#2a1f12}
+.g{fill:#6e5d45}
+.b{font-weight:700}
+.m{text-anchor:middle}
+.r{text-anchor:end}
+.k{fill:#5b3a12}
+.i{fill:#5a2d82}
+.q{font-size:14px;font-weight:700}
+.e{font-size:12px;fill:#6e5d45}
+.v{font-size:16px;font-weight:700}
+.u{font-size:13px}
+</style>
+<defs>
+<pattern id="wm" width="460" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+<text x="40" y="170" font-size="80" font-weight="800" style="fill:#c62828;fill-opacity:.05">SAMPLE</text>
+</pattern>
+<path id="c" d="M-42 0a42 42 0 1 1 84 0a42 42 0 1 1-84 0"/>
+</defs>
+<rect width="1000" height="1414" fill="#fbf5e2"/>
+<rect x="24" y="24" width="952" height="1366" fill="none" stroke="#8a6a3a" stroke-width="2"/>
+<g transform="translate(96 94)" fill="none" stroke="#5b3a12">
+<circle r="44" stroke-width="2.4"/><circle r="34" stroke-width="1"/>
+<path d="M0-22C5-9 9-5 22 0C9 5 5 9 0 22C-5 9-9 5-22 0C-9-5-5-9 0-22Z" fill="#5b3a12" fill-opacity=".15" stroke-width="1.3"/>
+</g>
+<text x="96" y="156" class="m k" font-size="11">નમૂનો · SAMPLE</text>
+<text x="470" y="76" class="m b k" font-size="32">મિલકત પત્રક</text>
+<text x="470" y="108" class="m b k" font-size="20" letter-spacing="3">PROPERTY CARD</text>
+<text x="470" y="134" class="m" font-size="14">સીટી સર્વે કચેરી, અમદાવાદ-૦ (નમૂનો)</text>
+<text x="470" y="153" class="m g" font-size="12.5">City Survey Office, Ahmedabad-0 (Sample)</text>
+<text x="950" y="72" class="r u"><tspan class="g">શહેર / City :</tspan> <tspan class="b">અમદાવાદ</tspan></text>
+<text x="950" y="96" class="r u"><tspan class="g">વોર્ડ / Ward :</tspan> <tspan class="b">Sample Ward-4</tspan></text>
+<text x="950" y="120" class="r u"><tspan class="g">જિલ્લો / District :</tspan> <tspan class="b">અમદાવાદ</tspan></text>
+<rect x="40" y="176" width="920" height="54" fill="#efe2bf"/>
+<rect x="40" y="176" width="920" height="104" fill="none" stroke="#8a6a3a" stroke-width="1.6"/>
+<path d="M40 230H960" stroke="#8a6a3a" stroke-width="1"/>
+<path d="M190 176V280M310 176V280M440 176V280M590 176V280M760 176V280" stroke="#b39a6c" stroke-width="1"/>
+<text x="115" y="198" class="m q">સીટી સર્વે નં.</text><text x="115" y="218" class="m e">C.S. No.</text><text x="115" y="264" class="m b" font-size="20">0000</text>
+<text x="250" y="198" class="m q">શીટ નં.</text><text x="250" y="218" class="m e">Sheet No.</text><text x="250" y="264" class="m b" font-size="20">00</text>
+<text x="375" y="198" class="m q">ફા. પ્લોટ નં.</text><text x="375" y="218" class="m e">F.P. No.</text><text x="375" y="264" class="m b" font-size="20">000</text>
+<text x="515" y="198" class="m q">ક્ષેત્રફળ ચો.મી.</text><text x="515" y="218" class="m e">Area (sq.m.)</text><text x="515" y="264" class="m b" font-size="20">65.00</text>
+<text x="675" y="198" class="m q">ધારણ પ્રકાર</text><text x="675" y="218" class="m e">Tenure</text><text x="675" y="264" class="m b" font-size="18">જૂની શરત / Old</text>
+<text x="860" y="198" class="m q">સરકારી આકારણી</text><text x="860" y="218" class="m e">Assessment (₹)</text><text x="860" y="264" class="m b" font-size="20">0.00</text>
+<rect x="40" y="296" width="920" height="270" fill="none" stroke="#8a6a3a" stroke-width="1.6"/>
+<rect x="40" y="296" width="290" height="270" fill="#f4ead0"/>
+<path d="M40 350H960M40 404H960M40 458H960M40 512H960" stroke="#c9b48a" stroke-width="1"/>
+<path d="M330 296V566" stroke="#b39a6c" stroke-width="1"/>
+<rect x="40" y="296" width="920" height="270" fill="none" stroke="#8a6a3a" stroke-width="1.6"/>
+<text x="56" y="318" class="q">સુખાધિકાર હક્ક</text><text x="56" y="338" class="e">Easements</text>
+<text x="346" y="330" class="v">—</text>
+<text x="56" y="372" class="q">મૂળ ધારણ કરનાર (વર્ષ)</text><text x="56" y="392" class="e">Holder in original (year)</text>
+<text x="346" y="372" class="v">જયંતિલાલ કાનજીભાઈ પટેલ (1995)</text><text x="346" y="392" class="u">Jayantilal Kanjibhai Patel (1995)</text>
+<text x="56" y="426" class="q">પટ્ટેદાર</text><text x="56" y="446" class="e">Lessee</text>
+<text x="346" y="438" class="v">—</text>
+<text x="56" y="480" class="q">બીજો બોજો</text><text x="56" y="500" class="e">Other encumbrances</text>
+<text x="346" y="480" class="u b">જુઓ નોંધ તા. 05/06/2024</text><text x="346" y="500" class="u">See entry dated 05/06/2024</text>
+<text x="56" y="534" class="q">બીજા શેરા</text><text x="56" y="554" class="e">Other remarks</text>
+<text x="346" y="534" class="u b">ફ્લેટ નં. 12, સેમ્પલ સોસાયટી, વોર્ડ 4</text><text x="346" y="554" class="u">Flat No. 12, Sample Society, Ward 4, Ring Road</text>
+<text x="40" y="604" class="b k" font-size="17">ફેરફારની નોંધ / RECORD OF CHANGES</text>
+<rect x="40" y="618" width="920" height="68" fill="#efe2bf"/>
+<rect x="40" y="618" width="920" height="488" fill="none" stroke="#8a6a3a" stroke-width="1.6"/>
+<path d="M40 686H960" stroke="#8a6a3a" stroke-width="1"/>
+<path d="M40 756H960M40 826H960M40 896H960M40 966H960M40 1036H960" stroke="#c9b48a" stroke-width="1"/>
+<path d="M160 618V1106M430 618V1106M530 618V1106M820 618V1106" stroke="#b39a6c" stroke-width="1"/>
+<text x="100" y="646" class="m q">તારીખ</text><text x="100" y="666" class="m e">Date</text>
+<text x="295" y="646" class="m q">વ્યવહાર</text><text x="295" y="666" class="m e">Transaction</text>
+<text x="480" y="646" class="m q">વોલ્યુમ / પાનું</text><text x="480" y="666" class="m e">Vol. / Page</text>
+<text x="675" y="638" class="m q">નવો ધારક (ધા), પટ્ટેદાર (પ)</text><text x="675" y="656" class="m q">કે બોજો (બો)</text><text x="675" y="676" class="m e">New holder (H), lessee (L) or charge (C)</text>
+<text x="890" y="646" class="m q">સાક્ષાંકન</text><text x="890" y="666" class="m e">Attestation</text>
+<text x="52" y="716" class="u b">12/04/1995</text>
+<text x="172" y="712" class="u b">પ્રથમ નોંધ</text><text x="172" y="730" class="u">Original entry</text>
+<text x="480" y="716" class="m u">—</text>
+<text x="542" y="712" class="u b">ધા: જયંતિલાલ કાનજીભાઈ પટેલ</text><text x="542" y="730" class="u">H: Jayantilal Kanjibhai Patel</text>
+<text x="52" y="786" class="u b">20/03/2024</text>
+<text x="172" y="782" class="u b">વેચાણ, દસ્તાવેજ નં. 0000/2024</text><text x="172" y="800" class="u">Sale, Regd. Deed No. 0000/2024</text><text x="172" y="818" class="e">dated 15-03-2024</text>
+<text x="480" y="786" class="m u">00 / 000</text>
+<text x="542" y="782" class="u b">ધા: મહેન્દ્રભાઈ જયંતિલાલ પટેલ</text><text x="542" y="800" class="u">H: Mahendrabhai Jayantilal Patel</text>
+<text x="52" y="856" class="u b">05/06/2024</text>
+<text x="172" y="852" class="u b">બોજો - ગીરો ₹ 10,00,000</text><text x="172" y="870" class="u">Charge: mortgage ₹ 10,00,000</text>
+<text x="480" y="856" class="m u">00 / 000</text>
+<text x="542" y="852" class="u b">બો: સિટી સેમ્પલ બેંક</text><text x="542" y="870" class="u">C: City Sample Bank, Ring Road</text>
+<g fill="none" stroke="#1f3fa8" stroke-width="1.8" stroke-linecap="round">
+<path d="M846 730c4-10 8-18 6-20m2 10c5-10 10-10 8-3s-5 8-7 4m10-4c5-5 8-2 5 2 6-4 10-5 13-1s9-2 16-4"/>
+<path d="M846 800c4-10 8-18 6-20m2 10c5-10 10-10 8-3s-5 8-7 4m10-4c5-5 8-2 5 2 6-4 10-5 13-1s9-2 16-4"/>
+<path d="M846 870c4-10 8-18 6-20m2 10c5-10 10-10 8-3s-5 8-7 4m10-4c5-5 8-2 5 2 6-4 10-5 13-1s9-2 16-4"/>
+</g>
+<text x="890" y="746" class="m e">CTSO</text><text x="890" y="816" class="m e">CTSO</text><text x="890" y="886" class="m e">CTSO</text>
+<text x="40" y="1144" class="u">નકલ ફી / Copy fee ₹ 00 paid · Receipt No. 000000 · નકલ તારીખ / Copy date 10-04-2026</text>
+<g transform="translate(196 1232) rotate(-6)">
+<rect x="-132" y="-38" width="264" height="76" rx="4" fill="none" stroke="#5a2d82" stroke-opacity=".85" stroke-width="2.4"/>
+<rect x="-125" y="-31" width="250" height="62" rx="2" fill="none" stroke="#5a2d82" stroke-opacity=".6" stroke-width="1"/>
+<text y="-4" class="m b i" font-size="21" style="fill-opacity:.85">નકલ સાચી છે</text>
+<text y="22" class="m b i" font-size="17" letter-spacing="3" style="fill-opacity:.85">TRUE COPY</text>
+</g>
+<g transform="translate(560 1236) rotate(-10)" fill="none" stroke="#5a2d82" stroke-opacity=".8">
+<circle r="52" stroke-width="2.5"/><circle r="32" stroke-width="1.2"/>
+<text font-size="10.5" letter-spacing=".8" class="i" style="fill-opacity:.85;stroke:none"><textPath href="#c">CITY SURVEY OFFICE ★ AHMEDABAD ★</textPath></text>
+<text y="4" class="m b i" font-size="10" style="stroke:none">SAMPLE</text>
+</g>
+<path d="M760 1240c6-16 12-30 8-34m2 18c8-18 16-20 14-6s-10 16-12 8m20-8c8-8 12-4 8 4 10-8 16-10 20-4s12-4 26-8" fill="none" stroke="#1f3fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="840" y="1282" class="m b" font-size="15">સીટી સર્વે સુપ્રિન્ટેન્ડન્ટ</text>
+<text x="840" y="1302" class="m g" font-size="13">City Survey Superintendent</text>
+<text x="500" y="1366" class="m g" font-size="12">SAMPLE drawing for a demo: the names, numbers and property are made up. Not a valid property card.</text>
+<rect width="1000" height="1414" fill="url(#wm)"/>
+</svg>

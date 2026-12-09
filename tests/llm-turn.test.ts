@@ -187,14 +187,18 @@ describe('the routing sends what a person would call unclear to the model', () =
     expect(p.reason).toBe('lang_plus');
     expect(prepareTurn(atName('gu'), 'ગુજરાતીમાં બોલો', { source: 'voice' }).fast).toBe(true);
   });
-  it('print is fast only when said plainly', () => {
+  it('print or send is fast only when said plainly, and "not yet" or a change is never a send', () => {
     const review = run(atDob(), '15 August 2019', 'yes');
     expect(review.step).toBe('REVIEW');
     expect(prepareTurn(review, 'everything is fine, print it', { source: 'voice' }).fast).toBe(true);
+    expect(prepareTurn(review, 'send it to the counter', { source: 'voice' })).toMatchObject({ fast: true, reason: 'print' });
     const no = prepareTurn(review, "don't print yet, change the date", { source: 'voice' });
-    expect(no.local.intent).toBe('print');
+    // Offline this used to be taken as "print"; it is a change now, and still goes to the model.
+    expect(no.local.intent).toBe('change');
     expect(no.fast).toBe(false);
-    expect(no.reason).toBe('print_plus');
+    const notYet = prepareTurn(review, "don't send it yet", { source: 'voice' });
+    expect(notYet.local.intent).not.toBe('print');
+    expect(notYet.fast).toBe(false);
   });
 });
 

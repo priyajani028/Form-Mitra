@@ -51,7 +51,7 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
-      "kb": {"why": "kb.aadhaar.why_shop", "match": "kb.aadhaar.match_shop"},
+      "kb": {"why": "kb.aadhaar.why_shop", "match": "kb.aadhaar.match_shop", "alt": "kb.aadhaar.alt_required"},
       "required": true,
       "picture": "aadhaar_card",
       "aliases": [
@@ -87,6 +87,7 @@
       "id": "shop_place",
       "labelKey": "doc.shop_place",
       "required": true,
+      "alternatives": ["property_tax_bill", "sale_deed", "electricity_bill"],
       "picture": "rent_agreement",
       "aliases": [
         "rent",

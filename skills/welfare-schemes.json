@@ -62,7 +62,7 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
-      "kb": {"why": "kb.aadhaar.why_welfare", "match": "kb.aadhaar.match_welfare"},
+      "kb": {"why": "kb.aadhaar.why_welfare", "match": "kb.aadhaar.match_welfare", "alt": "kb.aadhaar.alt_welfare"},
       "required": true,
       "picture": "aadhaar_card",
       "aliases": [
@@ -78,6 +78,7 @@
       "id": "welfare_age_proof",
       "labelKey": "doc.welfare_age_proof",
       "required": true,
+      "alternatives": ["school_leaving_certificate", "voter_id", "medical_age_certificate"],
       "picture": "birth_certificate",
       "aliases": [
         "age",
@@ -110,6 +111,7 @@
       "id": "welfare_passbook",
       "labelKey": "doc.welfare_passbook",
       "required": true,
+      "alternatives": ["post_office_passbook"],
       "picture": "bank_passbook",
       "aliases": [
         "passbook",

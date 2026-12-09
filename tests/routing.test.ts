@@ -10,7 +10,7 @@ describe('doctor --routing', () => {
     expect(CORPUS.length).toBeGreaterThanOrEqual(80);
     expect(new Set(CORPUS.map((c) => c.lang))).toEqual(new Set(['gu', 'hi', 'en']));
     const steps = new Set(CORPUS.map((c) => routeCase(c).step));
-    for (const st of ['welcome', 'confirm', 'gate', 'blocked', 'docs', 'docs_which', 'regno', 'rb_regno', 'name', 'rb_name', 'which_part', 'date', 'rb_date', 'amount', 'text', 'digits', 'review']) expect(steps, st).toContain(st);
+    for (const st of ['welcome', 'confirm', 'gate', 'blocked', 'docs', 'docs_which', 'docs_alt', 'regno', 'rb_regno', 'name', 'rb_name', 'which_part', 'date', 'rb_date', 'amount', 'text', 'digits', 'review']) expect(steps, st).toContain(st);
   });
   for (const c of CORPUS) {
     it(`${c.at} [${c.lang}] "${c.said}" -> ${c.expect}`, () => {

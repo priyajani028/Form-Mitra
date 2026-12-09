@@ -1,7 +1,7 @@
 import { FAQ_IDS, FAQ_MEANING, isFaqId, saidAsWritten } from '../faq';
 import { t } from '../i18n';
 import { LLM_INTENTS, isLlmIntent } from '../thresholds';
-import { CATALOGUE, READY_SKILLS, catalogueEntry, getSkill } from '../skills';
+import { CATALOGUE, PAPER_KINDS, READY_SKILLS, catalogueEntry, getSkill, paperKind } from '../skills';
 import { ACK_IDS, EXTRA_INTENTS } from '../llm';
 import type { FaqId, Lang } from '../types';
 import { guardAck, guardAnswer } from './guards';
@@ -32,9 +32,17 @@ function formBlock(skillId: string | null, lang: Lang): string {
   const skill = getSkill(skillId);
   if (!skill) return 'No form chosen yet.';
   const fields = skill.fields.map((f) => `${f.id} (${f.type}): ${t(lang, f.labelKey)}`).join('; ');
-  const docs = skill.documents.map((d) => `${d.id}: ${t(lang, d.labelKey)} (words: ${d.aliases.slice(0, 6).join(', ')})`).join('; ');
+  // What may be brought instead of each paper (docs/papers-sources.md), by kind id: see PAPER KINDS.
+  const docs = skill.documents
+    .map((d) => `${d.id}: ${t(lang, d.labelKey)} (words: ${d.aliases.slice(0, 6).join(', ')}; instead: ${d.alternatives?.length ? d.alternatives.join(', ') : 'nothing listed'})`)
+    .join('; ');
   const gates = skill.gates.length ? skill.gates.map((g) => `${g.id}: ${t(lang, g.askKey)}`).join(' | ') : 'none';
   return `${skill.id}: ${t(lang, skill.titleKey)}\nFields (id, type, label): ${fields}\nPapers (id: label): ${docs}\nRule questions: ${gates}`;
+}
+
+/** The kinds of paper that may be brought instead of a form's paper: id, name in the session language, and a few words. */
+function kindsBlock(lang: Lang): string {
+  return PAPER_KINDS.map((k) => `${k.id}: ${t(lang, k.labelKey)} (words: ${k.aliases.slice(0, 5).join(', ')})`).join('; ');
 }
 
 /** Prepared texts as "[key] text" lines. */
@@ -68,14 +76,14 @@ export function systemParts(ctx: Pick<InterpretContext, 'lang' | 'skillId'> & Pa
   const extraShape = '{"intent": string, "faq": string, "sources": [string], "answer": string}';
   const shape = lists
     ? {
-        keys: `{"intent": string, "value": string, "fields": [{"id": string, "value": string}], "docs": [{"id": string, "has": boolean}], "service": string, "choices": [string], "faq": string, "sources": [string], "answer": string, "ack": string, "extra": ${extraShape}, "confidence": number}\n"fields", "docs", "choices" and "sources" are empty lists when there is nothing to put in them.`,
+        keys: `{"intent": string, "value": string, "fields": [{"id": string, "value": string}], "docs": [{"id": string, "has": boolean}], "alt": string, "service": string, "choices": [string], "faq": string, "sources": [string], "answer": string, "ack": string, "extra": ${extraShape}, "confidence": number}\n"fields", "docs", "choices" and "sources" are empty lists when there is nothing to put in them.`,
         docs: 'lists {"id": paper id, "has": true (has) or false (does not have)}',
         aboutPaper: 'put {"id": that paper id, "has": true} in "docs"',
         field: '{"id": field id, "value": literal text}',
         change: '{"id": that field\'s id, or "" if they do not say which, "value": the new value exactly as they said it, or "" if they did not say one}',
       }
     : {
-        keys: `{"intent": string, "value": string, "fields": object, "docs": object, "service": string, "choices": [string], "faq": string, "sources": [string], "answer": string, "ack": string, "extra": ${extraShape}, "confidence": number}`,
+        keys: `{"intent": string, "value": string, "fields": object, "docs": object, "alt": string, "service": string, "choices": [string], "faq": string, "sources": [string], "answer": string, "ack": string, "extra": ${extraShape}, "confidence": number}`,
         docs: 'maps a paper id to true (has) or false (does not have)',
         aboutPaper: 'put that paper id in "docs" as true',
         field: '{field id: literal text}',
@@ -98,6 +106,8 @@ intent is one of: ${LLM_INTENTS.join(', ')}, unknown.
 - why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, ${shape.aboutPaper}; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc". Write "answer" (see ANSWERS).
 - change: they want to change an earlier answer ("change the name", "the date should be the 16th"). Put each detail they want to change in "fields" as ${shape.change}. Leave "value" empty.
 - repeat, slow, back, dont_have, skip, spell: as the words say.
+- ALT: "alt" is "" unless the sentence is about a paper brought INSTEAD of one of the chosen form's papers (each paper lists what may be brought instead, by id from PAPER KINDS). Then "alt" is that kind's id when they name one, or "any" when they ask what else can be brought without naming one. "I have a ration card instead", or naming one after Mitra asked "Do you have one of these?" ("yes, the ration card"): intent doc (or yes), "alt" the kind, and the paper it replaces in "docs" as false if they say they lack it. "Is there any other option?", "biju kai chale?", "will a ration card do?": intent question, "alt" "any" or the kind. Do not set "docs" on questions. "What is an index copy?" or "where do I get a ration card?": what or where, "alt" that kind. A kind not in PAPER KINDS is "".
+- After "Do you have one of these?": a plain yes is yes, a plain no is no, and naming one of them is doc (or yes) with "alt".
 - When the value read back is waiting for a yes and they correct it ("no, with two As", "the surname is Shah", "no, the 16th"), that is "no", not change: the app reads their own words to apply the fix.
 - unknown: nothing above fits, or the sentence makes no sense.
 
@@ -122,6 +132,9 @@ Session language: ${language}.
 
 FORMS (id | status | title | what it is | words people use):
 ${formsBlock(lang)}
+
+PAPER KINDS that may be brought instead of a form's paper (id: name, words):
+${kindsBlock(lang)}
 
 TEXTS for every form, you may reword for an answer ([key] text):
 ${textLines(shared)}`;
@@ -152,12 +165,15 @@ function stepLine(ctx: InterpretContext): string {
       const g = skill?.gates.find((x) => x.id === ctx.gateId);
       return g ? `rule question (yes or no): "${t(lang, g.askKey)}"` : 'rule question (yes or no)';
     }
-    case 'DOCS':
+    case 'DOCS': {
+      const d = skill?.documents.find((x) => x.id === ctx.altFor);
+      if (d) return `papers: Mitra said what can be brought instead of the paper ${d.id} ("${t(lang, d.labelKey)}": ${(d.alternatives ?? []).join(', ')}) and asked "Do you have one of these?" (yes, no, or which one)`;
       return 'papers: asking which of the papers of the chosen form they have';
+    }
     case 'FIELDS':
       return ctx.awaiting === 'confirm' ? 'a value was read back; waiting for yes, or for a correction' : 'asking for the value of the current field';
     case 'REVIEW':
-      return 'reviewing the whole form; waiting for yes (print) or for which detail to change';
+      return 'reviewing the whole form; waiting for yes (send it to the counter now) or for which detail to change. Not yes: "read it again", "send me a copy", "check first, then send", "done?"';
     default:
       return ctx.step || 'unknown';
   }
@@ -228,6 +244,8 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
   const answer = ANSWER_INTENTS.includes(intent) && !saidAsWritten(faq) ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
   const ack = ACK_INTENTS.includes(intent) ? guardAck(r.ack) : '';
   const extra = extraOf(r.extra, intent, supplied, lang);
+  // A kind of paper brought instead: a known kind id, or "any" with a question. Anything else is dropped.
+  const alt = r.alt === 'any' ? (ANSWER_INTENTS.includes(intent) ? 'any' : '') : typeof r.alt === 'string' && paperKind(r.alt) ? r.alt : '';
   const c = Number(r.confidence);
   const value = clip(r.value);
   const target = Object.keys(fields).find((k) => k !== '');
@@ -236,6 +254,7 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
     value: intent === 'change' && !fieldIds.has(value) ? target ?? value : value,
     fields,
     docs,
+    ...(alt ? { alt } : {}),
     service,
     choices: !service && offered.length >= 2 ? offered : [],
     faq,

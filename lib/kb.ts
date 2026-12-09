@@ -1,6 +1,6 @@
 import type { KbTopic, Lang, Skill, SkillDoc } from './types';
 import { t } from './i18n';
-import { getSkill } from './skills';
+import { getSkill, paperKind } from './skills';
 
 /**
  * The papers' knowledge base (design D7): everything a person may ask about one of a form's papers, as prepared texts in
@@ -68,21 +68,29 @@ export interface PaperHeard {
  * for the parent's ID.
  */
 export function papersHeard(skill: Skill, text: string): PaperHeard[] {
+  return namesHeard(skill.documents, text).map(({ item, ...rest }) => ({ doc: item, ...rest }));
+}
+
+/**
+ * The things a sentence names by their words (`aliases`): a form's papers, or the kinds of paper in skills/papers.json. In
+ * the given order; one heard only inside another's longer words is left out ("passbook" in "post office passbook").
+ */
+export function namesHeard<T extends { aliases: string[] }>(items: T[], text: string): { item: T; alias: string; at: number; specific: boolean }[] {
   const low = norm(text);
   const toks = tokensAt(low);
-  const heard: PaperHeard[] = [];
-  for (const doc of skill.documents) {
+  const heard: { item: T; alias: string; at: number; specific: boolean }[] = [];
+  for (const item of items) {
     let alias = '';
     let at = -1;
     let specific = false;
-    for (const a of doc.aliases) {
+    for (const a of item.aliases) {
       const i = aliasAt(low, toks, a);
       if (i < 0) continue;
       at = Math.max(at, i);
       if (norm(a).length > alias.length) alias = norm(a);
       if (!GENERIC.has(norm(a))) specific = true;
     }
-    if (alias) heard.push({ doc, alias, at, specific });
+    if (alias) heard.push({ item, alias, at, specific });
   }
   return heard.filter((x) => !heard.some((y) => y !== x && within(y.alias, x.alias)));
 }
@@ -135,6 +143,8 @@ interface Words {
   indic: string[];
   /** These words ask a question even without "?": "the name on it is different", "a photocopy of the Aadhaar". */
   sure?: boolean;
+  /** "Will it do?": about something brought instead, unless it is the paper itself that is named. */
+  accept?: boolean;
 }
 
 /**
@@ -170,6 +180,7 @@ const TOPIC_WORDS: [KbTopic, Words][] = [
   }],
   // "Will it do?": after "old" and "lost", so "an old bill, will it do?" asks how recent.
   ['alt', {
+    accept: true,
     latin: ['accepted', 'acceptable', 'accept', 'allowed', 'will do', 'chalega', 'chalegi', 'chalenge', 'chalse', 'chalshe'],
     indic: ['चलेगा', 'चलेगी', 'चलेंगे', 'ચાલશે', 'શું ચાલે', 'ચાલે કે'],
   }],
@@ -224,6 +235,8 @@ export interface KbMatch {
   topic: KbTopic;
   /** The topic words ask a question by themselves ("a photocopy of the Aadhaar", "the name is different"). */
   sure: boolean;
+  /** Asked with "will it do?" ("લાઇટ બિલ ચાલશે?"): a question even without other question words. */
+  accept?: boolean;
 }
 
 /**
@@ -241,11 +254,20 @@ export function kbMatch(skill: Skill, text: string, hint?: string | null): KbMat
   const rest = named ? withoutAliases(said, named.doc.aliases) : said;
   const found = TOPIC_WORDS.find(([, words]) => heard(rest, words));
   if (!found) return null;
-  const [topic, words] = found;
-  const byName = named && (named.specific || isExtra(topic)) ? named.doc : null;
+  const [found0, words] = found;
+  const byName = named && (named.specific || isExtra(found0)) ? named.doc : null;
+  // "Will the light bill do?" where the light bill is the paper itself (its own kind, when the catalogue has it): what that
+  // paper is. "Will a ration card do?" (a kind listed in its place) or "is a PAN card accepted?" (another kind) stays a
+  // question about what is brought instead.
+  const own = byName ? paperKind(byName.picture ?? byName.id) : null;
+  const ownPaper = !!words.accept && !!byName && !!named?.specific && (!own || namesHeard([own], said).length > 0) && !namesHeard(kindsOf(byName), said).length;
+  const topic: KbTopic = ownPaper ? 'what' : found0;
   const doc = byName ?? (hint ? skill.documents.find((d) => d.id === hint) ?? null : null);
-  return doc ? { doc, topic, sure: !!words.sure } : null;
+  return doc ? { doc, topic, sure: !!words.sure, ...(words.accept ? { accept: true } : {}) } : null;
 }
+
+/** The kinds of paper listed in place of a paper (skills/papers.json), with their words. */
+const kindsOf = (d: SkillDoc) => (d.alternatives ?? []).map((id) => paperKind(id)).filter((k): k is NonNullable<typeof k> => !!k);
 
 /**
  * Offline: the key of the knowledge-base text that answers a question about one of the form's papers, from a paper and a
