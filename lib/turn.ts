@@ -45,7 +45,7 @@ export interface PreparedTurn {
  * - llm: why the model was asked (its label was used)
  * - local: why the offline rules decided a turn the model was needed for
  */
-export type FastReason = 'tap' | 'keypad' | 'yes_no' | 'lang' | 'other_lang' | 'helper' | 'repeat' | 'slow' | 'back' | 'restart' | 'print' | 'value';
+export type FastReason = 'tap' | 'keypad' | 'yes_no' | 'lang' | 'other_lang' | 'helper' | 'repeat' | 'slow' | 'back' | 'restart' | 'print' | 'value' | 'paper_list';
 export type ModelReason =
   | 'request' | 'name' | 'free_text' | 'amount' | 'value_plus' | 'yes_no_plus' | 'not_yes_no' | 'question' | 'papers'
   | 'change' | 'dont_have' | 'command_plus' | 'lang_plus' | 'print_plus' | 'unclear';
@@ -137,6 +137,25 @@ function bareValue(s: Session, text: string): boolean {
   return BARE_TYPES.has(f.type) && wordsBesideValue(text).every((w) => VALUE_FILLER.has(w));
 }
 
+/** Words that may stand beside paper names typed as a list: "Aadhaar card and PAN", "આધાર કાર્ડ". */
+const PAPER_LIST_FILLER = new Set(['and', 'the', 'card', 'cards', 'aur', 'ane', 'और', 'અને', 'કાર્ડ', 'कार्ड']);
+
+/**
+ * Paper names typed and nothing else, asked which papers are missing ("Aadhaar card", "aadhaar, pan"): the offline rules
+ * read a bare list the way the model does, so it is answered at once. Only typed (a heard list may be cut short or misheard,
+ * and stays with the model), only at "which ones don't you have?", and never with "not", "instead", a "?" or any other word.
+ */
+function barePapers(s: Session, text: string, local: Interp): boolean {
+  const sk = skillOf(s);
+  if (!sk || s.step !== 'DOCS' || s.docMode !== 'which' || s.altAsk || s.blocked) return false;
+  if (local.intent !== 'doc' || local.alt || local.extra || !local.docs || !Object.values(local.docs).every(Boolean)) return false;
+  // "aadhaar?" asks about the paper; it does not say it is missing.
+  if (/[?？]/.test(text)) return false;
+  let rest = text.toLowerCase().normalize('NFC');
+  for (const d of sk.documents) for (const a of [...d.aliases].sort((x, y) => y.length - x.length)) rest = rest.split(a.toLowerCase()).join(' ');
+  return tokensOf(rest).every((tk) => PAPER_LIST_FILLER.has(tk));
+}
+
 /** Words that may go with a language name: "Hindi mein bolo", "ગુજરાતીમાં", "speak in English please". */
 const LANG_COMPANIONS = new Set([
   'in', 'speak', 'talk', 'please', 'language', 'switch', 'to', 'mein', 'me', 'main', 'ma', 'maa', 'bolo', 'boliye', 'baat', 'karo', 'kijiye', 'ji', 'bhasha', 'chalega',
@@ -166,6 +185,7 @@ function valueReason(s: Session): ModelReason {
  * - send (or print) at the review, said plainly and nothing else ("send it", "done", "no changes, submit"; not "done?",
  *   "don't send it yet" or "send me a copy")
  * - a registration number, digit string, date or amount in digits that the field's parser accepts, with nothing else said
+ * - typed only: paper names and nothing else, asked which papers are missing (see barePapers)
  */
 export function routeTurn(s: Session, text: string, local: Interp, source: TurnSource): Route {
   const fast = (reason: FastReason): Route => ({ fast: true, reason });
@@ -202,6 +222,7 @@ export function routeTurn(s: Session, text: string, local: Interp, source: TurnS
     case 'question':
       return model('question');
     case 'doc':
+      return source === 'typed' && barePapers(s, text, local) ? fast('paper_list') : model('papers');
     case 'partial':
       return model('papers');
     case 'change':

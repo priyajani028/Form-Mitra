@@ -12,6 +12,7 @@ import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth,
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import { ACK_IDS, warmModel } from '@/lib/llm';
 import { faceFor, reviewLine, sceneKey } from '@/lib/screen';
+import { afterSpeech, dateInputToText, formatDateTyping, inputKindFor, keyboardAfterSend, keyStopsSpeech, listensNow } from '@/lib/typing';
 import { resumeFromPrint, wipeStored } from '@/lib/printpage';
 import { markService } from '@/lib/status';
 import ServiceNotes from '@/components/ServiceNotes';
@@ -62,7 +63,20 @@ export default function Home() {
   const [notice, setNotice] = useState('');
   // What /api/health said (null until it answers): which services have their keys set, for the notes on this screen.
   const [health, setHealth] = useState<Health | null>(null);
-  const [panel, setPanel] = useState(false);
+  // The keypad opened without keyboard mode: by its button at a registration number, or by itself for a private number.
+  // It closes after the turn, as before.
+  const [pad, setPad] = useState(false);
+  // Keyboard mode, which is the same as the typing box being open: from the moment the quiet keyboard icon (or "Type")
+  // opens it, listening stops and Mitra does not listen by herself after she speaks; a keystroke stops her speech.
+  // The box stays open from question to question (the keypad at a registration or private number) until it is closed
+  // (the icon again, Escape) or the mic is tapped. Kept here, never in the session (it goes to the server and to storage).
+  const [kb, setKbState] = useState(false);
+  const kbRef = useRef(false);
+  const setKb = useCallback((v: boolean) => {
+    kbRef.current = v;
+    setKbState(v);
+  }, []);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [helloIdx, setHelloIdx] = useState(0);
   // The line being spoken right now (review rows carry the field they read in `focus`).
@@ -162,6 +176,8 @@ export default function Home() {
   }, [readingField]);
 
   const doListen = useCallback(async () => {
+    // Never in keyboard mode (lib/typing.ts): only the mic brings voice back.
+    if (kbRef.current) return;
     const my = ++runId.current;
     const cur = sRef.current;
     if (!expectsInput(cur)) return;
@@ -187,6 +203,12 @@ export default function Home() {
       onListen: () => my === runId.current && (setPhase('listening'), setMood('listening')),
     });
     if (my !== runId.current) return;
+    // The typing box was opened while Mitra listened: what was heard (perhaps only the room) is not an answer.
+    if (kbRef.current) {
+      setPhase('idle');
+      setMood('idle');
+      return;
+    }
     if (r.error === 'unsupported' || r.error === 'denied') {
       setPhase('idle');
       setMood('idle');
@@ -205,7 +227,7 @@ export default function Home() {
         const line: Say[] = [{ key: k, text: t(cur.lang, k), fixed: true }, ...(k === 'noheard2' && !cur.helper ? [{ key: 'helper.offer', text: t(cur.lang, 'helper.offer'), fixed: true }] : [])];
         setSay(line);
         await speakAll(line, cur.lang);
-        if (my === runId.current && silent.current < 2) void doListen();
+        if (my === runId.current && silent.current < 2 && listensNow(sRef.current, kbRef.current)) void doListen();
         else setMood('idle');
       } else setMood('idle');
       return;
@@ -246,9 +268,11 @@ export default function Home() {
       if (my !== runId.current) return;
       setPhase('idle');
       setMood('idle');
-      // A private number is typed, never listened for: the keypad opens instead of the microphone.
-      if (done && out.session.step === 'FIELDS' && out.session.awaiting === 'value' && keypadOnly(currentField(out.session))) setPanel(true);
-      else if (done && expectsInput(out.session)) void doListen();
+      // A private number is typed, never listened for: the keypad opens instead of the microphone. In keyboard mode Mitra
+      // does not start listening by herself (lib/typing.ts).
+      const next = afterSpeech(out.session, done, kbRef.current);
+      if (next === 'keypad') setPad(true);
+      else if (next === 'listen') void doListen();
     },
     [commit, doListen, router],
   );
@@ -258,7 +282,8 @@ export default function Home() {
       stopSpeaking();
       stopListening();
       const my = ++runId.current;
-      setPanel(false);
+      // The keypad opened without keyboard mode closes after the turn; the typing box (keyboard mode) stays open.
+      setPad(false);
       const cur = sRef.current;
       const turn = turnLog.begin(opts.heard?.timing, stepCode(cur));
       // Private numbers are hidden first; then the offline rules label the sentence and decide whether the model is needed (lib/turn.ts).
@@ -330,7 +355,8 @@ export default function Home() {
     setPhase('idle');
     setHeard('');
     setTyped('');
-    setPanel(false);
+    setPad(false);
+    setKb(false);
     setPaper(null);
     setConfirmWipe(false);
     setReading(null);
@@ -355,15 +381,64 @@ export default function Home() {
     restart();
   });
 
+  // Opening the box is keyboard mode: listening stops at once (what it heard is dropped, see doListen), and Mitra does not
+  // listen again after the line she is saying. Closing it ends keyboard mode and starts nothing by itself: if Mitra is still
+  // speaking she listens after that line as usual, otherwise the mic brings voice back.
+  const openKeyboard = () => {
+    setKb(true);
+    stopListening();
+  };
+  const closeKeyboard = useCallback(() => {
+    setPad(false);
+    setKb(false);
+  }, [setKb]);
+  // Escape closes the box (and ends keyboard mode), unless a sheet above it is open: that one closes first.
+  const overlay = !!paper || voiceOpen || confirmWipe;
+  const sheetOpen = kb || pad;
+  useEffect(() => {
+    if (!sheetOpen || overlay) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeKeyboard();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheetOpen, overlay, closeKeyboard]);
+  // In keyboard mode the input keeps the focus from one question to the next.
+  useEffect(() => {
+    if (kb) inputRef.current?.focus({ preventScroll: true });
+  }, [kb, s]);
+
   const onMic = () => {
     if (!started) return void start();
+    // The mic ends keyboard mode: the box closes and the voice flow goes on as before.
+    if (kbRef.current) {
+      setKb(false);
+      setPad(false);
+    }
     if (phase === 'listening') return stopListening();
     stopSpeaking();
     // A private number is typed, never spoken: on a keypad-only field the mic opens the keypad.
     const cur = sRef.current;
-    if (cur.step === 'FIELDS' && cur.awaiting === 'value' && keypadOnly(currentField(cur))) return setPanel(true);
+    if (cur.step === 'FIELDS' && cur.awaiting === 'value' && keypadOnly(currentField(cur))) return setPad(true);
     silent.current = 0;
     void doListen();
+  };
+
+  const toggleKeyboard = () => (kb ? closeKeyboard() : openKeyboard());
+  // The keypad button at a registration number: the keypad alone, as before (in keyboard mode it closes keyboard mode).
+  const togglePad = () => (kb ? closeKeyboard() : setPad((v) => !v));
+  // Sent from the typing box or the keypad. Only the box keeps keyboard mode on (lib/typing.ts): a keypad entry leaves the
+  // mode as it was, so a voice user's keypad closes after the turn and Mitra listens again. The box is emptied and keeps
+  // the focus for the next question.
+  const sendTyped = (v: string, source: TurnSource) => {
+    setKb(keyboardAfterSend(source, kbRef.current));
+    setTyped('');
+    void handleText(v, { source });
+    if (source === 'typed') inputRef.current?.focus();
+  };
+  // A keystroke stops a reply or a prompt (lib/typing.ts keyStopsSpeech): the person is answering. The holding line said
+  // while a sent answer is worked on is left to finish.
+  const onType = (v: string) => {
+    if (keyStopsSpeech(phRef.current)) stopSpeaking();
+    setTyped(inputKind === 'date' ? formatDateTyping(typed, v) : v);
   };
 
   const repeat = () => {
@@ -461,10 +536,13 @@ export default function Home() {
   const helloLang = LANGS[(LANGS.findIndex((l) => l.code === lang) + helloIdx) % LANGS.length].code;
   // Open only while the conversation is on and the paper is one of this form's.
   const paperView = started && paper && sk?.documents.some((d) => d.id === paper.id) ? paper : null;
+  // A field whose value goes on the keypad (a private number, a registration number): its keypad button stays in the dock.
+  const keypadField = inFields && s.awaiting === 'value' && (f?.type === 'regno' || keypadOnly(f));
+  const inputKind = inputKindFor(s);
   const micIcon = phase === 'listening' ? <Waveform mode="listening" /> : phase === 'speaking' ? <Waveform mode="speaking" /> : <MicIcon size={34} />;
 
   return (
-    <main className={`app ${started ? 'live' : 'intro'}${paperView ? ' paper-open' : ''}`}>
+    <main className={`app ${started ? 'live' : 'intro'}${paperView ? ' paper-open' : ''}`} data-keyboard={kb ? 'on' : undefined}>
       <div className="top">
         <div className="brand">{t(lang, 'app.name')}</div>
         <div className="topr">
@@ -514,7 +592,7 @@ export default function Home() {
         </div>
 
         <Scene className="main" k={sceneKey(s)} after={sk && s.step === 'FIELDS' ? <FormStrip s={s} /> : null}>
-          <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={askRestart} onType={() => setPanel(true)} onPickLang={pickLang} onSession={commit} gateSecs={gateSecs} />
+          <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={askRestart} onType={openKeyboard} onPickLang={pickLang} onSession={commit} gateSecs={gateSecs} />
 
           {changeView.length > 0 && <ChangePicker lang={lang} options={changeView} onPick={onPickChange} />}
 
@@ -536,7 +614,7 @@ export default function Home() {
                       type="date"
                       aria-label={t(lang, 'ui.pick_date')}
                       max={new Date().toISOString().slice(0, 10)}
-                      onChange={(e) => e.target.value && void handleText(e.target.value, { source: 'tap' })}
+                      onChange={(e) => e.target.value && void handleText(dateInputToText(e.target.value), { source: 'tap' })}
                     />
                   </div>
                 )
@@ -593,14 +671,29 @@ export default function Home() {
         </>
       )}
 
-      {panel && started && !isReview && (
-        // The keypad only for a field that takes it; at a rule question or a failed one, the typing box.
-        inFields && (f?.type === 'regno' || keypadOnly(f)) && s.awaiting === 'value' ? (
-          <Keypad lang={lang} field={f} onDone={(d) => void handleText(d, { source: 'keypad' })} />
+      {started && (kb || (pad && keypadField)) && (
+        // The keypad only for a field that takes it; everywhere else (rule questions, papers, read-backs, the review) the
+        // typing box, with the keyboard that suits the field: numbers for digits, amounts and dates, plain text otherwise.
+        keypadField ? (
+          <Keypad lang={lang} field={f} onDone={(d) => sendTyped(d, 'keypad')} />
         ) : (
-          <form className="sheetpanel" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { const v = typed; setTyped(''); void handleText(v, { source: 'typed' }); } }}>
+          <form className="sheetpanel" data-keyboard={kb ? 'on' : 'off'} onSubmit={(e) => { e.preventDefault(); if (typed.trim()) sendTyped(typed, 'typed'); }}>
             <div className="typed">
-              <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t(lang, 'ui.type_here')} aria-label={t(lang, 'ui.type_here')} />
+              <input
+                ref={inputRef}
+                autoFocus
+                value={typed}
+                onChange={(e) => onType(e.target.value)}
+                placeholder={t(lang, inputKind === 'date' ? 'ui.date_typed' : 'ui.type_here')}
+                aria-label={t(lang, 'ui.type_here')}
+                data-kind={inputKind}
+                inputMode={inputKind === 'date' || inputKind === 'numeric' ? 'numeric' : 'text'}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                enterKeyHint="send"
+              />
               <button className="pill" type="submit">{t(lang, 'ui.send')}</button>
             </div>
           </form>
@@ -614,8 +707,10 @@ export default function Home() {
               <RoundButton label="Repeat" onClick={repeat}><SpeakerIcon size={22} /></RoundButton>
               {/* With answers missing the form cannot be sent: the same button prints it for the employee instead. */}
               <PillButton onClick={() => void handleText('print', { source: 'tap' })}>
-                {missingFields(s).length > 0 ? <><PrintIcon size={22} /> {t(lang, 'print.button')}</> : <><SendIcon size={22} /> {t(lang, 'submit.button')}</>}
+                {missingFields(s).length > 0 ? <><PrintIcon size={22} /> <span className="pl">{t(lang, 'print.button')}</span></> : <><SendIcon size={22} /> <span className="pl">{t(lang, 'submit.button')}</span></>}
               </PillButton>
+              {/* The quiet typing box at the review too: "change the name" or "send" can be typed. The rows stay tappable. */}
+              <button type="button" className="kbquiet" aria-label={t(lang, 'ui.type_here')} aria-expanded={kb} onClick={toggleKeyboard}><KeyboardIcon size={20} /></button>
             </div>
             <div className="mic-label" style={{ fontSize: 13, color: 'var(--muted)' }}>{phase === 'listening' ? t(lang, 'mic.listening') : ''}</div>
           </>
@@ -627,9 +722,9 @@ export default function Home() {
                   <>
                     <RoundButton key="no" tone="no" label={t(lang, 'no')} showLabel onClick={() => void handleText(t(lang, 'no'), { source: 'tap' })}><XIcon size={24} /></RoundButton>
                   </>
-                ) : started ? (
+                ) : started && keypadField ? (
                   <>
-                    <RoundButton key="kp" label={t(lang, 'ui.keypad')} onClick={() => setPanel((v) => !v)}><GridIcon size={24} /></RoundButton>
+                    <RoundButton key="kp" label={t(lang, 'ui.keypad')} onClick={togglePad}><GridIcon size={24} /></RoundButton>
                   </>
                 ) : null}
               </div>
@@ -646,10 +741,12 @@ export default function Home() {
                   </>
                 ) : null}
               </div>
-              {/* At a yes / no question the typing box is still there for a question ("why?", "any other option?"): a quiet
-                  button in the corner, away from Yes and No. It opens and closes the box; listening goes on as before. */}
-              {started && yn && (
-                <button type="button" className="kbquiet" aria-label={t(lang, 'ui.type_here')} aria-expanded={panel} onClick={() => setPanel((v) => !v)}><KeyboardIcon size={20} /></button>
+              {/* On every step the typing box is there for those who would rather type or tap: a quiet button in the corner,
+                  away from Yes, No and the mic. It opens the box (the keypad at a private or registration number), which is
+                  keyboard mode: listening stops at once and Mitra does not listen by herself until the box is closed again
+                  (this button, Escape) or the mic is tapped. */}
+              {started && (
+                <button type="button" className="kbquiet" aria-label={t(lang, 'ui.type_here')} aria-expanded={kb} onClick={toggleKeyboard}><KeyboardIcon size={20} /></button>
               )}
             </div>
           </>

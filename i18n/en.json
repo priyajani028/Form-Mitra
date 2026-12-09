@@ -40,6 +40,7 @@
   "ui.type_here": "Type here",
   "ui.send": "Send",
   "ui.keypad": "Keypad",
+  "ui.date_typed": "DD/MM/YYYY",
   "ui.pick_date": "Pick a date",
   "ui.restart": "Start again",
   "ui.no_voice": "Speech isn't available in this browser. Please type or use the buttons.",

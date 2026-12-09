@@ -4,7 +4,7 @@ import { catalogueEntry, getSkill, matchSkill, officeKey, paperKind, pickFromCho
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { asksInWords, faqSays, faqTopic, matchFaq, saidAsWritten } from './faq';
-import { askKindOf, asksForOther, changeCue, docsFromText, insteadOf, saysAll, saysBoth, saysInstead, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity, takesBackAnswer } from './intents';
+import { askKindOf, asksForOther, changeCue, docsFromText, insteadOf, saysAll, saysBoth, saysDone, saysHave, saysInstead, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity, takesBackAnswer } from './intents';
 import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
 import { isAckId } from './llm';
 import { correctDate, correctName, meansWholeName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
@@ -1781,6 +1781,23 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   if (i.intent === 'partial' || onlySome(i.text, sk.documents.length)) {
     s.docMode = 'which';
     return mk(s, promptFor(s));
+  }
+  // Asked "which of these papers do you not have?", before any paper is named or tapped: "all", "બધા", "सब", "all of them"
+  // mean every needed paper is missing, never "you have everything" ("I have all of them" still means none is). A bare
+  // "yes" or a closer ("that's all", "bas", "બસ આટલું") names none: the question is asked again. Once a paper has been
+  // named or tapped, all of these keep their old meaning: done, only those are missing and the rest are there.
+  const done = saysDone(i.text);
+  if (s.docMode === 'which' && (i.intent === 'yes' || (i.intent === 'unknown' && done))) {
+    const fresh = !Object.keys(s.docs).length;
+    if (fresh && !done && saysAll(i.text) && !saysHave(i.text)) {
+      const docs = Object.fromEntries(undecidedDocs(s).filter((id) => !optionalDoc(docOf(sk, id)!)).map((id) => [id, false]));
+      if (Object.keys(docs).length) return docsStep(s, sk, { ...i, intent: 'doc', docs });
+    }
+    if (fresh && (done || !saysAll(i.text))) return mk(s, promptFor(s));
+    if (done) {
+      setUndecided(true);
+      return docsNext(s, sk, []);
+    }
   }
   const yes = i.intent === 'yes';
   const no = i.intent === 'no' || i.intent === 'dont_have';

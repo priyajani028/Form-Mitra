@@ -556,6 +556,34 @@ export function saysAll(text: string): boolean {
   return saysAny(low, tokenize(low), ALL_WORDS);
 }
 
+/** Words that say the person has something: "I have", "got", "છે", "है", "mere paas", "મારી પાસે". */
+const HAVE_SAID = new Set(['have', 'got', 'having', 'ive', "i've", 'છે', 'ચે', 'chhe', 'che', 'है', 'हैं', 'hai', 'hain', 'પાસે', 'पास', 'paas', 'pase']);
+
+/** "I have all of them", "બધા છે", "सब है": "all" said as had, not "all of them" as an answer to "which are missing?". */
+export function saysHave(text: string): boolean {
+  return tokenize(text).some((tk) => HAVE_SAID.has(tk));
+}
+
+/** "That's all", "all done", "bas", "બસ આટલું", "बस इतना": done naming papers, never "all of them". */
+const DONE_SAID = new Set([
+  "that's all", 'that is all', 'thats all', 'all done', "that's it", 'thats it', 'that is it',
+  'bas', 'bas itna', 'bas itna hi', 'itna hi', 'bas yahi', 'bas aatlu', 'bas atlu', 'bas aatlu j', 'aatlu j',
+  'बस', 'बस इतना', 'बस इतना ही', 'इतना ही', 'बस यही', 'બસ', 'બસ આટલું', 'બસ આટલું જ', 'આટલું જ', 'બસ આટલા', 'આટલા જ',
+]);
+const DONE_LEAD = /^(?:(?:yes|yeah|ok|okay|haan|han|ha|hmm|ji|हाँ|हां|जी|હા|હાં|જી)[\s,]+)+/u;
+const DONE_IN = /(?:^|[\s,.!])(?:that'?s all|that is all|all done)(?=$|[\s,.!?])(?!\s+(?:of|the|my|three|two|papers?)\b)/u;
+const DONE_NOT = /(?:^|\s)(?:not|no|nahi|nahin|nathi|isn'?t|aren'?t)(?=$|[\s,.!?])|नहीं|નથી/u;
+/** A thank-you after the closer ("that's all, thanks", "बस, धन्यवाद", "બસ આટલું જ, આભાર"): still a closer. */
+const DONE_TAIL = /(?:[\s,]+(?:thanks|thank you|thankyou|thanks a lot|dhanyavad|dhanyavaad|shukriya|aabhar|abhar|धन्यवाद|शुक्रिया|આભાર))+$/u;
+
+/** The whole answer is a closer ("that's all", "yes, bas", "બસ આટલું જ"), perhaps after a yes or before a thank-you: the person is done. */
+export function saysDone(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC').replace(/[’‘`]/g, "'").replace(/[.!?।,]+$/u, '').replace(/\s+/g, ' ').trim();
+  if (DONE_SAID.has(low.replace(DONE_LEAD, '').replace(DONE_TAIL, '').replace(/[.!?।,]+$/u, '').trim())) return true;
+  // Longer English ways of saying it ("thank you, that is all", "that's all, thank you so much"), never with a "not".
+  return DONE_IN.test(low) && !DONE_NOT.test(low);
+}
+
 /** "For both", "બંને માટે", "दोनों के लिए": a kind of paper meant for every paper that takes it. */
 export function saysBoth(text: string): boolean {
   const low = text.toLowerCase().normalize('NFC');

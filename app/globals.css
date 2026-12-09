@@ -834,7 +834,7 @@ button.pp-alt:active { transform: scale(.98); }
 
 /* ---------- papers help: the quiet "type instead" button at a yes / no question ---------- */
 .controls { position: relative; }
-.kbquiet { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: transparent; border: 2px solid var(--line); color: var(--muted); }
+.kbquiet { position: absolute; right: -8px; bottom: -6px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: transparent; border: 2px solid var(--line); color: var(--muted); }
 .kbquiet:active { transform: scale(.94); }
 .kbquiet:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 
@@ -884,3 +884,11 @@ button.pp-alt:active { transform: scale(.98); }
 }
 /* The declaration the yes at the review stands for, in full under the form. */
 .form .review-decl { margin: 12px 2px 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+/* The quiet keyboard button sits just past the column edge, so on a 360 px phone it stays 14 px clear of Yes and well away
+   from the mic. At the review it sits at the end of the Send / Print row, 8 px from the pill, and the pill's words shrink a
+   little on a narrow phone so "Send to the counter" stays on one line where it fits (two lines otherwise, never cut off). */
+.printrow .kbquiet { position: static; flex: none; margin-left: -4px; }
+.printrow .pill { min-width: 0; font-size: clamp(15px, 4.6vw, 20px); }
+.printrow .pill > svg { flex: none; }
+/* The words take a second line rather than being cut, at any width or text size; the icon stays. */
+.printrow .pill > .pl { min-width: 0; overflow: hidden; white-space: normal; line-height: 1.15; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
