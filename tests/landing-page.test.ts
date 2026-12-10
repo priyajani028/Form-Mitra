@@ -28,6 +28,11 @@ describe('landing page (still story)', () => {
     expect(ids).toEqual([...SCENES]);
   });
 
+  it('marks the chosen language on the switch', () => {
+    const pressed = Array.from(en.matchAll(/<button[^>]*aria-pressed="(true|false)"/g)).map((m) => m[1]);
+    expect(pressed).toEqual(['false', 'false', 'true']);
+  });
+
   it('opens both doors', () => {
     expect(en).toContain('href="/start?lang=en"');
     expect(en).toContain('href="/desk-demo"');
