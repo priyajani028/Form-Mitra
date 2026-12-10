@@ -1,0 +1,7 @@
+/* Landing page styles. Tokens (--lp-*) live in globals.css; this file is loaded only by the landing page.
+   One family across three scripts: Anek Latin, Gujarati and Devanagari (variable weight). */
+@import '@fontsource-variable/anek-latin';
+@import '@fontsource-variable/anek-gujarati';
+@import '@fontsource-variable/anek-devanagari';
+
+.lp { font-family: var(--lp-font); color: var(--lp-ink); background: var(--lp-cream); }
