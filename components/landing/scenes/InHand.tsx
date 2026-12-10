@@ -46,6 +46,18 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
           </button>
         </div>
       </div>
+      {/* no JavaScript: the tablet cannot be tapped, so show all four steps (browsers with JS skip this block) */}
+      <noscript>
+        <ol className="lp-strip">
+          {STORY_STEPS.map((s) => (
+            <li key={s} className="lp-strip-step">
+              <h3>{t(lang, `landing.step_${s}`)}</h3>
+              <div className="lp-strip-screen"><TabletScreen lang={lang} step={s} /></div>
+              <Caption text={t(lang, `landing.caption_${s}`)} target={`screen-${s}`} />
+            </li>
+          ))}
+        </ol>
+      </noscript>
     </>
   );
 }

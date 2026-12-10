@@ -41,6 +41,9 @@ describe('landing page (still story)', () => {
   it('shows the token at the counter and starts the tablet at its first step', () => {
     expect(en).toContain('4821');
     expect(en).toContain('data-step="need"');
+    const inhand = en.slice(en.indexOf('id="inhand"'), en.indexOf('id="counter"'));
+    expect(inhand).toContain('R-U-D-R-A'); // with JavaScript off the scene still tells all four steps
+    expect(inhand.replace(/<[^>]+>/g, '')).toContain('4821');
   });
 
   it('resolves every text it renders', () => {

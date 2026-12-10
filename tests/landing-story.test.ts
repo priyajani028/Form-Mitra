@@ -4,8 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import InHand from '../components/landing/scenes/InHand';
 import { nextStep, stepAt, type StoryStep } from '../lib/landing';
 
-const hand = (step: StoryStep) =>
+const handAll = (step: StoryStep) =>
   renderToStaticMarkup(createElement(InHand, { lang: 'en', step, onStep: () => {} }));
+// the interactive tablet only (without the no-JS fallback)
+const hand = (step: StoryStep) => handAll(step).replace(/<noscript>.*<\/noscript>/s, '');
 const buttons = (html: string) => Array.from(html.matchAll(/<button[^>]*>/g)).map((m) => m[0]);
 
 describe('story steps', () => {
@@ -48,5 +50,15 @@ describe('the tablet in her hands', () => {
     expect(html.match(/class="lp-caption"/g)).toHaveLength(1);
     expect(html).toContain('href="/start?lang=en"');
     expect(html).toContain('aria-live="polite"');
+  });
+});
+
+describe('the no-JS fallback', () => {
+  it('shows all four steps in the scene', () => {
+    const text = handAll('need').match(/<noscript>(.*)<\/noscript>/s)![1];
+    expect(text).toContain('R-U-D-R-A');
+    expect(text.replace(/<[^>]+>/g, '')).toContain('4821');
+    expect(text.match(/data-step="/g)).toHaveLength(4);
+    expect(text.match(/class="lp-caption"/g)).toHaveLength(4);
   });
 });
