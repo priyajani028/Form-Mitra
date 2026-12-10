@@ -1,0 +1,45 @@
+/**
+ * Where each layer sits in its scene: boxes are [x, y, w, h] in percent of the scene's art frame (the backdrop),
+ * so layers line up at every screen size. `src` is the image name in public/landing/ ('' for a layer built in code).
+ * Measured on the processed art (design/illustrations/landing-images.json, npm run landing:images).
+ */
+export type Box = [x: number, y: number, w: number, h: number];
+
+export const ART: Record<string, { src: string; box: Box }> = {
+  // 1 · hero (bg-hero, 16:9): Mitra at her desk, palm open toward the big tablet on its stand
+  'hero-mitra': { src: 'cut-mitra-hero', box: [46, 50.3, 25, 49.7] },
+  'hero-tablet': { src: '', box: [71, 46, 20, 26.7] },
+  // 2 · problem (bg-queue, 4:3): the fan-holding woman, cut from the same frame, laid over the hall
+  'queue-citizen': { src: 'cut-citizen-queue', box: [0, 0, 100, 100] },
+  // 3 · solution (bg-booth, 16:9): her stand lines up with the booth's empty stand (holder top-left ≈ 47.7%, 54.5%)
+  'booth-citizen': { src: 'cut-citizen-tablet', box: [42.6, 45.8, 9.2, 36.1] },
+  'booth-tablet': { src: '', box: [48.75, 55.7, 2.9, 4.6] },
+  // 4 · in her hands (cut-hands-tablet, its own frame): the white screen, from the manifest's `screen`
+  'hands-tablet': { src: 'cut-hands-tablet', box: [0, 0, 100, 100] },
+  'hands-screen': { src: '', box: [25.9, 4.73, 48.2, 59.79] },
+  // 5–6 · counter (bg-counter-clerk-smile, 4:3): the blank monitor screen, and the token slip in his hand
+  'counter-monitor': { src: '', box: [7.4, 53.2, 21.5, 20.3] },
+  'counter-slip': { src: '', box: [25.8, 41.1, 5, 7] },
+  // 8 · footer (bg-footer, 16:9): Mitra waving in front of the building
+  'footer-mitra': { src: 'cut-mitra-happy', box: [50, 52.3, 19, 47.7] },
+};
+
+/** Pixel widths of each image's two sizes (desktop, phone), from the manifest's width / smWidth after trimming. */
+export const IMG: Record<string, [w: number, sm: number]> = {
+  'bg-hero': [1600, 800], 'bg-queue': [1600, 800], 'bg-queue-empty': [1600, 800], 'bg-booth': [1600, 800],
+  'bg-inhand': [1600, 800], 'bg-counter-clerk': [1600, 800], 'bg-counter-clerk-smile': [1600, 800], 'bg-footer': [1600, 800],
+  'cut-citizen-queue': [1400, 700], 'cut-citizen-walk': [615, 400], 'cut-citizen-tablet': [593, 400],
+  'cut-hands-tablet': [1200, 600], 'cut-mitra-hero': [800, 400], 'cut-mitra-happy': [800, 400],
+};
+
+/** `srcSet` for an image name: the phone size and the desktop size, with their real widths. */
+export function srcSet(name: string): string {
+  const [w, sm] = IMG[name] ?? [1600, 800];
+  return `/landing/${name}-sm.webp ${sm}w, /landing/${name}.webp ${w}w`;
+}
+
+/** Inline style that places a layer at its box. */
+export function place(box: Box): { left: string; top: string; width: string; height: string } {
+  const [x, y, w, h] = box;
+  return { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` };
+}

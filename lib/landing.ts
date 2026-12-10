@@ -45,3 +45,23 @@ export const LANDING_KEYS: readonly string[] = [
   'landing.flipbook', 'landing.flipbook_soon',
   'landing.art_alt_hero', 'landing.art_alt_queue', 'landing.art_alt_booth', 'landing.art_alt_counter', 'landing.art_alt_footer',
 ];
+
+/** The landing page's scenes, top to bottom; each is a <section id> on the page. */
+export const SCENES = ['hero', 'problem', 'solution', 'inhand', 'counter', 'proof', 'footer'] as const;
+export type SceneId = (typeof SCENES)[number];
+
+/** The app screens the in-hand scene steps through. */
+export const STORY_STEPS = ['need', 'papers', 'spell', 'token'] as const;
+export type StoryStep = (typeof STORY_STEPS)[number];
+
+/** Sample data for the mock screens (made up, no real person). */
+export const SAMPLE_TOKEN = '4821';
+export const SAMPLE_NAME = { latin: 'Rudra Mahendrabhai Patel', spelled: 'R-U-D-R-A', gu: 'રુદ્ર મહેન્દ્રભાઈ પટેલ' };
+
+/** The services strip, as README.md states today's scope: title keys of the services working end to end, then the planned ones. */
+export const SERVICES_WORKING: readonly string[] = ['service.title', 'service.income'];
+export const SERVICES_PLANNED: readonly string[] = [
+  'service.birth_copy', 'service.add_name', 'svc.death_copy.title', 'svc.non_availability.title',
+  'service.property_transfer', 'svc.tax_payment.title', 'svc.water.title', 'svc.shop.title',
+  'svc.marriage.title', 'svc.welfare.title',
+];

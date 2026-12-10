@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
+import Landing from '../components/landing/Landing';
 import './landing.css';
 
-// Placeholder until the landing page replaces it.
+export const metadata: Metadata = { title: 'Form Mitra: fill civic forms by talking' };
+
 export default function Home() {
-  return <a href="/start">Start</a>;
+  return <Landing />;
 }

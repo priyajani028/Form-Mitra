@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import Landing from '../components/landing/Landing';
+import { SCENES } from '../lib/landing';
+import gu from '../i18n/gu.json';
+import type { Lang } from '../lib/types';
+
+/** The landing page's server markup is the still story: every scene at its final, meaningful frame. */
+
+const page = (initialLang: Lang) => renderToStaticMarkup(createElement(Landing, { initialLang }));
+
+function sources(dir: string): string[] {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? sources(p) : /\.(tsx?|css)$/.test(f) ? [p] : [];
+  });
+}
+
+describe('landing page (still story)', () => {
+  const en = page('en');
+
+  it('is in still mode with one section per scene, in order', () => {
+    expect(en).toContain('data-mode="still"');
+    const ids = Array.from(en.matchAll(/<section id="([^"]+)"/g)).map((m) => m[1]);
+    expect(ids).toEqual([...SCENES]);
+  });
+
+  it('opens both doors', () => {
+    expect(en).toContain('href="/start?lang=en"');
+    expect(en).toContain('href="/desk-demo"');
+  });
+
+  it('shows the token and the spelled-back name', () => {
+    expect(en).toContain('4821');
+    expect(en).toContain('R-U-D-R-A');
+  });
+
+  it('resolves every text it renders', () => {
+    expect(en).not.toContain('landing.');
+    // the app sentences the mock screens borrow resolve too
+    expect(en).not.toMatch(/>(doc|paper|field|token|ui|service|svc|readback|request|docs)\.[a-z_.]+</);
+  });
+
+  it('follows the chosen language', () => {
+    const g = page('gu');
+    expect(g).toContain('href="/start?lang=gu"');
+    expect(g).toContain((gu as Record<string, unknown>)['landing.hero_title'] as string);
+  });
+
+  it('marks one picture per scene frame and keeps the layers silent', () => {
+    expect(en.match(/role="img"/g)?.length).toBe(5);
+    for (const img of en.match(/<img [^>]*>/g) ?? []) expect(img).toContain('alt=""');
+  });
+
+  it('does not import the desk words', () => {
+    const files = sources(join(__dirname, '../components/landing'));
+    expect(files.length).toBeGreaterThan(5);
+    for (const f of files) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).not.toMatch(/desk\.[a-z.]*json/);
+      expect(src, f).not.toContain('app/[desk]');
+      expect(src, f).not.toContain("'../[desk]");
+    }
+  });
+});
