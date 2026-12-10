@@ -60,6 +60,9 @@ export function nextStep(s: StoryStep, dir: 1 | -1): StoryStep {
   return STORY_STEPS[Math.min(STORY_STEPS.length - 1, Math.max(0, i))];
 }
 
+/** The moving story (pinned, scrubbed scenes) runs only where this matches; elsewhere the page is the still story. */
+export const FULL_MQ = '(min-width: 900px) and (prefers-reduced-motion: no-preference)';
+
 /** The step at a position (0 to 1) across the in-hand scene: equal quarters; out of range is clamped. */
 export function stepAt(progress: number): StoryStep {
   const i = Math.floor(progress * STORY_STEPS.length);

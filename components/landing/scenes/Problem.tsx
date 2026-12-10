@@ -27,8 +27,8 @@ export default function Problem({ lang }: { lang: Lang }) {
         label={t(lang, 'landing.art_alt_queue')}
         layers={
           <>
-            <div className="lp-spot on" />
-            <ArtImg name={ART['queue-citizen'].src} sizes="(min-width: 900px) 58vw, 170vw" className="lp-layer" style={place(ART['queue-citizen'].box)} />
+            <div className="lp-spot on" data-layer="spot" />
+            <ArtImg name={ART['queue-citizen'].src} sizes="(min-width: 900px) 58vw, 170vw" className="lp-layer" style={place(ART['queue-citizen'].box)} layer="queue" />
           </>
         }
       >

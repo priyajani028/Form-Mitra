@@ -1,11 +1,16 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { srcSet } from './art';
 
-/** One pre-processed image from public/landing/, with its phone size; decorative (the scene frame carries the alt). */
-export function ArtImg({ name, sizes, eager, className, style }: { name: string; sizes: string; eager?: boolean; className?: string; style?: CSSProperties }) {
+/**
+ * One pre-processed image from public/landing/, with its phone size; decorative (the scene frame carries the alt).
+ * `layer` names it for the moving story (components/landing/story.ts).
+ */
+export function ArtImg({ name, sizes, eager, className, style, layer }: {
+  name: string; sizes: string; eager?: boolean; className?: string; style?: CSSProperties; layer?: string;
+}) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- art is already sized and encoded by scripts/landing-images.mjs; next/image would need a server image pipeline
-    <img className={className} style={style} src={`/landing/${name}.webp`} srcSet={srcSet(name)} sizes={sizes} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    <img className={className} style={style} data-layer={layer} src={`/landing/${name}.webp`} srcSet={srcSet(name)} sizes={sizes} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
   );
 }
 

@@ -1,8 +1,8 @@
 // After `next build`: checks that no browser file of the applicant's pages carries the counter desk's texts.
 // The desk's words live in i18n/desk.<lang>.json and are imported only under app/[desk]; if one leaked into a shared
 // chunk, anyone could read the desk's screens from the main page's scripts. Run: npm run build && npm run check:chunks
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join, sep } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
 const next = join(root, '.next');
@@ -57,11 +57,23 @@ for (const route of applicant) {
 const deskText = [REAL_DESK].flatMap((r) => pages[r].filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(next, f), 'utf8'))).join('\n');
 if (!deskText.includes('desk.signin_title')) problems.push('the desk route chunks do not carry desk.signin_title: the check is looking in the wrong place');
 
-// GSAP's plugins belong to the landing page ('/page') alone: nothing else, and no shared chunk the other routes load, may carry them.
+// GSAP belongs to the landing page ('/page') alone. The page loads it by dynamic import, into an async chunk that no
+// manifest lists, so read every built chunk on disk to find the chunks that carry it (there must be at least one, or
+// this check is looking nowhere), then make sure no other route lists one of them, and no other route's own files
+// carry a GSAP plugin either.
 const landingOnly = ['ScrollTrigger', 'MotionPathPlugin'];
+const chunksDir = join(next, 'static', 'chunks');
+const gsapChunks = new Set();
+for (const rel of readdirSync(chunksDir, { recursive: true })) {
+  const file = String(rel);
+  if (!file.endsWith('.js')) continue;
+  if (readFileSync(join(chunksDir, file), 'utf8').includes('ScrollTrigger')) gsapChunks.add(`static/chunks/${file.split(sep).join('/')}`);
+}
+if (!gsapChunks.size) problems.push('no built chunk carries ScrollTrigger: the landing page lost its moving story, or this check reads the wrong folder');
 const seenGsap = new Set();
 for (const route of Object.keys(pages).filter((r) => r !== '/page')) {
   for (const file of pages[route]) {
+    if (gsapChunks.has(file)) problems.push(`${file} carries GSAP and is listed by ${route}, which is not the landing page`);
     if (!file.endsWith('.js') || seenGsap.has(file)) continue;
     seenGsap.add(file);
     const text = readFileSync(join(next, file), 'utf8');
@@ -74,4 +86,4 @@ if (problems.length) {
   console.error(`check-chunks: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`check-chunks: ${checked} applicant script(s) across ${applicant.length} route(s) carry none of ${needles.size} desk texts; ${seenGsap.size} non-landing script(s) carry no GSAP plugin.`);
+console.log(`check-chunks: ${checked} applicant script(s) across ${applicant.length} route(s) carry none of ${needles.size} desk texts; ${seenGsap.size} non-landing script(s) carry no GSAP plugin; GSAP is in ${gsapChunks.size} chunk(s) (${[...gsapChunks].join(', ')}), listed by no other route.`);

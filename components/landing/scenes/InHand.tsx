@@ -15,6 +15,14 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
       <div className="lp-inhand-bg" aria-hidden="true">
         <ArtImg name="bg-inhand" sizes="100vw" className="lp-bg" />
       </div>
+      {/* moving story only: the booth again, which the camera zooms into until its tablet is the one in her hands */}
+      <div className="lp-zoom" data-layer="zoom" aria-hidden="true">
+        <div className="lp-zoom-frame">
+          <ArtImg name="bg-booth" sizes="100vw" className="lp-bg" />
+          <ArtImg name={ART['booth-citizen'].src} sizes="10vw" className="lp-layer" style={place(ART['booth-citizen'].box)} />
+          <span className="lp-layer lp-booth-screen lit" style={place(ART['booth-tablet'].box)} />
+        </div>
+      </div>
       <div className="lp-inhand-head">
         <h2 id="inhand-title">{t(lang, 'landing.inhand_title')}</h2>
         <a className="lp-btn lp-btn-1" href={startHref(lang)}>{t(lang, 'landing.try_it')}</a>
@@ -23,8 +31,8 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
         <h3>{t(lang, `landing.step_${step}`)}</h3>
         <div className="lp-hold">
           <div className="lp-hold-frame">
-            <ArtImg name={ART['hands-tablet'].src} sizes="(min-width: 900px) 46vw, 150vw" className="lp-layer" style={place(ART['hands-tablet'].box)} />
-            <div className="lp-layer lp-hold-screen" style={place(ART['hands-screen'].box)}>
+            <ArtImg name={ART['hands-tablet'].src} sizes="(min-width: 900px) 46vw, 150vw" className="lp-layer" style={place(ART['hands-tablet'].box)} layer="hands" />
+            <div className="lp-layer lp-hold-screen" style={place(ART['hands-screen'].box)} data-layer="screen">
               <TabletScreen lang={lang} step={step} />
             </div>
           </div>

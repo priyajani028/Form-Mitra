@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import InHand from '../components/landing/scenes/InHand';
-import { nextStep, stepAt, type StoryStep } from '../lib/landing';
+import { startStory } from '../components/landing/story';
+import { FULL_MQ, nextStep, stepAt, type StoryStep } from '../lib/landing';
+
+// GSAP failing to load (offline, blocked chunk) must leave the still story in place
+vi.mock('gsap', () => { throw new Error('x'); });
 
 const handAll = (step: StoryStep) =>
   renderToStaticMarkup(createElement(InHand, { lang: 'en', step, onStep: () => {} }));
@@ -60,5 +64,22 @@ describe('the no-JS fallback', () => {
     expect(text.replace(/<[^>]+>/g, '')).toContain('4821');
     expect(text.match(/data-step="/g)).toHaveLength(4);
     expect(text.match(/class="lp-caption"/g)).toHaveLength(4);
+  });
+});
+
+describe('the moving story', () => {
+  it('runs only on wide screens with motion allowed', () => {
+    expect(FULL_MQ).toBe('(min-width: 900px) and (prefers-reduced-motion: no-preference)');
+  });
+
+  it('stays still when GSAP cannot load', async () => {
+    const root = { dataset: {} } as unknown as HTMLElement;
+    const story = await startStory(root, { onStep: () => {} });
+    expect(typeof story.stop).toBe('function');
+    expect(typeof story.refresh).toBe('function');
+    expect(root.dataset.mode).toBe('still');
+    story.refresh();
+    story.stop();
+    expect(root.dataset.mode).toBe('still');
   });
 });

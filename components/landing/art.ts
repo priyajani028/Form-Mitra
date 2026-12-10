@@ -11,6 +11,8 @@ export const ART: Record<string, { src: string; box: Box }> = {
   'hero-tablet': { src: '', box: [71, 46, 20, 26.7] },
   // 2 · problem (bg-queue, 4:3): the fan-holding woman, cut from the same frame, laid over the hall
   'queue-citizen': { src: 'cut-citizen-queue', box: [0, 0, 100, 100] },
+  // the moving story only: her walking pose, standing where she stands in the queue (feet on the same line)
+  'queue-walk': { src: 'cut-citizen-walk', box: [43.6, 56.2, 13, 37.4] },
   // 3 · solution (bg-booth, 16:9): her stand lines up with the booth's empty stand (holder top-left ≈ 47.7%, 54.5%)
   'booth-citizen': { src: 'cut-citizen-tablet', box: [42.6, 45.8, 9.2, 36.1] },
   'booth-tablet': { src: '', box: [48.75, 55.7, 2.9, 4.6] },

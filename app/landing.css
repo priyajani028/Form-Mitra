@@ -250,3 +250,36 @@ img.lp-layer { object-fit: contain; }
 @media (min-width: 900px) {
   .lp-footer { display: block; min-height: 100vh; min-height: 100svh; overflow: hidden; padding-top: 120px; }
 }
+
+/* ---------- the moving story (components/landing/story.ts) ----------
+   Still mode is everything above. Wide screens with motion allowed get data-mode="full": the scenes below are pinned
+   and scrubbed, and these extra layers (hidden in still mode) are stacked into the frames. GSAP sets their states. */
+.lp-type, .lp-walk, .lp-hall, .lp-zoom, .lp-clerk-look, .lp-fly { display: none; }
+.lp-walk img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.lp[data-mode="full"] .lp-problem, .lp[data-mode="full"] .lp-solution, .lp[data-mode="full"] .lp-inhand, .lp[data-mode="full"] .lp-counter { min-height: 100vh; }
+.lp[data-mode="full"] .lp-walk, .lp[data-mode="full"] .lp-clerk-look { display: block; }
+
+/* hero: the greeting types in over the real text, which keeps its place */
+.lp[data-mode="full"] .lp-tab-greet .lp-tab-mitra { position: relative; }
+.lp[data-mode="full"] .lp-type { display: block; position: absolute; inset: 0; }
+.lp-type i { font-style: normal; visibility: hidden; }
+.lp-type b { font-weight: inherit; box-shadow: .08em 0 0 var(--lp-cobalt); }
+
+/* 2 · the spotlight: a dark veil with a soft hole around her (her cut-out is drawn above it) */
+.lp[data-mode="full"] .lp-spot { background: radial-gradient(ellipse 13% 24% at 50% 75%, rgba(42, 24, 16, 0) 30%, rgb(42, 24, 16) 100%); }
+
+/* 3 · the hall she leaves: covers the view (not the whole frame), the 4:3 hall anchored at the floor */
+.lp[data-mode="full"] .lp-hall { display: block; position: absolute; overflow: hidden; left: calc(var(--vx) * 100%); top: calc(var(--vy) * 100%);
+  width: calc(var(--vw) * 100%); height: calc(var(--vh) * 100%); }
+.lp-hall-frame { position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 4 / 3; }
+
+/* 4 · the booth again, covering the scene: the camera zooms from it into the tablet in her hands */
+.lp[data-mode="full"] .lp-zoom { display: block; position: absolute; inset: 0; z-index: 3; overflow: hidden; container-type: size; transform-origin: 0 0; }
+.lp[data-mode="full"] .lp-inhand { overflow: hidden; }
+/* pinned, the whole tablet and its buttons must fit the window: on short windows the tablet gives way (about 440 px
+   go to the bar, title, caption and buttons; the tablet's height is about .53 of its width) */
+.lp[data-mode="full"] .lp-step { max-width: min(620px, calc((100vh - 440px) * 1.88)); }
+.lp-zoom-frame { position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.78cqh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
+
+/* 5–6 · the token slip in flight: placed by its centre, sized like the slip in his hand */
+.lp[data-mode="full"] .lp-fly { display: grid; position: absolute; left: 0; top: 0; z-index: 4; transform: none; box-shadow: 0 10px 24px rgba(59, 35, 24, .35); }

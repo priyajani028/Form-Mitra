@@ -15,4 +15,12 @@ describe('check-chunks keeps the build honest', () => {
     expect(src).toContain('MotionPathPlugin');
     expect(src).toContain("'/page'");
   });
+
+  it('finds the GSAP chunk itself, so the check cannot pass by looking nowhere', () => {
+    // the landing page loads GSAP by dynamic import: an async chunk no manifest lists, so every chunk on disk is read
+    expect(src).toContain("join(next, 'static', 'chunks')");
+    expect(src).toContain('no built chunk carries ScrollTrigger');
+    // and no route but the landing page may list one of those chunks among its files
+    expect(src).toMatch(/gsapChunks\.has\(file\)/);
+  });
 });
