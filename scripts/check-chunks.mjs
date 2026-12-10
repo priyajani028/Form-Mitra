@@ -28,11 +28,12 @@ for (const d of desk) {
 }
 
 const { pages } = JSON.parse(readFileSync(manifestPath, 'utf8'));
-// Only the desk page itself may carry them: app/[desk]/[...rest] answers every unknown deep address, so it counts as the applicant's.
-const isDesk = (route) => route === '/[desk]/page';
-const deskRoutes = Object.keys(pages).filter(isDesk);
+// Only the desk page itself and the demo desk (/desk-demo, which shows the desk's words on purpose) may carry them:
+// app/[desk]/[...rest] answers every unknown deep address, so it counts as the applicant's.
+const REAL_DESK = '/[desk]/page';
+const isDesk = (route) => route === REAL_DESK || route === '/desk-demo/page';
 const applicant = Object.keys(pages).filter((r) => !isDesk(r));
-if (!deskRoutes.length || !applicant.length) {
+if (!pages[REAL_DESK] || !applicant.length) {
   console.error(`check-chunks: expected desk and applicant routes in the manifest, found ${Object.keys(pages).join(', ')}`);
   process.exit(1);
 }
@@ -52,11 +53,25 @@ for (const route of applicant) {
 }
 
 // The desk's own chunks must carry them (otherwise this check proves nothing).
-const deskText = deskRoutes.flatMap((r) => pages[r].filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(next, f), 'utf8'))).join('\n');
+// Only the real desk route counts here: the demo desk may be absent or carry its words some other way.
+const deskText = [REAL_DESK].flatMap((r) => pages[r].filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(next, f), 'utf8'))).join('\n');
 if (!deskText.includes('desk.signin_title')) problems.push('the desk route chunks do not carry desk.signin_title: the check is looking in the wrong place');
+
+// GSAP's plugins belong to the landing page ('/page') alone: nothing else, and no shared chunk the other routes load, may carry them.
+const landingOnly = ['ScrollTrigger', 'MotionPathPlugin'];
+const seenGsap = new Set();
+for (const route of Object.keys(pages).filter((r) => r !== '/page')) {
+  for (const file of pages[route]) {
+    if (!file.endsWith('.js') || seenGsap.has(file)) continue;
+    seenGsap.add(file);
+    const text = readFileSync(join(next, file), 'utf8');
+    const hit = landingOnly.find((n) => text.includes(n));
+    if (hit) problems.push(`${file} (${route}) carries ${hit}, which only the landing page may load`);
+  }
+}
 
 if (problems.length) {
   console.error(`check-chunks: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`check-chunks: ${checked} applicant script(s) across ${applicant.length} route(s) carry none of ${needles.size} desk texts.`);
+console.log(`check-chunks: ${checked} applicant script(s) across ${applicant.length} route(s) carry none of ${needles.size} desk texts; ${seenGsap.size} non-landing script(s) carry no GSAP plugin.`);
