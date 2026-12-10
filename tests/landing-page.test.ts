@@ -38,9 +38,9 @@ describe('landing page (still story)', () => {
     expect(en).toContain('href="/desk-demo"');
   });
 
-  it('shows the token and the spelled-back name', () => {
+  it('shows the token at the counter and starts the tablet at its first step', () => {
     expect(en).toContain('4821');
-    expect(en).toContain('R-U-D-R-A');
+    expect(en).toContain('data-step="need"');
   });
 
   it('resolves every text it renders', () => {

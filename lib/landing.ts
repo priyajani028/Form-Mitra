@@ -54,6 +54,18 @@ export type SceneId = (typeof SCENES)[number];
 export const STORY_STEPS = ['need', 'papers', 'spell', 'token'] as const;
 export type StoryStep = (typeof STORY_STEPS)[number];
 
+/** The step one forward (1) or back (-1); stops at the ends. */
+export function nextStep(s: StoryStep, dir: 1 | -1): StoryStep {
+  const i = STORY_STEPS.indexOf(s) + dir;
+  return STORY_STEPS[Math.min(STORY_STEPS.length - 1, Math.max(0, i))];
+}
+
+/** The step at a position (0 to 1) across the in-hand scene: equal quarters; out of range is clamped. */
+export function stepAt(progress: number): StoryStep {
+  const i = Math.floor(progress * STORY_STEPS.length);
+  return STORY_STEPS[Math.min(STORY_STEPS.length - 1, Math.max(0, i))];
+}
+
 /** Sample data for the mock screens (made up, no real person). */
 export const SAMPLE_TOKEN = '4821';
 export const SAMPLE_NAME = { latin: 'Rudra Mahendrabhai Patel', spelled: 'R-U-D-R-A', gu: 'રુદ્ર મહેન્દ્રભાઈ પટેલ' };

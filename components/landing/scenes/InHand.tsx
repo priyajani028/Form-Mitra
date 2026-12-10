@@ -1,13 +1,15 @@
 import { t } from '../../../lib/i18n';
-import { STORY_STEPS, startHref } from '../../../lib/landing';
+import { STORY_STEPS, nextStep, startHref, type StoryStep } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
 import Caption from '../Caption';
 import { ArtImg } from '../Frame';
 import TabletScreen from '../TabletScreen';
 
-/** 4 · In her hands: the tablet in her hands at each of the four app steps, each with a caption card. */
-export default function InHand({ lang }: { lang: Lang }) {
+/** 4 · In her hands: one tablet in her hands, tapped through the four app steps with Back / Next. */
+export default function InHand({ lang, step, onStep }: { lang: Lang; step: StoryStep; onStep: (s: StoryStep) => void }) {
+  const first = step === STORY_STEPS[0];
+  const last = step === STORY_STEPS[STORY_STEPS.length - 1];
   return (
     <>
       <div className="lp-inhand-bg" aria-hidden="true">
@@ -17,22 +19,33 @@ export default function InHand({ lang }: { lang: Lang }) {
         <h2 id="inhand-title">{t(lang, 'landing.inhand_title')}</h2>
         <a className="lp-btn lp-btn-1" href={startHref(lang)}>{t(lang, 'landing.try_it')}</a>
       </div>
-      <ol className="lp-strip">
-        {STORY_STEPS.map((s) => (
-          <li key={s} className="lp-step">
-            <h3>{t(lang, `landing.step_${s}`)}</h3>
-            <div className="lp-hold">
-              <div className="lp-hold-frame">
-                <ArtImg name={ART['hands-tablet'].src} sizes="(min-width: 900px) 46vw, 150vw" className="lp-layer" style={place(ART['hands-tablet'].box)} />
-                <div className="lp-layer lp-hold-screen" style={place(ART['hands-screen'].box)}>
-                  <TabletScreen lang={lang} step={s} />
-                </div>
-              </div>
+      <div className="lp-step">
+        <h3>{t(lang, `landing.step_${step}`)}</h3>
+        <div className="lp-hold">
+          <div className="lp-hold-frame">
+            <ArtImg name={ART['hands-tablet'].src} sizes="(min-width: 900px) 46vw, 150vw" className="lp-layer" style={place(ART['hands-tablet'].box)} />
+            <div className="lp-layer lp-hold-screen" style={place(ART['hands-screen'].box)}>
+              <TabletScreen lang={lang} step={step} />
             </div>
-            <Caption text={t(lang, `landing.caption_${s}`)} target={`screen-${s}`} />
-          </li>
-        ))}
-      </ol>
+          </div>
+        </div>
+        <div className="lp-step-say" aria-live="polite">
+          <Caption text={t(lang, `landing.caption_${step}`)} target={`screen-${step}`} />
+        </div>
+        <div className="lp-step-nav">
+          <button type="button" className="lp-btn lp-btn-2" disabled={first} onClick={() => onStep(nextStep(step, -1))}>
+            {t(lang, 'landing.tablet_back')}
+          </button>
+          <ol className="lp-dots">
+            {STORY_STEPS.map((s) => (
+              <li key={s} className="lp-dot" aria-label={t(lang, `landing.step_${s}`)} aria-current={s === step ? 'step' : undefined} />
+            ))}
+          </ol>
+          <button type="button" className="lp-btn lp-btn-1" disabled={last} onClick={() => onStep(nextStep(step, 1))}>
+            {t(lang, 'landing.tablet_next')}
+          </button>
+        </div>
+      </div>
     </>
   );
 }
