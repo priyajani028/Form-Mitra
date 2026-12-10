@@ -74,6 +74,7 @@ import deskEn from '../i18n/desk.en.json';
 describe('desk translations', () => {
   const desk = { gu: deskGu, hi: deskHi, en: deskEn } as Record<string, Record<string, unknown>>;
   const DESK_DIR = join(__dirname, '..', 'app', '[desk]');
+  const DEMO_DIR = join(__dirname, '..', 'app', 'desk-demo');
   const sources = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? sources(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [readFileSync(join(dir, e.name), 'utf8')] : [],
@@ -100,7 +101,7 @@ describe('desk translations', () => {
   });
 
   it('has every desk key the desk uses, and uses every desk key', () => {
-    const text = sources(DESK_DIR).join('\n');
+    const text = [...sources(DESK_DIR), ...sources(DEMO_DIR)].join('\n');
     const expand: Record<string, string[]> = { id: ['aadhaar', 'parent_id'], f: ['new', 'all', 'done'], lang: ['gu', 'hi', 'en'], status: ['new', 'seen', 'done'] };
     const used = new Set<string>();
     for (const m of text.matchAll(/['`](desk\.[a-z_]+)(\$\{[\w.]+\})?['`]/g)) {
