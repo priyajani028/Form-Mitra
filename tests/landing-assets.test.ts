@@ -1,0 +1,43 @@
+import { describe, it, expect } from 'vitest';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+const root = process.cwd();
+const manifest = JSON.parse(
+  readFileSync(path.join(root, 'design/illustrations/landing-images.json'), 'utf8'),
+) as {
+  outputs: { name: string; width: number; smWidth: number; kind: 'backdrop' | 'cutout'; screen?: number[] }[];
+};
+const file = (n: string) => path.join(root, 'public/landing', n);
+
+describe('landing assets', () => {
+  it('has every manifest output in two widths', () => {
+    for (const o of manifest.outputs) {
+      expect(existsSync(file(`${o.name}.webp`)), `${o.name}.webp`).toBe(true);
+      expect(existsSync(file(`${o.name}-sm.webp`)), `${o.name}-sm.webp`).toBe(true);
+    }
+  });
+
+  it('keeps within the size budget', () => {
+    for (const o of manifest.outputs) {
+      const big = statSync(file(`${o.name}.webp`)).size;
+      const sm = statSync(file(`${o.name}-sm.webp`)).size;
+      if (o.kind === 'backdrop') {
+        expect(big, o.name).toBeLessThanOrEqual(250_000);
+        expect(sm, `${o.name}-sm`).toBeLessThanOrEqual(90_000);
+      } else {
+        expect(big, o.name).toBeLessThanOrEqual(120_000);
+        expect(sm, `${o.name}-sm`).toBeLessThanOrEqual(120_000);
+      }
+    }
+  });
+
+  it('records the tablet screen box', () => {
+    const t = manifest.outputs.find((o) => o.name === 'cut-hands-tablet');
+    expect(t?.screen).toHaveLength(4);
+    for (const v of t!.screen!) {
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+    }
+  });
+});

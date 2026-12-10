@@ -13,7 +13,8 @@
     "prepare": "node scripts/setup-hooks.mjs",
     "doctor": "node scripts/check-keys.mjs",
     "hash-password": "node scripts/hash-password.mjs",
-    "check:chunks": "node scripts/check-chunks.mjs"
+    "check:chunks": "node scripts/check-chunks.mjs",
+    "landing:images": "node scripts/landing-images.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
@@ -31,6 +32,7 @@
     "@types/react-dom": "^18.3.0",
     "eslint": "^8.57.1",
     "eslint-config-next": "^14.2.35",
+    "sharp": "^0.35.6",
     "typescript": "^5.5.4",
     "vitest": "^5.1.2"
   },
