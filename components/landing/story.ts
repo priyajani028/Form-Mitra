@@ -21,9 +21,6 @@ export type Story = {
   toStep(s: StoryStep): boolean;
 };
 
-/** sessionStorage key for the scroll position kept over a reload. */
-const Y_KEY = 'formmitra.landing.y';
-
 /** Share of the in-hand scene spent zooming into the tablet; the four steps share the rest. */
 const ZOOM = 0.2;
 
@@ -85,25 +82,12 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
   // fonts change the text's size, and with it where every pin starts and ends
   document.fonts?.ready.then(() => ScrollTrigger.refresh()).catch(() => {});
 
-  // a reload lands where the visitor was: the browser restores the scroll before the pins add their length, so
-  // keep the position (a number, nothing personal) for this tab and go back to it once the pins are in
-  const save = () => {
-    try { sessionStorage.setItem(Y_KEY, `${root.dataset.mode}:${Math.round(window.scrollY)}`); } catch { /* not kept */ }
-  };
-  window.addEventListener('pagehide', save);
-  try {
-    const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
-    const [mode, y] = (sessionStorage.getItem(Y_KEY) ?? '').split(':');
-    if (nav?.type === 'reload' && mode === 'full' && root.dataset.mode === 'full') window.scrollTo(0, Number(y) || 0);
-  } catch { /* storage blocked: the browser's own restore stands */ }
-
   return {
     refresh() {
       typing?.progress(1); // a new language: show its greeting whole
       ScrollTrigger.refresh();
     },
     stop() {
-      window.removeEventListener('pagehide', save);
       mm.revert();
       root.dataset.mode = 'still';
     },
@@ -115,6 +99,10 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
     },
   };
 }
+
+// Text and controls are faded with opacity only (never visibility), so a screen reader still reads them and Tab
+// still reaches them before the scroll does; art layers may use autoAlpha. A control that takes focus while faded
+// shows itself (app/landing.css, :focus-within).
 
 /** A pinned, scrubbed timeline over one scene; its length in scroll is `end` (e.g. '+=150%'). Runs 0 → 1. */
 function pinned(gsap: Gsap, scene: Element, end: string, extra?: ScrollTrigger.Vars) {
@@ -145,10 +133,10 @@ function hero(gsap: Gsap, root: HTMLElement): gsap.core.Timeline | null {
   };
   const done = () => {
     type.replaceChildren();
-    gsap.set(greet, { clearProps: 'visibility' });
+    gsap.set(greet, { clearProps: 'opacity' });
   };
   const tl = gsap.timeline({ delay: 0.5, onComplete: done });
-  tl.call(() => { type.replaceChildren(typed, rest); draw(); gsap.set(greet, { visibility: 'hidden' }); }, [], 0)
+  tl.call(() => { type.replaceChildren(typed, rest); draw(); gsap.set(greet, { opacity: 0 }); }, [], 0)
     .to(shown, { n: letters.length, duration: Math.min(2.2, letters.length * 0.045), ease: 'none', onUpdate: draw });
   return tl;
 }
@@ -161,9 +149,9 @@ function problem(gsap: Gsap, root: HTMLElement) {
   const tl = pinned(gsap, scene, '+=150%');
   tl.fromTo(q('[data-layer="spot"]'), { autoAlpha: 0 }, { autoAlpha: 0.45, duration: 0.3 }, 0)
     .fromTo(q('.lp-bg'), { filter: 'saturate(1) brightness(1)' }, { filter: 'saturate(.45) brightness(.9)', duration: 0.3 }, 0)
-    .fromTo(q('.lp-caption'), { autoAlpha: 0, y: 18, scale: 0.92 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.1, ease: 'back.out(2)' }, 0.22);
+    .fromTo(q('.lp-caption'), { opacity: 0, y: 18, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.1, ease: 'back.out(2)' }, 0.22);
   q('.lp-facts li').forEach((li, i) => {
-    tl.fromTo(li, { autoAlpha: 0, x: 60 }, { autoAlpha: 1, x: 0, duration: 0.12, ease: 'power2.out' }, 0.38 + i * 0.16);
+    tl.fromTo(li, { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.12, ease: 'power2.out' }, 0.38 + i * 0.16);
   });
 }
 
@@ -189,7 +177,7 @@ function solution(gsap: Gsap, root: HTMLElement) {
     .fromTo(one('[data-layer="hall"]'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.1 }, 0.36)
     .fromTo(one('[data-layer="at-tablet"]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.04 }, 0.8)
     .fromTo(one('[data-layer="glow"]'), { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: 0.07, ease: 'back.out(3)' }, 0.84)
-    .fromTo(one('.lp-caption'), { autoAlpha: 0, y: 16, scale: 0.9 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.08, ease: 'back.out(2)' }, 0.9)
+    .fromTo(one('.lp-caption'), { opacity: 0, y: 16, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.08, ease: 'back.out(2)' }, 0.9)
     // she walks in from the left: nearer (lower, bigger) at first, curving up to the stand
     .fromTo(walkIn, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.03 }, 0.44)
     .fromTo(walkIn, { scale: 1.14 }, { scale: 1, duration: 0.36 }, 0.44)
@@ -229,8 +217,9 @@ function inHand(gsap: Gsap, root: HTMLElement, onStep: (s: StoryStep) => void): 
   const ui = scene.querySelectorAll('.lp-inhand-head, .lp-step > h3, .lp-step-say, .lp-step-nav');
   tl.fromTo(zoom, { x: 0, y: 0, scale: 1 }, { x: () => fit().x, y: () => fit().y, scale: () => fit().k, duration: 0.15, ease: 'power3.in' }, 0)
     .fromTo(zoom, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.05 }, 0.11)
-    .fromTo(scene.querySelectorAll('[data-layer="hands"], [data-layer="screen"]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.05 }, 0.11)
-    .fromTo(ui, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.05, stagger: 0.01, ease: 'power2.out' }, 0.15);
+    .fromTo(scene.querySelector('[data-layer="hands"]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.05 }, 0.11)
+    .fromTo(screen, { opacity: 0 }, { opacity: 1, duration: 0.05 }, 0.11)
+    .fromTo(ui, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.05, stagger: 0.01, ease: 'power2.out' }, 0.15);
   return tl.scrollTrigger ?? null;
 }
 
@@ -269,9 +258,9 @@ function counter(gsap: Gsap, root: HTMLElement) {
       }),
       scale: 1.6, rotation: -6, duration: 0.3, ease: 'power1.inOut',
     }, 0.1)
-    .fromTo(monitor, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.36)
+    .fromTo(monitor, { opacity: 0 }, { opacity: 1, duration: 0.06 }, 0.36)
     .fromTo(monitor.querySelectorAll('.lp-desk-list li[aria-current], .lp-desk-box, .lp-desk-title'),
-      { autoAlpha: 0, y: -12 }, { autoAlpha: 1, y: 0, duration: 0.06, stagger: 0.02, ease: 'back.out(2)' }, 0.42)
+      { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.06, stagger: 0.02, ease: 'back.out(2)' }, 0.42)
     // then into his hand, where it lies over the slip he is holding
     .to(fly, {
       motionPath: measured(() => {
@@ -289,6 +278,6 @@ function counter(gsap: Gsap, root: HTMLElement) {
 /** 7 · Proof: each card rises in once as it comes into view (not scrubbed). */
 function proof(gsap: Gsap, root: HTMLElement) {
   root.querySelectorAll('#proof .lp-card').forEach((card, i) => {
-    gsap.from(card, { autoAlpha: 0, y: 40, duration: 0.6, delay: i * 0.08, ease: 'power2.out', scrollTrigger: { trigger: card, start: 'top 88%', once: true } });
+    gsap.from(card, { opacity: 0, y: 40, duration: 0.6, delay: i * 0.08, ease: 'power2.out', scrollTrigger: { trigger: card, start: 'top 88%', once: true } });
   });
 }

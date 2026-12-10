@@ -62,14 +62,17 @@ if (!deskText.includes('desk.signin_title')) problems.push('the desk route chunk
 // this check is looking nowhere), then make sure no other route lists one of them, and no other route's own files
 // carry a GSAP plugin either.
 const landingOnly = ['ScrollTrigger', 'MotionPathPlugin'];
+// a string only GSAP's own ScrollTrigger code carries (the landing page's own chunk names the ScrollTrigger property
+// too, so the bare name would find a chunk even if GSAP's code were missing)
+const GSAP_NEEDLE = 'Please gsap.registerPlugin(ScrollTrigger)';
 const chunksDir = join(next, 'static', 'chunks');
 const gsapChunks = new Set();
 for (const rel of readdirSync(chunksDir, { recursive: true })) {
   const file = String(rel);
   if (!file.endsWith('.js')) continue;
-  if (readFileSync(join(chunksDir, file), 'utf8').includes('ScrollTrigger')) gsapChunks.add(`static/chunks/${file.split(sep).join('/')}`);
+  if (readFileSync(join(chunksDir, file), 'utf8').includes(GSAP_NEEDLE)) gsapChunks.add(`static/chunks/${file.split(sep).join('/')}`);
 }
-if (!gsapChunks.size) problems.push('no built chunk carries ScrollTrigger: the landing page lost its moving story, or this check reads the wrong folder');
+if (!gsapChunks.size) problems.push(`no built chunk carries GSAP's ScrollTrigger code: the landing page lost its moving story, or this check reads the wrong folder`);
 const seenGsap = new Set();
 for (const route of Object.keys(pages).filter((r) => r !== '/page')) {
   for (const file of pages[route]) {

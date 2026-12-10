@@ -279,6 +279,9 @@ img.lp-layer { object-fit: contain; }
 /* pinned, the whole tablet and its buttons must fit the window: on short windows the tablet gives way (about 440 px
    go to the bar, title, caption and buttons; the tablet's height is about .53 of its width) */
 .lp[data-mode="full"] .lp-step { max-width: min(620px, calc((100vh - 440px) * 1.88)); }
+/* a control reached by Tab before the scroll has revealed it shows itself, above the zoom */
+.lp[data-mode="full"] .lp-inhand-head:focus-within, .lp[data-mode="full"] .lp-step-nav:focus-within {
+  position: relative; z-index: 4; opacity: 1 !important; transform: none !important; }
 .lp-zoom-frame { position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.78cqh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
 
 /* 5–6 · the token slip in flight: placed by its centre, sized like the slip in his hand */

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -81,5 +83,15 @@ describe('the moving story', () => {
     story.refresh();
     story.stop();
     expect(root.dataset.mode).toBe('still');
+  });
+
+  it('writes nothing to web storage and hides no text or control from assistive tech', () => {
+    const src = readFileSync(join(__dirname, '..', 'components', 'landing', 'story.ts'), 'utf8');
+    expect(src).not.toMatch(/sessionStorage|localStorage/);
+    // visibility hides from screen readers and Tab: text and controls fade with opacity only
+    const textOrControl = ["'.lp-caption'", '(li,', '(ui,', '(monitor,', '(screen,', '(card,', 'lp-desk-'];
+    const bad = src.split('\n').filter((l) => l.includes('autoAlpha') && textOrControl.some((t) => l.includes(t)));
+    expect(bad).toEqual([]);
+    expect(src).not.toContain("visibility: 'hidden'");
   });
 });
