@@ -17,7 +17,7 @@ export default function NotFound() {
         {LANGS.map((l, i) => (
           <span key={l} lang={l}>
             {i > 0 && ' · '}
-            <Link href="/">{t(l, 'notfound.home')}</Link>
+            <Link href="/start">{t(l, 'notfound.home')}</Link>
           </span>
         ))}
       </p>

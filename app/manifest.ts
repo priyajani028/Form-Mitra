@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Form Mitra',
     short_name: 'Form Mitra',
     description: 'Speak. Mitra helps you fill the form. Demo with dummy data.',
-    start_url: '/',
+    start_url: '/start',
     display: 'standalone',
     orientation: 'portrait',
     background_color: '#ecf0f9',

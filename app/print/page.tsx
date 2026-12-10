@@ -39,20 +39,20 @@ export default function PrintPage() {
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(SESSION_KEY);
-      if (!raw) return void router.replace('/');
+      if (!raw) return void router.replace('/start');
       // A reload after the time ran out: the previous applicant's sheet must not come back, not even for a moment.
       const saved = loadCountdown();
       if (saved && countdownUp(restoreCountdown(saved, Date.now(), PRINT_RETURN_MS), Date.now())) {
         wipeStored();
         clearSpeechCache();
-        return void router.replace('/');
+        return void router.replace('/start');
       }
       const sess = JSON.parse(raw) as Session;
-      if (!skillOf(sess)) return void router.replace('/');
+      if (!skillOf(sess)) return void router.replace('/start');
       setS(sess);
       void QRCode.toDataURL(qrPayload(sess), { margin: 1, width: 180 }).then(setQr);
     } catch {
-      router.replace('/');
+      router.replace('/start');
     }
   }, [router]);
 
@@ -88,14 +88,14 @@ export default function PrintPage() {
     wipeStored();
     // Spoken read-backs (names, numbers) held in memory go with the session.
     clearSpeechCache();
-    router.replace('/');
+    router.replace('/start');
   }, [router]);
 
   // Back to the review with the same answers: the welcome screen honours this flag once (lib/printpage.ts).
   const edit = () => {
     stopSpeaking();
     markResume();
-    router.replace('/');
+    router.replace('/start');
   };
 
   const { secs, paused } = usePrintCountdown(s !== null, wipe);

@@ -6,7 +6,7 @@ import { prepareTurn, type TurnSource } from '../lib/turn';
 import type { Lang } from '../lib/types';
 import { afterSpeech, dateInputToText, formatDateTyping, inputKindFor, inputKindForField, keyboardAfterSend, keyStopsSpeech, listensNow } from '../lib/typing';
 
-/** The quiet typing box (app/page.tsx): the input that suits each question, and the date conversions it relies on. */
+/** The quiet typing box (app/start/page.tsx): the input that suits each question, and the date conversions it relies on. */
 
 const PROPERTY = 'property-name-transfer';
 const INCOME = 'income-certificate';
