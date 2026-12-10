@@ -1,13 +1,14 @@
 // Turns the poster art in design/illustrations/source/poster into the web
 // images in public/landing. Settings live in design/illustrations/landing-images.json.
 import sharp from 'sharp';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const srcDir = path.join(root, 'design/illustrations/source/poster');
 const outDir = path.join(root, 'public/landing');
-const manifest = JSON.parse(readFileSync(path.join(root, 'design/illustrations/landing-images.json'), 'utf8'));
+const manifestPath = path.join(root, 'design/illustrations/landing-images.json');
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const D = manifest.defaults;
 
 const only = process.argv.slice(2);
@@ -188,7 +189,14 @@ async function build(o) {
     const pad = D.cream.pad;
     const left = Math.max(0, x0 - pad), top = Math.max(0, y0 - pad);
     const right = Math.min(w - 1, x1 + pad), bottom = Math.min(h - 1, y1 + pad);
-    img = sharp(await img.png().toBuffer()).extract({ left, top, width: right - left + 1, height: bottom - top + 1 });
+    const cw = right - left + 1, ch = bottom - top + 1;
+    img = sharp(await img.png().toBuffer()).extract({ left, top, width: cw, height: ch });
+    o.trim = { left: +(left / w).toFixed(5), top: +(top / h).toFixed(5), width: +(cw / w).toFixed(5), height: +(ch / h).toFixed(5) };
+    if (o.sourceScreen) {
+      // re-map the screen box from the source image to the trimmed output (fractions of the output)
+      const [sx0, sy0, sx1, sy1] = o.sourceScreen;
+      o.screen = [(sx0 * w - left) / cw, (sy0 * h - top) / ch, (sx1 * w - left) / cw, (sy1 * h - top) / ch].map((v) => +v.toFixed(4));
+    }
   }
   return save(img, o.name, o.width, o.smWidth, o.kind);
 }
@@ -199,3 +207,5 @@ for (const o of manifest.outputs) {
   await build(o);
   console.log('built', o.name);
 }
+// trim offsets and the re-mapped screen box are written back into the manifest
+writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');

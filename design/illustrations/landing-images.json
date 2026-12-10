@@ -1,20 +1,211 @@
 {
   "note": "Fractions are of the source image. Tuned by eye; run `npm run landing:images` after editing.",
-  "defaults": { "inset": 0.04, "watermark": [0.045, 0.055], "mark": [0.953, 0.925], "feather": 12, "cream": { "distance": 28, "pocket": 1500, "alpha": 1.5, "pad": 8 }, "diff": { "threshold": 18, "close": 7, "median": 5, "alpha": 1.5 } },
+  "defaults": {
+    "inset": 0.04,
+    "watermark": [
+      0.045,
+      0.055
+    ],
+    "mark": [
+      0.953,
+      0.925
+    ],
+    "feather": 12,
+    "cream": {
+      "distance": 28,
+      "pocket": 1500,
+      "alpha": 1.5,
+      "pad": 8
+    },
+    "diff": {
+      "threshold": 18,
+      "close": 7,
+      "median": 5,
+      "alpha": 1.5
+    }
+  },
   "outputs": [
-    { "name": "bg-hero", "kind": "backdrop", "source": "bg-hero", "width": 1600, "smWidth": 800 },
-    { "name": "bg-queue", "kind": "backdrop", "source": "bg-queue", "crop": "border", "mark": [0.981, 0.962], "width": 1600, "smWidth": 800 },
-    { "name": "bg-queue-empty", "kind": "backdrop", "source": "bg-queue-empty", "crop": "border", "mark": [0.981, 0.962], "width": 1600, "smWidth": 800 },
-    { "name": "cut-citizen-queue", "kind": "cutout", "source": "bg-queue", "diffWith": "bg-queue-empty", "crop": "border", "mark": [0.981, 0.962], "width": 1400, "smWidth": 700 },
-    { "name": "bg-booth", "kind": "backdrop", "source": "bg-booth", "width": 1600, "smWidth": 800 },
-    { "name": "bg-inhand", "kind": "backdrop", "source": "bg-inhand", "width": 1600, "smWidth": 800 },
-    { "name": "bg-footer", "kind": "backdrop", "source": "bg-footer", "width": 1600, "smWidth": 800 },
-    { "name": "bg-counter-clerk", "kind": "backdrop", "source": "bg-counter-clerk", "crop": "border", "inset": 0.046, "mark": [0.981, 0.962], "width": 1600, "smWidth": 800 },
-    { "name": "bg-counter-clerk-smile", "kind": "backdrop", "source": "bg-counter-clerk-smile", "crop": "border", "inset": 0.046, "mark": [0.981, 0.962], "width": 1600, "smWidth": 800 },
-    { "name": "cut-citizen-walk", "kind": "cutout", "source": "citizen-sheet", "x": [0.23, 0.5], "width": 800, "smWidth": 400 },
-    { "name": "cut-citizen-tablet", "kind": "cutout", "source": "citizen-sheet", "x": [0.5, 0.77], "width": 800, "smWidth": 400 },
-    { "name": "cut-hands-tablet", "kind": "cutout", "source": "hands-tablet", "width": 1200, "smWidth": 600, "bgCorners": "top", "mark": [0.948, 0.931], "distance": 34, "screen": [0.259, 0.224, 0.741, 0.711] },
-    { "name": "cut-mitra-hero", "kind": "cutout", "source": "mitra-hero", "width": 800, "smWidth": 400 },
-    { "name": "cut-mitra-happy", "kind": "cutout", "source": "mitra-happy", "width": 800, "smWidth": 400 }
+    {
+      "name": "bg-hero",
+      "kind": "backdrop",
+      "source": "bg-hero",
+      "width": 1600,
+      "smWidth": 800
+    },
+    {
+      "name": "bg-queue",
+      "kind": "backdrop",
+      "source": "bg-queue",
+      "crop": "border",
+      "mark": [
+        0.981,
+        0.962
+      ],
+      "width": 1600,
+      "smWidth": 800
+    },
+    {
+      "name": "bg-queue-empty",
+      "kind": "backdrop",
+      "source": "bg-queue-empty",
+      "crop": "border",
+      "mark": [
+        0.981,
+        0.962
+      ],
+      "width": 1600,
+      "smWidth": 800
+    },
+    {
+      "name": "cut-citizen-queue",
+      "kind": "cutout",
+      "source": "bg-queue",
+      "diffWith": "bg-queue-empty",
+      "crop": "border",
+      "mark": [
+        0.981,
+        0.962
+      ],
+      "width": 1400,
+      "smWidth": 700
+    },
+    {
+      "name": "bg-booth",
+      "kind": "backdrop",
+      "source": "bg-booth",
+      "width": 1600,
+      "smWidth": 800
+    },
+    {
+      "name": "bg-inhand",
+      "kind": "backdrop",
+      "source": "bg-inhand",
+      "width": 1600,
+      "smWidth": 800
+    },
+    {
+      "name": "bg-footer",
+      "kind": "backdrop",
+      "source": "bg-footer",
+      "width": 1600,
+      "smWidth": 800
+    },
+    {
+      "name": "bg-counter-clerk",
+      "kind": "backdrop",
+      "source": "bg-counter-clerk",
+      "crop": "border",
+      "inset": 0.046,
+      "mark": [
+        0.981,
+        0.962
+      ],
+      "width": 1600,
+      "smWidth": 800
+    },
+    {
+      "name": "bg-counter-clerk-smile",
+      "kind": "backdrop",
+      "source": "bg-counter-clerk-smile",
+      "crop": "border",
+      "inset": 0.046,
+      "mark": [
+        0.981,
+        0.962
+      ],
+      "width": 1600,
+      "smWidth": 800
+    },
+    {
+      "name": "cut-citizen-walk",
+      "kind": "cutout",
+      "source": "citizen-sheet",
+      "x": [
+        0.23,
+        0.5
+      ],
+      "width": 800,
+      "smWidth": 400,
+      "trim": {
+        "left": 0.01268,
+        "top": 0.13927,
+        "width": 0.97464,
+        "height": 0.754
+      }
+    },
+    {
+      "name": "cut-citizen-tablet",
+      "kind": "cutout",
+      "source": "citizen-sheet",
+      "x": [
+        0.5,
+        0.77
+      ],
+      "width": 800,
+      "smWidth": 400,
+      "trim": {
+        "left": 0.00158,
+        "top": 0.14384,
+        "width": 0.93978,
+        "height": 0.74772
+      }
+    },
+    {
+      "name": "cut-hands-tablet",
+      "kind": "cutout",
+      "source": "hands-tablet",
+      "width": 1200,
+      "smWidth": 600,
+      "bgCorners": "top",
+      "mark": [
+        0.948,
+        0.931
+      ],
+      "distance": 34,
+      "sourceScreen": [
+        0.259,
+        0.224,
+        0.741,
+        0.711
+      ],
+      "trim": {
+        "left": 0,
+        "top": 0.1855,
+        "width": 1,
+        "height": 0.8145
+      },
+      "screen": [
+        0.259,
+        0.0473,
+        0.741,
+        0.6452
+      ]
+    },
+    {
+      "name": "cut-mitra-hero",
+      "kind": "cutout",
+      "source": "mitra-hero",
+      "width": 800,
+      "smWidth": 400,
+      "trim": {
+        "left": 0.11872,
+        "top": 0.17337,
+        "width": 0.7911,
+        "height": 0.66396
+      }
+    },
+    {
+      "name": "cut-mitra-happy",
+      "kind": "cutout",
+      "source": "mitra-happy",
+      "width": 800,
+      "smWidth": 400,
+      "trim": {
+        "left": 0.21918,
+        "top": 0.1738,
+        "width": 0.62614,
+        "height": 0.66353
+      }
+    }
   ]
 }

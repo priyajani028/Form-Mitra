@@ -6,7 +6,12 @@ const root = process.cwd();
 const manifest = JSON.parse(
   readFileSync(path.join(root, 'design/illustrations/landing-images.json'), 'utf8'),
 ) as {
-  outputs: { name: string; width: number; smWidth: number; kind: 'backdrop' | 'cutout'; screen?: number[] }[];
+  outputs: { name: string; width: number; smWidth: number; kind: 'backdrop' | 'cutout';
+    screen?: number[];
+    sourceScreen?: number[];
+    diffWith?: string;
+    trim?: { left: number; top: number; width: number; height: number };
+  }[];
 };
 const file = (n: string) => path.join(root, 'public/landing', n);
 
@@ -32,12 +37,24 @@ describe('landing assets', () => {
     }
   });
 
-  it('records the tablet screen box', () => {
+  it('records the tablet screen box, re-mapped to the trimmed output', () => {
     const t = manifest.outputs.find((o) => o.name === 'cut-hands-tablet');
     expect(t?.screen).toHaveLength(4);
     for (const v of t!.screen!) {
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThanOrEqual(1);
+    }
+    const [x0, y0, x1, y1] = t!.screen!;
+    expect(x1).toBeGreaterThan(x0);
+    expect(y1).toBeGreaterThan(y0);
+    const trimmed = t!.trim && (t!.trim.left > 0 || t!.trim.top > 0 || t!.trim.width < 1 || t!.trim.height < 1);
+    if (trimmed) expect(t!.screen).not.toEqual(t!.sourceScreen);
+    else expect(t!.screen).toEqual(t!.sourceScreen);
+  });
+
+  it('records trim offsets for every cut-out that is trimmed', () => {
+    for (const o of manifest.outputs.filter((x) => x.kind === 'cutout' && !x.diffWith)) {
+      expect(o.trim, o.name).toBeDefined();
     }
   });
 });
