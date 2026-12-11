@@ -898,6 +898,8 @@
   "landing.hero_tablet_greet": "Hello, I am Mitra. What do you need today?",
   "landing.hero_heard": "I want to correct my son's name on his birth certificate.",
   "landing.hero_reply": "Sure. First, do you have the old birth certificate with you?",
+  "landing.hero_card_heard": "I want to correct my son's name on his birth certificate.",
+  "landing.hero_card_ready": "Birth certificate name correction: form ready.",
   "landing.problem_title": "The queue is long. The form is the hard part.",
   "landing.problem_lead": "People come with the right papers and still get stuck on the written form.",
   "landing.problem_her": "She came to correct her son's name. This is her second visit.",

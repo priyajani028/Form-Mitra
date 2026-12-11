@@ -156,6 +156,14 @@ img.lp-layer { object-fit: contain; }
 /* the tablet's stand, down to the floor */
 .lp-hero-tablet::after { content: ''; flex: none; width: 4%; height: 110%; background: linear-gradient(90deg, #6f6a62, #a8a197 45%, #6f6a62); }
 .lp-device { flex: none; width: 100%; aspect-ratio: 4 / 3; min-height: 0; overflow: hidden; padding: 3.5%; border-radius: 6% / 8%; background: #4d4943; box-shadow: 0 12px 24px rgba(59, 35, 24, .3); }
+.lp-device-wrap { position: relative; width: 100%; }
+/* two result cards below the tablet, off its lower edge and clear of Mitra (she is to its left): "heard" in 0-45% of a 9 s loop, "ready" in 50-95% */
+.lp-hero-cards { position: absolute; left: 6%; right: 0; top: calc(100% + 10px); display: grid; z-index: 1; }
+.lp-hero-cards > div { grid-area: 1 / 1; opacity: 0; animation: lp-card-a 9s ease-out infinite; }
+.lp-hero-cards > .lp-card-b { animation-name: lp-card-b; }
+.lp-hero-cards .lp-result { font-size: clamp(12px, 1.15vw, 16px); padding: 10px 14px; }
+@keyframes lp-card-a { 0% { opacity: 0; translate: 0 12px; } 5% { opacity: 1; translate: 0 0; } 40% { opacity: 1; translate: 0 0; } 45%, 100% { opacity: 0; translate: 0 0; } }
+@keyframes lp-card-b { 0%, 50% { opacity: 0; translate: 0 12px; } 55% { opacity: 1; translate: 0 0; } 90% { opacity: 1; translate: 0 0; } 95%, 100% { opacity: 0; translate: 0 0; } }
 .lp-device .lp-tab { height: 100%; border-radius: 3%; }
 
 /* ---------- tablet screens (the app mock-up); sized in cqw of the screen box that holds them ---------- */
@@ -163,9 +171,9 @@ img.lp-layer { object-fit: contain; }
 .lp-tab { position: relative; width: 100%; height: 100%; overflow: hidden; background: #fffaf0; color: var(--lp-ink);
   display: flex; flex-direction: column; gap: 3cqw; padding: 5cqw; font-size: 5cqw; line-height: 1.25; }
 .lp-tab-mitra { font-weight: 700; }
-/* the hero tablet's loop (10 s): A = the greeting, word by word, and the mic listening; B = what she heard, then the
+/* the hero tablet's loop (12 s): A = the greeting, word by word, and the mic listening; B = what she heard, then the
    reply. Both frames share one cell; only opacity and position move. The resting state (no animation) is frame B. */
-.lp-tab-loop { --loop: 10s; display: grid; padding: 6cqw; }
+.lp-tab-loop { --loop: 12s; display: grid; padding: 6cqw; }
 .lp-loop-a, .lp-loop-b { grid-area: 1 / 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 .lp-loop-a { align-items: center; text-align: center; gap: 7cqw; opacity: 0; animation: lp-loop-a var(--loop) linear infinite; }
 .lp-loop-greet { font-size: 7.6cqw; line-height: 1.2; }
@@ -226,11 +234,15 @@ img.lp-layer { object-fit: contain; }
 /* ---------- 2 · problem: the hall dims, she stays lit ---------- */
 .lp-spot { position: absolute; inset: 0; opacity: 0; background: rgba(42, 24, 16, .5); }
 .lp-spot.on { opacity: 1; }
-.lp-facts { display: grid; gap: 14px; }
-.lp-facts li { display: grid; gap: 4px; padding: 14px 18px; border-radius: 14px; background: #fff6e4;
+.lp-count { font-variant-numeric: tabular-nums; }
+.lp-steps { display: grid; gap: 14px; }
+.lp-steps li { display: grid; gap: 4px; padding: 14px 18px; border-radius: 14px; background: #fff6e4;
   box-shadow: inset 4px 0 0 var(--lp-terracotta), 0 0 0 1px rgba(167, 120, 99, .3), 0 2px 8px rgba(87, 53, 43, .06); }
-.lp-facts strong { font-size: 19px; line-height: 1.3; }
-.lp-facts span { font-size: 16px; line-height: 1.4; color: var(--lp-ink-soft); }
+.lp-steps strong { font-size: 19px; line-height: 1.3; }
+.lp-steps li > span { font-size: 16px; line-height: 1.4; color: var(--lp-ink-soft); }
+/* one fact at a time: the moving story sets data-active; wide screens with reduced motion use the step nearest the middle */
+.lp[data-mode="full"] .lp-steps li { transition: opacity .4s, filter .4s; }
+.lp[data-mode="full"] .lp-steps li[data-active="false"], .lp-steps[data-io="true"] li[data-active="false"] { opacity: .35; filter: blur(1.5px); }
 
 /* ---------- 3 · solution: the booth tablet is on ---------- */
 .lp-booth-screen { border-radius: 12%; transform: rotate(-4deg) skewX(-6deg); background: #fff3cf; box-shadow: 0 0 6px 2px rgba(255, 226, 150, .9), 0 0 18px 6px rgba(232, 184, 83, .55); opacity: 0; }
@@ -387,6 +399,8 @@ img.lp-layer { object-fit: contain; }
 /* ---------- reduced motion: nothing moves on its own; the hero tablet rests on its heard-and-reply frame ---------- */
 @media (prefers-reduced-motion: reduce) {
   .lp-bob, .lp-marquee-track { animation: none; }
+  .lp-hero-cards { gap: 8px; }
+  .lp-hero-cards > div { animation: none; grid-area: auto; opacity: 1; }
   .lp-loop-a, .lp-loop-greet span, .lp-loop-mic::before, .lp-loop-mic::after, .lp-loop-heard, .lp-loop-reply { animation: none; }
   .lp-btn, .lp .lp-flip-btn { transition: none; }
   .lp-btn:hover, .lp .lp-flip-btn:hover { transform: none; }

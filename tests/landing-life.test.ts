@@ -79,10 +79,10 @@ describe('reduced motion', () => {
     const blocks = css.split('@media (prefers-reduced-motion: reduce)').slice(1);
     expect(blocks.length).toBeGreaterThan(0);
     const block = blocks.join('\n');
-    for (const sel of ['.lp-bob', '.lp-marquee-track', '.lp-loop-', '.lp-btn']) expect(block, sel).toContain(sel);
+    for (const sel of ['.lp-bob', '.lp-marquee-track', '.lp-loop-', '.lp-hero-cards', '.lp-btn']) expect(block, sel).toContain(sel);
     expect(block).toMatch(/animation: none/);
     // every keyframe the page defines belongs to a piece this block stops
     const frames = Array.from(css.matchAll(/@keyframes ([\w-]+)/g)).map((m) => m[1]).sort();
-    expect(frames).toEqual(['lp-bob', 'lp-loop-a', 'lp-loop-heard', 'lp-loop-reply', 'lp-loop-ring', 'lp-loop-word', 'lp-marquee']);
+    expect(frames).toEqual(['lp-bob', 'lp-card-a', 'lp-card-b', 'lp-loop-a', 'lp-loop-heard', 'lp-loop-reply', 'lp-loop-ring', 'lp-loop-word', 'lp-marquee']);
   });
 });

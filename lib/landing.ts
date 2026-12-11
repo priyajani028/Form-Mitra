@@ -36,7 +36,7 @@ export const NAV_KEY: Record<NavSection, string> = { how: 'landing.nav_how', pro
 /** Every landing.* text, in page order. Those marked [n] are lists of n lines; the rest are single strings. */
 export const LANDING_KEYS: readonly string[] = [
   'landing.nav_start', 'landing.nav_staff', 'landing.nav_lang', 'landing.nav_how', 'landing.nav_privacy', 'landing.nav_services', 'landing.nav_sections',
-  'landing.hero_title', 'landing.hero_lead', 'landing.hero_points' /* [3] */, 'landing.hero_tablet_greet', 'landing.hero_heard', 'landing.hero_reply',
+  'landing.hero_title', 'landing.hero_lead', 'landing.hero_points' /* [3] */, 'landing.hero_tablet_greet', 'landing.hero_heard', 'landing.hero_reply', 'landing.hero_card_heard', 'landing.hero_card_ready',
   'landing.problem_title', 'landing.problem_lead', 'landing.problem_her',
   'landing.fact_visitors', 'landing.fact_visitors_note', 'landing.fact_digital', 'landing.fact_digital_note', 'landing.fact_form', 'landing.fact_form_note',
   'landing.solution_title', 'landing.solution_lead', 'landing.solution_points' /* [3] */,

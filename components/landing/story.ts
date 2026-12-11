@@ -137,7 +137,7 @@ function problem(gsap: Gsap, root: HTMLElement) {
   tl.fromTo(q('[data-layer="spot"]'), { autoAlpha: 0 }, { autoAlpha: 0.45, duration: 0.3 }, 0)
     .fromTo(q('.lp-bg'), { filter: 'saturate(1) brightness(1)' }, { filter: 'saturate(.45) brightness(.9)', duration: 0.3 }, 0)
     .fromTo(q('.lp-caption'), { opacity: 0, y: 18, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.1, ease: 'back.out(2)' }, 0.22);
-  q('.lp-facts li').forEach((li, i) => {
+  q('.lp-steps li').forEach((li, i) => {
     tl.fromTo(li, { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.12, ease: 'power2.out' }, 0.38 + i * 0.16);
   });
 }

@@ -4,6 +4,7 @@ import { startHref } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
 import { ArtImg, Frame } from '../Frame';
+import ResultCard from '../ResultCard';
 
 /**
  * The hero tablet's demo conversation, looped by CSS (app/landing.css, .lp-loop-*): the greeting appears word by word,
@@ -53,8 +54,14 @@ export default function Hero({ lang }: { lang: Lang }) {
         layers={<ArtImg name={ART['hero-mitra'].src} eager sizes="(min-width: 900px) 30vw, 70vw" className="lp-layer lp-bob" style={place(ART['hero-mitra'].box)} />}
       >
         <div className="lp-layer lp-hero-tablet" style={place(ART['hero-tablet'].box)}>
-          <div className="lp-device">
-            <HeroTablet lang={lang} />
+          <div className="lp-device-wrap">
+            <div className="lp-device">
+              <HeroTablet lang={lang} />
+            </div>
+            <div className="lp-hero-cards">
+              <div className="lp-card-a"><ResultCard icon="heard" text={t(lang, 'landing.hero_card_heard')} /></div>
+              <div className="lp-card-b"><ResultCard icon="ready" tone="good" text={t(lang, 'landing.hero_card_ready')} /></div>
+            </div>
           </div>
         </div>
       </Frame>
