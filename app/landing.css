@@ -150,11 +150,13 @@ img.lp-layer { object-fit: contain; }
 .lp-loop-a, .lp-loop-b { grid-area: 1 / 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 .lp-loop-a { align-items: center; text-align: center; gap: 7cqw; opacity: 0; animation: lp-loop-a var(--loop) linear infinite; }
 .lp-loop-greet { font-size: 7.6cqw; line-height: 1.2; }
-.lp-loop-greet span { animation: lp-loop-word var(--loop) linear infinite; animation-delay: calc(var(--i) * .14s); }
+/* each word keeps its offset in every cycle (a delay shifts the whole repeating timeline); `backwards` holds it hidden
+   during its first delay instead of showing it whole */
+.lp-loop-greet span { animation: lp-loop-word var(--loop) linear calc(var(--i) * .14s) infinite backwards; }
 .lp-loop-mic { position: relative; }
 .lp-loop-mic::before, .lp-loop-mic::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1cqw solid var(--lp-cobalt); opacity: 0;
   animation: lp-loop-ring var(--loop) linear infinite; }
-.lp-loop-mic::after { animation-delay: .45s; }
+.lp-loop-mic::after { animation-delay: .45s; animation-fill-mode: backwards; }
 .lp-loop-b { gap: 4cqw; }
 .lp-loop-heard { font-size: 5.6cqw; line-height: 1.25; max-width: 86%; animation: lp-loop-heard var(--loop) ease-out infinite; }
 .lp-loop-reply { align-self: flex-start; max-width: 90%; padding: 2.4cqw 4cqw; border-radius: 4cqw 4cqw 4cqw 1cqw; background: #e4ebf3; font-size: 6cqw; line-height: 1.25;
@@ -356,6 +358,8 @@ img.lp-layer { object-fit: contain; }
 .lp-dd-proof { width: clamp(38px, 4.4vw, 64px); }
 .lp-dd-proof-1 { left: clamp(10px, 8vw, 160px); top: clamp(64px, 7vw, 100px); }
 .lp-dd-proof-2 { right: clamp(10px, 8vw, 160px); left: auto; top: clamp(80px, 8vw, 116px); }
+/* phones: above the heading, so a long title never runs into them */
+@media (max-width: 599.98px) { .lp-dd-proof-1 { top: 30px; } .lp-dd-proof-2 { top: 40px; } }
 /* frame doodles keep a size that reads on a phone */
 .lp-frame > .lp-doodle { min-width: 28px; }
 
