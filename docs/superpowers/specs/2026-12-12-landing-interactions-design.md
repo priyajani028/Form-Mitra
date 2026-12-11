@@ -12,6 +12,10 @@ The user reviewed the built page. The story reads as a set of framed boxes with 
 - Buttons in the reference's style; the hero tablet animated; the desk screen fitting the monitor; more animation and interaction across the page; small animated vector pieces, footer included.
 - Do not push; the user checks first.
 
+## Correction from the user (2026-12-12, after seeing R1)
+
+Only the **buttons** take the reference's look: a solid border with a hard offset shadow that makes them feel raised (3D). **Nothing is tilted**: not the buttons, not the cards, not the text panels. **No small sticker doodles.** They add no value, and the site is for government and officials, so it must not look childish. Calls 1, 2 and 6 below are amended to match: the cards go back to calm, untilted panels, and the doodles are removed. Liveliness should come from the story motion itself, not from decoration.
+
 ## Calls made by Claude (correct any)
 
 1. **Sticker buttons.** 3 px ink border, 14 px radius, hard shadow `4px 4px 0 var(--lp-ink)` with no blur, a slight tilt (alternating about ±1°). On hover the button lifts (`translate(-1px,-1px)`, shadow 5 px) and wiggles its tilt a little; on press it sinks into the shadow (`translate(3px,3px)`, shadow 1 px). Primary is a cobalt fill with cream text; secondary is a cream fill with ink text. The same sticker treatment goes on the language switch, the caption cards, the fact cards and the proof cards. The poster art stays unframed.
