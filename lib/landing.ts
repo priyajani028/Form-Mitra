@@ -40,8 +40,13 @@ export const LANDING_KEYS: readonly string[] = [
   'landing.problem_title', 'landing.problem_lead', 'landing.problem_her',
   'landing.fact_visitors', 'landing.fact_visitors_note', 'landing.fact_digital', 'landing.fact_digital_note', 'landing.fact_form', 'landing.fact_form_note',
   'landing.solution_title', 'landing.solution_lead', 'landing.solution_points' /* [3] */,
-  'landing.inhand_title', 'landing.step_need', 'landing.step_papers', 'landing.step_spell', 'landing.step_token',
-  'landing.caption_need', 'landing.caption_papers', 'landing.caption_spell', 'landing.caption_token',
+  'landing.inhand_title', 'landing.inhand_lead',
+  'landing.how_need_title', 'landing.how_need_text', 'landing.how_need_card',
+  'landing.how_check_title', 'landing.how_check_text',
+  'landing.how_papers_title', 'landing.how_papers_text',
+  'landing.how_question_title', 'landing.how_question_text',
+  'landing.how_spell_title', 'landing.how_spell_text', 'landing.how_spell_card',
+  'landing.how_token_title', 'landing.how_token_text', 'landing.how_token_card',
   'landing.tablet_back', 'landing.tablet_next', 'landing.try_it',
   'landing.counter_title', 'landing.counter_lead', 'landing.counter_points' /* [4] */,
   'landing.desk_title', 'landing.desk_waiting', 'landing.desk_have', 'landing.desk_bringing', 'landing.desk_missing', 'landing.desk_done', 'landing.desk_print',
@@ -56,8 +61,8 @@ export const LANDING_KEYS: readonly string[] = [
 export const SCENES = ['hero', 'problem', 'solution', 'inhand', 'counter', 'proof', 'footer'] as const;
 export type SceneId = (typeof SCENES)[number];
 
-/** The app screens the in-hand scene steps through. */
-export const STORY_STEPS = ['need', 'papers', 'spell', 'token'] as const;
+/** The app screens the in-hand scene steps through: README "The solution", from the request to the token. */
+export const STORY_STEPS = ['need', 'check', 'papers', 'question', 'spell', 'token'] as const;
 export type StoryStep = (typeof STORY_STEPS)[number];
 
 /** The step one forward (1) or back (-1); stops at the ends. */
@@ -69,7 +74,7 @@ export function nextStep(s: StoryStep, dir: 1 | -1): StoryStep {
 /** The moving story (pinned, scrubbed scenes) runs only where this matches; elsewhere the page is the still story. */
 export const FULL_MQ = '(min-width: 900px) and (prefers-reduced-motion: no-preference)';
 
-/** The step at a position (0 to 1) across the in-hand scene: equal quarters; out of range is clamped. */
+/** The step at a position (0 to 1) across the in-hand scene: six equal parts; out of range is clamped. */
 export function stepAt(progress: number): StoryStep {
   const i = Math.floor(progress * STORY_STEPS.length);
   return STORY_STEPS[Math.min(STORY_STEPS.length - 1, Math.max(0, i))];
@@ -77,6 +82,9 @@ export function stepAt(progress: number): StoryStep {
 
 /** Sample data for the mock screens (made up, no real person). */
 export const SAMPLE_TOKEN = '4821';
+
+/** The steps that end in a result card, and its icon (the card's text is landing.how_<step>_card). */
+export const STEP_CARD: Partial<Record<StoryStep, 'heard' | 'check' | 'token'>> = { need: 'heard', spell: 'check', token: 'token' };
 export const SAMPLE_NAME = { latin: 'Rudra Mahendrabhai Patel', spelled: 'R-U-D-R-A', gu: 'રુદ્ર મહેન્દ્રભાઈ પટેલ' };
 
 /** The services strip, as README.md states today's scope: title keys of the services working end to end, then the planned ones. */

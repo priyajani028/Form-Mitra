@@ -1,12 +1,22 @@
 import { t } from '../../../lib/i18n';
-import { STORY_STEPS, nextStep, startHref, type StoryStep } from '../../../lib/landing';
+import { STEP_CARD, STORY_STEPS, nextStep, startHref, type StoryStep } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
-import Caption from '../Caption';
 import { ArtImg } from '../Frame';
+import ResultCard from '../ResultCard';
 import TabletScreen from '../TabletScreen';
 
-/** 4 · In her hands: one tablet in her hands, tapped through the four app steps with Back / Next. */
+/** The result card a step ends in, if it has one. */
+function StepCard({ lang, step }: { lang: Lang; step: StoryStep }) {
+  const icon = STEP_CARD[step];
+  return icon ? <ResultCard icon={icon} text={t(lang, `landing.how_${step}_card`)} tone={step === 'need' ? 'plain' : 'good'} /> : null;
+}
+
+/**
+ * 4 · How it works: six steps beside one tablet in her hands. A step in the list, a dot's Back / Next, or (in the
+ * moving story) the scroll picks which app screen the tablet shows. In the still story on phones, and without
+ * JavaScript, the tablet gives way and each step shows its own small screen under its text.
+ */
 export default function InHand({ lang, step, onStep }: { lang: Lang; step: StoryStep; onStep: (s: StoryStep) => void }) {
   const first = step === STORY_STEPS[0];
   const last = step === STORY_STEPS[STORY_STEPS.length - 1];
@@ -23,49 +33,63 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
           <span className="lp-layer lp-booth-screen lit" style={place(ART['booth-tablet'].box)} />
         </div>
       </div>
-      <div className="lp-inhand-head">
-        <h2 id="inhand-title">{t(lang, 'landing.inhand_title')}</h2>
-        <a className="lp-btn lp-btn-1" href={startHref(lang)}>{t(lang, 'landing.try_it')}</a>
-      </div>
-      <div className="lp-step">
-        <h3>{t(lang, `landing.step_${step}`)}</h3>
-        <div className="lp-hold">
-          <div className="lp-hold-frame">
-            <ArtImg name={ART['hands-tablet'].src} sizes="(min-width: 900px) 46vw, 150vw" className="lp-layer" style={place(ART['hands-tablet'].box)} layer="hands" />
-            <div className="lp-layer lp-hold-screen" style={place(ART['hands-screen'].box)} data-layer="screen">
-              <TabletScreen lang={lang} step={step} />
-            </div>
+      <div className="lp-how">
+        <div className="lp-how-text lp-panel">
+          <div className="lp-inhand-head">
+            <h2 id="inhand-title">{t(lang, 'landing.inhand_title')}</h2>
+            <p>{t(lang, 'landing.inhand_lead')}</p>
           </div>
-        </div>
-        <div className="lp-step-say" aria-live="polite">
-          <Caption text={t(lang, `landing.caption_${step}`)} target={`screen-${step}`} />
-        </div>
-        <div className="lp-step-nav">
-          <button type="button" className="lp-btn lp-btn-2" disabled={first} onClick={() => onStep(nextStep(step, -1))}>
-            {t(lang, 'landing.tablet_back')}
-          </button>
-          <ol className="lp-dots">
-            {STORY_STEPS.map((s) => (
-              <li key={s} className="lp-dot" aria-label={t(lang, `landing.step_${s}`)} aria-current={s === step ? 'step' : undefined} />
+          <ol className="lp-how-steps">
+            {STORY_STEPS.map((s, i) => (
+              <li key={s} data-active={s === step}>
+                <button type="button" className="lp-how-step" aria-current={s === step ? 'step' : undefined} onClick={() => onStep(s)}>
+                  <span className="lp-how-n" aria-hidden="true">{i + 1}</span>
+                  <span className="lp-how-words">
+                    <strong>{t(lang, `landing.how_${s}_title`)}</strong>
+                    <span>{t(lang, `landing.how_${s}_text`)}</span>
+                  </span>
+                </button>
+                {/* the still story on phones, and no JavaScript: this step's own screen, under its text */}
+                <div className="lp-how-shot">
+                  <div className="lp-how-screen"><TabletScreen lang={lang} step={s} /></div>
+                  <StepCard lang={lang} step={s} />
+                </div>
+              </li>
             ))}
           </ol>
-          <button type="button" className="lp-btn lp-btn-1" disabled={last} onClick={() => onStep(nextStep(step, 1))}>
-            {t(lang, 'landing.tablet_next')}
-          </button>
+          <a className="lp-btn lp-btn-1" href={startHref(lang)}>{t(lang, 'landing.try_it')}</a>
+        </div>
+        <div className="lp-step">
+          <div className="lp-hold">
+            <div className="lp-hold-frame">
+              <ArtImg name={ART['hands-tablet'].src} sizes="(min-width: 900px) 46vw, 150vw" className="lp-layer" style={place(ART['hands-tablet'].box)} layer="hands" />
+              <div className="lp-layer lp-hold-screen" style={place(ART['hands-screen'].box)} data-layer="screen">
+                <TabletScreen lang={lang} step={step} />
+              </div>
+            </div>
+          </div>
+          <div className="lp-step-card" aria-live="polite">
+            <StepCard lang={lang} step={step} />
+          </div>
+          <div className="lp-step-nav">
+            <button type="button" className="lp-btn lp-btn-2" disabled={first} onClick={() => onStep(nextStep(step, -1))}>
+              {t(lang, 'landing.tablet_back')}
+            </button>
+            {/* the list of steps names them for assistive tech; the dots only show where you are */}
+            <ol className="lp-dots" aria-hidden="true">
+              {STORY_STEPS.map((s) => (
+                <li key={s} className="lp-dot" data-on={s === step || undefined} />
+              ))}
+            </ol>
+            <button type="button" className="lp-btn lp-btn-1" disabled={last} onClick={() => onStep(nextStep(step, 1))}>
+              {t(lang, 'landing.tablet_next')}
+            </button>
+          </div>
         </div>
       </div>
-      {/* no JavaScript: the tablet cannot be tapped, so show all four steps (browsers with JS skip this block) */}
+      {/* no JavaScript: nothing can be tapped, so the tablet gives way to each step's own screen (JS browsers skip this) */}
       <noscript>
-        <style>{'.lp-step{display:none!important}'}</style>
-        <ol className="lp-strip">
-          {STORY_STEPS.map((s) => (
-            <li key={s} className="lp-strip-step">
-              <h3>{t(lang, `landing.step_${s}`)}</h3>
-              <div className="lp-strip-screen"><TabletScreen lang={lang} step={s} /></div>
-              <Caption text={t(lang, `landing.caption_${s}`)} target={`screen-${s}`} />
-            </li>
-          ))}
-        </ol>
+        <style>{'.lp-step{display:none!important}.lp-how-shot{display:flex!important}.lp-how-step{pointer-events:none}'}</style>
       </noscript>
     </>
   );

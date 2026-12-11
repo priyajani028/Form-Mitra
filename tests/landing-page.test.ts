@@ -47,7 +47,7 @@ describe('landing page (still story)', () => {
     expect(en).toContain('4821');
     expect(en).toContain('data-step="need"');
     const inhand = en.slice(en.indexOf('id="inhand"'), en.indexOf('id="counter"'));
-    expect(inhand).toContain('R-U-D-R-A'); // with JavaScript off the scene still tells all four steps
+    expect(inhand).toContain('R-U-D-R-A'); // with JavaScript off the scene still tells all six steps
     expect(inhand.replace(/<[^>]+>/g, '')).toContain('4821');
   });
 

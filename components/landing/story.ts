@@ -21,7 +21,7 @@ export type Story = {
   toStep(s: StoryStep): boolean;
 };
 
-/** Share of the in-hand scene spent zooming into the tablet; the four steps share the rest. */
+/** Share of the in-hand scene spent zooming into the tablet; the six steps share the rest. */
 const ZOOM = 0.2;
 
 const STILL: Story = { refresh() {}, stop() {}, toStep: () => false };
@@ -178,7 +178,7 @@ function solution(gsap: Gsap, root: HTMLElement) {
 
 /**
  * 4 · In her hands: the camera zooms into the booth tablet until it is the screen in her hands; then the scroll steps
- * the app through its four screens (onStep), and the captions follow.
+ * the app through its six screens (onStep), and the list and result card follow.
  */
 function inHand(gsap: Gsap, root: HTMLElement, onStep: (s: StoryStep) => void): Trigger | null {
   const scene = root.querySelector<HTMLElement>('#inhand');
@@ -201,7 +201,7 @@ function inHand(gsap: Gsap, root: HTMLElement, onStep: (s: StoryStep) => void): 
       if (s !== last) onStep((last = s));
     },
   });
-  const ui = scene.querySelectorAll('.lp-inhand-head, .lp-step > h3, .lp-step-say, .lp-step-nav');
+  const ui = scene.querySelectorAll('.lp-how-text, .lp-step-card, .lp-step-nav');
   tl.fromTo(zoom, { x: 0, y: 0, scale: 1 }, { x: () => fit().x, y: () => fit().y, scale: () => fit().k, duration: 0.15, ease: 'power3.in' }, 0)
     .fromTo(zoom, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.05 }, 0.11)
     .fromTo(scene.querySelector('[data-layer="hands"]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.05 }, 0.11)

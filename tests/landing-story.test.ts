@@ -28,19 +28,23 @@ const handAll = (step: StoryStep) =>
 // the interactive tablet only (without the no-JS fallback)
 const hand = (step: StoryStep) => handAll(step).replace(/<noscript>.*<\/noscript>/s, '');
 const buttons = (html: string) => Array.from(html.matchAll(/<button[^>]*>/g)).map((m) => m[0]);
+// the tablet's Back / Next (after the six step buttons)
+const nav = (html: string) => buttons(html).filter((b) => b.includes('lp-btn'));
 
 describe('story steps', () => {
   it('nextStep moves one step and stops at the ends', () => {
     expect(nextStep('need', -1)).toBe('need');
-    expect(nextStep('need', 1)).toBe('papers');
-    expect(nextStep('papers', -1)).toBe('need');
+    expect(nextStep('need', 1)).toBe('check');
+    expect(nextStep('check', -1)).toBe('need');
     expect(nextStep('token', 1)).toBe('token');
   });
 
-  it('stepAt splits the scene into equal quarters', () => {
+  it('stepAt splits the scene into six equal parts', () => {
     expect(stepAt(0)).toBe('need');
-    expect(stepAt(0.26)).toBe('papers');
-    expect(stepAt(0.6)).toBe('spell');
+    expect(stepAt(0.17)).toBe('check');
+    expect(stepAt(0.34)).toBe('papers');
+    expect(stepAt(0.5)).toBe('question');
+    expect(stepAt(0.7)).toBe('spell');
     expect(stepAt(0.99)).toBe('token');
     expect(stepAt(1)).toBe('token');
     expect(stepAt(-0.1)).toBe('need');
@@ -49,38 +53,53 @@ describe('story steps', () => {
 
 describe('the tablet in her hands', () => {
   it('disables Back on the first step', () => {
-    const b = buttons(hand('need'));
+    const b = nav(hand('need'));
+    expect(b).toHaveLength(2);
     expect(b[0]).toContain('disabled');
     expect(b[1]).not.toContain('disabled');
   });
 
   it('disables Next on the last step and shows the token', () => {
     const html = hand('token');
-    const b = buttons(html);
+    const b = nav(html);
     expect(b[0]).not.toContain('disabled');
     expect(b[1]).toContain('disabled');
     expect(html.replace(/<[^>]+>/g, '')).toContain('4821'); // one span per digit
   });
 
-  it('marks the current dot, shows one caption, links to the app', () => {
+  it('marks the current step and dot, shows its result card, links to the app', () => {
     const html = hand('spell');
     expect(html).toContain('R-U-D-R-A');
     expect(html.match(/aria-current="step"/g)).toHaveLength(1);
-    expect(html.match(/class="lp-caption"/g)).toHaveLength(1);
+    expect(html.match(/data-on="true"/g)).toHaveLength(1);
+    const live = html.match(/<div class="lp-step-card" aria-live="polite">(.*?)<\/div><div class="lp-step-nav"/s)![1];
+    expect(live).toContain('Spelled back: R-U-D-R-A');
     expect(html).toContain('href="/start?lang=en"');
-    expect(html).toContain('aria-live="polite"');
+  });
+
+  it('shows no result card for a step without one', () => {
+    expect(hand('check')).toMatch(/<div class="lp-step-card" aria-live="polite"><\/div>/);
+  });
+
+  it('tells the tablet which step a click in the list picks', () => {
+    // the list is real buttons, one per step, before the tablet's Back / Next
+    const b = buttons(hand('need'));
+    expect(b).toHaveLength(6 + 2);
+    expect(b.slice(0, 6).every((x) => x.includes('lp-how-step'))).toBe(true);
   });
 });
 
 describe('the no-JS fallback', () => {
-  it('shows all four steps in the scene', () => {
-    const text = handAll('need').match(/<noscript>(.*)<\/noscript>/s)![1];
-    expect(text).toContain('R-U-D-R-A');
-    expect(text.replace(/<[^>]+>/g, '')).toContain('4821');
-    expect(text.match(/data-step="/g)).toHaveLength(4);
-    expect(text.match(/class="lp-caption"/g)).toHaveLength(4);
-    // the tablet's Back / Next do nothing without JavaScript: they are hidden
-    expect(text).toMatch(/<style>[^<]*\.lp-step\{display:none!important\}[^<]*<\/style>/);
+  it('shows all six steps, each with its own screen, and hides the tablet', () => {
+    const html = handAll('need');
+    const list = html.match(/<ol class="lp-how-steps">(.*?)<\/ol>/s)![1];
+    expect(list).toContain('R-U-D-R-A');
+    expect(list.replace(/<[^>]+>/g, '')).toContain('4821');
+    expect(list.match(/data-step="/g)).toHaveLength(6);
+    // the tablet's Back / Next do nothing without JavaScript: they are hidden, and each step's screen is shown
+    const style = html.match(/<noscript>(.*)<\/noscript>/s)![1];
+    expect(style).toMatch(/<style>[^<]*\.lp-step\{display:none!important\}[^<]*<\/style>/);
+    expect(style).toContain('.lp-how-shot{display:flex!important}');
   });
 });
 

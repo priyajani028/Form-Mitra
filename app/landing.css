@@ -251,30 +251,79 @@ img.lp-layer { object-fit: contain; }
 .lp-booth-screen { border-radius: 12%; transform: rotate(-4deg) skewX(-6deg); background: #fff3cf; box-shadow: 0 0 6px 2px rgba(255, 226, 150, .9), 0 0 18px 6px rgba(232, 184, 83, .55); opacity: 0; }
 .lp-booth-screen.lit { opacity: 1; }
 
-/* ---------- 4 · in her hands ---------- */
+/* ---------- 4 · how it works: six steps beside the tablet in her hands ---------- */
 .lp-inhand { overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 28px; }
 .lp-inhand-bg { position: absolute; inset: 0; }
-.lp-inhand-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 28px; padding: 18px 26px; border-radius: var(--lp-radius);
-  background: rgba(252, 236, 208, .9); text-align: center; }
-.lp-step { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 620px; }
-.lp-step-say { width: 100%; }
-.lp-step-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
-.lp-strip { position: relative; display: grid; gap: 24px; width: 100%; max-width: 1240px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.lp-strip-step { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.lp-strip-step h3 { padding: 4px 14px; border-radius: 999px; background: var(--lp-cream); color: var(--lp-cobalt); font-size: 17px; }
-.lp-strip-screen { container-type: inline-size; width: 100%; max-width: 300px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: #fffaf0; box-shadow: 0 0 0 3px var(--lp-ink); }
-.lp-dots { display: flex; gap: 10px; }
-.lp-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--lp-cream); box-shadow: inset 0 0 0 2px var(--lp-cobalt); }
-.lp-dot[aria-current] { background: var(--lp-cobalt); }
-.lp-step h3 { padding: 4px 14px; border-radius: 999px; background: var(--lp-cream); color: var(--lp-cobalt); font-size: 17px; margin-bottom: 8px; }
+.lp-how { position: relative; display: grid; gap: 24px; width: 100%; max-width: 1240px; align-items: center; }
+.lp-how-text { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.lp-inhand-head { display: grid; gap: 8px; }
+.lp-inhand-head p { font-size: 18px; line-height: 1.45; color: var(--lp-ink-soft); }
+.lp-how-steps { display: grid; gap: 4px; width: 100%; }
+.lp-how-steps > li { display: grid; gap: 12px; }
+/* a step: a quiet row; the current one gets a cobalt bar and a white ground */
+.lp-how-step { display: flex; gap: 14px; align-items: flex-start; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 12px; background: transparent;
+  color: var(--lp-ink); font: inherit; text-align: left; cursor: pointer; transition: background-color .3s, box-shadow .3s; }
+.lp-how-step:hover { background: rgba(255, 255, 255, .55); }
+.lp-how-step[aria-current="step"] { background: #fff; box-shadow: inset 4px 0 0 var(--lp-cobalt), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 12px rgba(31, 27, 22, .06); }
+.lp-how-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-top: 1px; border-radius: 50%; font-size: 15px; font-weight: 800;
+  color: var(--lp-cobalt); box-shadow: inset 0 0 0 1.5px var(--lp-cobalt); }
+.lp-how-step[aria-current="step"] .lp-how-n { background: var(--lp-cobalt); color: var(--lp-cream); }
+.lp-how-words { display: grid; gap: 2px; min-width: 0; }
+.lp-how-words strong { font-size: 18px; line-height: 1.3; }
+.lp-how-words > span { font-size: 16px; line-height: 1.4; color: var(--lp-ink-soft); }
+/* each step's own screen: shown on phones and without JavaScript (the noscript rule), where the tablet gives way */
+.lp-how-shot { display: none; flex-direction: column; gap: 10px; padding: 0 0 12px 56px; }
+.lp-how-screen { container-type: inline-size; width: 100%; max-width: 340px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #fffaf0;
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .08), 0 6px 16px rgba(31, 27, 22, .1); }
+.lp-how-shot .lp-result { align-self: flex-start; max-width: 340px; font-size: 15px; }
+.lp-step { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 620px; justify-self: center; }
+/* one line of card, always the same room, so Back / Next never jump between steps */
+.lp-step-card { display: flex; justify-content: center; min-height: 52px; margin-top: 4px; }
+.lp-step-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+.lp-dots { display: flex; gap: 8px; }
+.lp-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(45, 86, 134, .3); transition: width .3s, background-color .3s; }
+.lp-dot[data-on] { width: 22px; border-radius: 4px; background: var(--lp-cobalt); }
 .lp-hold { --vx: .19; --vy: 0; --vw: .62; --vh: .7; --ar: 1200 / 733; position: relative; width: 100%; overflow: hidden; }
 .lp-hold::before { content: ''; display: block; padding-top: calc(100% * var(--vh) / (var(--ar) * var(--vw))); }
 .lp-hold-frame { position: absolute; width: calc(100% / var(--vw)); left: calc(-100% * var(--vx) / var(--vw)); top: calc(-100% * var(--vy) / var(--vh)); aspect-ratio: var(--ar); }
 .lp-hold-frame img.lp-layer { width: 100%; height: 100%; }
 .lp-hold-screen { overflow: hidden; border-radius: 1%; }
-@media (min-width: 900px) {
-  .lp-hold { --vx: .04; --vw: .92; --vh: .8; }
+@media (max-width: 899.98px) {
+  /* phones: the list is the whole story, each step with its screen under its text */
+  .lp-step { display: none; }
+  .lp-how-shot { display: flex; }
+  .lp-how-step { cursor: default; }
+  .lp-how-step:hover { background: transparent; }
+  .lp-how-step[aria-current="step"] { background: transparent; box-shadow: none; }
+  .lp-how-step[aria-current="step"] .lp-how-n { background: transparent; color: var(--lp-cobalt); }
 }
+@media (max-width: 479.98px) {
+  .lp-how-shot { padding-left: 0; }
+  .lp-how-step { padding-inline: 4px; }
+}
+@media (min-width: 900px) {
+  .lp-how { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 4vw, 56px); }
+  .lp-hold { --vx: .04; --vw: .92; --vh: .8; }
+  /* the whole list fits one window beside the tablet (the moving story pins it) */
+  .lp-how-text { gap: 14px; padding-block: 22px; }
+  .lp .lp-inhand-head h2 { font-size: clamp(28px, 2.6vw, 38px); }
+  .lp-inhand-head p { font-size: 17px; }
+  .lp-how-step { padding: 7px 12px; }
+  .lp-how-words > span { font-size: 15px; line-height: 1.35; }
+}
+
+/* the app screens only the six steps show */
+.lp-rules { display: grid; gap: 2.5cqw; }
+.lp-rule { display: flex; align-items: center; justify-content: space-between; gap: 3cqw; padding: 2.5cqw 3cqw; border-radius: 3cqw; background: #fff;
+  box-shadow: inset .8cqw 0 0 var(--lp-cobalt), 0 0 0 .3cqw rgba(167, 120, 99, .3); }
+.lp-rule-q { min-width: 0; font-size: 4.6cqw; line-height: 1.25; }
+.lp-rule-a { flex: none; display: flex; align-items: center; gap: 1.5cqw; font-weight: 800; color: #2e6b3f; }
+.lp-tick { display: grid; place-items: center; width: 6cqw; height: 6cqw; border-radius: 50%; background: #2e6b3f; color: #fff; font-size: 3.8cqw; }
+/* the top half of the old certificate, the registration number marked */
+.lp-tab-paper { position: relative; display: block; flex: none; width: 64cqw; aspect-ratio: 2 / 1; align-self: center; overflow: hidden; border-radius: 1.5cqw;
+  box-shadow: 0 0 0 .3cqw rgba(167, 120, 99, .35); }
+.lp-tab-paper img { display: block; width: 100%; aspect-ratio: 1; }
+.lp-tab-question .lp-tab-heard { margin-top: auto; }
 
 /* ---------- 5–6 · counter: the desk on his monitor, the token slip in his hand ---------- */
 .lp-monitor { container-type: inline-size; overflow: hidden; }
@@ -360,11 +409,11 @@ img.lp-layer { object-fit: contain; }
 /* 4 · the booth again, covering the scene: the camera zooms from it into the tablet in her hands */
 .lp[data-mode="full"] .lp-zoom { display: block; position: absolute; inset: 0; z-index: 3; overflow: hidden; container-type: size; transform-origin: 0 0; }
 .lp[data-mode="full"] .lp-inhand { overflow: hidden; }
-/* pinned, the whole tablet and its buttons must fit the window: on short windows the tablet gives way (about 440 px
-   go to the bar, title, caption and buttons; the tablet's height is about .53 of its width) */
-.lp[data-mode="full"] .lp-step { max-width: min(620px, calc((100vh - 440px) * 1.88)); }
+/* pinned, the whole tablet and its buttons must fit the window: on short windows the tablet gives way (about 260 px
+   go to the bar, card and buttons; the tablet's height is about .53 of its width) */
+.lp[data-mode="full"] .lp-step { max-width: min(620px, calc((100vh - 260px) * 1.88)); }
 /* a control reached by Tab before the scroll has revealed it shows itself, above the zoom */
-.lp[data-mode="full"] .lp-inhand-head:focus-within, .lp[data-mode="full"] .lp-step-nav:focus-within {
+.lp[data-mode="full"] .lp-how-text:focus-within, .lp[data-mode="full"] .lp-step-nav:focus-within {
   position: relative; z-index: 4; opacity: 1 !important; transform: none !important; }
 .lp-zoom-frame { position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.78cqh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
 

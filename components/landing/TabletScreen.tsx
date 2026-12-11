@@ -37,6 +37,20 @@ export default function TabletScreen({ lang, step }: { lang: Lang; step: StorySt
           {yesNo}
         </>
       )}
+      {step === 'check' && (
+        <>
+          <p className="lp-tab-label">{t(lang, 'service.title')}</p>
+          {/* two of the form's yes/no rules (skills/birth-cert-name-correction.json), both answered yes */}
+          <ul className="lp-rules">
+            {(['gate.registered', 'gate.age'] as const).map((k) => (
+              <li key={k} className="lp-rule">
+                <span className="lp-rule-q">{t(lang, k)}</span>
+                <span className="lp-rule-a"><span className="lp-tick" aria-hidden="true">✓</span>{t(lang, 'yes')}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {step === 'papers' && (
         <>
           <p className="lp-tab-mitra">{t(lang, 'docs.ask')}</p>
@@ -45,6 +59,19 @@ export default function TabletScreen({ lang, step }: { lang: Lang; step: StorySt
             <Paper pic="aadhaar_card" label={t(lang, 'doc.child_aadhaar')} mark="have" />
             <Paper pic="voter_id" label={t(lang, 'doc.parent_id')} mark="alt" note={t(lang, 'token.alt', { paper: voter })} />
           </ul>
+        </>
+      )}
+      {step === 'question' && (
+        <>
+          <p className="lp-tab-mitra">{t(lang, 'field.reg_no.ask')}</p>
+          <span className="lp-tab-paper">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the app's own paper drawing (SVG) */}
+            <img src="/docs/birth_certificate.svg" alt="" loading="lazy" decoding="async" />
+            {/* the skill's `where` box for reg_no on the old certificate ([7, 7.7, 39.2, 2.9] of the square drawing),
+                doubled in height because only the top half of the paper is shown */}
+            <span className="lp-tab-hl" style={{ left: '6%', top: '13.4%', width: '41.2%', height: '8.8%' }} />
+          </span>
+          <p className="lp-tab-heard"><span>{t(lang, 'ui.heard')}</span> {t(lang, 'field.reg_no.example')}</p>
         </>
       )}
       {step === 'spell' && (
