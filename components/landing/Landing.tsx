@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { LANG_KEY, SCENES, pickLang, type SceneId, type StoryStep } from '../../lib/landing';
+import { LANG_KEY, NAV_SECTIONS, NAV_TARGET, SCENES, pickLang, type NavSection, type SceneId, type StoryStep } from '../../lib/landing';
 import type { Lang } from '../../lib/types';
 import TopBar from './TopBar';
 import Counter from './scenes/Counter';
@@ -26,6 +26,7 @@ const VIEW: Record<SceneId, (p: ViewProps) => JSX.Element> = {
 export default function Landing({ initialLang = 'en' }: { initialLang?: Lang }) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const [solid, setSolid] = useState(false);
+  const [current, setCurrent] = useState<NavSection | null>(null);
   const [step, setStep] = useState<StoryStep>('need'); // the scroll drives it in the moving story; taps in both
   const main = useRef<HTMLElement>(null);
   const story = useRef<Story | null>(null);
@@ -78,6 +79,42 @@ export default function Landing({ initialLang = 'en' }: { initialLang?: Lang }) 
     return () => io.disconnect();
   }, []);
 
+  // the section link of the part of the page in view (the band across the middle of the screen)
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const seen = new Map<NavSection, boolean>();
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) {
+        const n = NAV_SECTIONS.find((k) => NAV_TARGET[k] === e.target.id);
+        if (n) seen.set(n, e.isIntersecting);
+      }
+      setCurrent(NAV_SECTIONS.find((k) => seen.get(k)) ?? null);
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    for (const n of NAV_SECTIONS) { const el = document.getElementById(NAV_TARGET[n]); if (el) io.observe(el); }
+    return () => io.disconnect();
+  }, []);
+
+  // the thin line under the bar fills with the scroll: a transform only, one frame at a time, a passive listener
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>('.lp-progress');
+    if (!bar) return;
+    let raf = 0;
+    const paint = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.transform = `scaleX(${max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0})`;
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(paint); };
+    paint();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
   const choose = (l: Lang) => {
     setLang(l);
     try { localStorage.setItem(LANG_KEY, l); } catch { /* not remembered; still switched */ }
@@ -85,7 +122,7 @@ export default function Landing({ initialLang = 'en' }: { initialLang?: Lang }) 
 
   return (
     <>
-      <TopBar lang={lang} onLang={choose} solid={solid} />
+      <TopBar lang={lang} onLang={choose} solid={solid} current={current} />
       <main ref={main} className="lp" data-mode="still">
         {SCENES.map((id) => {
           const View = VIEW[id];

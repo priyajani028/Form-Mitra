@@ -23,10 +23,10 @@ describe('a calm, upright page', () => {
     expect(css).not.toContain('--tilt');
   });
 
-  it('keeps the raised buttons: ink outline, hard offset shadow, lift on hover, sink on press', () => {
-    expect(css).toMatch(/\.lp-btn, \.lp \.lp-flip-btn \{[^}]*border: 3px solid var\(--lp-ink\)[^}]*box-shadow: 4px 4px 0 var\(--lp-ink\)/);
-    expect(css).toMatch(/\.lp-btn:hover[^{]*\{[^}]*translate: -1px -1px/);
-    expect(css).toMatch(/\.lp-btn:active[^{]*\{[^}]*translate: 3px 3px/);
+  it('keeps calm pill buttons: no outline, lift on hover, settle on press', () => {
+    expect(css).toMatch(/\.lp-btn, \.lp \.lp-flip-btn \{[^}]*border: 0[^}]*border-radius: 999px/);
+    expect(css).toMatch(/\.lp-btn:hover[^{]*\{[^}]*translateY\(-2px\)/);
+    expect(css).toMatch(/\.lp-btn:active[^{]*\{[^}]*translateY\(0\)/);
   });
 
   it('has no doodles left', () => {

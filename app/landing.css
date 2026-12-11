@@ -3,6 +3,7 @@
 @import '@fontsource-variable/anek-latin';
 @import '@fontsource-variable/anek-gujarati';
 @import '@fontsource-variable/anek-devanagari';
+@import '@fontsource/source-serif-4/latin-600.css';
 
 .lp { font-family: var(--lp-font); color: var(--lp-ink); background: var(--lp-cream); }
 .lp *, .lp-bar * { box-sizing: border-box; }
@@ -12,22 +13,32 @@
 /* ---------- buttons and links (at least 44 px, visible focus) ---------- */
 .lp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 9px 22px; box-sizing: border-box;
   font-family: inherit; font-weight: 700; font-size: 17px; line-height: 1.15; text-decoration: none; text-align: center; cursor: pointer; }
-/* raised buttons: an ink outline and a hard offset shadow, so they stand off the page; they lift on hover and sink
-   into their shadow on press. Upright: nothing on the page is tilted. Primary: cobalt with cream text (6.5:1); secondary: cream with ink. */
-.lp-btn, .lp .lp-flip-btn { border: 3px solid var(--lp-ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--lp-ink);
-  transition: translate .12s ease-out, box-shadow .12s ease-out, background-color .12s; }
-.lp-btn:hover, .lp .lp-flip-btn:hover { translate: -1px -1px; box-shadow: 5px 5px 0 var(--lp-ink); }
-.lp-btn:active, .lp .lp-flip-btn:active { translate: 3px 3px; box-shadow: 1px 1px 0 var(--lp-ink); }
-.lp-btn-1 { background: var(--lp-cobalt); color: var(--lp-cream); }
-.lp-btn-1:hover { background: var(--lp-cobalt-d); }
-.lp-btn-2 { background: var(--lp-cream); color: var(--lp-ink); }
-.lp-btn-2:hover { background: #fff6e4; }
-.lp .lp-btn:disabled { background: #e3d6bd; color: #5c5446; border-color: #a89a82; box-shadow: none; translate: none; cursor: not-allowed; }
-/* two-tone ring: dark ink (12:1 on cream, 9:1 on peach) with a cream halo between it and the control, so it also
-   stands out on cobalt; a sticker keeps its hard shadow under the ring */
-.lp a:focus-visible, .lp button:focus-visible, .lp-bar a:focus-visible, .lp-bar button:focus-visible { outline: 3px solid var(--lp-ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--lp-cream); }
-.lp .lp-btn:focus-visible, .lp-bar .lp-btn:focus-visible, .lp .lp-flip-btn:focus-visible { outline-offset: 3px; box-shadow: 0 0 0 3px var(--lp-cream), 4px 4px 0 3px var(--lp-ink); }
-.lp .lp-btn:disabled:focus-visible { box-shadow: 0 0 0 3px var(--lp-cream); }
+/* calm pills: soft layered shadows, no outline. Primary: cobalt with cream text (6.5:1). Secondary: cream with cobalt text.
+   They lift 1-2 px on hover with a deeper shadow and settle back on press. Upright: nothing on the page is tilted. */
+.lp-btn, .lp .lp-flip-btn { border: 0; border-radius: 999px;
+  transition: transform .3s ease-out, box-shadow .3s ease-out, background-color .3s; }
+.lp-btn-1 { background: var(--lp-cobalt); color: var(--lp-cream);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 2px rgba(31, 27, 22, .3), 0 4px 8px rgba(31, 27, 22, .16), 0 12px 24px rgba(31, 27, 22, .14); }
+.lp-btn-2, .lp .lp-flip-btn { background: var(--lp-cream); color: var(--lp-cobalt);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .14), 0 4px 10px rgba(31, 27, 22, .1); }
+.lp-btn:hover, .lp .lp-flip-btn:hover { transform: translateY(-2px); }
+.lp-btn-1:hover { background: var(--lp-cobalt-d);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 2px 3px rgba(31, 27, 22, .3), 0 8px 14px rgba(31, 27, 22, .2), 0 18px 32px rgba(31, 27, 22, .18); }
+.lp-btn-2:hover, .lp .lp-flip-btn:hover { background: #fff6e4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(167, 120, 99, .5), 0 2px 4px rgba(31, 27, 22, .16), 0 8px 16px rgba(31, 27, 22, .14); }
+.lp-btn:active, .lp .lp-flip-btn:active { transform: translateY(0); transition-duration: .1s; }
+.lp .lp-btn:disabled { background: #e3d6bd; color: #5c5446; box-shadow: none; transform: none; cursor: not-allowed; }
+/* focus ring: 3 px cobalt-dark (9:1 on cream) with a cream halo between it and the control, so it also stands out on cobalt */
+.lp a:focus-visible, .lp button:focus-visible, .lp-bar a:focus-visible, .lp-bar button:focus-visible { outline: 3px solid var(--lp-cobalt-d); outline-offset: 3px; }
+
+/* a calm cream panel: hairline, soft layered shadow, generous padding */
+.lp-panel { padding: clamp(20px, 2.2vw, 28px); border: 1px solid rgba(167, 120, 99, .35); border-radius: 18px; background: var(--lp-cream);
+  box-shadow: 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .08); }
+/* a result card: white, one icon, one line */
+.lp-result { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px; background: #fff; color: var(--lp-ink);
+  font-size: 16px; font-weight: 600; line-height: 1.3; box-shadow: 0 0 0 1px rgba(167, 120, 99, .25), 0 1px 2px rgba(31, 27, 22, .08), 0 6px 16px rgba(31, 27, 22, .1); }
+.lp-result svg { flex: none; color: var(--lp-cobalt); }
+.lp-result-good svg { color: #2e6b3f; }
 
 /* ---------- top bar: clear over the hero, frosted cream after it ---------- */
 .lp-bar { position: fixed; inset: 0 0 auto; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 10px clamp(12px, 3vw, 40px);
@@ -36,8 +47,8 @@
   box-shadow: 0 1px 0 rgba(167, 120, 99, .25); }
 .lp-brand { display: flex; align-items: center; gap: 8px; margin-right: auto; min-height: 44px; color: var(--lp-ink); text-decoration: none; font-weight: 800; font-size: 20px; }
 .lp-brand img { width: 36px; height: 36px; border-radius: 10px; }
-.lp-langs { display: flex; gap: 2px; padding: 2px; border-radius: 14px; background: rgba(252, 236, 208, .85); box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .45); }
-.lp-langs button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: var(--lp-ink); font-family: var(--lp-font); font-weight: 700; font-size: 16px; cursor: pointer; }
+.lp-langs { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(252, 236, 208, .85); box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .45); }
+.lp-langs button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--lp-ink); font-family: var(--lp-font); font-weight: 700; font-size: 16px; cursor: pointer; }
 .lp-langs button:hover { background: #fff6e4; }
 .lp-langs button[aria-pressed="true"] { background: var(--lp-ink); color: var(--lp-cream); }
 /* the other languages' labels use the system's font for their script, so a page loads only its own language's
@@ -55,6 +66,15 @@
 /* the language buttons stay 44 px; on narrow phones the name gives way instead (in Gujarati and Hindi the longer
    Start a form needs about 440 px with the name), and nothing in the bar wraps to two lines */
 .lp-brand span, .lp-bar .lp-btn { white-space: nowrap; }
+/* section links: only where there is room; the current one is underlined; the 2 px cobalt line under the bar fills with the scroll */
+.lp-nav { display: none; }
+@media (min-width: 900px) {
+  .lp-nav { display: flex; gap: 4px; margin-right: 8px; }
+  .lp-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--lp-ink-soft); font-weight: 600; font-size: 16px; text-decoration: none; transition: color .3s, background-color .3s; }
+  .lp-nav a:hover { color: var(--lp-ink); background: rgba(255, 246, 228, .8); }
+  .lp-nav a[aria-current="true"] { color: var(--lp-cobalt); box-shadow: inset 0 -2px 0 var(--lp-cobalt); border-radius: 0; }
+}
+.lp-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--lp-cobalt); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
 /* hidden from sight only, so the home link keeps its name for screen readers */
 @media (max-width: 444.98px) { .lp-brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); } }
 
@@ -63,6 +83,8 @@
 .lp-copy { display: flex; flex-direction: column; gap: 18px; max-width: 34rem; }
 .lp h1 { font-size: clamp(34px, 4.6vw, 60px); line-height: 1.06; font-weight: 800; letter-spacing: -.01em; }
 .lp h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: 1.1; font-weight: 800; }
+/* English headings only: an editorial serif (Source Serif 4, one 22 KB Latin file); Gujarati and Hindi headings stay Anek */
+html[lang="en"] .lp h1, html[lang="en"] .lp h2 { font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif; font-weight: 600; letter-spacing: -.015em; }
 .lp h3 { font-size: 20px; line-height: 1.2; font-weight: 800; }
 .lp-lead { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.45; color: var(--lp-ink-soft); }
 .lp-points { display: grid; gap: 8px; font-size: 18px; line-height: 1.35; }
@@ -367,4 +389,6 @@ img.lp-layer { object-fit: contain; }
   .lp-bob, .lp-marquee-track { animation: none; }
   .lp-loop-a, .lp-loop-greet span, .lp-loop-mic::before, .lp-loop-mic::after, .lp-loop-heard, .lp-loop-reply { animation: none; }
   .lp-btn, .lp .lp-flip-btn { transition: none; }
+  .lp-btn:hover, .lp .lp-flip-btn:hover { transform: none; }
+  .lp-nav a { transition: none; }
 }
