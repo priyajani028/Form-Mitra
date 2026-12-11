@@ -37,5 +37,6 @@ describe('routes', () => {
   });
   it('installs as the app', () => {
     expect(manifest().start_url).toBe('/start');
+    expect(manifest().id).toBe('/'); // existing installs keep their identity
   });
 });

@@ -55,7 +55,7 @@
   "desk.doc_aadhaar": "Aadhaar",
   "desk.doc_parent_id": "Parent's ID",
   "desk.demo_banner": "Demo with sample data",
-  "desk.demo_note": "This is a demo. Type any name and password. Nothing is sent or saved.",
+  "desk.demo_note": "This is a demo. Type any name and password. Nothing is sent, and no form data is saved.",
   "desk.demo_request": "Request access",
   "desk.demo_show": "Show password",
   "desk.demo_hide": "Hide password",

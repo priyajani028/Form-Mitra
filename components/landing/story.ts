@@ -50,6 +50,24 @@ function rel(el: Element, base: Element): Rect {
  */
 export async function startStory(root: HTMLElement, opts: { onStep: (s: StoryStep) => void; signal?: AbortSignal }): Promise<Story> {
   root.dataset.mode = 'still';
+  // a phone, or reduced motion: GSAP is not even downloaded; it starts if the query begins to match (a rotated tablet)
+  const mq = window.matchMedia(FULL_MQ);
+  if (!mq.matches) {
+    let later: Story | null = null;
+    const onChange = () => {
+      if (!mq.matches) return;
+      mq.removeEventListener('change', onChange);
+      if (opts.signal?.aborted) return;
+      startStory(root, opts).then((s) => { if (opts.signal?.aborted) s.stop(); else later = s; }, () => {});
+    };
+    mq.addEventListener('change', onChange);
+    opts.signal?.addEventListener('abort', () => mq.removeEventListener('change', onChange), { once: true });
+    return {
+      refresh() { later?.refresh(); },
+      stop() { mq.removeEventListener('change', onChange); later?.stop(); later = null; },
+      toStep: (s) => later?.toStep(s) ?? false,
+    };
+  }
   let gsap: Gsap;
   let ScrollTrigger: typeof import('gsap/ScrollTrigger').ScrollTrigger;
   try {

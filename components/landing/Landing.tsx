@@ -44,7 +44,8 @@ export default function Landing({ initialLang = 'en' }: { initialLang?: Lang }) 
     if (!root) return;
     const off = new AbortController();
     startStory(root, { onStep: setStep, signal: off.signal }).then((s) => {
-      if (!off.signal.aborted) story.current = s;
+      if (off.signal.aborted) s.stop();
+      else story.current = s;
     }, () => { /* stays still */ });
     return () => {
       off.abort();

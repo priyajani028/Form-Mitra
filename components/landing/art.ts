@@ -28,7 +28,7 @@ export const ART: Record<string, { src: string; box: Box }> = {
 
 /** Pixel widths of each image's two sizes (desktop, phone), from the manifest's width / smWidth after trimming. */
 export const IMG: Record<string, [w: number, sm: number]> = {
-  'bg-hero': [1600, 800], 'bg-queue': [1600, 800], 'bg-queue-empty': [1600, 800], 'bg-booth': [1600, 800],
+  'bg-hero': [1600, 800], 'bg-queue-empty': [1600, 800], 'bg-booth': [1600, 800],
   'bg-inhand': [1600, 800], 'bg-counter-clerk': [1600, 800], 'bg-counter-clerk-smile': [1600, 800], 'bg-footer': [1600, 800],
   'cut-citizen-queue': [1400, 700], 'cut-citizen-walk': [615, 400], 'cut-citizen-tablet': [593, 400],
   'cut-hands-tablet': [1200, 600], 'cut-mitra-hero': [800, 400], 'cut-mitra-happy': [800, 400],

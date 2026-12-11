@@ -13,7 +13,7 @@ export default function TopBar({ lang, onLang, solid }: { lang: Lang; onLang: (l
       </a>
       <div className="lp-langs" role="group" aria-label={t(lang, 'landing.nav_lang')}>
         {LANGS.map((l) => (
-          <button key={l.code} type="button" lang={l.code} aria-pressed={l.code === lang} onClick={() => onLang(l.code)}>
+          <button key={l.code} type="button" lang={l.code} aria-label={t(l.code, 'lang.self')} aria-pressed={l.code === lang} onClick={() => onLang(l.code)}>
             {l.label}
           </button>
         ))}

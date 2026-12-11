@@ -3,6 +3,9 @@ import { useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { dt } from '../[desk]/text';
 
+/** Any non-empty name and password go in. */
+export const canSignIn = (user: string, password: string): boolean => Boolean(user.trim() && password);
+
 /** The demo's sign-in: any non-empty name and password go in. Nothing is sent anywhere. */
 export default function DemoSignIn({ lang, onIn }: { lang: Lang; onIn: (user: string) => void }) {
   const [user, setUser] = useState('');
@@ -11,7 +14,7 @@ export default function DemoSignIn({ lang, onIn }: { lang: Lang; onIn: (user: st
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (user.trim() && password) onIn(user.trim());
+    if (canSignIn(user, password)) onIn(user.trim());
   };
 
   return (

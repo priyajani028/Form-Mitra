@@ -180,7 +180,7 @@ One Next.js app. The browser does the conversation; the server wraps optional ve
 ```mermaid
 flowchart LR
   subgraph browser["Browser (phone or tablet)"]
-    ui["Screens<br/>app/page.tsx, components"]
+    ui["Screens<br/>app/start/page.tsx, components"]
     engine["Conversation engine<br/>lib/engine.ts (state machine)"]
     local["Local understanding<br/>intents, parsers, speller"]
     voice["Voice layer<br/>lib/voice.ts"]
@@ -371,7 +371,7 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 |---|---|
 | `/` | The landing page: the story of one visit, in Gujarati, Hindi or English, with two doors (Start a form, Staff sign-in). It reads with JavaScript off; wide screens with motion allowed get the scroll story |
 | `/start` | The app (`/start?lang=gu`, `hi` or `en` opens it in that language) |
-| `/desk-demo` | A demo of the counter desk with sample forms: any sign-in works, nothing is sent or stored |
+| `/desk-demo` | A demo of the counter desk with sample forms: any sign-in works, nothing is sent and no form data is saved |
 | `/<COUNTER_PATH>` | The real counter desk, for staff |
 
 ## Layout

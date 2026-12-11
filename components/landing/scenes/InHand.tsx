@@ -56,6 +56,7 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
       </div>
       {/* no JavaScript: the tablet cannot be tapped, so show all four steps (browsers with JS skip this block) */}
       <noscript>
+        <style>{'.lp-step{display:none!important}'}</style>
         <ol className="lp-strip">
           {STORY_STEPS.map((s) => (
             <li key={s} className="lp-strip-step">

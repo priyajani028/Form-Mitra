@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { getSkill } from '../lib/skills';
 import { demoEntries } from '../app/desk-demo/demoData';
-import DemoSignIn from '../app/desk-demo/DemoSignIn';
+import DemoSignIn, { canSignIn } from '../app/desk-demo/DemoSignIn';
 
 const KEYS = ['banner', 'note', 'request', 'show', 'hide', 'user', 'password', 'signin', 'back'].map((k) => `desk.demo_${k}`);
 
@@ -32,6 +32,13 @@ describe('demo desk', () => {
     const html = renderToStaticMarkup(createElement(DemoSignIn, { lang: 'en', onIn: () => {} }));
     expect(html).toContain('type="password"');
     expect(html).toContain('aria-pressed="false"');
+  });
+  it('lets any non-empty name and password in, and nothing else', () => {
+    expect(canSignIn('anyone', 'whatever')).toBe(true);
+    expect(canSignIn('  x ', 'p')).toBe(true);
+    expect(canSignIn('', 'pw')).toBe(false);
+    expect(canSignIn('   ', 'pw')).toBe(false);
+    expect(canSignIn('name', '')).toBe(false);
   });
   it('the sources make no requests and set no cookies', () => {
     for (const f of readdirSync('app/desk-demo')) {

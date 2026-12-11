@@ -4,7 +4,7 @@ import { currentField, expectsInput } from './engine';
 import { keypadOnly } from './privacy';
 
 /**
- * The quiet typing box (app/page.tsx): which input suits what Mitra is asking, and the small conversions that keep a typed
+ * The quiet typing box (app/start/page.tsx): which input suits what Mitra is asking, and the small conversions that keep a typed
  * or picked value in a shape the engine already parses. Nothing here decides anything; the engine still reads every value.
  */
 

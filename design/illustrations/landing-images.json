@@ -33,18 +33,6 @@
       "smWidth": 800
     },
     {
-      "name": "bg-queue",
-      "kind": "backdrop",
-      "source": "bg-queue",
-      "crop": "border",
-      "mark": [
-        0.981,
-        0.962
-      ],
-      "width": 1600,
-      "smWidth": 800
-    },
-    {
       "name": "bg-queue-empty",
       "kind": "backdrop",
       "source": "bg-queue-empty",

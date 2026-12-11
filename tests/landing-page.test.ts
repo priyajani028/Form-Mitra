@@ -33,6 +33,11 @@ describe('landing page (still story)', () => {
     expect(pressed).toEqual(['false', 'false', 'true']);
   });
 
+  it('names each language in full, in its own language, for assistive tech', () => {
+    const labels = Array.from(en.matchAll(/<button[^>]*aria-label="([^"]+)"[^>]*aria-pressed/g)).map((m) => m[1]);
+    expect(labels).toEqual(['ગુજરાતી', 'हिन्दी', 'English']);
+  });
+
   it('opens both doors', () => {
     expect(en).toContain('href="/start?lang=en"');
     expect(en).toContain('href="/desk-demo"');
