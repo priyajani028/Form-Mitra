@@ -12,18 +12,17 @@
 /* ---------- buttons and links (at least 44 px, visible focus) ---------- */
 .lp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 9px 22px; box-sizing: border-box;
   font-family: inherit; font-weight: 700; font-size: 17px; line-height: 1.15; text-decoration: none; text-align: center; cursor: pointer; }
-/* sticker buttons: ink outline, a hard shadow, a slight tilt that alternates along a row; they lift on hover and
-   sink into their shadow on press. Primary: cobalt with cream text (6.5:1); secondary: cream with ink. */
-.lp-btn, .lp .lp-flip-btn { --tilt: -1deg; border: 3px solid var(--lp-ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--lp-ink); rotate: var(--tilt);
-  transition: rotate .2s ease-out, translate .12s ease-out, box-shadow .12s ease-out, background-color .12s; }
-.lp-btn:nth-of-type(even) { --tilt: 1deg; }
-.lp-btn:hover, .lp .lp-flip-btn:hover { translate: -1px -1px; box-shadow: 5px 5px 0 var(--lp-ink); rotate: calc(var(--tilt) * -1.5); }
-.lp-btn:active, .lp .lp-flip-btn:active { translate: 3px 3px; box-shadow: 1px 1px 0 var(--lp-ink); rotate: var(--tilt); }
+/* raised buttons: an ink outline and a hard offset shadow, so they stand off the page; they lift on hover and sink
+   into their shadow on press. Upright: nothing on the page is tilted. Primary: cobalt with cream text (6.5:1); secondary: cream with ink. */
+.lp-btn, .lp .lp-flip-btn { border: 3px solid var(--lp-ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--lp-ink);
+  transition: translate .12s ease-out, box-shadow .12s ease-out, background-color .12s; }
+.lp-btn:hover, .lp .lp-flip-btn:hover { translate: -1px -1px; box-shadow: 5px 5px 0 var(--lp-ink); }
+.lp-btn:active, .lp .lp-flip-btn:active { translate: 3px 3px; box-shadow: 1px 1px 0 var(--lp-ink); }
 .lp-btn-1 { background: var(--lp-cobalt); color: var(--lp-cream); }
 .lp-btn-1:hover { background: var(--lp-cobalt-d); }
 .lp-btn-2 { background: var(--lp-cream); color: var(--lp-ink); }
 .lp-btn-2:hover { background: #fff6e4; }
-.lp .lp-btn:disabled { background: #e3d6bd; color: #5c5446; border-color: #a89a82; box-shadow: none; rotate: none; translate: none; cursor: not-allowed; }
+.lp .lp-btn:disabled { background: #e3d6bd; color: #5c5446; border-color: #a89a82; box-shadow: none; translate: none; cursor: not-allowed; }
 /* two-tone ring: dark ink (12:1 on cream, 9:1 on peach) with a cream halo between it and the control, so it also
    stands out on cobalt; a sticker keeps its hard shadow under the ring */
 .lp a:focus-visible, .lp button:focus-visible, .lp-bar a:focus-visible, .lp-bar button:focus-visible { outline: 3px solid var(--lp-ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--lp-cream); }
@@ -37,7 +36,7 @@
   box-shadow: 0 1px 0 rgba(167, 120, 99, .25); }
 .lp-brand { display: flex; align-items: center; gap: 8px; margin-right: auto; min-height: 44px; color: var(--lp-ink); text-decoration: none; font-weight: 800; font-size: 20px; }
 .lp-brand img { width: 36px; height: 36px; border-radius: 10px; }
-.lp-langs { display: flex; gap: 2px; padding: 0; border: 3px solid var(--lp-ink); border-radius: 14px; background: var(--lp-cream); box-shadow: 3px 3px 0 var(--lp-ink); rotate: .8deg; }
+.lp-langs { display: flex; gap: 2px; padding: 2px; border-radius: 14px; background: rgba(252, 236, 208, .85); box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .45); }
 .lp-langs button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: var(--lp-ink); font-family: var(--lp-font); font-weight: 700; font-size: 16px; cursor: pointer; }
 .lp-langs button:hover { background: #fff6e4; }
 .lp-langs button[aria-pressed="true"] { background: var(--lp-ink); color: var(--lp-cream); }
@@ -108,19 +107,18 @@ img.lp-layer { object-fit: contain; }
 }
 
 /* ---------- caption card: a paper slip whose pointer points at its target ---------- */
-/* a sticker card: ink outline, hard shadow, a slight tilt; its tail is solid ink, joined to the outline */
-.lp-caption { position: relative; z-index: 2; background: var(--lp-cream); color: var(--lp-ink); border: 3px solid var(--lp-ink); border-radius: 12px; padding: 9px 13px;
-  font-size: 16px; line-height: 1.35; font-weight: 600; box-shadow: 3px 3px 0 var(--lp-ink); rotate: -1deg; }
-.lp-caption::after { content: ''; position: absolute; width: 22px; height: 14px; background: var(--lp-ink); }
+.lp-caption { position: relative; z-index: 2; background: var(--lp-cream); color: var(--lp-ink); border-radius: 12px; padding: 10px 14px; font-size: 16px; line-height: 1.35;
+  font-weight: 600; box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 6px 18px rgba(87, 53, 43, .2); }
+.lp-caption::after { content: ''; position: absolute; width: 22px; height: 14px; background: inherit; }
 /* pointing down at her in the queue (her head is at about 49%, 57% of the hall) */
 .lp-caption[data-target="citizen"] { position: absolute; left: 31%; width: 34%; bottom: 46%; }
-.lp-caption[data-target="citizen"]::after { left: calc(53% - 11px); top: 100%; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.lp-caption[data-target="citizen"]::after { left: calc(53% - 11px); top: calc(100% - 1px); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 /* the tablet's greeting: above and right of the lit tablet, pointing down-left at it (tablet at about 50%, 57%) */
-.lp-caption[data-target="booth-tablet"] { position: absolute; left: 52.5%; width: 25%; bottom: 47%; border-bottom-left-radius: 0; rotate: 1deg; }
-.lp-caption[data-target="booth-tablet"]::after { left: -13px; top: 100%; width: 28px; height: 20px; clip-path: polygon(40% 0, 100% 0, 0 100%); }
+.lp-caption[data-target="booth-tablet"] { position: absolute; left: 52.5%; width: 25%; bottom: 47%; border-bottom-left-radius: 0; }
+.lp-caption[data-target="booth-tablet"]::after { left: -10px; top: calc(100% - 1px); width: 28px; height: 20px; clip-path: polygon(40% 0, 100% 0, 0 100%); }
 /* in-hand strip: the card sits under its tablet and points up at the screen */
-.lp-caption[data-target^="screen-"] { margin: 16px auto 0; max-width: 30rem; rotate: -.6deg; }
-.lp-caption[data-target^="screen-"]::after { left: calc(50% - 11px); bottom: 100%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.lp-caption[data-target^="screen-"] { margin: 16px auto 0; max-width: 30rem; }
+.lp-caption[data-target^="screen-"]::after { left: calc(50% - 11px); bottom: calc(100% - 1px); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 
 /* ---------- 1 · hero ---------- */
 .lp-hero { background: var(--lp-peach); }
@@ -130,8 +128,7 @@ img.lp-layer { object-fit: contain; }
   .lp-hero .lp-view, .lp-footer .lp-view { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: min(max(100%, 177.78svh), 118%);
     border-radius: 0; box-shadow: none; }
   .lp-hero .lp-copy, .lp-footer .lp-copy { position: relative; z-index: 1; max-width: min(40vw, 36rem); padding: 24px 28px; border-radius: var(--lp-radius);
-    background: rgba(252, 236, 208, .92); border: 3px solid var(--lp-ink); box-shadow: 4px 4px 0 var(--lp-ink); rotate: -.4deg; }
-  .lp-footer .lp-copy { rotate: .4deg; }
+    background: rgba(252, 236, 208, .9); box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), var(--lp-shadow); }
 }
 .lp-hero-tablet { display: flex; flex-direction: column; align-items: center; }
 /* the tablet's stand, down to the floor */
@@ -208,9 +205,8 @@ img.lp-layer { object-fit: contain; }
 .lp-spot { position: absolute; inset: 0; opacity: 0; background: rgba(42, 24, 16, .5); }
 .lp-spot.on { opacity: 1; }
 .lp-facts { display: grid; gap: 14px; }
-.lp-facts li { display: grid; gap: 4px; padding: 12px 16px 12px 20px; border: 3px solid var(--lp-ink); border-radius: 14px; background: #fff6e4;
-  box-shadow: inset 5px 0 0 var(--lp-terracotta), 3px 3px 0 var(--lp-ink); rotate: -.5deg; }
-.lp-facts li:nth-child(even) { rotate: .5deg; }
+.lp-facts li { display: grid; gap: 4px; padding: 14px 18px; border-radius: 14px; background: #fff6e4;
+  box-shadow: inset 4px 0 0 var(--lp-terracotta), 0 0 0 1px rgba(167, 120, 99, .3), 0 2px 8px rgba(87, 53, 43, .06); }
 .lp-facts strong { font-size: 19px; line-height: 1.3; }
 .lp-facts span { font-size: 16px; line-height: 1.4; color: var(--lp-ink-soft); }
 
@@ -276,9 +272,8 @@ img.lp-layer { object-fit: contain; }
 @media (min-width: 900px) { .lp-proof { display: flex; min-height: 0; padding-top: 96px; padding-bottom: 96px; } }
 .lp-cards { display: grid; gap: 20px; width: 100%; max-width: 1240px; }
 @media (min-width: 900px) { .lp-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.lp-card { padding: 22px; border: 3px solid var(--lp-ink); border-radius: var(--lp-radius); background: #fff6e4; box-shadow: 4px 4px 0 var(--lp-ink); display: grid; gap: 14px;
-  align-content: start; rotate: -.5deg; }
-.lp-card:nth-child(even) { rotate: .5deg; background: #fdf1dc; }
+.lp-card { padding: 24px; border-radius: var(--lp-radius); background: #fff6e4; box-shadow: 0 0 0 1px rgba(167, 120, 99, .3), var(--lp-shadow); display: grid; gap: 14px;
+  align-content: start; }
 .lp-card h3 { color: var(--lp-terracotta); font-size: 22px; }
 .lp-card ul { display: grid; gap: 10px; font-size: 17px; line-height: 1.4; }
 .lp-card li { padding-left: 18px; position: relative; }
@@ -296,12 +291,12 @@ img.lp-layer { object-fit: contain; }
 .lp-dummy { font-size: 15px; color: var(--lp-ink); } /* ink, not ink-soft: ink-soft is 3.9:1 on the footer peach */
 /* the flipbook: a round book button; its note opens above the button row, from its left edge, so it stays on screen */
 .lp-footer .lp-ctas { position: relative; }
-.lp .lp-flip-btn { --tilt: 2deg; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; cursor: pointer;
+.lp .lp-flip-btn { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; cursor: pointer;
   background: var(--lp-mustard); color: var(--lp-ink); }
 .lp .lp-flip-btn[aria-expanded="true"] { background: #f1cd7c; }
 .lp-flip-pop { position: absolute; z-index: 2; left: 0; bottom: calc(100% + 10px); width: max-content; max-width: min(18rem, 100%); padding: 10px 14px;
-  border: 3px solid var(--lp-ink); border-radius: 12px; background: var(--lp-ink); color: var(--lp-cream); font-size: 15px; line-height: 1.35; font-weight: 600;
-  box-shadow: 3px 3px 0 var(--lp-terracotta); rotate: -1deg; }
+  border-radius: 12px; background: var(--lp-ink); color: var(--lp-cream); font-size: 15px; line-height: 1.35; font-weight: 600;
+  box-shadow: 0 6px 18px rgba(87, 53, 43, .25); }
 .lp-flip-pop[hidden] { display: none; }
 @media (min-width: 900px) {
   .lp-footer { display: block; min-height: 100vh; min-height: 100svh; overflow: hidden; padding-top: 120px; }
@@ -339,61 +334,37 @@ img.lp-layer { object-fit: contain; }
 /* 5–6 · the token slip in flight: placed by its centre, sized like the slip in his hand */
 .lp[data-mode="full"] .lp-fly { display: grid; position: absolute; left: 0; top: 0; z-index: 4; transform: none; box-shadow: 0 10px 24px rgba(59, 35, 24, .35); }
 
-/* ---------- small life: doodles, breathing, the footer marquee (CSS, every screen size) ---------- */
-/* doodles: placed by inline left/top/width in their box; they bob and turn slowly, each a little out of step (--delay) */
-.lp-doodle { position: absolute; z-index: 2; height: auto; aspect-ratio: 1; overflow: visible; pointer-events: none; rotate: var(--tilt, 0deg);
-  filter: drop-shadow(2px 2px 0 rgba(59, 35, 24, .9)); animation: lp-float 5.5s ease-in-out var(--delay, 0s) infinite alternate; }
-.lp-doodle-token, .lp-doodle-stamp { animation-duration: 6.5s; }
-.lp-doodle-wave, .lp-doodle-tick { animation-duration: 4.5s; }
-@keyframes lp-float { from { translate: 0 0; rotate: var(--tilt, 0deg); } to { translate: 0 -8%; rotate: calc(var(--tilt, 0deg) + 7deg); } }
-/* with JavaScript (usePopIn) they wait for their scene, then pop in once */
-.lp[data-pop] .lp-scene:not(.is-in) .lp-doodle { scale: 0; }
-.lp[data-pop] .lp-scene.is-in .lp-doodle { animation: lp-pop .5s cubic-bezier(.3, 1.6, .5, 1) both, lp-float 5.5s ease-in-out var(--delay, 0s) infinite alternate; }
-.lp[data-pop] .lp-scene.is-in .lp-doodle-token, .lp[data-pop] .lp-scene.is-in .lp-doodle-stamp { animation-duration: .5s, 6.5s; }
-.lp[data-pop] .lp-scene.is-in .lp-doodle-wave, .lp[data-pop] .lp-scene.is-in .lp-doodle-tick { animation-duration: .5s, 4.5s; }
-@keyframes lp-pop { from { scale: 0; } to { scale: 1; } }
-/* doodles beside the tablet in her hands, and in the proof scene's corners (sized to the screen, not a frame) */
-.lp-step > .lp-dd-edge { max-width: 56px; }
-.lp-proof { position: relative; }
-.lp-dd-proof { width: clamp(38px, 4.4vw, 64px); }
-.lp-dd-proof-1 { left: clamp(10px, 8vw, 160px); top: clamp(64px, 7vw, 100px); }
-.lp-dd-proof-2 { right: clamp(10px, 8vw, 160px); left: auto; top: clamp(80px, 8vw, 116px); }
-/* phones: above the heading, so a long title never runs into them */
-@media (max-width: 599.98px) { .lp-dd-proof-1 { top: 30px; } .lp-dd-proof-2 { top: 40px; } }
-/* frame doodles keep a size that reads on a phone */
-.lp-frame > .lp-doodle { min-width: 28px; }
-
+/* ---------- small life: breathing and the footer marquee (CSS, every screen size) ---------- */
 /* Mitra breathes: a slow 4 px bob */
 .lp-bob { animation: lp-bob 5s ease-in-out infinite alternate; }
 @keyframes lp-bob { from { translate: 0 0; } to { translate: 0 -4px; } }
 
 /* the footer's marquee: the name in three scripts, outlined, scrolling slowly; two equal halves make the loop seamless */
-.lp-marquee { overflow: hidden; border-block: 3px solid var(--lp-ink); background: var(--lp-mustard); padding: 10px 0; }
+/* restrained: a cream band, thin sepia rules, letters outlined in soft ink */
+.lp-marquee { overflow: hidden; border-block: 1px solid rgba(167, 120, 99, .55); background: var(--lp-cream); padding: 16px 0 8px; } /* room above for the Gujarati and Devanagari vowel signs */
 .lp-marquee-track { display: flex; width: max-content; animation: lp-marquee 30s linear infinite; }
 .lp-marquee-half { display: flex; flex: none; }
-/* outlined: a 4 px stroke painted under a fill in the band's colour, so 2 px shows outside each letter and the letters'
-   overlapping inner contours (variable fonts, joined scripts) stay hidden (a transparent fill would show them) */
-.lp-marquee-half > span { flex: none; padding-right: .3em; white-space: nowrap; font-size: clamp(56px, 9vw, 128px); line-height: 1.15; font-weight: 800; letter-spacing: .01em;
-  color: var(--lp-mustard); -webkit-text-stroke: 4px var(--lp-ink); paint-order: stroke fill; }
-.lp-marquee-half i { font-style: normal; color: var(--lp-ink); -webkit-text-stroke: 0; }
-/* the Gujarati and Devanagari names wait for the footer (usePopIn marks it) before they use their Anek fonts, so the
-   page still loads only its own language's Anek font up front (see the language switch); until then, the system's */
+/* outlined: a 2 px stroke painted under a fill in the band's colour, so a thin 1 px line shows outside each letter and
+   the letters' overlapping inner contours (variable fonts, joined scripts) stay hidden (a transparent fill shows them) */
+.lp-marquee-half > span { flex: none; padding-right: .4em; white-space: nowrap; font-size: clamp(48px, 7vw, 104px); line-height: 1.15; font-weight: 700; letter-spacing: .01em;
+  color: var(--lp-cream); -webkit-text-stroke: 2px var(--lp-ink-soft); paint-order: stroke fill; }
+.lp-marquee-half i { font-style: normal; color: var(--lp-sepia); -webkit-text-stroke: 0; }
+/* the Gujarati and Devanagari names use their Anek fonts once the band is near (Footer.tsx sets data-near) or the page is
+   in that language, so the first screen loads only its own language's Anek font (see the language switch) */
 .lp-marquee span[lang="gu"], .lp-marquee span[lang="hi"] { font-family: system-ui, sans-serif; }
-.lp-footer.is-in .lp-marquee span[lang], html[lang="gu"] .lp-marquee span[lang="gu"], html[lang="hi"] .lp-marquee span[lang="hi"] { font-family: var(--lp-font); }
+.lp-marquee[data-near] span[lang], html[lang="gu"] .lp-marquee span[lang="gu"], html[lang="hi"] .lp-marquee span[lang="hi"] { font-family: var(--lp-font); }
 @keyframes lp-marquee { from { translate: 0 0; } to { translate: -50% 0; } }
 .lp-footer .lp-marquee { margin: 24px calc(-1 * clamp(16px, 4vw, 64px)) -56px; }
 @media (min-width: 900px) {
   /* a band along the bottom of the scene; the art sits on it */
-  .lp-footer { --band: clamp(96px, 11vw, 170px); padding-bottom: calc(var(--band) + 24px); }
+  .lp-footer { --band: clamp(84px, 9vw, 140px); padding-bottom: calc(var(--band) + 24px); }
   .lp-footer .lp-view { bottom: var(--band); }
   .lp-footer .lp-marquee { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: var(--band); margin: 0; display: flex; align-items: center; }
 }
 
 /* ---------- reduced motion: nothing moves on its own; the hero tablet rests on its heard-and-reply frame ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .lp-doodle, .lp[data-pop] .lp-scene.is-in .lp-doodle, .lp[data-pop] .lp-scene:not(.is-in) .lp-doodle { animation: none; scale: 1; }
   .lp-bob, .lp-marquee-track { animation: none; }
   .lp-loop-a, .lp-loop-greet span, .lp-loop-mic::before, .lp-loop-mic::after, .lp-loop-heard, .lp-loop-reply { animation: none; }
   .lp-btn, .lp .lp-flip-btn { transition: none; }
-  .lp-btn:hover, .lp .lp-flip-btn:hover { rotate: var(--tilt); }
 }

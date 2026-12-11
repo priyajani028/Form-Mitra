@@ -3,30 +3,37 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DOODLES, Doodle } from '../components/landing/Doodles';
+import { existsSync, readdirSync } from 'node:fs';
 import Footer from '../components/landing/scenes/Footer';
 import Hero from '../components/landing/scenes/Hero';
 import { t } from '../lib/i18n';
 import type { Lang } from '../lib/types';
 
-/** The page's small life: sticker doodles, the hero tablet's loop, the footer marquee, and reduced motion. */
+/** The page's small life: raised buttons, the hero tablet's loop, Mitra's bob, the footer marquee, and reduced motion. Nothing tilts; no doodles. */
 
 const hero = (lang: Lang) => renderToStaticMarkup(createElement(Hero, { lang }));
 const footer = (lang: Lang) => renderToStaticMarkup(createElement(Footer, { lang }));
 const text = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'");
 const css = readFileSync(join(__dirname, '..', 'app', 'landing.css'), 'utf8');
 
-describe('doodles', () => {
-  it('draws each kind as a silent svg with no text', () => {
-    expect([...DOODLES].sort()).toEqual(['form', 'mic', 'stamp', 'tick', 'token', 'wave']);
-    for (const kind of DOODLES) {
-      const html = renderToStaticMarkup(createElement(Doodle, { kind, className: 'x' }));
-      expect(html, kind).toMatch(/^<svg [^>]*aria-hidden="true"/);
-      expect(html, kind).toContain(`lp-doodle-${kind}`);
-      expect(html, kind).toContain('x');
-      expect(html, kind).not.toMatch(/<text/);
-      expect(text(html).trim(), kind).toBe('');
-    }
+describe('a calm, upright page', () => {
+  it('tilts nothing: no rotate property anywhere in the landing styles', () => {
+    // only art-matching transforms remain (the bullet diamond, the booth screen and the slip in his hand follow the art)
+    expect(css).not.toMatch(/(^|[;{\s])rotate\s*:/m);
+    expect(css).not.toContain('--tilt');
+  });
+
+  it('keeps the raised buttons: ink outline, hard offset shadow, lift on hover, sink on press', () => {
+    expect(css).toMatch(/\.lp-btn, \.lp \.lp-flip-btn \{[^}]*border: 3px solid var\(--lp-ink\)[^}]*box-shadow: 4px 4px 0 var\(--lp-ink\)/);
+    expect(css).toMatch(/\.lp-btn:hover[^{]*\{[^}]*translate: -1px -1px/);
+    expect(css).toMatch(/\.lp-btn:active[^{]*\{[^}]*translate: 3px 3px/);
+  });
+
+  it('has no doodles left', () => {
+    expect(existsSync(join(__dirname, '..', 'components', 'landing', 'Doodles.tsx'))).toBe(false);
+    expect(css).not.toMatch(/lp-doodle|lp-dd-|lp-float|lp-pop/);
+    const scenes = join(__dirname, '..', 'components', 'landing', 'scenes');
+    for (const f of readdirSync(scenes)) expect(readFileSync(join(scenes, f), 'utf8'), f).not.toContain('Doodle');
   });
 });
 
@@ -72,10 +79,10 @@ describe('reduced motion', () => {
     const blocks = css.split('@media (prefers-reduced-motion: reduce)').slice(1);
     expect(blocks.length).toBeGreaterThan(0);
     const block = blocks.join('\n');
-    for (const sel of ['.lp-doodle', '.lp-bob', '.lp-marquee-track', '.lp-loop-', '.lp-btn']) expect(block, sel).toContain(sel);
+    for (const sel of ['.lp-bob', '.lp-marquee-track', '.lp-loop-', '.lp-btn']) expect(block, sel).toContain(sel);
     expect(block).toMatch(/animation: none/);
-    // every keyframe the page defines is one this block turns off
-    const frames = Array.from(css.matchAll(/@keyframes ([\w-]+)/g)).map((m) => m[1]);
-    expect(frames.length).toBeGreaterThanOrEqual(5);
+    // every keyframe the page defines belongs to a piece this block stops
+    const frames = Array.from(css.matchAll(/@keyframes ([\w-]+)/g)).map((m) => m[1]).sort();
+    expect(frames).toEqual(['lp-bob', 'lp-loop-a', 'lp-loop-heard', 'lp-loop-reply', 'lp-loop-ring', 'lp-loop-word', 'lp-marquee']);
   });
 });

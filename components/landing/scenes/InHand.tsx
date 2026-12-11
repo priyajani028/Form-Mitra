@@ -3,7 +3,6 @@ import { STORY_STEPS, nextStep, startHref, type StoryStep } from '../../../lib/l
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
 import Caption from '../Caption';
-import { Doodle, at } from '../Doodles';
 import { ArtImg } from '../Frame';
 import TabletScreen from '../TabletScreen';
 
@@ -30,8 +29,6 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
       </div>
       <div className="lp-step">
         <h3>{t(lang, `landing.step_${step}`)}</h3>
-        <Doodle kind="wave" className="lp-dd-edge" style={at(-2, 14, 9, 0, -8)} />
-        <Doodle kind="mic" className="lp-dd-edge" style={at(94, 30, 7, 2, 10)} />
         <div className="lp-hold">
           <div className="lp-hold-frame">
             <ArtImg name={ART['hands-tablet'].src} sizes="(min-width: 900px) 46vw, 150vw" className="lp-layer" style={place(ART['hands-tablet'].box)} layer="hands" />

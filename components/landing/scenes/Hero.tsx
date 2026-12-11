@@ -3,7 +3,6 @@ import { t, tl } from '../../../lib/i18n';
 import { startHref } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
-import { Doodle, at } from '../Doodles';
 import { ArtImg, Frame } from '../Frame';
 
 /**
@@ -58,8 +57,6 @@ export default function Hero({ lang }: { lang: Lang }) {
             <HeroTablet lang={lang} />
           </div>
         </div>
-        <Doodle kind="wave" style={at(88, 33, 4.5, 0, 6)} />
-        <Doodle kind="mic" style={at(80.5, 27, 3.6, 1.6, -10)} />
       </Frame>
     </>
   );

@@ -3,7 +3,6 @@ import { t } from '../../../lib/i18n';
 import { startHref } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
-import { Doodle, at } from '../Doodles';
 import { ArtImg, Frame } from '../Frame';
 
 /** Where the footer's links go. The pitch deck is not served by the app, so it opens from the repository. */
@@ -67,6 +66,30 @@ function MarqueeHalf() {
 }
 
 /**
+ * The band. Its Gujarati and Devanagari names take their Anek fonts only once the band is within a screen of the
+ * window (`data-near`, app/landing.css), so the first screen still loads only its own language's Anek font.
+ */
+function Marquee() {
+  const band = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = band.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      el.dataset.near = 'true';
+      io.disconnect();
+    }, { rootMargin: '100% 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div className="lp-marquee" aria-hidden="true" ref={band}>
+      <div className="lp-marquee-track"><MarqueeHalf /><MarqueeHalf /></div>
+    </div>
+  );
+}
+
+/**
  * 8 · Footer: the building at sunset, Mitra waving, a last Start a form, the links and the flipbook button; under it a
  * large outlined band with the name scrolling by (decoration: the real name is in the bar and the art's label).
  */
@@ -88,14 +111,8 @@ export default function Footer({ lang }: { lang: Lang }) {
         bg="bg-footer" sizes="(min-width: 900px) 118vw, 170vw" className="lp-art"
         label={t(lang, 'landing.art_alt_footer')}
         layers={<ArtImg name={ART['footer-mitra'].src} sizes="(min-width: 900px) 24vw, 60vw" className="lp-layer lp-bob" style={place(ART['footer-mitra'].box)} />}
-      >
-        <Doodle kind="tick" style={at(73, 50, 3.6, 0, 8)} />
-        <Doodle kind="form" style={at(61, 33, 3.8, 2.2, -8)} />
-        <Doodle kind="token" style={at(78, 70, 4.2, 1.1, 10)} />
-      </Frame>
-      <div className="lp-marquee" aria-hidden="true">
-        <div className="lp-marquee-track"><MarqueeHalf /><MarqueeHalf /></div>
-      </div>
+      />
+      <Marquee />
     </>
   );
 }
