@@ -1,6 +1,7 @@
 import { t, tl } from '../../../lib/i18n';
 import { SERVICES_PLANNED, SERVICES_WORKING } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
+import { Doodle } from '../Doodles';
 
 /** 7 · Proof: what it changes for citizens, for civic centres, and for privacy; then today's services. */
 export default function Proof({ lang }: { lang: Lang }) {
@@ -11,6 +12,8 @@ export default function Proof({ lang }: { lang: Lang }) {
   ];
   return (
     <>
+      <Doodle kind="tick" className="lp-dd-proof lp-dd-proof-1" />
+      <Doodle kind="token" className="lp-dd-proof lp-dd-proof-2" />
       <h2 id="proof-title">{t(lang, 'landing.proof_title')}</h2>
       <div className="lp-cards">
         {cards.map(([title, list]) => (

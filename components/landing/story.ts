@@ -81,11 +81,9 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
   if (opts.signal?.aborted) return STILL;
 
   let inhand: Trigger | null = null;
-  let typing: gsap.core.Timeline | null = null;
   const mm = gsap.matchMedia();
   mm.add(FULL_MQ, () => {
     root.dataset.mode = 'full';
-    typing = hero(gsap, root);
     problem(gsap, root);
     solution(gsap, root);
     inhand = inHand(gsap, root, opts.onStep);
@@ -94,7 +92,6 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
     return () => {
       root.dataset.mode = 'still';
       inhand = null;
-      typing = null;
     };
   });
   // fonts change the text's size, and with it where every pin starts and ends
@@ -102,7 +99,6 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
 
   return {
     refresh() {
-      typing?.progress(1); // a new language: show its greeting whole
       ScrollTrigger.refresh();
     },
     stop() {
@@ -129,33 +125,6 @@ function pinned(gsap: Gsap, scene: Element, end: string, extra?: ScrollTrigger.V
     scrollTrigger: { trigger: scene, start: 'top top', end, pin: true, scrub: true, invalidateOnRefresh: true, ...extra },
   });
   tl.set({}, {}, 1); // fix the length at 1, so positions below read as shares of the scene
-  return tl;
-}
-
-/** 1 · Hero: the tablet's greeting types in once, on load (not scrubbed). */
-function hero(gsap: Gsap, root: HTMLElement): gsap.core.Timeline | null {
-  const greet = root.querySelector<HTMLElement>('#hero [data-layer="greet"]');
-  const type = root.querySelector<HTMLElement>('#hero [data-layer="type"]');
-  if (!greet || !type) return null;
-  // whole letters (a Gujarati or Hindi letter is several code points), so a half-typed word still shapes
-  const text = greet.textContent ?? '';
-  const seg = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
-  const letters = seg ? Array.from(seg.segment(text), (s) => s.segment) : Array.from(text);
-  const typed = document.createElement('b');
-  const rest = document.createElement('i');
-  const shown = { n: 0 };
-  const draw = () => {
-    const n = Math.round(shown.n);
-    typed.textContent = letters.slice(0, n).join('');
-    rest.textContent = letters.slice(n).join('');
-  };
-  const done = () => {
-    type.replaceChildren();
-    gsap.set(greet, { clearProps: 'opacity' });
-  };
-  const tl = gsap.timeline({ delay: 0.5, onComplete: done });
-  tl.call(() => { type.replaceChildren(typed, rest); draw(); gsap.set(greet, { opacity: 0 }); }, [], 0)
-    .to(shown, { n: letters.length, duration: Math.min(2.2, letters.length * 0.045), ease: 'none', onUpdate: draw });
   return tl;
 }
 

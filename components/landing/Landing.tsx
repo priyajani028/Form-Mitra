@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LANG_KEY, SCENES, pickLang, type SceneId, type StoryStep } from '../../lib/landing';
 import type { Lang } from '../../lib/types';
+import { usePopIn } from './Doodles';
 import TopBar from './TopBar';
 import Counter from './scenes/Counter';
 import Footer from './scenes/Footer';
@@ -37,6 +38,8 @@ export default function Landing({ initialLang = 'en' }: { initialLang?: Lang }) 
   }, []);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
+  usePopIn(main); // each scene's doodles pop in as it arrives
 
   // the moving story, after mount; if GSAP cannot load, the page stays still
   useEffect(() => {

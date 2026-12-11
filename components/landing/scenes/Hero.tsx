@@ -1,10 +1,39 @@
+import type { CSSProperties } from 'react';
 import { t, tl } from '../../../lib/i18n';
 import { startHref } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
+import { Doodle, at } from '../Doodles';
 import { ArtImg, Frame } from '../Frame';
 
-/** 1 · Hero: the promise and both doors; Mitra, palm open toward a big tablet showing the app's greeting. */
+/**
+ * The hero tablet's demo conversation, looped by CSS (app/landing.css, .lp-loop-*): the greeting appears word by word,
+ * the mic listens, what Mitra heard slides in, then her reply; a pause, and again. Every line stays in the markup
+ * (only opacity and position move); with reduced motion it rests on the heard-and-reply frame.
+ */
+function HeroTablet({ lang }: { lang: Lang }) {
+  const words = t(lang, 'landing.hero_tablet_greet').split(' ');
+  return (
+    <div className="lp-tab lp-tab-loop">
+      <div className="lp-loop-a">
+        <p className="lp-tab-mitra lp-loop-greet">
+          {words.map((w, i) => (
+            <span key={i} style={{ '--i': i } as CSSProperties}>{i < words.length - 1 ? `${w} ` : w}</span>
+          ))}
+        </p>
+        <span className="lp-mic lp-loop-mic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" /></svg>
+        </span>
+      </div>
+      <div className="lp-loop-b">
+        <p className="lp-tab-heard lp-loop-heard">{t(lang, 'landing.hero_heard')}</p>
+        <p className="lp-tab-mitra lp-loop-reply">{t(lang, 'landing.hero_reply')}</p>
+      </div>
+    </div>
+  );
+}
+
+/** 1 · Hero: the promise and both doors; Mitra, palm open toward a big tablet showing a short demo conversation. */
 export default function Hero({ lang }: { lang: Lang }) {
   return (
     <>
@@ -22,22 +51,15 @@ export default function Hero({ lang }: { lang: Lang }) {
       <Frame
         bg="bg-hero" eager sizes="(min-width: 900px) 118vw, 170vw" className="lp-art"
         label={t(lang, 'landing.art_alt_hero')}
-        layers={<ArtImg name={ART['hero-mitra'].src} eager sizes="(min-width: 900px) 30vw, 70vw" className="lp-layer" style={place(ART['hero-mitra'].box)} />}
+        layers={<ArtImg name={ART['hero-mitra'].src} eager sizes="(min-width: 900px) 30vw, 70vw" className="lp-layer lp-bob" style={place(ART['hero-mitra'].box)} />}
       >
         <div className="lp-layer lp-hero-tablet" style={place(ART['hero-tablet'].box)}>
           <div className="lp-device">
-            <div className="lp-tab lp-tab-greet">
-              <p className="lp-tab-mitra">
-                {/* the moving story types the greeting into the empty overlay once, over the real text (kept for layout) */}
-                <span data-layer="greet">{t(lang, 'landing.hero_tablet_greet')}</span>
-                <span className="lp-type" data-layer="type" aria-hidden="true" />
-              </p>
-              <span className="lp-mic" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" /></svg>
-              </span>
-            </div>
+            <HeroTablet lang={lang} />
           </div>
         </div>
+        <Doodle kind="wave" style={at(88, 33, 4.5, 0, 6)} />
+        <Doodle kind="mic" style={at(80.5, 27, 3.6, 1.6, -10)} />
       </Frame>
     </>
   );

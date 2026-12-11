@@ -2,6 +2,7 @@ import { t } from '../../../lib/i18n';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
 import Caption from '../Caption';
+import { Doodle, at } from '../Doodles';
 import { ArtImg, Frame } from '../Frame';
 
 /** 2 · Problem: the crowded hall, dimmed except for her (the spotlight), and three facts. */
@@ -33,6 +34,8 @@ export default function Problem({ lang }: { lang: Lang }) {
         }
       >
         <Caption text={t(lang, 'landing.problem_her')} target="citizen" />
+        <Doodle kind="form" style={at(22, 24, 5, 0, -8)} />
+        <Doodle kind="token" style={at(73, 26, 5.5, 1.8, 9)} />
       </Frame>
     </>
   );

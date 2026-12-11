@@ -3,6 +3,7 @@ import { t } from '../../../lib/i18n';
 import { startHref } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
+import { Doodle, at } from '../Doodles';
 import { ArtImg, Frame } from '../Frame';
 
 /** Where the footer's links go. The pitch deck is not served by the app, so it opens from the repository. */
@@ -55,7 +56,20 @@ function Flipbook({ lang }: { lang: Lang }) {
   );
 }
 
-/** 8 · Footer: the building at sunset, Mitra waving, a last Start a form, the links and the flipbook button. */
+/** The brand in its three scripts, repeated: one half of the marquee band (the band holds two, for a seamless loop). */
+const BRAND = [['en', 'Form Mitra'], ['gu', 'ફોર્મ મિત્ર'], ['hi', 'फ़ॉर्म मित्र']] as const;
+function MarqueeHalf() {
+  return (
+    <span className="lp-marquee-half">
+      {[0, 1].flatMap((n) => BRAND.map(([l, name]) => <span key={`${n}${l}`} lang={l}>{name}<i> · </i></span>))}
+    </span>
+  );
+}
+
+/**
+ * 8 · Footer: the building at sunset, Mitra waving, a last Start a form, the links and the flipbook button; under it a
+ * large outlined band with the name scrolling by (decoration: the real name is in the bar and the art's label).
+ */
 export default function Footer({ lang }: { lang: Lang }) {
   return (
     <>
@@ -73,8 +87,15 @@ export default function Footer({ lang }: { lang: Lang }) {
       <Frame
         bg="bg-footer" sizes="(min-width: 900px) 118vw, 170vw" className="lp-art"
         label={t(lang, 'landing.art_alt_footer')}
-        layers={<ArtImg name={ART['footer-mitra'].src} sizes="(min-width: 900px) 24vw, 60vw" className="lp-layer" style={place(ART['footer-mitra'].box)} />}
-      />
+        layers={<ArtImg name={ART['footer-mitra'].src} sizes="(min-width: 900px) 24vw, 60vw" className="lp-layer lp-bob" style={place(ART['footer-mitra'].box)} />}
+      >
+        <Doodle kind="tick" style={at(73, 50, 3.6, 0, 8)} />
+        <Doodle kind="form" style={at(61, 33, 3.8, 2.2, -8)} />
+        <Doodle kind="token" style={at(78, 70, 4.2, 1.1, 10)} />
+      </Frame>
+      <div className="lp-marquee" aria-hidden="true">
+        <div className="lp-marquee-track"><MarqueeHalf /><MarqueeHalf /></div>
+      </div>
     </>
   );
 }

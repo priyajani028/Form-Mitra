@@ -2,6 +2,7 @@ import { t, tl } from '../../../lib/i18n';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
 import Caption from '../Caption';
+import { Doodle, at } from '../Doodles';
 import { ArtImg, Frame } from '../Frame';
 
 /** 3 · Solution: she is at the booth's tablet stand; the tablet is lit and greets her. */
@@ -41,6 +42,8 @@ export default function Solution({ lang }: { lang: Lang }) {
         }
       >
         <Caption text={t(lang, 'landing.hero_tablet_greet')} target="booth-tablet" />
+        <Doodle kind="wave" style={at(37, 36, 3.6, 0.8, -6)} />
+        <Doodle kind="token" style={at(68, 68, 4, 2.4, 8)} />
       </Frame>
     </>
   );
