@@ -43,5 +43,11 @@ export default function CountUp({ to, from = 0, suffix = '', lang }: { to: numbe
     return () => { cancelAnimationFrame(raf); setValue(to); };
   }, [armed, inView, from, to]);
 
-  return <span ref={ref} className="lp-count">{formatCount(value, lang)}{suffix}</span>;
+  // assistive tech reads the final number only; the moving digits are hidden from it
+  return (
+    <span ref={ref} className="lp-count">
+      <span className="lp-count-final">{`${formatCount(to, lang)}${suffix}`}</span>
+      <span aria-hidden="true">{`${formatCount(value, lang)}${suffix}`}</span>
+    </span>
+  );
 }

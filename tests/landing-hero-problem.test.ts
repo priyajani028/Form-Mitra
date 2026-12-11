@@ -31,6 +31,10 @@ describe('hero result cards', () => {
 
   it('builds the card stagger into keyframes, not an infinite animation-delay', () => {
     expect(css).toMatch(/@keyframes lp-card-a/);
+    expect(css).toMatch(/\.lp-hero-cards > div \{[^}]*animation: lp-card-a var\(--loop\)/);
+    expect(css).not.toMatch(/\.lp-tab-loop \{[^}]*--loop:/);
+    expect(css).toMatch(/\.lp-device-wrap \{[^}]*--loop: 12s/);
+    expect(css).toMatch(/\.lp-loop-a \{[^}]*var\(--loop\)/);
     expect(css).toMatch(/@keyframes lp-card-b/);
     for (const m of css.matchAll(/\.lp-card-[ab][^{]*\{([^}]*)\}/g)) expect(m[1]).not.toMatch(/animation-delay/);
   });
@@ -67,6 +71,17 @@ describe('CountUp', () => {
   it('renders the final formatted value on the server', () => {
     expect(html(createElement(CountUp, { to: 10000, lang: 'en' }))).toContain('>10,000<');
     expect(html(createElement(CountUp, { to: 31, suffix: '%', lang: 'gu' }))).toContain('>31%<');
+  });
+
+  it('exposes the final value to assistive tech and hides the moving digits', () => {
+    const m = html(createElement(CountUp, { to: 31, suffix: '%', lang: 'en' }));
+    expect(m).toContain('<span class="lp-count-final">31%</span>');
+    expect(m).toContain('<span aria-hidden="true">31%</span>');
+    expect(css).toMatch(/\.lp-count-final \{[^}]*clip-path/);
+  });
+
+  it('never dims steps under reduced motion', () => {
+    expect(css).not.toMatch(/data-io="true"\] li\[data-active="false"\][^{]*\{[^}]*(opacity|filter)/);
   });
 
   it('uses tabular digits', () => {
