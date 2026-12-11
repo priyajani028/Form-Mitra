@@ -63,6 +63,19 @@ describe('landing page (still story)', () => {
     for (const img of en.match(/<img [^>]*>/g) ?? []) expect(img).toContain('alt=""');
   });
 
+  it('ends with the links, the dummy-data note and the flipbook button', () => {
+    const foot = en.slice(en.indexOf('id="footer"'));
+    expect(foot).toContain('href="https://youtu.be/jXG3mmYQz1Q"');
+    expect(foot).toContain('href="https://github.com/priyajani028/Form-Mitra-2/blob/main/docs/Form-Mitra-Pitch-Deck.pdf"');
+    expect(foot).toContain('href="https://github.com/priyajani028/Form-Mitra-2"');
+    expect(foot).toContain('href="/start?lang=en"');
+    expect(foot).toContain('Demo with dummy data');
+    const button = foot.match(/<button[^>]*aria-expanded="false"[^>]*>/)?.[0] ?? '';
+    expect(button).toContain('aria-label="Scenario flipbook"');
+    expect(button).toMatch(/aria-controls="[^"]+"/);
+    expect(foot).not.toContain('coming soon'); // the popover opens only on a tap
+  });
+
   it('does not import the desk words', () => {
     const files = sources(join(__dirname, '../components/landing'));
     expect(files.length).toBeGreaterThan(5);

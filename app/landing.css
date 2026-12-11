@@ -33,16 +33,23 @@
 .lp-langs { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(252, 236, 208, .7); box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .35); }
 .lp-langs button { min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 999px; background: transparent; color: var(--lp-ink); font-family: var(--lp-font); font-weight: 700; font-size: 16px; }
 .lp-langs button[aria-pressed="true"] { background: var(--lp-ink); color: var(--lp-cream); }
+/* the other languages' labels use the system's font for their script, so a page loads only its own language's
+   Anek font (the Gujarati and Devanagari files are 160 and 250 KB; loading them for two glyphs slowed the first paint) */
+.lp-langs button[aria-pressed="false"] { font-family: system-ui, sans-serif; }
 .lp-bar .lp-btn { min-height: 44px; padding: 8px 18px; font-size: 16px; }
 @media (max-width: 599.98px) {
   .lp-bar { gap: 6px; padding: 8px 10px; }
-  .lp-bar-staff { display: none; }           /* the hero has its own Staff sign-in */
   .lp-brand span { font-size: 17px; }
   .lp-bar .lp-btn { padding: 8px 12px; font-size: 15px; }
   .lp-langs button { padding: 0 4px; }
 }
-/* the language buttons stay 44 px; on narrow phones the name gives way instead */
-@media (max-width: 419.98px) { .lp-brand span { display: none; } }
+/* the hero has its own Staff sign-in; the bar drops it until both buttons fit in Gujarati and Hindi (about 620 px) */
+@media (max-width: 639.98px) { .lp-bar-staff { display: none; } }
+/* the language buttons stay 44 px; on narrow phones the name gives way instead (in Gujarati and Hindi the longer
+   Start a form needs about 440 px with the name), and nothing in the bar wraps to two lines */
+.lp-brand span, .lp-bar .lp-btn { white-space: nowrap; }
+/* hidden from sight only, so the home link keeps its name for screen readers */
+@media (max-width: 444.98px) { .lp-brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); } }
 
 /* ---------- scenes: text column and art; stacked below 900 px ---------- */
 .lp-scene { position: relative; padding: 88px clamp(16px, 4vw, 64px) 56px; }
@@ -247,6 +254,19 @@ img.lp-layer { object-fit: contain; }
 
 /* ---------- 8 · footer ---------- */
 .lp-footer { background: #e3a98a; }
+.lp-links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 17px; font-weight: 700; }
+.lp-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lp-ink); text-decoration: underline; text-underline-offset: 3px; }
+.lp-links a:hover { color: var(--lp-cobalt-d); }
+.lp-dummy { font-size: 15px; color: var(--lp-ink); } /* ink, not ink-soft: ink-soft is 3.9:1 on the footer peach */
+/* the flipbook: a round book button; its note opens above the button row, from its left edge, so it stays on screen */
+.lp-footer .lp-ctas { position: relative; }
+.lp .lp-flip-btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--lp-cream); color: var(--lp-cobalt); box-shadow: inset 0 0 0 2px var(--lp-cobalt); }
+.lp .lp-flip-btn:hover, .lp .lp-flip-btn[aria-expanded="true"] { background: #fff6e4; }
+.lp .lp-flip-btn:focus-visible { box-shadow: inset 0 0 0 2px var(--lp-cobalt), 0 0 0 2px var(--lp-cream); }
+.lp-flip-pop { position: absolute; z-index: 2; left: 0; bottom: calc(100% + 6px); width: max-content; max-width: min(18rem, 100%); padding: 10px 14px;
+  border-radius: 12px; background: var(--lp-ink); color: var(--lp-cream); font-size: 15px; line-height: 1.35; font-weight: 600; box-shadow: 0 6px 18px rgba(87, 53, 43, .25); }
+.lp-flip-pop[hidden] { display: none; }
 @media (min-width: 900px) {
   .lp-footer { display: block; min-height: 100vh; min-height: 100svh; overflow: hidden; padding-top: 120px; }
 }
@@ -258,6 +278,8 @@ img.lp-layer { object-fit: contain; }
 .lp-walk img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .lp[data-mode="full"] .lp-problem, .lp[data-mode="full"] .lp-solution, .lp[data-mode="full"] .lp-inhand, .lp[data-mode="full"] .lp-counter { min-height: 100vh; }
 .lp[data-mode="full"] .lp-walk, .lp[data-mode="full"] .lp-clerk-look { display: block; }
+/* the facts slide in from the right; clip (not hidden: no scroll box) so they never widen the page */
+.lp[data-mode="full"] .lp-problem { overflow-x: clip; }
 
 /* hero: the greeting types in over the real text, which keeps its place */
 .lp[data-mode="full"] .lp-tab-greet .lp-tab-mitra { position: relative; }
