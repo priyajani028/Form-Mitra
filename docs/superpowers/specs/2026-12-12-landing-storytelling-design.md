@@ -105,3 +105,15 @@ The new reference is **sahayak-voice.netlify.app**. What makes it work:
 - The canvas layout for the pan.
 - The serif evaluation.
 - How the sticky steps and the existing InHand component share code.
+
+## Update (owner approved, 2026-12-12)
+
+Approved by the owner. The owner supplied one wide painting of the hall and the booth (`design/illustrations/source/poster/bg-hall-wide.png`, 3061×1312, cream poster border and ✦ mark to crop). It is drawn from a high viewpoint with small figures.
+
+Beat 3 uses it as the pan canvas instead of blending two pictures:
+1. The problem beat stays at eye level (`bg-queue-empty` plus her cut-out).
+2. As she leaves the queue, the view dissolves into the wide painting, zoomed toward its queue side, as an establishing shot.
+3. The camera glides down-right across the painting while a small version of her walking pose crosses the floor to the tablet stand.
+4. The camera then pushes in on the stand, handing over to the hands-tablet zoom of beat 4.
+
+Her cut-out is scaled to match the painting's figure size during the glide.
