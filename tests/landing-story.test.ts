@@ -5,7 +5,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import InHand from '../components/landing/scenes/InHand';
 import { startStory } from '../components/landing/story';
-import { FULL_MQ, nextStep, stepAt, type StoryStep } from '../lib/landing';
+import Landing from '../components/landing/Landing';
+import { FULL_MQ, activeStepAt, nextStep, stepAt, stepScrollY, type StoryStep } from '../lib/landing';
 
 // GSAP failing to load (offline, blocked chunk) must leave the still story in place
 const gsapLoads = vi.hoisted(() => ({ n: 0 }));
@@ -48,6 +49,45 @@ describe('story steps', () => {
     expect(stepAt(0.99)).toBe('token');
     expect(stepAt(1)).toBe('token');
     expect(stepAt(-0.1)).toBe('need');
+  });
+});
+
+describe('the story stage', () => {
+  it('activeStepAt picks one of count equal parts, clamped', () => {
+    expect(activeStepAt(0, 6)).toBe(0);
+    expect(activeStepAt(0.99, 6)).toBe(5);
+    expect(activeStepAt(1, 6)).toBe(5);
+    expect(activeStepAt(-1, 6)).toBe(0);
+    expect(activeStepAt(2, 6)).toBe(5);
+    expect(activeStepAt(0.5, 6)).toBe(3);
+    expect(activeStepAt(1 / 3, 3)).toBe(1);
+  });
+
+  it('stepScrollY lands in the middle of a step, after the zoom share, from the live start and end', () => {
+    // start + (end - start) * (zoom + (1 - zoom) * (i + 0.5) / count) = 1000 + 6000 * (0.25 + 0.75 * 0.5 / 6)
+    expect(stepScrollY(1000, 7000, 0.25, 0, 6)).toBe(2875);
+    expect(stepScrollY(1000, 7000, 0.25, 5, 6)).toBe(1000 + 6000 * (0.25 + (0.75 * 5.5) / 6));
+    // the middle of each step reads back as that step
+    for (let i = 0; i < 6; i++) {
+      const y = stepScrollY(500, 4100, 0.4, i, 6);
+      expect(activeStepAt(((y - 500) / 3600 - 0.4) / 0.6, 6)).toBe(i);
+    }
+  });
+
+  it('keeps problem, solution and how-it-works in order in the still markup, each with its heading', () => {
+    const html = renderToStaticMarkup(createElement(Landing, { initialLang: 'en' }));
+    const at = ['problem', 'solution', 'inhand'].map((id) => html.indexOf(`<section id="${id}"`));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    for (const id of ['problem', 'solution', 'inhand']) {
+      const from = html.indexOf(`<section id="${id}"`);
+      const head = html.slice(from, html.indexOf('</section>', from)).match(new RegExp(`<h2 id="${id}-title">([^<]+)</h2>`));
+      expect(head?.[1].trim().length, id).toBeGreaterThan(0);
+    }
+    // one stage holds the three (the moving story pins it); still mode is plain flow
+    const stage = html.indexOf('class="lp-stage"');
+    expect(stage).toBeGreaterThan(0);
+    expect(stage).toBeLessThan(at[0]);
   });
 });
 

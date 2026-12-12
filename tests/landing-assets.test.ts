@@ -28,13 +28,22 @@ describe('landing assets', () => {
       const big = statSync(file(`${o.name}.webp`)).size;
       const sm = statSync(file(`${o.name}-sm.webp`)).size;
       if (o.kind === 'backdrop') {
-        expect(big, o.name).toBeLessThanOrEqual(250_000);
+        // the wide hall is the pan canvas: 2400 px wide, so it gets a larger budget
+        expect(big, o.name).toBeLessThanOrEqual(o.name === 'bg-hall-wide' ? 320_000 : 250_000);
         expect(sm, `${o.name}-sm`).toBeLessThanOrEqual(90_000);
       } else {
         expect(big, o.name).toBeLessThanOrEqual(120_000);
         expect(sm, `${o.name}-sm`).toBeLessThanOrEqual(120_000);
       }
     }
+  });
+
+  it('has the wide hall, cropped of its border, at 2400 and 1200 px', () => {
+    const o = manifest.outputs.find((x) => x.name === 'bg-hall-wide') as (typeof manifest.outputs)[number] & { crop?: string };
+    expect(o?.kind).toBe('backdrop');
+    expect(o?.crop).toBe('border');
+    expect(o?.width).toBe(2400);
+    expect(o?.smWidth).toBe(1200);
   });
 
   it('records the tablet screen box, re-mapped to the trimmed output', () => {

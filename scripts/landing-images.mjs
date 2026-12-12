@@ -29,15 +29,22 @@ async function loadRgb(name, crop) {
 
 function cropFor(o) {
   if (o.x) return { left: o.x[0], top: 0, width: o.x[1] - o.x[0], height: 1 };
-  if (o.crop === 'border') { const i = o.inset ?? D.inset; return { left: i, top: i, width: 1 - 2 * i, height: 1 - 2 * i }; }
+  if (o.crop === 'border') {
+    // inset: one fraction for both sides, or [x, y] for a wide image whose border is the same in pixels on all four
+    const i = o.inset ?? D.inset;
+    const [ix, iy] = Array.isArray(i) ? i : [i, i];
+    return { left: ix, top: iy, width: 1 - 2 * ix, height: 1 - 2 * iy };
+  }
   return null;
 }
 
 // Cover the generator mark: copy the box around it from the same-size box directly
-// to its left, feathered on all four sides. o.mark is the mark centre (fractions of the output image).
+// to its left, feathered on all four sides. o.mark is the mark centre (fractions of the output image); o.watermark
+// the box size, when a wide image needs a different one.
 function patchWatermark({ data, w, h }, o) {
   const [cx, cy] = o.mark ?? D.mark;
-  const bw = Math.round(w * D.watermark[0]), bh = Math.round(h * D.watermark[1]), f = D.feather;
+  const [fw, fh] = o.watermark ?? D.watermark;
+  const bw = Math.round(w * fw), bh = Math.round(h * fh), f = D.feather;
   const x0 = Math.round(cx * w - bw / 2), y0 = Math.round(cy * h - bh / 2);
   for (let y = 0; y < bh; y++) {
     for (let x = 0; x < bw; x++) {

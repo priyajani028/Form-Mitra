@@ -4,10 +4,25 @@ import { ART, place } from '../art';
 import Caption from '../Caption';
 import { ArtImg, Frame } from '../Frame';
 
-/** 3 · Solution: she is at the booth's tablet stand; the tablet is lit and greets her. */
+/**
+ * 3 · Solution: she is at the booth's tablet stand; the tablet is lit and greets her. In the moving story the wide
+ * hall (hidden in the still story, so it is never downloaded there) replaces the booth picture.
+ */
 export default function Solution({ lang }: { lang: Lang }) {
   return (
     <>
+      {/* moving story only: the wide hall, the camera that glides across it to the stand, and her on its floor (the
+          frame below keeps the picture's one label) */}
+      <div className="lp-wide" data-layer="wide" aria-hidden="true">
+        <div className="lp-wide-frame">
+          <ArtImg name="bg-hall-wide" sizes="160vw" className="lp-bg" />
+          <div className="lp-layer lp-walk" data-layer="hall-walk" style={place(ART['hall-queue-spot'].box)}>
+            <ArtImg name={ART['hall-queue-spot'].src} sizes="14vw" />
+          </div>
+          <span className="lp-layer lp-hall-glow" style={place(ART['hall-stand'].box)} data-layer="hall-glow" />
+          <ArtImg name={ART['hall-touch'].src} sizes="14vw" className="lp-layer lp-touch" style={place(ART['hall-touch'].box)} layer="hall-touch" />
+        </div>
+      </div>
       <div className="lp-copy">
         <h2 id="solution-title">{t(lang, 'landing.solution_title')}</h2>
         <p className="lp-lead">{t(lang, 'landing.solution_lead')}</p>
@@ -20,23 +35,8 @@ export default function Solution({ lang }: { lang: Lang }) {
         label={t(lang, 'landing.art_alt_booth')}
         layers={
           <>
-            {/* moving story only: she walks in to the stand */}
-            <div className="lp-layer lp-walk" data-layer="walk-in" style={place(ART['booth-citizen'].box)}>
-              <ArtImg name="cut-citizen-walk" sizes="8vw" />
-            </div>
-            <ArtImg name={ART['booth-citizen'].src} sizes="(min-width: 900px) 8vw, 25vw" className="lp-layer" style={place(ART['booth-citizen'].box)} layer="at-tablet" />
-            <span className="lp-layer lp-booth-screen lit" style={place(ART['booth-tablet'].box)} data-layer="glow" />
-            {/* moving story only: the queue hall she leaves, laid over the booth until the scene changes */}
-            <div className="lp-hall" data-layer="hall">
-              <div className="lp-hall-frame">
-                <ArtImg name="bg-queue-empty" sizes="58vw" className="lp-bg" />
-                <div className="lp-spot" data-layer="hall-spot" />
-                <ArtImg name={ART['queue-citizen'].src} sizes="58vw" className="lp-layer" style={place(ART['queue-citizen'].box)} layer="queue" />
-                <div className="lp-layer lp-walk" data-layer="walk-out" style={place(ART['queue-walk'].box)}>
-                  <ArtImg name={ART['queue-walk'].src} sizes="8vw" />
-                </div>
-              </div>
-            </div>
+            <ArtImg name={ART['booth-citizen'].src} sizes="(min-width: 900px) 8vw, 25vw" className="lp-layer" style={place(ART['booth-citizen'].box)} />
+            <span className="lp-layer lp-booth-screen lit" style={place(ART['booth-tablet'].box)} />
           </>
         }
       >

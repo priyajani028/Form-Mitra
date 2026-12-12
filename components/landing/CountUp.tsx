@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Lang } from '../../lib/types';
 import { useInView } from './useInView';
 
@@ -11,15 +11,50 @@ export function formatCount(n: number, _lang: Lang): string {
   return Math.round(n).toLocaleString('en-US');
 }
 
+type Turn = 'before' | 'now' | 'past';
+
 /**
- * A number that counts up once it scrolls into view. The server render, reduced motion, and a visitor who arrives
- * already at or past it all show the final value; only a number still below the fold resets to `from` and counts.
+ * Where the step the number sits in (the nearest [data-active]) is in the moving story's order: before its turn, its
+ * turn now, or past it. Outside the moving story (every step shown at once) it is always 'now'. The moving story sets
+ * data-mode and the steps' data-active as the scroll goes.
+ */
+function useTurn(ref: RefObject<HTMLElement>): Turn {
+  const [turn, setTurn] = useState<Turn>('now');
+  useEffect(() => {
+    const el = ref.current;
+    const step = el?.closest('[data-active]');
+    const list = step?.parentElement;
+    const page = el?.closest<HTMLElement>('.lp');
+    if (!step || !list) return;
+    const check = () => {
+      if (page?.dataset.mode !== 'full') { setTurn('now'); return; }
+      const all = Array.from(list.children);
+      const on = all.findIndex((c) => c.getAttribute('data-active') === 'true');
+      const me = all.indexOf(step);
+      setTurn(me === on ? 'now' : me < on ? 'past' : 'before');
+    };
+    check();
+    if (typeof MutationObserver === 'undefined') return;
+    const mo = new MutationObserver(check);
+    mo.observe(list, { attributes: true, attributeFilter: ['data-active'], subtree: true });
+    if (page) mo.observe(page, { attributes: true, attributeFilter: ['data-mode'] });
+    return () => mo.disconnect();
+  }, [ref]);
+  return turn;
+}
+
+/**
+ * A number that counts up once, when it is in view and (in the moving story) its step's turn comes. The server
+ * render, reduced motion, and a visitor who arrives already at or past it all show the final value; only a number
+ * still below the fold resets to `from` and counts. A step jumped over (a fast scroll) shows its final value too.
  */
 export default function CountUp({ to, from = 0, suffix = '', lang }: { to: number; from?: number; suffix?: string; lang: Lang }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [armed, setArmed] = useState(false);
   const [value, setValue] = useState(to);
   const inView = useInView(ref);
+  const turn = useTurn(ref);
+  const played = useRef(false);
 
   useEffect(() => {
     const el = ref.current;
@@ -31,7 +66,10 @@ export default function CountUp({ to, from = 0, suffix = '', lang }: { to: numbe
   }, [from]);
 
   useEffect(() => {
-    if (!armed || !inView) return;
+    if (!armed || played.current) return;
+    if (turn === 'past') { played.current = true; setValue(to); return; }
+    if (!inView || turn !== 'now') return;
+    played.current = true; // once: scrolling back up to it later shows the final number
     let raf = 0;
     const t0 = performance.now();
     const tick = (now: number) => {
@@ -41,7 +79,7 @@ export default function CountUp({ to, from = 0, suffix = '', lang }: { to: numbe
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); setValue(to); };
-  }, [armed, inView, from, to]);
+  }, [armed, inView, turn, from, to]);
 
   // assistive tech reads the final number only; the moving digits are hidden from it
   return (

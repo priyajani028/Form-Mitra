@@ -45,6 +45,26 @@
       "smWidth": 800
     },
     {
+      "name": "bg-hall-wide",
+      "kind": "backdrop",
+      "source": "bg-hall-wide",
+      "crop": "border",
+      "inset": [
+        0.01307,
+        0.03049
+      ],
+      "mark": [
+        0.9732,
+        0.9334
+      ],
+      "watermark": [
+        0.03,
+        0.075
+      ],
+      "width": 2400,
+      "smWidth": 1200
+    },
+    {
       "name": "cut-citizen-queue",
       "kind": "cutout",
       "source": "bg-queue",

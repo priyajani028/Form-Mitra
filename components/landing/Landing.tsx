@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { LANG_KEY, NAV_SECTIONS, NAV_TARGET, SCENES, pickLang, type NavSection, type SceneId, type StoryStep } from '../../lib/landing';
+import { LANG_KEY, NAV_SECTIONS, NAV_TARGET, SCENES, STORY_STEPS, pickLang, type NavSection, type SceneId, type StoryStep } from '../../lib/landing';
 import type { Lang } from '../../lib/types';
 import TopBar from './TopBar';
 import Counter from './scenes/Counter';
@@ -12,6 +12,9 @@ import Problem from './scenes/Problem';
 import Proof from './scenes/Proof';
 import Solution from './scenes/Solution';
 import { startStory, type Story } from './story';
+
+/** The scenes the story stage holds, in order (components/landing/story.ts plays them as one pinned stage). */
+const STAGE: readonly SceneId[] = ['problem', 'solution', 'inhand'];
 
 type ViewProps = { lang: Lang; step: StoryStep; onStep: (s: StoryStep) => void };
 const VIEW: Record<SceneId, (p: ViewProps) => JSX.Element> = {
@@ -115,6 +118,18 @@ export default function Landing({ initialLang = 'en' }: { initialLang?: Lang }) 
     };
   }, []);
 
+  const scene = (id: SceneId) => {
+    const View = VIEW[id];
+    return (
+      <section key={id} id={id} className={`lp-scene lp-${id}`} aria-labelledby={`${id}-title`}>
+        <View lang={lang} step={step} onStep={tap} />
+      </section>
+    );
+  };
+
+  // the top bar's "How it works": in the moving story the steps sit inside the pinned stage, so scroll to the first step
+  const nav = (n: NavSection) => n === 'how' && !!story.current?.toStep(STORY_STEPS[0]);
+
   const choose = (l: Lang) => {
     setLang(l);
     try { localStorage.setItem(LANG_KEY, l); } catch { /* not remembered; still switched */ }
@@ -122,16 +137,13 @@ export default function Landing({ initialLang = 'en' }: { initialLang?: Lang }) 
 
   return (
     <>
-      <TopBar lang={lang} onLang={choose} solid={solid} current={current} />
+      <TopBar lang={lang} onLang={choose} solid={solid} current={current} onNav={nav} />
       <main ref={main} className="lp" data-mode="still">
-        {SCENES.map((id) => {
-          const View = VIEW[id];
-          return (
-            <section key={id} id={id} className={`lp-scene lp-${id}`} aria-labelledby={`${id}-title`}>
-              <View lang={lang} step={step} onStep={tap} />
-            </section>
-          );
-        })}
+        {SCENES.filter((id) => !STAGE.includes(id) || id === STAGE[0]).map((id) =>
+          id === STAGE[0] ? (
+            // the story stage: problem, solution and how it works; the moving story pins it and plays them as one
+            <div key="stage" className="lp-stage">{STAGE.map(scene)}</div>
+          ) : scene(id))}
       </main>
     </>
   );

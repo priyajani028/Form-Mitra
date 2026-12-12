@@ -80,6 +80,22 @@ export function stepAt(progress: number): StoryStep {
   return STORY_STEPS[Math.min(STORY_STEPS.length - 1, Math.max(0, i))];
 }
 
+/** The index of the active part (0 to count - 1) at a position (0 to 1) split into `count` equal parts; clamped, so the
+ * very end (1) is the last part and nothing outside 0..1 is ever "no part". */
+export function activeStepAt(progress: number, count: number): number {
+  const i = Math.floor(progress * count);
+  return Math.min(count - 1, Math.max(0, Number.isFinite(i) ? i : 0));
+}
+
+/**
+ * The scroll position of the middle of step i on the story stage, whose pin runs from `start` to `end` (the live
+ * trigger's, so a resize never leaves it stale). The first `zoom` share of the pin is the story before the steps;
+ * the steps share the rest equally: start + (end - start) * (zoom + (1 - zoom) * (i + 0.5) / count).
+ */
+export function stepScrollY(start: number, end: number, zoom: number, i: number, count: number): number {
+  return start + (end - start) * (zoom + ((1 - zoom) * (i + 0.5)) / count);
+}
+
 /** Sample data for the mock screens (made up, no real person). */
 export const SAMPLE_TOKEN = '4821';
 

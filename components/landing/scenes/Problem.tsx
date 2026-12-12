@@ -94,6 +94,10 @@ export default function Problem({ lang }: { lang: Lang }) {
           <>
             <div className="lp-spot on" data-layer="spot" />
             <ArtImg name={ART['queue-citizen'].src} sizes="(min-width: 900px) 58vw, 170vw" className="lp-layer" style={place(ART['queue-citizen'].box)} layer="queue" />
+            {/* moving story only: she turns to leave, her walking pose standing where she stands in the queue */}
+            <div className="lp-layer lp-walk" data-layer="walk" style={place(ART['queue-walk'].box)}>
+              <ArtImg name={ART['queue-walk'].src} sizes="12vw" />
+            </div>
           </>
         }
       >

@@ -25,14 +25,6 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
       <div className="lp-inhand-bg" aria-hidden="true">
         <ArtImg name="bg-inhand" sizes="100vw" className="lp-bg" />
       </div>
-      {/* moving story only: the booth again, which the camera zooms into until its tablet is the one in her hands */}
-      <div className="lp-zoom" data-layer="zoom" aria-hidden="true">
-        <div className="lp-zoom-frame">
-          <ArtImg name="bg-booth" sizes="100vw" className="lp-bg" />
-          <ArtImg name={ART['booth-citizen'].src} sizes="10vw" className="lp-layer" style={place(ART['booth-citizen'].box)} />
-          <span className="lp-layer lp-booth-screen lit" style={place(ART['booth-tablet'].box)} />
-        </div>
-      </div>
       <div className="lp-how">
         <div className="lp-how-text lp-panel">
           <div className="lp-inhand-head">
@@ -78,7 +70,8 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
             {/* the list of steps names them for assistive tech; the dots only show where you are */}
             <ol className="lp-dots" aria-hidden="true">
               {STORY_STEPS.map((s) => (
-                <li key={s} className="lp-dot" data-on={s === step || undefined} />
+                // a click on a dot is a mouse shortcut for its step in the list (which keyboards and screen readers use)
+                <li key={s} className="lp-dot" data-on={s === step || undefined} onClick={() => onStep(s)} />
               ))}
             </ol>
             <button type="button" className="lp-btn lp-btn-1" disabled={last} onClick={() => onStep(nextStep(step, 1))}>

@@ -5,7 +5,7 @@
  *
  * GSAP is loaded here and only here, by dynamic import, so it stays out of every other page (scripts/check-chunks.mjs).
  */
-import { FULL_MQ, STORY_STEPS, stepAt, type StoryStep } from '../../lib/landing';
+import { FULL_MQ, STORY_STEPS, activeStepAt, stepScrollY, type StoryStep } from '../../lib/landing';
 import { ART, type Box } from './art';
 
 type Gsap = typeof import('gsap').gsap;
@@ -21,8 +21,16 @@ export type Story = {
   toStep(s: StoryStep): boolean;
 };
 
-/** Share of the in-hand scene spent zooming into the tablet; the six steps share the rest. */
-const ZOOM = 0.2;
+/**
+ * The story stage's beats, as shares of its one pin (0 → 1): the facts, she leaves the queue, the camera glides
+ * across the wide hall while she walks to the stand, she arrives, the camera pushes in, the stand's tablet becomes
+ * the one in her hands, and from `steps` on the six steps share the rest equally.
+ */
+const AT = { leave: 0.18, glide: 0.24, arrive: 0.44, push: 0.49, zoom: 0.55, steps: 0.63 } as const;
+/** The stage's length in scroll, beyond its own screen. */
+const STAGE_LEN = '+=700%';
+/** The wide hall's aspect (bg-hall-wide, 2400 × 992). */
+const WIDE_AR = 2400 / 992;
 
 const STILL: Story = { refresh() {}, stop() {}, toStep: () => false };
 
@@ -80,18 +88,18 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
   }
   if (opts.signal?.aborted) return STILL;
 
-  let inhand: Trigger | null = null;
+  let stage: Trigger | null = null;
   const mm = gsap.matchMedia();
   mm.add(FULL_MQ, () => {
     root.dataset.mode = 'full';
-    problem(gsap, root);
-    solution(gsap, root);
-    inhand = inHand(gsap, root, opts.onStep);
+    const played = storyStage(gsap, ScrollTrigger, root, opts.onStep);
+    stage = played?.trigger ?? null;
     counter(gsap, root);
     proof(gsap, root);
     return () => {
+      played?.undo();
       root.dataset.mode = 'still';
-      inhand = null;
+      stage = null;
     };
   });
   // fonts change the text's size, and with it where every pin starts and ends
@@ -106,9 +114,9 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
       root.dataset.mode = 'still';
     },
     toStep(s) {
-      if (!inhand) return false;
-      const at = ZOOM + ((1 - ZOOM) * (STORY_STEPS.indexOf(s) + 0.5)) / STORY_STEPS.length;
-      window.scrollTo({ top: inhand.start + (inhand.end - inhand.start) * at, behavior: 'smooth' });
+      if (!stage) return false;
+      // the live trigger's start and end, so a resize or a new language never leaves the position stale
+      window.scrollTo({ top: stepScrollY(stage.start, stage.end, AT.steps, STORY_STEPS.indexOf(s), STORY_STEPS.length), behavior: 'smooth' });
       return true;
     },
   };
@@ -128,86 +136,167 @@ function pinned(gsap: Gsap, scene: Element, end: string, extra?: ScrollTrigger.V
   return tl;
 }
 
-/** 2 · Problem: the hall darkens and fades to grey around her, a label names her, the facts come in one by one. */
-function problem(gsap: Gsap, root: HTMLElement) {
-  const scene = root.querySelector('#problem');
-  if (!scene) return;
-  const q = (s: string) => scene.querySelectorAll(s);
-  const tl = pinned(gsap, scene, '+=150%');
-  tl.fromTo(q('[data-layer="spot"]'), { autoAlpha: 0 }, { autoAlpha: 0.45, duration: 0.3 }, 0)
-    .fromTo(q('.lp-bg'), { filter: 'saturate(1) brightness(1)' }, { filter: 'saturate(.45) brightness(.9)', duration: 0.3 }, 0)
-    .fromTo(q('.lp-caption'), { opacity: 0, y: 18, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.1, ease: 'back.out(2)' }, 0.22);
-  q('.lp-steps li').forEach((li, i) => {
-    tl.fromTo(li, { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.12, ease: 'power2.out' }, 0.38 + i * 0.16);
-  });
-}
+type Cam = { x: number; y: number; scale: number };
 
 /**
- * 2 → 3 · Solution, pinned on the solution scene: in the hall she turns (walking pose) and walks out to the right;
- * the hall gives way to the booth; she walks in from the left along a path to the stand, touches the tablet, and it
- * lights up and greets her.
+ * The camera on the wide hall: the transform (origin top left) of a painting that covers the stage at scale 1, so the
+ * point `p` (fractions of the painting) at zoom `k` lands on the stage point `v` (pixels). `clamp` keeps the painting
+ * covering the stage (no cream gaps); the last zoom into the tablet does not need it.
  */
-function solution(gsap: Gsap, root: HTMLElement) {
-  const scene = root.querySelector('#solution');
-  if (!scene) return;
-  const one = (s: string) => scene.querySelector(s);
-  const [walkOut, walkIn] = [one('[data-layer="walk-out"]'), one('[data-layer="walk-in"]')];
-  if (!walkOut || !walkIn) return;
-  const tl = pinned(gsap, scene, '+=120%');
-  // she leaves the queue
-  tl.fromTo(one('[data-layer="hall-spot"]'), { autoAlpha: 0.45 }, { autoAlpha: 0, duration: 0.3 }, 0)
-    .fromTo(one('[data-layer="queue"]'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.04 }, 0.02)
-    .fromTo(walkOut, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.04 }, 0.02)
-    .fromTo(walkOut, { xPercent: 0 }, { xPercent: 640, duration: 0.34, ease: 'power1.in' }, 0.05)
-    .fromTo(walkOut.firstElementChild, { yPercent: 0 }, { yPercent: -1.5, duration: 0.034, repeat: 9, yoyo: true, ease: 'sine.inOut' }, 0.05)
-    // the scene changes to the booth
-    .fromTo(one('[data-layer="hall"]'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.1 }, 0.36)
-    .fromTo(one('[data-layer="at-tablet"]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.04 }, 0.8)
-    .fromTo(one('[data-layer="glow"]'), { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: 0.07, ease: 'back.out(3)' }, 0.84)
-    .fromTo(one('.lp-caption'), { opacity: 0, y: 16, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.08, ease: 'back.out(2)' }, 0.9)
-    // she walks in from the left: nearer (lower, bigger) at first, curving up to the stand
-    .fromTo(walkIn, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.03 }, 0.44)
-    .fromTo(walkIn, { scale: 1.14 }, { scale: 1, duration: 0.36 }, 0.44)
-    .to(walkIn, {
-      motionPath: { path: [{ xPercent: -390, yPercent: 9 }, { xPercent: -190, yPercent: 8 }, { xPercent: 0, yPercent: 0 }], curviness: 1.3 },
-      duration: 0.36, ease: 'power1.out',
-    }, 0.44)
-    .fromTo(walkIn.firstElementChild, { yPercent: 0 }, { yPercent: -1.5, duration: 0.036, repeat: 9, yoyo: true, ease: 'sine.inOut' }, 0.44)
-    .to(walkIn, { autoAlpha: 0, duration: 0.04 }, 0.8);
+function aim(sw: number, sh: number, p: { x: number; y: number }, k: number, v: { x: number; y: number }, clamp = true): Cam {
+  const w = Math.max(sw, sh * WIDE_AR) * k;
+  const h = (w / k / WIDE_AR) * k;
+  let x = v.x - p.x * w;
+  let y = v.y - p.y * h;
+  if (clamp) {
+    x = Math.min(0, Math.max(sw - w, x));
+    y = Math.min(0, Math.max(sh - h, y));
+  }
+  return { x, y, scale: k };
 }
 
+/** The centre of a box (percent, as in art.ts) as fractions. */
+const mid = ([x, y, w, h]: Box) => ({ x: (x + w / 2) / 100, y: (y + h / 2) / 100 });
+
 /**
- * 4 · In her hands: the camera zooms into the booth tablet until it is the screen in her hands; then the scroll steps
- * the app through its six screens (onStep), and the list and result card follow.
+ * 2–4 · The story stage, one pin over the problem, the solution and how it works:
+ *   problem: the facts become active one by one and the spotlight veil comes up;
+ *   leave:   she turns (the queue cut-out gives way to her walking pose in place) and the eye-level hall dissolves into
+ *            the wide hall, zoomed in on her place at the end of the queue;
+ *   glide:   the camera glides down and right across the painting while she walks to the tablet stand, only ever
+ *            toward it; the solution's words take the problem's place in the same panel;
+ *   arrive:  she touches the tablet, it lights and greets her; then the camera pushes in on the stand;
+ *   zoom:    the stand's tablet grows into the tablet in her hands;
+ *   steps:   six equal parts: the scroll picks the step (onStep), the list, dots, card and screen follow.
  */
-function inHand(gsap: Gsap, root: HTMLElement, onStep: (s: StoryStep) => void): Trigger | null {
-  const scene = root.querySelector<HTMLElement>('#inhand');
-  const zoom = scene?.querySelector<HTMLElement>('[data-layer="zoom"]');
-  const frame = zoom?.querySelector<HTMLElement>('.lp-zoom-frame');
-  const screen = scene?.querySelector<HTMLElement>('[data-layer="screen"]');
-  if (!scene || !zoom || !frame || !screen) return null;
-  // the zoom that lays the booth tablet over the screen in her hands; offset* ignore the zoom's own transform
-  const fit = () => {
-    const f = { x: frame.offsetLeft - frame.offsetWidth / 2, y: frame.offsetTop - frame.offsetHeight / 2, w: frame.offsetWidth, h: frame.offsetHeight };
-    const from = inBox(f, ART['booth-tablet'].box);
-    const to = rel(screen, scene);
-    const k = to.w / from.w;
-    return { k, x: to.x + to.w / 2 - k * (from.x + from.w / 2), y: to.y + to.h / 2 - k * (from.y + from.h / 2) };
+function storyStage(gsap: Gsap, ST: typeof import('gsap/ScrollTrigger').ScrollTrigger, root: HTMLElement, onStep: (s: StoryStep) => void) {
+  const stage = root.querySelector<HTMLElement>('.lp-stage');
+  const problem = root.querySelector<HTMLElement>('#problem');
+  const solution = root.querySelector<HTMLElement>('#solution');
+  const inhand = root.querySelector<HTMLElement>('#inhand');
+  if (!stage || !problem || !solution || !inhand) return null;
+  const one = (el: Element, s: string) => el.querySelector<HTMLElement>(s);
+  const pCopy = one(problem, '.lp-copy');
+  const sCopy = one(solution, '.lp-copy');
+  const pWalk = one(problem, '[data-layer="walk"]');
+  const wide = one(solution, '[data-layer="wide"]');
+  const frame = one(solution, '.lp-wide-frame');
+  const hallWalk = one(solution, '[data-layer="hall-walk"]');
+  const greet = one(solution, '.lp-caption');
+  const screen = one(inhand, '[data-layer="screen"]');
+  if (!pCopy || !sCopy || !pWalk || !wide || !frame || !hallWalk || !greet || !screen) return null;
+  const facts = Array.from(problem.querySelectorAll<HTMLElement>('.lp-steps li'));
+
+  // the camera's four frames, measured on every refresh
+  const size = () => ({ w: wide.clientWidth, h: wide.clientHeight });
+  const cams = () => {
+    const { w, h } = size();
+    // 1 · on her in the queue, where her eye-level walking pose stood, so the dissolve keeps her in place
+    const at = rel(pWalk, stage);
+    const c0 = aim(w, h, mid(ART['hall-queue-spot'].box), 2.2, { x: at.x + at.w / 2, y: at.y + at.h / 2 });
+    // 2 · the end of the glide: the stand and the floor before it, well left of the words (the greeting fits between)
+    const c1 = aim(w, h, { x: 0.64, y: 0.62 }, 1.35, { x: w * 0.3, y: h * 0.55 });
+    // 3 · pushed in on her at the stand
+    const c2 = aim(w, h, { x: 0.648, y: 0.58 }, 3, { x: w * 0.32, y: h * 0.55 });
+    // 4 · the stand's screen over the screen in her hands (same centre, same area)
+    const to = rel(screen, stage);
+    const [, , gw, gh] = ART['hall-stand'].box;
+    const cover = Math.max(w, h * WIDE_AR);
+    const k = Math.sqrt((to.w * to.h) / ((cover * gw) / 100 * ((cover / WIDE_AR) * gh) / 100));
+    const c3 = aim(w, h, mid(ART['hall-stand'].box), k, { x: to.x + to.w / 2, y: to.y + to.h / 2 }, false);
+    return [c0, c1, c2, c3];
   };
+  let cached: Cam[] | null = null;
+  const cam = (i: number) => (cached ??= cams())[i];
+  const forget = () => { cached = null; };
+  ST.addEventListener('refreshInit', forget);
+  // where the stand's screen is on the stage at the end of the glide: the greeting sits above and right of it
+  const greetAt = () => {
+    const c = cam(1);
+    const { w, h } = size();
+    const cover = Math.max(w, h * WIDE_AR) * c.scale;
+    const g = mid(ART['hall-stand'].box);
+    return { left: c.x + g.x * cover + 18, top: c.y + g.y * (cover / WIDE_AR) - greet.offsetHeight - 22 };
+  };
+
+  let fact = -1;
   let last: StoryStep | null = null;
-  const tl = pinned(gsap, scene, '+=300%', {
-    onUpdate: (self) => {
-      const s = stepAt((self.progress - ZOOM) / (1 - ZOOM));
-      if (s !== last) onStep((last = s));
+  const update = (p: number) => {
+    const f = activeStepAt(p / AT.leave, facts.length);
+    if (f !== fact) facts.forEach((li, i) => li.setAttribute('data-active', String(i === (fact = f))));
+    const s = STORY_STEPS[activeStepAt((p - AT.steps) / (1 - AT.steps), STORY_STEPS.length)];
+    if (s !== last) onStep((last = s));
+    // the steps' buttons take clicks only once they are on screen (the scenes are stacked on the stage)
+    stage.dataset.beat = p >= AT.zoom + 0.05 ? 'steps' : 'story';
+  };
+
+  const tl = gsap.timeline({
+    defaults: { ease: 'none' },
+    scrollTrigger: {
+      trigger: stage, start: 'top top', end: STAGE_LEN, pin: true, scrub: true, invalidateOnRefresh: true,
+      onUpdate: (self) => update(self.progress),
+      onRefresh: (self) => update(self.progress),
     },
   });
-  const ui = scene.querySelectorAll('.lp-how-text, .lp-step-card, .lp-step-nav');
-  tl.fromTo(zoom, { x: 0, y: 0, scale: 1 }, { x: () => fit().x, y: () => fit().y, scale: () => fit().k, duration: 0.15, ease: 'power3.in' }, 0)
-    .fromTo(zoom, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.05 }, 0.11)
-    .fromTo(scene.querySelector('[data-layer="hands"]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.05 }, 0.11)
-    .fromTo(screen, { opacity: 0 }, { opacity: 1, duration: 0.05 }, 0.11)
-    .fromTo(ui, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.05, stagger: 0.01, ease: 'power2.out' }, 0.15);
-  return tl.scrollTrigger ?? null;
+  tl.set({}, {}, 1); // the length is 1, so positions read as shares of the stage
+  const q = (el: Element, s: string) => el.querySelectorAll(s);
+  const camTo = (i: number) => ({ x: () => cam(i).x, y: () => cam(i).y, scale: () => cam(i).scale });
+  const later = { immediateRender: false };
+
+  // problem: the hall greys and darkens around her, her label comes in; the facts follow the scroll (update)
+  tl.fromTo(q(problem, '[data-layer="spot"]'), { autoAlpha: 0 }, { autoAlpha: 0.45, duration: 0.04 }, 0)
+    .fromTo(q(problem, '.lp-bg'), { filter: 'saturate(1) brightness(1)' }, { filter: 'saturate(.45) brightness(.9)', duration: 0.04 }, 0)
+    .fromTo(q(problem, '.lp-caption'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.03, ease: 'power2.out' }, 0.03)
+    // leave: the label and veil go, she turns, and the hall dissolves into the wide view, on her
+    .to(q(problem, '.lp-caption'), { opacity: 0, duration: 0.02 }, AT.leave)
+    .to(q(problem, '[data-layer="spot"]'), { autoAlpha: 0, duration: 0.03 }, AT.leave)
+    .to(q(problem, '.lp-bg'), { filter: 'saturate(1) brightness(1)', duration: 0.03 }, AT.leave)
+    .fromTo(q(problem, '[data-layer="queue"]'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.015 }, AT.leave + 0.015)
+    .fromTo(pWalk, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.015 }, AT.leave + 0.015)
+    .fromTo(frame, { x: () => cam(0).x, y: () => cam(0).y, scale: () => cam(0).scale }, { ...camTo(0), duration: 0.001 }, 0)
+    .fromTo(wide, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.04, ease: 'power1.inOut' }, AT.leave + 0.025)
+    // glide: the camera across the painting, down and right; she walks the floor to the stand, keeping pace with the
+    // camera (same ease) and a little larger as she comes nearer. The solution's words replace the problem's.
+    .fromTo(frame, camTo(0), { ...camTo(1), duration: AT.arrive - AT.glide, ease: 'sine.inOut', ...later }, AT.glide)
+    .fromTo(hallWalk, { xPercent: 0, yPercent: 0, scale: 1 }, {
+      motionPath: { path: [{ xPercent: 0, yPercent: 0 }, { xPercent: 155, yPercent: 15 }, { xPercent: 301, yPercent: 42 }], curviness: 0.6 },
+      scale: 1.1, duration: AT.arrive - AT.glide - 0.005, ease: 'sine.inOut',
+    }, AT.glide)
+    .fromTo(hallWalk.firstElementChild, { yPercent: 0 }, { yPercent: -1.2, duration: (AT.arrive - AT.glide) / 14, repeat: 13, yoyo: true, ease: 'sine.inOut' }, AT.glide)
+    .to(pCopy, { opacity: 0, y: -12, duration: 0.025, ease: 'power1.in' }, AT.glide)
+    .fromTo(sCopy, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.03, ease: 'power1.out' }, AT.glide + 0.03)
+    // arrive: she touches the tablet, it lights and greets her
+    .to(hallWalk, { autoAlpha: 0, duration: 0.012 }, AT.arrive)
+    .fromTo(q(solution, '[data-layer="hall-touch"]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.012 }, AT.arrive)
+    .fromTo(q(solution, '[data-layer="hall-glow"]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.02 }, AT.arrive + 0.01)
+    .set(greet, { left: () => greetAt().left, top: () => greetAt().top }, 0)
+    .fromTo(greet, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.02, ease: 'power1.out' }, AT.arrive + 0.02)
+    // push in on the stand; the greeting gives way as the camera moves
+    .fromTo(frame, camTo(1), { ...camTo(2), duration: AT.zoom - AT.push, ease: 'power1.inOut', ...later }, AT.push)
+    .to(greet, { opacity: 0, duration: 0.015 }, AT.push)
+    // zoom: the stand's tablet grows until it is the screen in her hands
+    .fromTo(frame, camTo(2), { ...camTo(3), duration: AT.steps - 0.02 - AT.zoom, ease: 'power2.in', ...later }, AT.zoom)
+    .to(sCopy, { opacity: 0, y: -12, duration: 0.025, ease: 'power1.in' }, AT.zoom)
+    .fromTo(q(inhand, '.lp-inhand-bg'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.02 }, AT.steps - 0.035)
+    .fromTo(q(inhand, '[data-layer="hands"]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.02 }, AT.steps - 0.035)
+    .fromTo(screen, { opacity: 0 }, { opacity: 1, duration: 0.02 }, AT.steps - 0.035)
+    .fromTo(q(inhand, '.lp-how-text, .lp-step-card, .lp-step-nav'), { opacity: 0, y: 24 },
+      { opacity: 1, y: 0, duration: 0.02, stagger: 0.005, ease: 'power2.out' }, AT.steps - 0.03);
+
+  const trigger = tl.scrollTrigger ?? null;
+  update(trigger?.progress ?? 0);
+  return {
+    trigger,
+    undo() {
+      ST.removeEventListener('refreshInit', forget);
+      facts.forEach((li, i) => li.setAttribute('data-active', String(i === 0)));
+      delete stage.dataset.beat;
+      // the .to tweens can leave a resting opacity or transform behind once the context has reverted: clear them
+      requestAnimationFrame(() => {
+        if (root.dataset.mode !== 'full') gsap.set([pCopy, sCopy, greet, hallWalk], { clearProps: 'opacity,visibility,transform,translate,rotate,scale' });
+      });
+    },
+  };
 }
 
 /**
