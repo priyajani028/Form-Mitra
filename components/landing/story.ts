@@ -60,6 +60,16 @@ function restoreScroll() {
 }
 
 /**
+ * The history state to write for a scroll position: the router's own state with the position merged in, or null when
+ * the entry is not the router's (no __NA mark: a plain #anchor entry). Next reloads the page on a move to any state
+ * without the mark, so such an entry is left alone.
+ */
+export function nextScrollState(state: unknown, y: number): object | null {
+  if (!state || typeof state !== 'object' || !(state as { __NA?: unknown }).__NA) return null;
+  return { ...state, [KEEP_Y]: y };
+}
+
+/**
  * Keeps the scroll position in this history entry (merged into the router's own state, whose __NA mark makes the router
  * pass it straight through), once the scroll has rested: a write while the page unloads does not reach a reload.
  */
@@ -67,7 +77,10 @@ function keepScroll(): () => void {
   let timer = 0;
   const keep = () => {
     timer = 0;
-    try { window.history.replaceState({ ...window.history.state, [KEEP_Y]: Math.round(window.scrollY) }, ''); } catch { /* not kept */ }
+    try {
+      const next = nextScrollState(window.history.state, Math.round(window.scrollY));
+      if (next) window.history.replaceState(next, '');
+    } catch { /* not kept */ }
   };
   const onScroll = () => {
     if (timer) window.clearTimeout(timer);
@@ -159,15 +172,25 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
     };
   });
   const unkeep = keepScroll();
+  let deepLinked = false;
   // fonts change the text's size, and with it where every pin starts and ends; once measured, a reload goes back to
   // where it was in the story
   const fonts = document.fonts?.ready ?? Promise.resolve();
   fonts.then(() => {
     ScrollTrigger.refresh();
-    if (stage) requestAnimationFrame(restoreScroll);
+    if (stage) {
+      requestAnimationFrame(() => {
+        restoreScroll();
+        // a deep link to the steps lands on the first step, not the stage top (a reload keeps its own place)
+        if (!deepLinked && window.location.hash === '#inhand' && typeof KEPT_Y !== 'number') {
+          deepLinked = true;
+          api.toStep('need');
+        }
+      });
+    }
   }).catch(() => {});
 
-  return {
+  const api: Story = {
     refresh() {
       ScrollTrigger.refresh();
     },
@@ -182,6 +205,7 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
       return true;
     },
   };
+  return api;
 }
 
 // Text and controls are faded with opacity only (never visibility), so a screen reader still reads them and Tab
@@ -382,9 +406,9 @@ function storyStage(gsap: Gsap, ST: typeof import('gsap/ScrollTrigger').ScrollTr
     }, c + CT.fly)
     // he looks up and smiles as it lands
     .fromTo(q(counter, '[data-layer="clerk-look"]'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.02 }, c + CT.land - 0.01)
-    // the desk window rises in to his right, then the words; the token is typed (update) and its row lights
+    // the copy panel covers the drawn blank monitor, so it comes in with the room; the desk window rises in to his right; the token is typed (update) and its row lights
     .fromTo(desk, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.04, ease: 'power2.out' }, c + CT.desk)
-    .fromTo(cCopy, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.03, ease: 'power2.out' }, c + CT.copy)
+    .fromTo(cCopy, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.03, ease: 'power2.out' }, c + CT.fly + 0.02)
     .fromTo(q(desk, '.lp-dw-hl'), { opacity: 0 }, { opacity: 1, duration: 0.012 }, c + CT.found)
     .fromTo(q(desk, '.lp-dw-detail'), { opacity: 0.3 }, { opacity: 1, duration: 0.02 }, c + CT.found);
 

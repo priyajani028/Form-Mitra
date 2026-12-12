@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import InHand, { HowStep } from '../components/landing/scenes/InHand';
-import { startStory } from '../components/landing/story';
+import { nextScrollState, startStory } from '../components/landing/story';
 import Landing from '../components/landing/Landing';
 import { FULL_MQ, activeStepAt, nextStep, stepAt, stepScrollY, type StoryStep } from '../lib/landing';
 
@@ -208,5 +208,15 @@ describe('the moving story', () => {
     const bad = src.split('\n').filter((l) => l.includes('autoAlpha') && textOrControl.some((t) => l.includes(t)));
     expect(bad).toEqual([]);
     expect(src).not.toContain("visibility: 'hidden'");
+  });
+});
+
+describe('nextScrollState', () => {
+  it('leaves an entry that is not the router\'s alone', () => {
+    expect(nextScrollState(null, 120)).toBeNull();
+    expect(nextScrollState({ other: 1 }, 120)).toBeNull();
+  });
+  it('merges the position into the router\'s state and keeps its keys', () => {
+    expect(nextScrollState({ __NA: true, tree: [1] }, 120)).toEqual({ __NA: true, tree: [1], lpY: 120 });
   });
 });

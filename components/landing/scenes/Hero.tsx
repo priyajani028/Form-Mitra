@@ -59,7 +59,7 @@ export default function Hero({ lang }: { lang: Lang }) {
               <HeroTablet lang={lang} />
             </div>
             <div className="lp-hero-cards">
-              <div className="lp-card-a"><ResultCard icon="heard" text={t(lang, 'landing.hero_card_heard')} /></div>
+              <div className="lp-card-a" aria-hidden="true"><ResultCard icon="heard" text={t(lang, 'landing.hero_card_heard')} /></div>
               <div className="lp-card-b"><ResultCard icon="ready" tone="good" text={t(lang, 'landing.hero_card_ready')} /></div>
             </div>
           </div>

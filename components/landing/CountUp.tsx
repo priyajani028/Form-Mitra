@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Lang } from '../../lib/types';
 import { useInView } from './useInView';
 
-const DURATION = 900;
+const DURATION = 600;
 
 /** Latin digits with thousands commas, as every language's strings write them today. */
 export function formatCount(n: number, _lang: Lang): string {
