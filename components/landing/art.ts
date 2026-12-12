@@ -30,9 +30,9 @@ export const ART: Record<string, { src: string; box: Box }> = {
   // 4 · in her hands (cut-hands-tablet, its own frame): the white screen, from the manifest's `screen`
   'hands-tablet': { src: 'cut-hands-tablet', box: [0, 0, 100, 100] },
   'hands-screen': { src: '', box: [25.9, 4.73, 48.2, 59.79] },
-  // 5–6 · counter (bg-counter-clerk-smile, 4:3): the blank monitor screen, and the token slip in his hand
-  'counter-monitor': { src: '', box: [7.4, 53.2, 21.5, 20.3] },
-  'counter-slip': { src: '', box: [25.8, 41.1, 5, 7] },
+  // 5 · counter (bg-counter-clerk-smile, 4:3): the token card in his hand, over the slip drawn there (25.8-30.8% x,
+  // 41.1-48.1% y), so the printed "TOKEN" never shows; the card's height follows its width (app/landing.css)
+  'counter-card': { src: '', box: [22.8, 40.6, 11, 8.3] },
   // 8 · footer (bg-footer, 16:9): Mitra waving in front of the building
   'footer-mitra': { src: 'cut-mitra-happy', box: [50, 52.3, 19, 47.7] },
 };

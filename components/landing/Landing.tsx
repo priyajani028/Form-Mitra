@@ -13,8 +13,9 @@ import Proof from './scenes/Proof';
 import Solution from './scenes/Solution';
 import { startStory, type Story } from './story';
 
-/** The scenes the story stage holds, in order (components/landing/story.ts plays them as one pinned stage). */
-const STAGE: readonly SceneId[] = ['problem', 'solution', 'inhand'];
+/** The scenes the story stage holds, in order (components/landing/story.ts plays them as one pinned stage): the
+ * counter is its last beat, so the token flies from the tablet in her hands to the clerk with no scroll in between. */
+const STAGE: readonly SceneId[] = ['problem', 'solution', 'inhand', 'counter'];
 
 type ViewProps = { lang: Lang; step: StoryStep; onStep: (s: StoryStep) => void };
 const VIEW: Record<SceneId, (p: ViewProps) => JSX.Element> = {
@@ -141,7 +142,7 @@ export default function Landing({ initialLang = 'en' }: { initialLang?: Lang }) 
       <main ref={main} className="lp" data-mode="still">
         {SCENES.filter((id) => !STAGE.includes(id) || id === STAGE[0]).map((id) =>
           id === STAGE[0] ? (
-            // the story stage: problem, solution and how it works; the moving story pins it and plays them as one
+            // the story stage: problem, solution, how it works and the counter; the moving story pins it and plays them as one
             <div key="stage" className="lp-stage">{STAGE.map(scene)}</div>
           ) : scene(id))}
       </main>

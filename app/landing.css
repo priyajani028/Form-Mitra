@@ -224,7 +224,7 @@ img.lp-layer { object-fit: contain; }
 .lp-tab-token { display: flex; gap: 2.5cqw; justify-content: center; }
 .lp-tab-token span { display: grid; place-items: center; width: 14cqw; height: 18cqw; border-radius: 3cqw; background: var(--lp-cobalt); color: #fff; font-size: 12cqw; font-weight: 800; }
 .lp-bring { display: grid; gap: 1.5cqw; font-size: 4.4cqw; font-weight: 600; }
-.lp-bring li, .lp-desk-form li { display: flex; align-items: center; gap: 2cqw; }
+.lp-bring li { display: flex; align-items: center; gap: 2cqw; }
 .lp-bring li::before { flex: none; display: grid; place-items: center; width: 5.5cqw; height: 5.5cqw; border-radius: 50%; font-size: 3.4cqw; font-weight: 800; color: #fff; }
 .lp-bring .have::before { content: '✓'; background: var(--lp-cobalt); }
 .lp-bring .alt::before { content: '↺'; background: var(--lp-mustard); color: var(--lp-ink); }
@@ -325,33 +325,63 @@ img.lp-layer { object-fit: contain; }
 .lp-tab-paper img { display: block; width: 100%; aspect-ratio: 1; }
 .lp-tab-question .lp-tab-heard { margin-top: auto; }
 
-/* ---------- 5–6 · counter: the desk on his monitor, the token slip in his hand ---------- */
-.lp-monitor { container-type: inline-size; overflow: hidden; }
-.lp-desk { width: 100%; height: 100%; display: flex; flex-direction: column; background: #fffaf0; color: var(--lp-ink); font-size: 4.8cqw; line-height: 1.2; }
-.lp-desk-head { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; padding: 1.8cqw 3cqw; background: var(--lp-cobalt); color: #fff; }
-.lp-desk-head strong { font-size: 4.4cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp-desk-box { flex: none; padding: .6cqw 2.4cqw; border-radius: 1.5cqw; background: #fff; color: var(--lp-ink); font-weight: 800; letter-spacing: .08em; }
-.lp-desk-body { flex: 1; min-height: 0; display: flex; }
-.lp-desk-list { flex: none; width: 24%; padding: 2cqw; background: #f6e7cc; display: flex; flex-direction: column; gap: 1.2cqw; }
-.lp-desk-list p { font-size: 3.4cqw; font-weight: 700; color: var(--lp-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp-desk-list ol { display: grid; gap: 1.2cqw; font-weight: 800; }
-.lp-desk-list li { padding: .8cqw 1.6cqw; border-radius: 1.5cqw; background: #fff; }
-.lp-desk-list li[aria-current] { background: var(--lp-mustard); }
-.lp-desk-form { flex: 1; min-width: 0; padding: 2cqw 3cqw; display: flex; flex-direction: column; gap: 1.4cqw; }
-.lp-desk-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp-desk-form ul { display: grid; gap: 1.2cqw; }
-.lp-desk-form li { justify-content: space-between; padding: .8cqw 1.8cqw; border-radius: 1.5cqw; background: #fff; box-shadow: inset .8cqw 0 0 var(--lp-cobalt); }
-.lp-desk-form li span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-.lp-desk-form li em { flex: none; font-style: normal; font-weight: 800; font-size: 3.6cqw; color: var(--lp-cobalt); }
-.lp-desk-form li.alt { box-shadow: inset .8cqw 0 0 var(--lp-mustard); }
-.lp-desk-form li.alt em { color: var(--lp-ink-soft); }
-.lp-desk-form li.missing { box-shadow: inset .8cqw 0 0 var(--lp-crimson); }
-.lp-desk-form li.missing em { color: var(--lp-crimson); }
-.lp-desk-btns { display: flex; gap: 2cqw; margin-top: auto; }
-.lp-desk-btns span { padding: .8cqw 2.6cqw; border-radius: 1.5cqw; background: var(--lp-cobalt); color: #fff; font-weight: 700; font-size: 3.6cqw; }
-.lp-desk-btns span + span { background: #fff; color: var(--lp-cobalt); box-shadow: inset 0 0 0 .4cqw var(--lp-cobalt); }
-.lp-slip { container-type: inline-size; display: grid; place-items: center; transform: rotate(8deg); border-radius: 4%; background: #fffaf0; box-shadow: 0 1px 3px rgba(59, 35, 24, .35); }
-.lp-slip span { font-size: 30cqw; font-weight: 800; color: var(--lp-ink); letter-spacing: .02em; }
+/* ---------- 5 · counter: the token card in his hand, and the desk as a browser window in front of the art ---------- */
+.lp-counter-art { position: relative; display: flex; flex-direction: column; min-width: 0; }
+/* still: the window overlaps the art's lower right (the desk and the drawn monitor), never his face */
+.lp-counter-desk { position: relative; z-index: 1; width: 90%; margin: -14% 0 0 auto; }
+@media (min-width: 900px) { .lp-counter-desk { width: 78%; margin-top: -22%; } }
+/* the token as a paper card, sized in cqw of its box (in his hand, or flying) */
+.lp-token-rest, .lp-token-fly { container-type: inline-size; }
+.lp-token { display: flex; flex-direction: column; align-items: center; gap: 5cqw; padding: 9cqw 7cqw; border-radius: 7cqw; background: #fffaf0; color: var(--lp-ink);
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .4), 0 1px 2px rgba(31, 27, 22, .2), 0 6px 14px rgba(31, 27, 22, .18); }
+.lp-token-label { max-width: 100%; font-size: 8cqw; line-height: 1.2; font-weight: 700; color: var(--lp-ink-soft); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-token-n { display: flex; gap: 3cqw; }
+.lp-token-n span { display: grid; place-items: center; width: 18cqw; height: 24cqw; border-radius: 4cqw; background: var(--lp-cobalt); color: #fff; font-size: 15cqw; font-weight: 800; line-height: 1; }
+.lp-token-fly { display: none; }
+
+/* the counter desk as a browser window (DeskWindow): sized in cqw of its own width, never below a readable floor */
+.lp-dw { container-type: inline-size; width: 100%; }
+.lp-dw-in { overflow: hidden; border-radius: 12px; background: #fffdf8; color: var(--lp-ink); font-size: clamp(10px, 2cqw, 16px); line-height: 1.25;
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .1), 0 6px 14px rgba(31, 27, 22, .12), 0 22px 44px rgba(31, 27, 22, .18); }
+.lp-dw-bar { display: flex; align-items: center; gap: 1em; padding: .6em 1em; background: #efe3cc; border-bottom: 1px solid rgba(167, 120, 99, .35); }
+.lp-dw-dots { display: flex; gap: .4em; }
+.lp-dw-dot { width: .7em; height: .7em; border-radius: 50%; background: #d9c6a6; }
+.lp-dw-dot:first-child { background: #d98b6e; }
+.lp-dw-title { flex: 1; min-width: 0; font-weight: 700; font-size: .92em; color: var(--lp-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-dw-search { display: flex; align-items: center; gap: .6em; margin: .9em 1em .2em; padding: .45em .8em; border-radius: 999px; background: #fff; color: var(--lp-ink-soft);
+  box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .45); }
+.lp-dw-search svg { flex: none; width: 1.1em; height: 1.1em; }
+.lp-dw-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font: inherit; font-weight: 800; letter-spacing: .12em; color: var(--lp-ink);
+  font-variant-numeric: tabular-nums; outline: none; pointer-events: none; }
+.lp-dw-body { display: flex; gap: 1em; padding: .8em 1em 1em; }
+.lp-dw-list { flex: none; width: 24%; display: flex; flex-direction: column; gap: .5em; }
+.lp-dw-list p { font-size: .85em; font-weight: 700; color: var(--lp-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-dw-list ol { display: grid; gap: .4em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lp-dw-list li { position: relative; padding: .45em .7em; border-radius: .5em; background: #f6ecd9; }
+.lp-dw-list li > span:last-child { position: relative; }
+/* the found token's row: a mustard wash behind its number (the moving story fades it in once the token is typed) */
+.lp-dw-hl { position: absolute; inset: 0; border-radius: inherit; background: var(--lp-mustard); box-shadow: 0 0 0 2px rgba(31, 27, 22, .08); }
+.lp-dw-detail { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .6em; }
+.lp-dw-form { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-dw-form b { margin-right: .3em; padding: .1em .45em; border-radius: .35em; background: var(--lp-cobalt); color: #fff; font-variant-numeric: tabular-nums; }
+.lp-dw-detail ul { display: grid; gap: .4em; }
+.lp-dw-detail li { display: flex; align-items: center; justify-content: space-between; gap: .8em; padding: .45em .8em; border-radius: .5em; background: #fff;
+  box-shadow: inset .3em 0 0 var(--lp-cobalt), 0 0 0 1px rgba(167, 120, 99, .25); }
+.lp-dw-detail li span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.lp-dw-detail li em { flex: none; font-style: normal; font-weight: 800; font-size: .88em; color: var(--lp-cobalt); }
+.lp-dw-detail li.alt { box-shadow: inset .3em 0 0 var(--lp-mustard), 0 0 0 1px rgba(167, 120, 99, .25); }
+.lp-dw-detail li.alt em { color: var(--lp-ink-soft); }
+.lp-dw-detail li.missing { box-shadow: inset .3em 0 0 var(--lp-crimson), 0 0 0 1px rgba(167, 120, 99, .25); }
+.lp-dw-detail li.missing em { color: var(--lp-crimson); }
+.lp-dw-btns { display: flex; justify-content: flex-end; gap: .6em; margin-top: .2em; }
+.lp-dw-btns span { padding: .45em 1.1em; border-radius: 999px; background: var(--lp-cobalt); color: #fff; font-weight: 700; font-size: .9em; }
+.lp-dw-btns span + span { background: #fff; color: var(--lp-cobalt); box-shadow: inset 0 0 0 1.5px var(--lp-cobalt); }
+/* a small window (the proof's row, a phone): the waiting list goes above the papers */
+@container (max-width: 420px) {
+  .lp-dw-body { flex-direction: column; gap: .7em; }
+  .lp-dw-list { width: auto; }
+  .lp-dw-list ol { grid-template-columns: repeat(3, 1fr); }
+}
 
 /* ---------- 7 · proof ---------- */
 .lp-proof { display: flex; flex-direction: column; gap: 28px; align-items: center; }
@@ -368,6 +398,28 @@ img.lp-layer { object-fit: contain; }
 .lp-services ul { display: flex; flex-wrap: wrap; gap: 8px; }
 .lp-services li { padding: 6px 12px; border-radius: 999px; font-size: 15px; color: var(--lp-ink-soft); box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .5); }
 .lp-services li.on { background: var(--lp-cobalt); color: #fff; box-shadow: none; font-weight: 700; }
+/* a row of four product screens: side by side on wide screens; on phones a sideways scroll that snaps to each screen */
+.lp-screens { width: 100%; max-width: 1240px; border-radius: var(--lp-radius); }
+.lp-screens:focus-visible { outline: 3px solid var(--lp-cobalt); outline-offset: 4px; }
+.lp-screens > ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.lp-screen { display: grid; gap: 10px; }
+.lp-screen > p { font-size: 15px; font-weight: 700; color: var(--lp-ink-soft); text-align: center; }
+.lp-screen-box { aspect-ratio: 4 / 3; display: flex; align-items: center; }
+.lp-screen-tab { container-type: inline-size; overflow: hidden; border-radius: 12px; border: 6px solid #2a2622;
+  box-shadow: 0 1px 2px rgba(31, 27, 22, .14), 0 6px 14px rgba(31, 27, 22, .12); }
+@media (max-width: 899.98px) {
+  .lp-screens { overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding: 4px 2px 12px; }
+  .lp-screens > ul { display: flex; gap: 14px; }
+  .lp-screen { flex: 0 0 min(78%, 320px); scroll-snap-align: start; }
+}
+
+/* the proof's groups rise in one after another once they come into view (Proof.tsx sets data-rise only on a group
+   still below the fold at load, with motion allowed; the still markup has none, so it is always at full strength) */
+.lp-rise[data-rise] > *, .lp-rise[data-rise] > ul > li { transition: opacity .5s ease-out, translate .5s ease-out; transition-delay: calc(var(--i, 0) * 120ms); }
+.lp-services[data-rise] > ul > li { transition-delay: calc(var(--i, 0) * 50ms); }
+.lp-rise[data-rise="wait"] > .lp-card, .lp-rise[data-rise="wait"] > ul > li { opacity: 0; translate: 0 24px; }
+.lp-services[data-rise="wait"] > ul > li { translate: 0 0; }
+.lp-rise[data-rise="wait"]:focus-within > *, .lp-rise[data-rise="wait"]:focus-within > ul > li { opacity: 1; translate: 0 0; }
 
 /* ---------- 8 · footer ---------- */
 .lp-footer { background: #e3a98a; }
@@ -390,17 +442,16 @@ img.lp-layer { object-fit: contain; }
 
 /* ---------- the moving story (components/landing/story.ts) ----------
    Still mode is everything above. Wide screens with motion allowed get data-mode="full": the story stage (problem,
-   solution, how it works) is one pinned screen with the three scenes stacked on it, and the counter is pinned; the extra
-   layers (hidden in still mode, so their pictures are never fetched there) come in. GSAP sets their states. */
-.lp-walk, .lp-wide, .lp-clerk-look, .lp-fly { display: none; }
+   solution, how it works, the counter) is one pinned screen with the four scenes stacked on it; the extra layers
+   (hidden in still mode, so their pictures are never fetched there) come in. GSAP sets their states. */
+.lp-walk, .lp-wide, .lp-clerk-look { display: none; }
 .lp-walk img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.lp[data-mode="full"] .lp-counter { min-height: 100vh; }
 .lp[data-mode="full"] .lp-walk, .lp[data-mode="full"] .lp-clerk-look { display: block; }
 
 /* the stage: full bleed, no frames or cream gaps; the scenes stacked, each one's layers faded in and out by the story */
 .lp[data-mode="full"] .lp-stage { --bar: 68px; position: relative; height: 100vh; overflow: hidden; background: var(--lp-peach); }
 .lp[data-mode="full"] .lp-stage > .lp-scene { position: absolute; inset: 0; min-height: 0; padding: 0; display: block; }
-.lp[data-mode="full"] .lp-stage[data-beat="story"] .lp-inhand { pointer-events: none; }
+.lp[data-mode="full"] .lp-stage:not([data-beat="steps"]) > .lp-inhand, .lp[data-mode="full"] .lp-stage:not([data-beat="counter"]) > .lp-counter { pointer-events: none; }
 .lp[data-mode="full"] .lp-problem .lp-view, .lp[data-mode="full"] .lp-solution .lp-view {
   position: absolute; inset: 0; z-index: 0; border-radius: 0; box-shadow: none; background: none; container-type: size; }
 .lp[data-mode="full"] .lp-problem .lp-view::before, .lp[data-mode="full"] .lp-solution .lp-view::before { display: none; }
@@ -468,8 +519,26 @@ img.lp-layer { object-fit: contain; }
   .lp[data-mode="full"] .lp-how-text .lp-btn { min-height: 44px; }
 }
 
-/* 5–6 · the token slip in flight: placed by its centre, sized like the slip in his hand */
-.lp[data-mode="full"] .lp-fly { display: grid; position: absolute; left: 0; top: 0; z-index: 4; transform: none; box-shadow: 0 10px 24px rgba(59, 35, 24, .35); }
+/* 5 · the counter, on the stage above how it works: his room full bleed (the 4:3 painting covers the stage, his face
+   kept clear of the bar), the desk window to his right, the words in a panel at the lower left over the drawn monitor */
+.lp[data-mode="full"] .lp-stage > .lp-counter { z-index: 6; }
+/* a step's control reached by Tab while the counter covers it: the counter gives way */
+.lp[data-mode="full"] .lp-stage:has(.lp-how-text:focus-within, .lp-step-nav:focus-within) > .lp-counter { opacity: 0 !important; }
+.lp[data-mode="full"] .lp-counter-art { position: absolute; inset: 0; display: block; }
+.lp[data-mode="full"] .lp-counter .lp-view { position: absolute; inset: 0; z-index: 0; border-radius: 0; box-shadow: none; background: none; container-type: size; }
+.lp[data-mode="full"] .lp-counter .lp-view::before { display: none; }
+.lp[data-mode="full"] .lp-counter .lp-frame { --fw: max(100cqw, 133.333cqh); width: var(--fw); left: 0;
+  top: clamp(100cqh - .75 * var(--fw), 80px - .15 * var(--fw), 0px); }
+.lp[data-mode="full"] .lp-token-rest { opacity: 0; } /* the flying card lands here and stays */
+.lp[data-mode="full"] .lp-token-fly { display: block; position: absolute; left: 0; top: 0; z-index: 8; width: 160px; } /* FLY_W in story.ts */
+.lp[data-mode="full"] .lp-token-fly .lp-token { box-shadow: 0 0 0 1px rgba(167, 120, 99, .4), 0 2px 4px rgba(31, 27, 22, .2), 0 10px 24px rgba(31, 27, 22, .25); }
+.lp[data-mode="full"] .lp-counter-desk { position: absolute; z-index: 2; right: clamp(20px, 4vw, 64px); top: calc(var(--bar) + 20px); width: min(820px, 56vw); margin: 0; }
+.lp[data-mode="full"] .lp-counter .lp-copy { position: absolute; z-index: 3; left: clamp(16px, 2.5vw, 40px); bottom: clamp(16px, 3vh, 32px);
+  width: min(30rem, 34vw); gap: 12px; padding: clamp(18px, 2vw, 24px); border-radius: 18px; background: rgba(252, 236, 208, .96);
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .12); }
+.lp[data-mode="full"] .lp-counter h2 { font-size: clamp(26px, 2.4vw, 34px); }
+.lp[data-mode="full"] .lp-counter .lp-lead { font-size: 16.5px; line-height: 1.4; }
+.lp[data-mode="full"] .lp-counter .lp-points { font-size: 15.5px; gap: 6px; }
 
 /* ---------- small life: breathing and the footer marquee (CSS, every screen size) ---------- */
 /* Mitra breathes: a slow 4 px bob */
@@ -508,4 +577,5 @@ img.lp-layer { object-fit: contain; }
   .lp-btn, .lp .lp-flip-btn { transition: none; }
   .lp-btn:hover, .lp .lp-flip-btn:hover { transform: none; }
   .lp-nav a { transition: none; }
+  .lp-rise > *, .lp-rise > ul > li { transition: none; }
 }

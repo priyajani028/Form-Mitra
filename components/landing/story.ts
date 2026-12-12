@@ -5,7 +5,7 @@
  *
  * GSAP is loaded here and only here, by dynamic import, so it stays out of every other page (scripts/check-chunks.mjs).
  */
-import { FULL_MQ, STORY_STEPS, activeStepAt, stepScrollY, type StoryStep } from '../../lib/landing';
+import { FULL_MQ, SAMPLE_TOKEN, STORY_STEPS, activeStepAt, stepScrollY, type StoryStep } from '../../lib/landing';
 import { ART, type Box } from './art';
 
 type Gsap = typeof import('gsap').gsap;
@@ -22,22 +22,22 @@ export type Story = {
 };
 
 /**
- * The story stage's beats, as shares of its one pin (0 → 1): the facts, she leaves the queue, the camera glides
- * across the wide hall while she walks to the stand, she arrives, the camera pushes in, the stand's tablet becomes
- * the one in her hands, and from `steps` on the six steps share the rest equally.
+ * The story stage's beats, in story time: the facts, she leaves the queue, the camera glides across the wide hall
+ * while she walks to the stand, she arrives, the camera pushes in, the stand's tablet becomes the one in her hands,
+ * from `steps` to `counter` the six steps share the time equally, and from `counter` to `end` her token flies to the
+ * clerk and the desk finds it. The pin runs 0 → `end`; 1 is where the steps end.
  */
-const AT = { leave: 0.18, glide: 0.24, arrive: 0.44, push: 0.49, zoom: 0.55, steps: 0.63 } as const;
-/** The stage's length in scroll, beyond its own screen. */
-const STAGE_LEN = '+=700%';
+const AT = { leave: 0.18, glide: 0.24, arrive: 0.44, push: 0.49, zoom: 0.55, steps: 0.63, counter: 1, end: 1.3 } as const;
+/** The counter beat's moments, after AT.counter: the card lifts, flies, lands; the window rises; the token is typed. */
+const CT = { lift: 0.004, fly: 0.04, land: 0.14, desk: 0.13, copy: 0.15, type: 0.18, typed: 0.24, found: 0.245 } as const;
+/** The stage's length in scroll beyond its own screen: 700% per unit of story time. */
+const STAGE_LEN = `+=${Math.round(700 * AT.end)}%`;
+/** The flying token card's width in CSS pixels (app/landing.css .lp-token-fly); it is scaled from there. */
+const FLY_W = 160;
 /** The wide hall's aspect (bg-hall-wide, 2400 × 992). */
 const WIDE_AR = 2400 / 992;
 
 const STILL: Story = { refresh() {}, stop() {}, toStep: () => false };
-
-/** A box inside an element's rect, the box in percent of the rect (as in art.ts). */
-function inBox(r: Rect, [x, y, w, h]: Box): Rect {
-  return { x: r.x + (r.w * x) / 100, y: r.y + (r.h * y) / 100, w: (r.w * w) / 100, h: (r.h * h) / 100 };
-}
 
 /** A motion path measured when the tween starts and again on every refresh (GSAP calls function values; its types
  * only allow them for plain numbers). */
@@ -94,8 +94,6 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
     root.dataset.mode = 'full';
     const played = storyStage(gsap, ScrollTrigger, root, opts.onStep);
     stage = played?.trigger ?? null;
-    counter(gsap, root);
-    proof(gsap, root);
     return () => {
       played?.undo();
       root.dataset.mode = 'still';
@@ -115,8 +113,10 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
     },
     toStep(s) {
       if (!stage) return false;
-      // the live trigger's start and end, so a resize or a new language never leaves the position stale
-      window.scrollTo({ top: stepScrollY(stage.start, stage.end, AT.steps, STORY_STEPS.indexOf(s), STORY_STEPS.length), behavior: 'smooth' });
+      // the live trigger's start and end, so a resize or a new language never leaves the position stale; the steps
+      // end where the counter beat begins (story time AT.counter of AT.end)
+      const stepsEnd = stage.start + ((stage.end - stage.start) * AT.counter) / AT.end;
+      window.scrollTo({ top: stepScrollY(stage.start, stepsEnd, AT.steps, STORY_STEPS.indexOf(s), STORY_STEPS.length), behavior: 'smooth' });
       return true;
     },
   };
@@ -125,16 +125,6 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
 // Text and controls are faded with opacity only (never visibility), so a screen reader still reads them and Tab
 // still reaches them before the scroll does; art layers may use autoAlpha. A control that takes focus while faded
 // shows itself (app/landing.css, :focus-within).
-
-/** A pinned, scrubbed timeline over one scene; its length in scroll is `end` (e.g. '+=150%'). Runs 0 → 1. */
-function pinned(gsap: Gsap, scene: Element, end: string, extra?: ScrollTrigger.Vars) {
-  const tl = gsap.timeline({
-    defaults: { ease: 'none' },
-    scrollTrigger: { trigger: scene, start: 'top top', end, pin: true, scrub: true, invalidateOnRefresh: true, ...extra },
-  });
-  tl.set({}, {}, 1); // fix the length at 1, so positions below read as shares of the scene
-  return tl;
-}
 
 type Cam = { x: number; y: number; scale: number };
 
@@ -159,7 +149,7 @@ function aim(sw: number, sh: number, p: { x: number; y: number }, k: number, v: 
 const mid = ([x, y, w, h]: Box) => ({ x: (x + w / 2) / 100, y: (y + h / 2) / 100 });
 
 /**
- * 2–4 · The story stage, one pin over the problem, the solution and how it works:
+ * 2–5 · The story stage, one pin over the problem, the solution, how it works and the counter:
  *   problem: the facts become active one by one and the spotlight veil comes up;
  *   leave:   she turns (the queue cut-out gives way to her walking pose in place) and the eye-level hall dissolves into
  *            the wide hall, zoomed in on her place at the end of the queue;
@@ -167,14 +157,18 @@ const mid = ([x, y, w, h]: Box) => ({ x: (x + w / 2) / 100, y: (y + h / 2) / 100
  *            toward it; the solution's words take the problem's place in the same panel;
  *   arrive:  she touches the tablet, it lights and greets her; then the camera pushes in on the stand;
  *   zoom:    the stand's tablet grows into the tablet in her hands;
- *   steps:   six equal parts: the scroll picks the step (onStep), the list, dots, card and screen follow.
+ *   steps:   six equal parts: the scroll picks the step (onStep), the list, dots, card and screen follow;
+ *   counter: the token card lifts off the token screen and flies on a curve into the clerk's hand as his room comes
+ *            in (he looks up and smiles as it lands); the desk window rises in to his right, the token is typed into
+ *            its search box digit by digit, and its row lights. Same pin, so there is no scroll between the two.
  */
 function storyStage(gsap: Gsap, ST: typeof import('gsap/ScrollTrigger').ScrollTrigger, root: HTMLElement, onStep: (s: StoryStep) => void) {
   const stage = root.querySelector<HTMLElement>('.lp-stage');
   const problem = root.querySelector<HTMLElement>('#problem');
   const solution = root.querySelector<HTMLElement>('#solution');
   const inhand = root.querySelector<HTMLElement>('#inhand');
-  if (!stage || !problem || !solution || !inhand) return null;
+  const counter = root.querySelector<HTMLElement>('#counter');
+  if (!stage || !problem || !solution || !inhand || !counter) return null;
   const one = (el: Element, s: string) => el.querySelector<HTMLElement>(s);
   const pCopy = one(problem, '.lp-copy');
   const sCopy = one(solution, '.lp-copy');
@@ -184,7 +178,14 @@ function storyStage(gsap: Gsap, ST: typeof import('gsap/ScrollTrigger').ScrollTr
   const hallWalk = one(solution, '[data-layer="hall-walk"]');
   const greet = one(solution, '.lp-caption');
   const screen = one(inhand, '[data-layer="screen"]');
+  const cView = one(counter, '.lp-view');
+  const cCopy = one(counter, '.lp-copy');
+  const desk = one(counter, '[data-layer="desk"]');
+  const rest = one(counter, '[data-layer="card"]');
+  const fly = one(counter, '[data-layer="fly"]');
+  const typed = counter.querySelector<HTMLInputElement>('[data-layer="typed"]');
   if (!pCopy || !sCopy || !pWalk || !wide || !frame || !hallWalk || !greet || !screen) return null;
+  if (!cView || !cCopy || !desk || !rest || !fly || !typed) return null;
   const facts = Array.from(problem.querySelectorAll<HTMLElement>('.lp-steps li'));
 
   // the camera's four frames, measured on every refresh
@@ -219,15 +220,32 @@ function storyStage(gsap: Gsap, ST: typeof import('gsap/ScrollTrigger').ScrollTr
     return { left: c.x + g.x * cover + 18, top: c.y + g.y * (cover / WIDE_AR) - greet.offsetHeight - 22 };
   };
 
+  // the token card: on the tablet's token screen (its label and digits, measured from the screen's box, so it does not
+  // matter which step the tablet shows when the pins are measured), lifted, and resting in the clerk's hand
+  const onTablet = () => {
+    const s = rel(screen, stage);
+    return { x: s.x + s.w * 0.5, y: s.y + s.w * 0.2, k: (s.w * 0.72) / FLY_W };
+  };
+  const LIFT = 36;
+  const inHand = () => {
+    const r = rel(rest, stage);
+    return { x: r.x + r.w / 2, y: r.y + r.h / 2, k: r.w / FLY_W };
+  };
+
   let fact = -1;
   let last: StoryStep | null = null;
+  let shown = -1;
   const update = (p: number) => {
-    const f = activeStepAt(p / AT.leave, facts.length);
+    const at = p * AT.end; // story time
+    const f = activeStepAt(at / AT.leave, facts.length);
     if (f !== fact) facts.forEach((li, i) => li.setAttribute('data-active', String(i === (fact = f))));
-    const s = STORY_STEPS[activeStepAt((p - AT.steps) / (1 - AT.steps), STORY_STEPS.length)];
+    const s = STORY_STEPS[activeStepAt((at - AT.steps) / (AT.counter - AT.steps), STORY_STEPS.length)];
     if (s !== last) onStep((last = s));
-    // the steps' buttons take clicks only once they are on screen (the scenes are stacked on the stage)
-    stage.dataset.beat = p >= AT.zoom + 0.05 ? 'steps' : 'story';
+    // the token typed into the desk's search box one digit at a time (scrubbed, so it follows the scroll both ways)
+    const n = Math.min(SAMPLE_TOKEN.length, Math.max(0, Math.floor(((at - AT.counter - CT.type) / (CT.typed - CT.type)) * SAMPLE_TOKEN.length)));
+    if (n !== shown) typed.value = SAMPLE_TOKEN.slice(0, (shown = n));
+    // a scene's controls take clicks only while it is on screen (the scenes are stacked on the stage)
+    stage.dataset.beat = at >= AT.counter + CT.fly ? 'counter' : at >= AT.zoom + 0.05 ? 'steps' : 'story';
   };
 
   const tl = gsap.timeline({
@@ -238,7 +256,7 @@ function storyStage(gsap: Gsap, ST: typeof import('gsap/ScrollTrigger').ScrollTr
       onRefresh: (self) => update(self.progress),
     },
   });
-  tl.set({}, {}, 1); // the length is 1, so positions read as shares of the stage
+  tl.set({}, {}, AT.end); // the length is AT.end, so positions read as story time
   const q = (el: Element, s: string) => el.querySelectorAll(s);
   const camTo = (i: number) => ({ x: () => cam(i).x, y: () => cam(i).y, scale: () => cam(i).scale });
   const later = { immediateRender: false };
@@ -283,6 +301,30 @@ function storyStage(gsap: Gsap, ST: typeof import('gsap/ScrollTrigger').ScrollTr
     .fromTo(q(inhand, '.lp-how-text, .lp-step-card, .lp-step-nav'), { opacity: 0, y: 24 },
       { opacity: 1, y: 0, duration: 0.02, stagger: 0.005, ease: 'power2.out' }, AT.steps - 0.03);
 
+  // counter: the token card lifts off the token screen, and the steps' words give way
+  const c = AT.counter;
+  tl.fromTo(fly, { autoAlpha: 0, xPercent: -50, yPercent: -50, x: () => onTablet().x, y: () => onTablet().y, scale: () => onTablet().k },
+    { autoAlpha: 1, duration: 0.004 }, c)
+    .to(fly, { y: () => onTablet().y - LIFT, duration: CT.fly - CT.lift, ease: 'power1.out', ...later }, c + CT.lift)
+    .to(q(inhand, '.lp-how-text, .lp-step-card, .lp-step-nav'), { opacity: 0, duration: 0.03, ease: 'power1.in' }, c + 0.02)
+    // the clerk's room comes in over the tablet while the card flies on a curve into his hand
+    .fromTo(cView, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.05, ease: 'power1.inOut' }, c + CT.fly)
+    .to(fly, {
+      motionPath: measured(() => {
+        const a = onTablet();
+        const b = inHand();
+        return { path: [{ x: a.x, y: a.y - LIFT }, { x: (a.x + b.x) / 2, y: Math.min(a.y - LIFT, b.y) - 80 }, { x: b.x, y: b.y }], curviness: 1 };
+      }),
+      scale: () => inHand().k, duration: CT.land - CT.fly, ease: 'sine.inOut', ...later,
+    }, c + CT.fly)
+    // he looks up and smiles as it lands
+    .fromTo(q(counter, '[data-layer="clerk-look"]'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.02 }, c + CT.land - 0.01)
+    // the desk window rises in to his right, then the words; the token is typed (update) and its row lights
+    .fromTo(desk, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.04, ease: 'power2.out' }, c + CT.desk)
+    .fromTo(cCopy, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.03, ease: 'power2.out' }, c + CT.copy)
+    .fromTo(q(desk, '.lp-dw-hl'), { opacity: 0 }, { opacity: 1, duration: 0.012 }, c + CT.found)
+    .fromTo(q(desk, '.lp-dw-detail'), { opacity: 0.3 }, { opacity: 1, duration: 0.02 }, c + CT.found);
+
   const trigger = tl.scrollTrigger ?? null;
   update(trigger?.progress ?? 0);
   return {
@@ -291,69 +333,11 @@ function storyStage(gsap: Gsap, ST: typeof import('gsap/ScrollTrigger').ScrollTr
       ST.removeEventListener('refreshInit', forget);
       facts.forEach((li, i) => li.setAttribute('data-active', String(i === 0)));
       delete stage.dataset.beat;
+      typed.value = SAMPLE_TOKEN;
       // the .to tweens can leave a resting opacity or transform behind once the context has reverted: clear them
       requestAnimationFrame(() => {
-        if (root.dataset.mode !== 'full') gsap.set([pCopy, sCopy, greet, hallWalk], { clearProps: 'opacity,visibility,transform,translate,rotate,scale' });
+        if (root.dataset.mode !== 'full') gsap.set([pCopy, sCopy, greet, hallWalk, fly, ...q(inhand, '.lp-how-text, .lp-step-card, .lp-step-nav')], { clearProps: 'opacity,visibility,transform,translate,rotate,scale' });
       });
     },
   };
-}
-
-/**
- * 5–6 · At the counter: the token lifts off her tablet as a paper slip and flies on a curve to the clerk's monitor,
- * which lights up with the desk and 4821 on top; it ends in his hand as he looks up and smiles.
- */
-function counter(gsap: Gsap, root: HTMLElement) {
-  const scene = root.querySelector<HTMLElement>('#counter');
-  const fly = scene?.querySelector<HTMLElement>('[data-layer="fly"]');
-  const frame = scene?.querySelector<HTMLElement>('.lp-frame');
-  const monitor = scene?.querySelector<HTMLElement>('[data-layer="monitor"]');
-  const holdScreen = root.querySelector<HTMLElement>('#inhand [data-layer="screen"]');
-  const inhand = root.querySelector<HTMLElement>('#inhand');
-  if (!scene || !fly || !frame || !monitor || !holdScreen || !inhand) return;
-  // centres and sizes in the counter scene; the start is where the token sat on her tablet when that scene was pinned
-  const slip = () => inBox(rel(frame, scene), ART['counter-slip'].box);
-  const at = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
-  const start = () => {
-    const s = rel(holdScreen, inhand);
-    return { x: s.x + s.w / 2, y: s.y + s.h * 0.32, k: (s.w * 0.62) / slip().w };
-  };
-  const mon = () => at(rel(monitor, scene));
-  const hand = () => at(slip());
-  const tl = pinned(gsap, scene, '+=150%');
-  tl.fromTo(fly,
-    { autoAlpha: 0, xPercent: -50, yPercent: -50, x: () => start().x, y: () => start().y, scale: () => start().k, rotation: 0,
-      width: () => slip().w, height: () => slip().h },
-    { autoAlpha: 1, y: () => start().y - 40, duration: 0.1, ease: 'power2.out' }, 0)
-    // a curve over and down onto the monitor, shrinking as it goes
-    .to(fly, {
-      motionPath: measured(() => {
-        const a = start();
-        const m = mon();
-        return { path: [{ x: a.x, y: a.y - 40 }, { x: (a.x + m.x) / 2, y: Math.min(a.y, m.y) - 120 }, { x: m.x, y: m.y }], curviness: 1.2 };
-      }),
-      scale: 1.6, rotation: -6, duration: 0.3, ease: 'power1.inOut',
-    }, 0.1)
-    .fromTo(monitor, { opacity: 0 }, { opacity: 1, duration: 0.06 }, 0.36)
-    .fromTo(monitor.querySelectorAll('.lp-desk-list li[aria-current], .lp-desk-box, .lp-desk-title'),
-      { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.06, stagger: 0.02, ease: 'back.out(2)' }, 0.42)
-    // then into his hand, where it lies over the slip he is holding
-    .to(fly, {
-      motionPath: measured(() => {
-        const m = mon();
-        const h = hand();
-        return { path: [{ x: m.x, y: m.y }, { x: (m.x + h.x) / 2, y: Math.min(m.y, h.y) - 60 }, { x: h.x, y: h.y }], curviness: 1 };
-      }),
-      scale: 1, rotation: 8, duration: 0.24, ease: 'power1.inOut',
-    }, 0.5)
-    .fromTo(scene.querySelector('[data-layer="clerk-look"]'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.08 }, 0.68)
-    .fromTo(scene.querySelector('[data-layer="slip"]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, 0.74)
-    .to(fly, { autoAlpha: 0, duration: 0.01 }, 0.74);
-}
-
-/** 7 · Proof: each card rises in once as it comes into view (not scrubbed). */
-function proof(gsap: Gsap, root: HTMLElement) {
-  root.querySelectorAll('#proof .lp-card').forEach((card, i) => {
-    gsap.from(card, { opacity: 0, y: 40, duration: 0.6, delay: i * 0.08, ease: 'power2.out', scrollTrigger: { trigger: card, start: 'top 88%', once: true } });
-  });
 }

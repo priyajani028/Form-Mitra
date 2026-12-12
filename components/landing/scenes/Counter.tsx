@@ -2,10 +2,24 @@ import { t, tl } from '../../../lib/i18n';
 import { SAMPLE_TOKEN } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
-import DeskScreen from '../DeskScreen';
+import DeskWindow from '../DeskWindow';
 import { ArtImg, Frame } from '../Frame';
 
-/** 5–6 · At the counter: the clerk smiles with her token slip; his monitor shows the counter desk with 4821 on top. */
+/** The token as a paper card: the token screen's label and its four digits (decorative; the desk window reads it). */
+function TokenCard({ lang }: { lang: Lang }) {
+  return (
+    <span className="lp-token">
+      <span className="lp-token-label">{t(lang, 'token.title')}</span>
+      <span className="lp-token-n">{SAMPLE_TOKEN.split('').map((d, i) => <span key={i}>{d}</span>)}</span>
+    </span>
+  );
+}
+
+/**
+ * 5 · At the counter: her token in the clerk's hand, and a browser-window mock-up of the counter desk floating in front
+ * of the illustration, to the right of him, with 4821 typed into its search box and its row current. The drawn monitor
+ * stays as drawn. In the moving story (story.ts) the token card lifts off the tablet in her hands and flies here.
+ */
 export default function Counter({ lang }: { lang: Lang }) {
   return (
     <>
@@ -16,20 +30,23 @@ export default function Counter({ lang }: { lang: Lang }) {
           {tl(lang, 'landing.counter_points').map((p) => <li key={p}>{p}</li>)}
         </ul>
       </div>
-      <Frame
-        bg="bg-counter-clerk-smile" sizes="(min-width: 900px) 95vw, 290vw" className="lp-art" label={t(lang, 'landing.art_alt_counter')}
-        layers={<ArtImg name="bg-counter-clerk" sizes="95vw" className="lp-bg lp-clerk-look" layer="clerk-look" />}
-      >
-        <div className="lp-layer lp-monitor" style={place(ART['counter-monitor'].box)} data-layer="monitor">
-          <DeskScreen lang={lang} />
+      <div className="lp-counter-art">
+        <Frame
+          bg="bg-counter-clerk-smile" sizes="(min-width: 900px) 95vw, 290vw" className="lp-art" label={t(lang, 'landing.art_alt_counter')}
+          layers={<ArtImg name="bg-counter-clerk" sizes="95vw" className="lp-bg lp-clerk-look" layer="clerk-look" />}
+        >
+          {/* the token in his hand, over the slip drawn there */}
+          <div className="lp-layer lp-token-rest" style={{ ...place(ART['counter-card'].box), height: 'auto' }} aria-hidden="true" data-layer="card">
+            <TokenCard lang={lang} />
+          </div>
+        </Frame>
+        <div className="lp-counter-desk" data-layer="desk">
+          <DeskWindow lang={lang} />
         </div>
-        <div className="lp-layer lp-slip" style={place(ART['counter-slip'].box)} aria-hidden="true" data-layer="slip">
-          <span>{SAMPLE_TOKEN}</span>
-        </div>
-      </Frame>
-      {/* moving story only: the token slip that flies from her tablet to his desk */}
-      <div className="lp-slip lp-fly" data-layer="fly" aria-hidden="true">
-        <span>{SAMPLE_TOKEN}</span>
+      </div>
+      {/* moving story only: the card that flies from her tablet to his hand */}
+      <div className="lp-token-fly" data-layer="fly" aria-hidden="true">
+        <TokenCard lang={lang} />
       </div>
     </>
   );
