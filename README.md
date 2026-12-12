@@ -180,7 +180,7 @@ One Next.js app. The browser does the conversation; the server wraps optional ve
 ```mermaid
 flowchart LR
   subgraph browser["Browser (phone or tablet)"]
-    ui["Screens<br/>app/page.tsx, components"]
+    ui["Screens<br/>app/start/page.tsx, components"]
     engine["Conversation engine<br/>lib/engine.ts (state machine)"]
     local["Local understanding<br/>intents, parsers, speller"]
     voice["Voice layer<br/>lib/voice.ts"]
@@ -365,10 +365,20 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 - **Which picture a paper shows.** A document in a skill shows the picture with its own id, or the one named by its `"picture"` (both Aadhaar papers use `aadhaar_card`). A paper with neither shows `generic`.
 - **Point a field at the right spot.** Give the field `"where": { "doc": "<document id>", "box": [left, top, width, height] }`, in percent of the picture: measure the spot in pixels and divide by the picture's width (left, width) or height (top, height). A field with nothing to look up has no `where`. After replacing a picture, check the boxes that point at it. `npm test` fails if a box leaves its picture or names a paper the skill does not list.
 
+## Routes
+
+| Route | What it is |
+|---|---|
+| `/` | The landing page: the story of one visit, in Gujarati, Hindi or English, with two doors (Start a form, Staff sign-in). It reads with JavaScript off; wide screens with motion allowed get the scroll story |
+| `/start` | The app (`/start?lang=gu`, `hi` or `en` opens it in that language) |
+| `/desk-demo` | A demo of the counter desk with sample forms: any sign-in works, nothing is sent and no form data is saved |
+| `/<COUNTER_PATH>` | The real counter desk, for staff |
+
 ## Layout
 
 ```
-app/               screens (page.tsx, token/, print/), the staff desk ([desk]/, at /<COUNTER_PATH>), manifest, API routes (app/api)
+app/               landing (page.tsx), the app (start/, token/, print/), the demo desk (desk-demo/), the staff desk ([desk]/, at /<COUNTER_PATH>), manifest, API routes (app/api)
+components/landing/ the landing page's scenes, art placement and scroll story
 components/        Mitra character, Waveform, field and document widgets, shared UI, icons
 lib/engine.ts      the state machine
 lib/intents.ts     offline intent matching          lib/parsers.ts   numbers, dates, names

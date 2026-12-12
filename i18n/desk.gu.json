@@ -53,5 +53,14 @@
   "desk.lang_en": "અંગ્રેજી",
   "desk.sheet_note": "ટોકન {token} સાથે કાઉન્ટર પર મોકલાયું. કર્મચારી દરેક વિગત કાગળો સાથે તપાસે છે.",
   "desk.doc_aadhaar": "આધાર",
-  "desk.doc_parent_id": "માતા-પિતાનું ઓળખપત્ર"
+  "desk.doc_parent_id": "માતા-પિતાનું ઓળખપત્ર",
+  "desk.demo_banner": "નમૂનાના ડેટા સાથેનો ડેમો",
+  "desk.demo_note": "આ ડેમો છે. કોઈપણ નામ અને પાસવર્ડ લખો. કશું મોકલાતું નથી, અને ફોર્મનો કોઈ ડેટા સાચવાતો નથી.",
+  "desk.demo_request": "પ્રવેશ માટે વિનંતી",
+  "desk.demo_show": "પાસવર્ડ બતાવો",
+  "desk.demo_hide": "પાસવર્ડ છુપાવો",
+  "desk.demo_user": "વપરાશકર્તાનું નામ",
+  "desk.demo_password": "પાસવર્ડ",
+  "desk.demo_signin": "સાઇન ઇન",
+  "desk.demo_back": "ફોર્મ મિત્રના પાના પર પાછા જાઓ"
 }

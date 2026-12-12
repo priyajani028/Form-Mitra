@@ -310,10 +310,10 @@ describe('the desk is hidden unless COUNTER_USERS and COUNTER_PATH are both set,
   it('COUNTER_PATH: one segment of 8 to 64 letters, digits, dashes or underscores, not one the app uses; reported otherwise', () => {
     expect(readEnv({ COUNTER_PATH: 'desk-k7f3q' }).counterPath).toBe('desk-k7f3q');
     expect(readEnv({ COUNTER_PATH: '/desk-k7f3q/' }).counterPath).toBe('desk-k7f3q');
-    for (const bad of ['short', 'has space1', 'a/b/cdefgh', 'désk-k7f3q', 'x'.repeat(65), 'counter', 'token']) {
+    for (const bad of ['short', 'has space1', 'a/b/cdefgh', 'désk-k7f3q', 'x'.repeat(65), 'counter', 'token', 'desk-demo', 'Desk-Demo']) {
       const e = readEnv({ COUNTER_PATH: bad });
       expect({ bad, path: e.counterPath }).toEqual({ bad, path: '' });
-      if (bad.length >= 8 || bad === 'counter' || bad === 'token') expect(e.problems.join(' ')).toMatch(/COUNTER_PATH/);
+      if (bad.length >= 8 || bad === 'counter' || bad === 'token' || bad.toLowerCase() === 'desk-demo') expect(e.problems.join(' ')).toMatch(/COUNTER_PATH/);
     }
   });
 });

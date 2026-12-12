@@ -54,19 +54,19 @@ export default function TokenPage() {
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(SESSION_KEY);
-      if (!raw) return void router.replace('/');
+      if (!raw) return void router.replace('/start');
       // A reload after the time ran out: the previous applicant's papers and token must not come back, not even for a moment.
       const saved = loadCountdown();
       if (saved && countdownUp(restoreCountdown(saved, Date.now(), TOKEN_RETURN_MS), Date.now())) {
         wipeStored();
         clearSpeechCache();
-        return void router.replace('/');
+        return void router.replace('/start');
       }
       const sess = JSON.parse(raw) as Session;
-      if (!skillOf(sess) || sess.step !== 'PRINT') return void router.replace('/');
+      if (!skillOf(sess) || sess.step !== 'PRINT') return void router.replace('/start');
       setS(sess);
     } catch {
-      router.replace('/');
+      router.replace('/start');
     }
   }, [router]);
 
@@ -128,7 +128,7 @@ export default function TokenPage() {
     wipeStored();
     // Spoken read-backs (names, numbers) held in memory go with the session.
     clearSpeechCache();
-    router.replace('/');
+    router.replace('/start');
   }, [router]);
 
   // Back to the review with the same answers (the welcome screen honours this flag once). The token is kept. Only offered
@@ -137,7 +137,7 @@ export default function TokenPage() {
     attempt.current++;
     stopSpeaking();
     markResume();
-    router.replace('/');
+    router.replace('/start');
   };
 
   // The print sheet instead: it has its own full countdown.

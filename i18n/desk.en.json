@@ -53,5 +53,14 @@
   "desk.lang_en": "English",
   "desk.sheet_note": "Sent to the counter with token {token}. An employee checks every detail with the papers.",
   "desk.doc_aadhaar": "Aadhaar",
-  "desk.doc_parent_id": "Parent's ID"
+  "desk.doc_parent_id": "Parent's ID",
+  "desk.demo_banner": "Demo with sample data",
+  "desk.demo_note": "This is a demo. Type any name and password. Nothing is sent, and no form data is saved.",
+  "desk.demo_request": "Request access",
+  "desk.demo_show": "Show password",
+  "desk.demo_hide": "Hide password",
+  "desk.demo_user": "Username",
+  "desk.demo_password": "Password",
+  "desk.demo_signin": "Sign in",
+  "desk.demo_back": "Back to the Form Mitra page"
 }

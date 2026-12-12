@@ -22,6 +22,12 @@ export function t(lang: Lang, key: string, vars?: Record<string, string | number
   return raw.replace(/\{(\w+)\}/g, (_m, k: string) => String(vars?.[k] ?? ''));
 }
 
+/** A list text (a JSON array of lines) in the language, falling back to English; [] if the key is not a list. */
+export function tl(lang: Lang, key: string): string[] {
+  const raw = Array.isArray(dict[lang][key]) ? dict[lang][key] : dict.en[key];
+  return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : [];
+}
+
 export function monthNames(lang: Lang): string[] {
   const m = dict[lang]['months'];
   return Array.isArray(m) ? (m as string[]) : [];

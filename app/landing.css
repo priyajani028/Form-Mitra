@@ -1,0 +1,597 @@
+/* Landing page styles. Tokens (--lp-*) live in globals.css; this file is loaded only by the landing page.
+   One family across three scripts: Anek Latin, Gujarati and Devanagari (variable weight). */
+@import '@fontsource-variable/anek-latin';
+@import '@fontsource-variable/anek-gujarati';
+@import '@fontsource-variable/anek-devanagari';
+@import '@fontsource/source-serif-4/latin-600.css';
+
+.lp { font-family: var(--lp-font); color: var(--lp-ink); background: var(--lp-cream); }
+.lp *, .lp-bar * { box-sizing: border-box; }
+.lp h1, .lp h2, .lp h3, .lp p, .lp ul, .lp ol { margin: 0; }
+.lp ul, .lp ol { padding: 0; list-style: none; }
+
+/* ---------- buttons and links (at least 44 px, visible focus) ---------- */
+.lp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 9px 22px; box-sizing: border-box;
+  font-family: inherit; font-weight: 700; font-size: 17px; line-height: 1.15; text-decoration: none; text-align: center; cursor: pointer; }
+/* calm pills: soft layered shadows, no outline. Primary: cobalt with cream text (6.5:1). Secondary: cream with cobalt text.
+   They lift 1-2 px on hover with a deeper shadow and settle back on press. Upright: nothing on the page is tilted. */
+.lp-btn, .lp .lp-flip-btn { border: 0; border-radius: 999px;
+  transition: transform .3s ease-out, box-shadow .3s ease-out, background-color .3s; }
+.lp-btn-1 { background: var(--lp-cobalt); color: var(--lp-cream);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 2px rgba(31, 27, 22, .3), 0 4px 8px rgba(31, 27, 22, .16), 0 12px 24px rgba(31, 27, 22, .14); }
+.lp-btn-2, .lp .lp-flip-btn { background: var(--lp-cream); color: var(--lp-cobalt);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .14), 0 4px 10px rgba(31, 27, 22, .1); }
+.lp-btn:hover, .lp .lp-flip-btn:hover { transform: translateY(-2px); }
+.lp-btn-1:hover { background: var(--lp-cobalt-d);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 2px 3px rgba(31, 27, 22, .3), 0 8px 14px rgba(31, 27, 22, .2), 0 18px 32px rgba(31, 27, 22, .18); }
+.lp-btn-2:hover, .lp .lp-flip-btn:hover { background: #fff6e4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(167, 120, 99, .5), 0 2px 4px rgba(31, 27, 22, .16), 0 8px 16px rgba(31, 27, 22, .14); }
+.lp-btn:active, .lp .lp-flip-btn:active { transform: translateY(0); transition-duration: .1s; }
+.lp .lp-btn:disabled { background: #e3d6bd; color: #5c5446; box-shadow: none; transform: none; cursor: not-allowed; }
+/* focus ring: 3 px cobalt-dark (9:1 on cream), 3 px clear of the control; on a cobalt button the gap shows the page behind */
+.lp a:focus-visible, .lp button:focus-visible, .lp-bar a:focus-visible, .lp-bar button:focus-visible { outline: 3px solid var(--lp-cobalt-d); outline-offset: 3px; }
+
+/* a calm cream panel: hairline, soft layered shadow, generous padding */
+.lp-panel { padding: clamp(20px, 2.2vw, 28px); border: 1px solid rgba(167, 120, 99, .35); border-radius: 18px; background: var(--lp-cream);
+  box-shadow: 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .08); }
+/* a result card: white, one icon, one line */
+.lp-result { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px; background: #fff; color: var(--lp-ink);
+  font-size: 16px; font-weight: 600; line-height: 1.3; box-shadow: 0 0 0 1px rgba(167, 120, 99, .25), 0 1px 2px rgba(31, 27, 22, .08), 0 6px 16px rgba(31, 27, 22, .1); }
+.lp-result svg { flex: none; color: var(--lp-cobalt); }
+.lp-result-good svg { color: #2e6b3f; }
+
+/* ---------- top bar: clear over the hero, frosted cream after it ---------- */
+.lp-bar { position: fixed; inset: 0 0 auto; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 10px clamp(12px, 3vw, 40px);
+  font-family: var(--lp-font); color: var(--lp-ink); transition: background-color .25s, box-shadow .25s; }
+.lp-bar.solid { background: rgba(252, 236, 208, .82); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 1px 0 rgba(167, 120, 99, .25); }
+.lp-brand { display: flex; align-items: center; gap: 8px; margin-right: auto; min-height: 44px; color: var(--lp-ink); text-decoration: none; font-weight: 800; font-size: 20px; }
+.lp-brand img { width: 36px; height: 36px; border-radius: 10px; }
+.lp-langs { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(252, 236, 208, .85); box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .45); }
+.lp-langs button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--lp-ink); font-family: var(--lp-font); font-weight: 700; font-size: 16px; cursor: pointer; }
+.lp-langs button:hover { background: #fff6e4; }
+.lp-langs button[aria-pressed="true"] { background: var(--lp-ink); color: var(--lp-cream); }
+/* the other languages' labels use the system's font for their script, so a page loads only its own language's
+   Anek font (the Gujarati and Devanagari files are 160 and 250 KB; loading them for two glyphs slowed the first paint) */
+.lp-langs button[aria-pressed="false"] { font-family: system-ui, sans-serif; }
+.lp-bar .lp-btn { min-height: 48px; padding: 8px 16px; font-size: 16px; }
+@media (max-width: 599.98px) {
+  .lp-bar { gap: 6px; padding: 8px 10px; }
+  .lp-brand span { font-size: 17px; }
+  .lp-bar .lp-btn { padding: 8px 10px; font-size: 15px; }
+  .lp-langs button { padding: 0 4px; }
+}
+/* the hero has its own Staff sign-in; the bar drops it until both buttons fit in Gujarati and Hindi (about 620 px) */
+@media (max-width: 639.98px) { .lp-bar-staff { display: none; } }
+/* the language buttons stay 44 px; on narrow phones the name gives way instead (in Gujarati and Hindi the longer
+   Start a form needs about 440 px with the name), and nothing in the bar wraps to two lines */
+.lp-brand span, .lp-bar .lp-btn { white-space: nowrap; }
+/* section links: only where there is room (in Gujarati and Hindi they need about 1100 px beside the rest of the bar,
+   and never wrap); the current one is underlined; the 2 px cobalt line under the bar fills with the scroll */
+.lp-nav { display: none; }
+@media (min-width: 1100px) {
+  .lp-nav { display: flex; gap: 4px; margin-right: 8px; }
+  .lp-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--lp-ink-soft); font-weight: 600; font-size: 16px; text-decoration: none; white-space: nowrap; transition: color .3s, background-color .3s; }
+  .lp-nav a:hover { color: var(--lp-ink); background: rgba(255, 246, 228, .8); }
+  .lp-nav a[aria-current="true"] { color: var(--lp-cobalt); box-shadow: inset 0 -2px 0 var(--lp-cobalt); border-radius: 0; }
+}
+.lp-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--lp-cobalt); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+/* hidden from sight only, so the home link keeps its name for screen readers */
+@media (max-width: 444.98px) { .lp-brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); } }
+
+/* ---------- scenes: text column and art; stacked below 900 px ---------- */
+.lp-scene { position: relative; padding: 88px clamp(16px, 4vw, 64px) 56px; }
+.lp-copy { display: flex; flex-direction: column; gap: 18px; max-width: 34rem; }
+.lp h1 { font-size: clamp(34px, 4.6vw, 60px); line-height: 1.06; font-weight: 800; letter-spacing: -.01em; }
+.lp h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: 1.1; font-weight: 800; }
+/* English headings only: an editorial serif (Source Serif 4, one 22 KB Latin file); Gujarati and Hindi headings stay Anek */
+html[lang="en"] .lp h1, html[lang="en"] .lp h2 { font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif; font-weight: 600; letter-spacing: -.015em; }
+.lp h3 { font-size: 20px; line-height: 1.2; font-weight: 800; }
+.lp-lead { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.45; color: var(--lp-ink-soft); }
+.lp-points { display: grid; gap: 8px; font-size: 18px; line-height: 1.35; }
+.lp-points li { position: relative; padding-left: 26px; }
+.lp-points li::before { content: ''; position: absolute; left: 2px; top: .45em; width: 12px; height: 12px; border-radius: 3px; background: var(--lp-mustard); transform: rotate(45deg); }
+.lp-ctas { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px; }
+
+@media (min-width: 900px) {
+  .lp-scene { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
+  /* the hall fills the left in scene 2; its text sits on the right */
+  .lp-problem { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .lp-problem .lp-copy { order: 2; }
+}
+
+/* ---------- art frames ----------
+   .lp-view shows a window onto the frame: --vx/--vy are where it starts and --vw/--vh how much it shows, as fractions of the
+   frame; --ar is the frame's aspect. Layers are placed in frame percent (components/landing/art.ts), so cropping never moves them. */
+.lp-view { --vx: 0; --vy: 0; --vw: 1; --vh: 1; position: relative; overflow: hidden; border-radius: var(--lp-radius); box-shadow: var(--lp-shadow); background: var(--lp-peach); }
+.lp-view::before { content: ''; display: block; padding-top: calc(100% * var(--vh) / (var(--ar) * var(--vw))); }
+.lp-frame { position: absolute; width: calc(100% / var(--vw)); left: calc(-100% * var(--vx) / var(--vw)); top: calc(-100% * var(--vy) / var(--vh)); aspect-ratio: var(--ar); }
+.lp-pic, .lp-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lp-bg { object-fit: cover; display: block; }
+.lp-layer { position: absolute; display: block; }
+img.lp-layer { object-fit: contain; }
+
+.lp-hero .lp-view, .lp-solution .lp-view, .lp-footer .lp-view { --ar: 16 / 9; }
+.lp-problem .lp-view, .lp-counter .lp-view { --ar: 4 / 3; }
+
+/* phones and narrow windows: show the part of each frame where the story is, larger */
+@media (max-width: 899.98px) {
+  .lp-scene { display: flex; flex-direction: column; gap: 24px; }
+  .lp-hero .lp-view { --vx: .42; --vy: .32; --vw: .56; --vh: .68; }
+  .lp-problem .lp-view { --vx: .2; --vy: .2; --vw: .6; --vh: .8; }
+  .lp-solution .lp-view { --vx: .3; --vy: .12; --vw: .48; --vh: .8; }
+  .lp-counter .lp-view { --vx: .03; --vy: .3; --vw: .33; --vh: .5; }
+  .lp-footer .lp-view { --vx: .3; --vy: .3; --vw: .6; --vh: .7; }
+}
+@media (min-width: 900px) {
+  .lp-problem .lp-view { --vx: .08; --vy: .12; --vw: .84; --vh: .88; }
+  .lp-solution .lp-view { --vx: .2; --vy: .14; --vw: .66; --vh: .8; }
+  .lp-counter .lp-view { --vx: 0; --vy: .2; --vw: .62; --vh: .72; }
+}
+
+/* ---------- caption card: a paper slip whose pointer points at its target ---------- */
+.lp-caption { position: relative; z-index: 2; background: var(--lp-cream); color: var(--lp-ink); border-radius: 12px; padding: 10px 14px; font-size: 16px; line-height: 1.35;
+  font-weight: 600; box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 6px 18px rgba(87, 53, 43, .2); }
+.lp-caption::after { content: ''; position: absolute; width: 22px; height: 14px; background: inherit; }
+/* pointing down at her in the queue (her head is at about 49%, 57% of the hall) */
+.lp-caption[data-target="citizen"] { position: absolute; left: 31%; width: 34%; bottom: 46%; }
+.lp-caption[data-target="citizen"]::after { left: calc(53% - 11px); top: calc(100% - 1px); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+/* the tablet's greeting: above and right of the lit tablet, pointing down-left at it (tablet at about 50%, 57%) */
+.lp-caption[data-target="booth-tablet"] { position: absolute; left: 52.5%; width: 25%; bottom: 47%; border-bottom-left-radius: 0; }
+.lp-caption[data-target="booth-tablet"]::after { left: -10px; top: calc(100% - 1px); width: 28px; height: 20px; clip-path: polygon(40% 0, 100% 0, 0 100%); }
+/* in-hand strip: the card sits under its tablet and points up at the screen */
+.lp-caption[data-target^="screen-"] { margin: 16px auto 0; max-width: 30rem; }
+.lp-caption[data-target^="screen-"]::after { left: calc(50% - 11px); bottom: calc(100% - 1px); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+
+/* ---------- 1 · hero ---------- */
+.lp-hero { background: var(--lp-peach); }
+@media (min-width: 900px) {
+  .lp-hero { display: block; min-height: 100vh; min-height: 100svh; overflow: hidden; padding-top: 104px; }
+  /* the backdrop covers the scene, bottom-anchored; it never grows past 118% of the width so Mitra and the tablet stay in view */
+  .lp-hero .lp-view, .lp-footer .lp-view { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: min(max(100%, 177.78svh), 118%);
+    border-radius: 0; box-shadow: none; }
+  .lp-hero .lp-copy, .lp-footer .lp-copy { position: relative; z-index: 1; max-width: min(40vw, 36rem); padding: 24px 28px; border-radius: var(--lp-radius);
+    background: rgba(252, 236, 208, .9); box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), var(--lp-shadow); }
+}
+.lp-hero-tablet { display: flex; flex-direction: column; align-items: center; }
+/* the tablet's stand, down to the floor */
+.lp-hero-tablet::after { content: ''; flex: none; width: 4%; height: 110%; background: linear-gradient(90deg, #6f6a62, #a8a197 45%, #6f6a62); }
+.lp-device { flex: none; width: 100%; aspect-ratio: 4 / 3; min-height: 0; overflow: hidden; padding: 3.5%; border-radius: 6% / 8%; background: #4d4943; box-shadow: 0 12px 24px rgba(59, 35, 24, .3); }
+.lp-device-wrap { --loop: 12s; position: relative; width: 100%; } /* one loop length for the tablet and both cards, so they realign every cycle */
+/* two result cards below the tablet, off its lower edge and clear of Mitra (she is to its left): "heard" over the tablet's heard frame (46-70% of the shared loop), "ready" after its reply (72-95%) */
+.lp-hero-cards { position: absolute; left: 6%; right: 0; top: calc(100% + 10px); display: grid; z-index: 1; }
+.lp-hero-cards > div { grid-area: 1 / 1; opacity: 0; animation: lp-card-a var(--loop) ease-out infinite; }
+.lp-hero-cards > .lp-card-b { animation-name: lp-card-b; }
+.lp-hero-cards .lp-result { font-size: clamp(12px, 1.15vw, 16px); padding: 10px 14px; }
+@keyframes lp-card-a { 0%, 46% { opacity: 0; translate: 0 12px; } 51% { opacity: 1; translate: 0 0; } 66% { opacity: 1; translate: 0 0; } 70%, 100% { opacity: 0; translate: 0 0; } }
+@keyframes lp-card-b { 0%, 72% { opacity: 0; translate: 0 12px; } 77% { opacity: 1; translate: 0 0; } 91% { opacity: 1; translate: 0 0; } 95%, 100% { opacity: 0; translate: 0 0; } }
+.lp-device .lp-tab { height: 100%; border-radius: 3%; }
+
+/* ---------- tablet screens (the app mock-up); sized in cqw of the screen box that holds them ---------- */
+.lp-device, .lp-hold-screen { container-type: inline-size; }
+.lp-tab { position: relative; width: 100%; height: 100%; overflow: hidden; background: #fffaf0; color: var(--lp-ink);
+  display: flex; flex-direction: column; gap: 3cqw; padding: 5cqw; font-size: 5cqw; line-height: 1.25; }
+.lp-tab-mitra { font-weight: 700; }
+/* the hero tablet's loop (12 s): A = the greeting, word by word, and the mic listening; B = what she heard, then the
+   reply. Both frames share one cell; only opacity and position move. The resting state (no animation) is frame B. */
+.lp-tab-loop { display: grid; padding: 6cqw; }
+.lp-loop-a, .lp-loop-b { grid-area: 1 / 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.lp-loop-a { align-items: center; text-align: center; gap: 7cqw; opacity: 0; animation: lp-loop-a var(--loop) linear infinite; }
+.lp-loop-greet { font-size: 7.6cqw; line-height: 1.2; }
+/* each word keeps its offset in every cycle (a delay shifts the whole repeating timeline); `backwards` holds it hidden
+   during its first delay instead of showing it whole */
+.lp-loop-greet span { animation: lp-loop-word var(--loop) linear calc(var(--i) * .14s) infinite backwards; }
+.lp-loop-mic { position: relative; }
+.lp-loop-mic::before, .lp-loop-mic::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1cqw solid var(--lp-cobalt); opacity: 0;
+  animation: lp-loop-ring var(--loop) linear infinite; }
+.lp-loop-mic::after { animation-delay: .45s; animation-fill-mode: backwards; }
+.lp-loop-b { gap: 4cqw; }
+.lp-loop-heard { font-size: 5.6cqw; line-height: 1.25; max-width: 86%; animation: lp-loop-heard var(--loop) ease-out infinite; }
+.lp-loop-reply { align-self: flex-start; max-width: 90%; padding: 2.4cqw 4cqw; border-radius: 4cqw 4cqw 4cqw 1cqw; background: #e4ebf3; font-size: 6cqw; line-height: 1.25;
+  animation: lp-loop-reply var(--loop) ease-out infinite; }
+@keyframes lp-loop-a { 0% { opacity: 1; } 44% { opacity: 1; } 47% { opacity: 0; } 98% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes lp-loop-word { 0% { opacity: 0; } 3% { opacity: 1; } 42% { opacity: 1; } 43% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lp-loop-ring {
+  0%, 18% { opacity: 0; scale: 1; } 19% { opacity: .7; scale: 1; } 29% { opacity: 0; scale: 1.8; }
+  30% { opacity: 0; scale: 1; } 31% { opacity: .7; scale: 1; } 41% { opacity: 0; scale: 1.8; } 100% { opacity: 0; scale: 1; } }
+@keyframes lp-loop-heard { 0%, 46% { opacity: 0; translate: 30% 0; } 52% { opacity: 1; translate: 0 0; } 92% { opacity: 1; translate: 0 0; } 96%, 100% { opacity: 0; translate: 0 0; } }
+@keyframes lp-loop-reply { 0%, 60% { opacity: 0; translate: 0 25%; } 66% { opacity: 1; translate: 0 0; } 92% { opacity: 1; translate: 0 0; } 96%, 100% { opacity: 0; translate: 0 0; } }
+.lp-mic { display: grid; place-items: center; width: 18cqw; height: 18cqw; border-radius: 50%; background: var(--lp-cobalt); color: #fff; font-size: 10cqw; }
+.lp-tab-heard { align-self: flex-end; max-width: 92%; padding: 2cqw 4cqw; border-radius: 4cqw 4cqw 1cqw 4cqw; background: var(--lp-mustard); font-weight: 700; }
+.lp-tab-heard span { font-weight: 500; }
+.lp-tab-yn { display: flex; gap: 3cqw; margin-top: auto; }
+.lp-tab-yn span { flex: 1; padding: 2.5cqw; border-radius: 3cqw; text-align: center; font-weight: 700; background: var(--lp-cobalt); color: #fff; }
+.lp-tab-yn span + span { background: #fff; color: var(--lp-cobalt); box-shadow: inset 0 0 0 .5cqw var(--lp-cobalt); }
+.lp-papers { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 3cqw; }
+.lp-paper { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.5cqw; padding: 2.5cqw; border-radius: 3cqw; background: #fff;
+  box-shadow: inset 0 0 0 .5cqw #ecdcc0; font-size: 4cqw; text-align: center; font-weight: 600; }
+.lp-paper img { width: 100%; height: 16cqw; object-fit: contain; }
+.lp-paper.missing { box-shadow: inset 0 0 0 .7cqw var(--lp-crimson); }
+.lp-paper.alt { box-shadow: inset 0 0 0 .7cqw var(--lp-mustard); background: #fff4d6; }
+.lp-mark { position: absolute; top: -1.5cqw; right: -1.5cqw; display: grid; place-items: center; width: 7cqw; height: 7cqw; border-radius: 50%; color: #fff; font-size: 4cqw; font-weight: 800;
+  background: var(--lp-cobalt); }
+.lp-paper.missing .lp-mark { background: var(--lp-crimson); }
+.lp-paper.alt .lp-mark { background: var(--lp-mustard); color: var(--lp-ink); }
+.lp-paper-note { font-size: 3.6cqw; font-weight: 700; color: var(--lp-ink-soft); }
+.lp-tab-label { font-size: 4.2cqw; font-weight: 700; color: var(--lp-ink-soft); }
+.lp-tab-look { display: flex; gap: 4cqw; align-items: center; }
+.lp-tab-pic { position: relative; flex: none; width: 36cqw; aspect-ratio: 856 / 540; }
+.lp-tab-pic img { width: 100%; height: 100%; display: block; border-radius: 1.5cqw; }
+.lp-tab-hl { position: absolute; border-radius: 1cqw; box-shadow: 0 0 0 .8cqw var(--lp-mustard), 0 0 0 200cqw rgba(59, 35, 24, .28); }
+.lp-tab-pic { overflow: hidden; border-radius: 1.5cqw; }
+.lp-tab-spell { display: flex; flex-direction: column; gap: 1cqw; min-width: 0; }
+.lp-tab-spell strong { font-size: 7.5cqw; letter-spacing: .06em; color: var(--lp-cobalt); }
+.lp-tab-spell span { font-weight: 700; }
+.lp-tab-token { display: flex; gap: 2.5cqw; justify-content: center; }
+.lp-tab-token span { display: grid; place-items: center; width: 14cqw; height: 18cqw; border-radius: 3cqw; background: var(--lp-cobalt); color: #fff; font-size: 12cqw; font-weight: 800; }
+.lp-bring { display: grid; gap: 1.5cqw; font-size: 4.4cqw; font-weight: 600; }
+.lp-bring li { display: flex; align-items: center; gap: 2cqw; }
+.lp-bring li::before { flex: none; display: grid; place-items: center; width: 5.5cqw; height: 5.5cqw; border-radius: 50%; font-size: 3.4cqw; font-weight: 800; color: #fff; }
+.lp-bring .have::before { content: '✓'; background: var(--lp-cobalt); }
+.lp-bring .alt::before { content: '↺'; background: var(--lp-mustard); color: var(--lp-ink); }
+.lp-bring .missing::before { content: '✕'; background: var(--lp-crimson); }
+.lp-bring .missing { color: var(--lp-crimson); }
+
+/* ---------- 2 · problem: the hall dims, she stays lit ---------- */
+.lp-spot { position: absolute; inset: 0; opacity: 0; background: rgba(42, 24, 16, .5); }
+.lp-spot.on { opacity: 1; }
+.lp-count { position: relative; font-variant-numeric: tabular-nums; }
+.lp-count-final { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lp-steps { display: grid; gap: 14px; }
+.lp-steps li { display: grid; gap: 4px; padding: 14px 18px; border-radius: 14px; background: #fff6e4;
+  box-shadow: inset 4px 0 0 var(--lp-terracotta), 0 0 0 1px rgba(167, 120, 99, .3), 0 2px 8px rgba(87, 53, 43, .06); }
+.lp-steps strong { font-size: 19px; line-height: 1.3; }
+.lp-steps li > span { font-size: 16px; line-height: 1.4; color: var(--lp-ink-soft); }
+/* one fact at a time: the moving story sets data-active as the scroll goes (no transition: it follows the scrub at once);
+   wide screens with reduced motion use the step nearest the middle */
+.lp[data-mode="full"] .lp-steps li[data-active="false"] { opacity: .35; filter: blur(1.5px); }
+/* reduced motion: never dim text (contrast); the active step just gets a stronger bar */
+.lp-steps[data-io="true"] li[data-active="true"] { box-shadow: inset 8px 0 0 var(--lp-terracotta), 0 0 0 1px rgba(167, 120, 99, .3), 0 2px 8px rgba(87, 53, 43, .06); }
+
+/* ---------- 3 · solution: the booth tablet is on ---------- */
+.lp-booth-screen { border-radius: 12%; transform: rotate(-4deg) skewX(-6deg); background: #fff3cf; box-shadow: 0 0 6px 2px rgba(255, 226, 150, .9), 0 0 18px 6px rgba(232, 184, 83, .55); opacity: 0; }
+.lp-booth-screen.lit { opacity: 1; }
+
+/* ---------- 4 · how it works: six steps beside the tablet in her hands ---------- */
+.lp-inhand { overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 28px; }
+.lp-inhand-bg { position: absolute; inset: 0; }
+.lp-how { position: relative; display: grid; gap: 24px; width: 100%; max-width: 1240px; align-items: center; }
+.lp-how-text { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.lp-inhand-head { display: grid; gap: 8px; }
+.lp-inhand-head p { font-size: 18px; line-height: 1.45; color: var(--lp-ink-soft); }
+.lp-how-steps { display: grid; gap: 4px; width: 100%; }
+.lp-how-steps > li { display: grid; gap: 12px; }
+/* a step: a quiet row; the current one gets a cobalt bar and a white ground */
+.lp-how-step { display: flex; gap: 14px; align-items: flex-start; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 12px; background: transparent;
+  color: var(--lp-ink); font: inherit; text-align: left; cursor: pointer; transition: background-color .3s, box-shadow .3s; }
+.lp-how-step:hover { background: rgba(255, 255, 255, .55); }
+/* plain text where there is no tablet to drive (phones, no JavaScript) */
+div.lp-how-step { cursor: auto; }
+div.lp-how-step:hover { background: transparent; }
+.lp-how-step[aria-current="step"] { background: #fff; box-shadow: inset 4px 0 0 var(--lp-cobalt), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 12px rgba(31, 27, 22, .06); }
+.lp-how-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-top: 1px; border-radius: 50%; font-size: 15px; font-weight: 800;
+  color: var(--lp-cobalt); box-shadow: inset 0 0 0 1.5px var(--lp-cobalt); }
+.lp-how-step[aria-current="step"] .lp-how-n { background: var(--lp-cobalt); color: var(--lp-cream); }
+.lp-how-words { display: grid; gap: 2px; min-width: 0; }
+.lp-how-words strong { font-size: 18px; line-height: 1.3; }
+.lp-how-words > span { font-size: 16px; line-height: 1.4; color: var(--lp-ink-soft); }
+/* each step's own screen: shown on phones and without JavaScript (the noscript rule), where the tablet gives way */
+.lp-how-shot { display: none; flex-direction: column; gap: 10px; padding: 0 0 12px 56px; }
+.lp-how-screen { container-type: inline-size; width: 100%; max-width: 340px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #fffaf0;
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .08), 0 6px 16px rgba(31, 27, 22, .1); }
+.lp-how-shot .lp-result { align-self: flex-start; max-width: 340px; font-size: 15px; }
+.lp-step { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 620px; justify-self: center; }
+/* one line of card, always the same room, so Back / Next never jump between steps */
+.lp-step-card { display: flex; justify-content: center; min-height: 52px; margin-top: 4px; }
+.lp-step-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+.lp-dots { display: flex; gap: 8px; }
+.lp-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(45, 86, 134, .3); transition: width .3s, background-color .3s; }
+.lp-dot[data-on] { width: 22px; border-radius: 4px; background: var(--lp-cobalt); }
+.lp-hold { --vx: .19; --vy: 0; --vw: .62; --vh: .7; --ar: 1200 / 733; position: relative; width: 100%; overflow: hidden; }
+.lp-hold::before { content: ''; display: block; padding-top: calc(100% * var(--vh) / (var(--ar) * var(--vw))); }
+.lp-hold-frame { position: absolute; width: calc(100% / var(--vw)); left: calc(-100% * var(--vx) / var(--vw)); top: calc(-100% * var(--vy) / var(--vh)); aspect-ratio: var(--ar); }
+.lp-hold-frame img.lp-layer { width: 100%; height: 100%; }
+.lp-hold-screen { overflow: hidden; border-radius: 1%; }
+@media (max-width: 899.98px) {
+  /* phones: the list is the whole story, each step with its screen under its text */
+  .lp-step { display: none; }
+  .lp-how-shot { display: flex; }
+}
+@media (max-width: 479.98px) {
+  .lp-how-shot { padding-left: 0; }
+  .lp-how-step { padding-inline: 4px; }
+}
+@media (min-width: 900px) {
+  .lp-how { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 4vw, 56px); }
+  .lp-hold { --vx: .04; --vw: .92; --vh: .8; }
+  /* the whole list fits one window beside the tablet (the moving story pins it) */
+  .lp-how-text { gap: 14px; padding-block: 22px; }
+  .lp .lp-inhand-head h2 { font-size: clamp(28px, 2.6vw, 38px); }
+  .lp-inhand-head p { font-size: 17px; }
+  .lp-how-step { padding: 7px 12px; }
+  .lp-how-words > span { font-size: 15px; line-height: 1.35; }
+}
+
+/* the app screens only the six steps show */
+.lp-rules { display: grid; gap: 2.5cqw; }
+.lp-rule { display: flex; align-items: center; justify-content: space-between; gap: 3cqw; padding: 2.5cqw 3cqw; border-radius: 3cqw; background: #fff;
+  box-shadow: inset .8cqw 0 0 var(--lp-cobalt), 0 0 0 .3cqw rgba(167, 120, 99, .3); }
+.lp-rule-q { min-width: 0; font-size: 4.6cqw; line-height: 1.25; }
+.lp-rule-a { flex: none; display: flex; align-items: center; gap: 1.5cqw; font-weight: 800; color: #2e6b3f; }
+.lp-tick { display: grid; place-items: center; width: 6cqw; height: 6cqw; border-radius: 50%; background: #2e6b3f; color: #fff; font-size: 3.8cqw; }
+/* the top half of the old certificate, the registration number marked */
+.lp-tab-paper { position: relative; display: block; flex: none; width: 64cqw; aspect-ratio: 2 / 1; align-self: center; overflow: hidden; border-radius: 1.5cqw;
+  box-shadow: 0 0 0 .3cqw rgba(167, 120, 99, .35); }
+.lp-tab-paper img { display: block; width: 100%; aspect-ratio: 1; }
+.lp-tab-question .lp-tab-heard { margin-top: auto; }
+
+/* ---------- 5 · counter: the token card in his hand, and the desk as a browser window in front of the art ---------- */
+.lp-counter-art { position: relative; display: flex; flex-direction: column; min-width: 0; }
+/* still: the window overlaps the art's lower right (the desk and the drawn monitor), never his face */
+.lp-counter-desk { position: relative; z-index: 1; width: 90%; margin: -14% 0 0 auto; }
+@media (min-width: 900px) { .lp-counter-desk { width: 78%; margin-top: -22%; } }
+/* phones: the window (stacked, taller than the monitor) rises over the drawn monitor (47.7-110% of the art width down), below
+   the card in his hand (to 43%), so no blank screen shows beside it */
+@media (max-width: 479.98px) { .lp-counter-desk { margin-top: -66%; } }
+/* the token as a paper card, sized in cqw of its box (in his hand, or flying) */
+.lp-token-rest, .lp-token-fly { container-type: inline-size; }
+.lp-token { display: flex; flex-direction: column; align-items: center; gap: 5cqw; padding: 9cqw 7cqw; border-radius: 7cqw; background: #fffaf0; color: var(--lp-ink);
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .4), 0 1px 2px rgba(31, 27, 22, .2), 0 6px 14px rgba(31, 27, 22, .18); }
+.lp-token-label { max-width: 100%; font-size: 8cqw; line-height: 1.2; font-weight: 700; color: var(--lp-ink-soft); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-token-n { display: flex; gap: 3cqw; }
+.lp-token-n span { display: grid; place-items: center; width: 18cqw; height: 24cqw; border-radius: 4cqw; background: var(--lp-cobalt); color: #fff; font-size: 15cqw; font-weight: 800; line-height: 1; }
+.lp-token-fly { display: none; }
+
+/* the counter desk as a browser window (DeskWindow): sized in cqw of its own width, never below a readable floor */
+.lp-dw { container-type: inline-size; width: 100%; }
+.lp-dw-in { overflow: hidden; border-radius: 12px; background: #fffdf8; color: var(--lp-ink); font-size: clamp(10px, 2cqw, 16px); line-height: 1.25;
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .1), 0 6px 14px rgba(31, 27, 22, .12), 0 22px 44px rgba(31, 27, 22, .18); }
+.lp-dw-bar { display: flex; align-items: center; gap: 1em; padding: .6em 1em; background: #efe3cc; border-bottom: 1px solid rgba(167, 120, 99, .35); }
+.lp-dw-dots { display: flex; gap: .4em; }
+.lp-dw-dot { width: .7em; height: .7em; border-radius: 50%; background: #d9c6a6; }
+.lp-dw-dot:first-child { background: #d98b6e; }
+.lp-dw-title { flex: 1; min-width: 0; font-weight: 700; font-size: .92em; color: var(--lp-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-dw-search { display: flex; align-items: center; gap: .6em; margin: .9em 1em .2em; padding: .45em .8em; border-radius: 999px; background: #fff; color: var(--lp-ink-soft);
+  box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .45); }
+.lp-dw-search svg { flex: none; width: 1.1em; height: 1.1em; }
+.lp-dw-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font: inherit; font-weight: 800; letter-spacing: .12em; color: var(--lp-ink);
+  font-variant-numeric: tabular-nums; outline: none; pointer-events: none; }
+.lp-dw-body { display: flex; gap: 1em; padding: .8em 1em 1em; }
+.lp-dw-list { flex: none; width: 24%; display: flex; flex-direction: column; gap: .5em; }
+.lp-dw-list p { font-size: .85em; font-weight: 700; color: var(--lp-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-dw-list ol { display: grid; gap: .4em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lp-dw-list li { position: relative; padding: .45em .7em; border-radius: .5em; background: #f6ecd9; }
+.lp-dw-list li > span:last-child { position: relative; }
+/* the found token's row: a mustard wash behind its number (the moving story fades it in once the token is typed) */
+.lp-dw-hl { position: absolute; inset: 0; border-radius: inherit; background: var(--lp-mustard); box-shadow: 0 0 0 2px rgba(31, 27, 22, .08); }
+.lp-dw-detail { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .6em; }
+.lp-dw-form { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-dw-form b { margin-right: .3em; padding: .1em .45em; border-radius: .35em; background: var(--lp-cobalt); color: #fff; font-variant-numeric: tabular-nums; }
+.lp-dw-detail ul { display: grid; gap: .4em; }
+.lp-dw-detail li { display: flex; align-items: center; justify-content: space-between; gap: .8em; padding: .45em .8em; border-radius: .5em; background: #fff;
+  box-shadow: inset .3em 0 0 var(--lp-cobalt), 0 0 0 1px rgba(167, 120, 99, .25); }
+.lp-dw-detail li span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.lp-dw-detail li em { flex: none; font-style: normal; font-weight: 800; font-size: .88em; color: var(--lp-cobalt); }
+.lp-dw-detail li.alt { box-shadow: inset .3em 0 0 var(--lp-mustard), 0 0 0 1px rgba(167, 120, 99, .25); }
+.lp-dw-detail li.alt em { color: var(--lp-ink-soft); }
+.lp-dw-detail li.missing { box-shadow: inset .3em 0 0 var(--lp-crimson), 0 0 0 1px rgba(167, 120, 99, .25); }
+.lp-dw-detail li.missing em { color: var(--lp-crimson); }
+.lp-dw-btns { display: flex; justify-content: flex-end; gap: .6em; margin-top: .2em; }
+.lp-dw-btns span { padding: .45em 1.1em; border-radius: 999px; background: var(--lp-cobalt); color: #fff; font-weight: 700; font-size: .9em; }
+.lp-dw-btns span + span { background: #fff; color: var(--lp-cobalt); box-shadow: inset 0 0 0 1.5px var(--lp-cobalt); }
+/* the proof row's thumbnail: a simpler window with larger words (the search box with the token, its form and papers;
+   no waiting list or buttons), so it reads at about 280 px wide like the tablet screens beside it */
+.lp-screen-box .lp-dw-in { font-size: clamp(12px, 4.6cqw, 14px); }
+.lp-screen-box .lp-dw-list, .lp-screen-box .lp-dw-btns { display: none; }
+.lp-screen-box .lp-dw-search { margin: .7em .9em .1em; }
+.lp-screen-box .lp-dw-body { padding: .6em .9em .8em; }
+/* a small window (a phone): the waiting list goes above the papers */
+@container (max-width: 420px) {
+  .lp-dw-body { flex-direction: column; gap: .7em; }
+  .lp-dw-list { width: auto; }
+  .lp-dw-list ol { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ---------- 7 · proof ---------- */
+.lp-proof { display: flex; flex-direction: column; gap: 28px; align-items: center; }
+@media (min-width: 900px) { .lp-proof { display: flex; min-height: 0; padding-top: 96px; padding-bottom: 96px; } }
+.lp-cards { display: grid; gap: 20px; width: 100%; max-width: 1240px; }
+@media (min-width: 900px) { .lp-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lp-card { padding: 24px; border-radius: var(--lp-radius); background: #fff6e4; box-shadow: 0 0 0 1px rgba(167, 120, 99, .3), var(--lp-shadow); display: grid; gap: 14px;
+  align-content: start; }
+.lp-card h3 { color: var(--lp-terracotta); font-size: 22px; }
+.lp-card ul { display: grid; gap: 10px; font-size: 17px; line-height: 1.4; }
+.lp-card li { padding-left: 18px; position: relative; }
+.lp-card li::before { content: ''; position: absolute; left: 0; top: .5em; width: 8px; height: 8px; border-radius: 50%; background: var(--lp-sepia); }
+/* the top bar's Services link lands here: clear of the fixed bar */
+.lp-services { scroll-margin-top: 84px; width: 100%; max-width: 1240px; display: grid; gap: 12px; padding: 18px 24px; border-radius: var(--lp-radius); box-shadow: inset 0 0 0 2px rgba(167, 120, 99, .4); }
+.lp-services ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.lp-services li { padding: 6px 12px; border-radius: 999px; font-size: 15px; color: var(--lp-ink-soft); box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .5); }
+.lp-services li.on { background: var(--lp-cobalt); color: #fff; box-shadow: none; font-weight: 700; }
+/* a row of four product screens: side by side on wide screens; on phones a sideways scroll that snaps to each screen */
+.lp-screens { width: 100%; max-width: 1240px; border-radius: var(--lp-radius); }
+.lp-screens:focus-visible { outline: 3px solid var(--lp-cobalt); outline-offset: 4px; }
+.lp-screens > ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.lp-screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.lp-screen > p { font-size: 15px; font-weight: 700; color: var(--lp-ink-soft); text-align: center; }
+.lp-screen-box { aspect-ratio: 4 / 3; display: flex; align-items: center; }
+.lp-screen-tab { container-type: inline-size; overflow: hidden; border-radius: 12px; border: 6px solid #2a2622;
+  box-shadow: 0 1px 2px rgba(31, 27, 22, .14), 0 6px 14px rgba(31, 27, 22, .12); }
+@media (max-width: 899.98px) {
+  .lp-screens { overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding: 4px 2px 12px; }
+  .lp-screens > ul { display: flex; gap: 14px; }
+  .lp-screen { flex: 0 0 min(78%, 320px); scroll-snap-align: start; }
+}
+
+/* the proof's groups rise in one after another once they come into view (Proof.tsx sets data-rise only on a group
+   still below the fold at load, with motion allowed; the still markup has none, so it is always at full strength) */
+.lp-rise[data-rise] > *, .lp-rise[data-rise] > ul > li { transition: opacity .5s ease-out, translate .5s ease-out; transition-delay: calc(var(--i, 0) * 120ms); }
+.lp-services[data-rise] > ul > li { transition-delay: calc(var(--i, 0) * 50ms); }
+.lp-rise[data-rise="wait"] > .lp-card, .lp-rise[data-rise="wait"] > ul > li { opacity: 0; translate: 0 24px; }
+.lp-services[data-rise="wait"] > ul > li { translate: 0 0; }
+.lp-rise[data-rise="wait"]:focus-within > *, .lp-rise[data-rise="wait"]:focus-within > ul > li { opacity: 1; translate: 0 0; }
+
+/* ---------- 8 · footer ---------- */
+.lp-footer { background: #e3a98a; }
+.lp-links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 17px; font-weight: 700; }
+.lp-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lp-ink); text-decoration: underline; text-underline-offset: 3px; }
+.lp-links a:hover { color: var(--lp-cobalt-d); }
+.lp-dummy { font-size: 15px; color: var(--lp-ink); } /* ink, not ink-soft: ink-soft is 3.9:1 on the footer peach */
+/* the flipbook: a round book button; its note opens above the button row, from its left edge, so it stays on screen */
+.lp-footer .lp-ctas { position: relative; }
+.lp .lp-flip-btn { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; cursor: pointer;
+  background: var(--lp-mustard); color: var(--lp-ink); }
+.lp .lp-flip-btn[aria-expanded="true"] { background: #f1cd7c; }
+.lp-flip-pop { position: absolute; z-index: 2; left: 0; bottom: calc(100% + 10px); width: max-content; max-width: min(18rem, 100%); padding: 10px 14px;
+  border-radius: 12px; background: var(--lp-ink); color: var(--lp-cream); font-size: 15px; line-height: 1.35; font-weight: 600;
+  box-shadow: 0 6px 18px rgba(87, 53, 43, .25); }
+.lp-flip-pop[hidden] { display: none; }
+@media (min-width: 900px) {
+  .lp-footer { display: block; min-height: 100vh; min-height: 100svh; overflow: hidden; padding-top: 120px; }
+}
+
+/* ---------- the moving story (components/landing/story.ts) ----------
+   Still mode is everything above. Wide screens with motion allowed get data-mode="full": the story stage (problem,
+   solution, how it works, the counter) is one pinned screen with the four scenes stacked on it; the extra layers
+   (hidden in still mode, so their pictures are never fetched there) come in. GSAP sets their states. */
+.lp-walk, .lp-wide, .lp-clerk-look { display: none; }
+.lp-walk img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.lp[data-mode="full"] .lp-walk, .lp[data-mode="full"] .lp-clerk-look { display: block; }
+
+/* the stage: full bleed, no frames or cream gaps; the scenes stacked, each one's layers faded in and out by the story */
+.lp[data-mode="full"] .lp-stage { --bar: 68px; position: relative; height: 100vh; overflow: hidden; background: var(--lp-peach); }
+.lp[data-mode="full"] .lp-stage > .lp-scene { position: absolute; inset: 0; min-height: 0; padding: 0; display: block; }
+.lp[data-mode="full"] .lp-stage:not([data-beat="steps"]) > .lp-inhand, .lp[data-mode="full"] .lp-stage:not([data-beat="counter"]) > .lp-counter { pointer-events: none; }
+.lp[data-mode="full"] .lp-problem .lp-view, .lp[data-mode="full"] .lp-solution .lp-view {
+  position: absolute; inset: 0; z-index: 0; border-radius: 0; box-shadow: none; background: none; container-type: size; }
+.lp[data-mode="full"] .lp-problem .lp-view::before, .lp[data-mode="full"] .lp-solution .lp-view::before { display: none; }
+/* the eye-level hall covers the stage, floor down, a little larger than the window so she can stand left of the middle,
+   clear of the words (her head is at 49% of the hall) */
+.lp[data-mode="full"] .lp-problem .lp-frame { --fw: max(120cqw, 133.333cqh); width: var(--fw); top: auto; bottom: 0;
+  left: clamp(100cqw - var(--fw), 38cqw - .49 * var(--fw), 0px); }
+/* the solution's own picture gives way to the wide hall; its frame keeps only the tablet's greeting, placed by the story */
+.lp[data-mode="full"] .lp-solution .lp-view { z-index: 2; pointer-events: none; }
+.lp[data-mode="full"] .lp-solution .lp-frame { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.lp[data-mode="full"] .lp-solution .lp-pic > * { display: none; } /* its label stays for screen readers */
+.lp[data-mode="full"] .lp-caption[data-target="citizen"] { left: 35%; width: 26%; }
+.lp[data-mode="full"] .lp-caption[data-target="booth-tablet"] { left: 0; top: 0; bottom: auto; width: min(17rem, 21vw); }
+
+/* the words: one cream panel on the right, below the bar, at one top edge, so the solution's words take the problem's
+   place in the same panel (one fades out before the other fades in) */
+.lp[data-mode="full"] .lp-problem .lp-copy, .lp[data-mode="full"] .lp-solution .lp-copy {
+  position: absolute; z-index: 3; right: clamp(20px, 4vw, 64px); top: calc(var(--bar) + 12px + max(0px, (100vh - var(--bar) - 700px) / 2));
+  width: min(34rem, 38vw); gap: 16px; padding: clamp(20px, 2.2vw, 28px); border-radius: 18px; background: rgba(252, 236, 208, .95);
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .12); }
+
+/* 2 · the spotlight: a dark veil with a soft hole around her (her cut-out is drawn above it) */
+.lp[data-mode="full"] .lp-spot { background: radial-gradient(ellipse 13% 24% at 50% 75%, rgba(42, 24, 16, 0) 30%, rgb(42, 24, 16) 100%); }
+
+/* 3 · the wide hall: the painting covers the stage at scale 1; the story moves it like a camera (origin top left) */
+.lp[data-mode="full"] .lp-wide { display: block; position: absolute; inset: 0; z-index: 1; overflow: hidden; container-type: size; }
+.lp-wide-frame { position: absolute; left: 0; top: 0; width: max(100cqw, calc(100cqh * 2400 / 992)); aspect-ratio: 2400 / 992; transform-origin: 0 0; }
+.lp-wide .lp-walk { transform-origin: 50% 100%; }
+/* her touching pose: her cut-out's own stand and tablet are clipped away, so her hand meets the painted stand's screen */
+.lp-touch { clip-path: polygon(0 0, 76% 0, 76% 27%, 73% 30%, 66% 41%, 66% 46%, 79% 46%, 79% 62%, 66% 62%, 66% 100%, 0 100%); }
+/* the stand's screen, lit: turned to lie on the painted screen */
+.lp-hall-glow { border-radius: 10%; transform: rotate(21.5deg); background: #fff3cf;
+  box-shadow: 0 0 3px 1px rgba(255, 226, 150, .9), 0 0 9px 3px rgba(232, 184, 83, .5); }
+
+/* 4 · how it works, on the stage: over the wide hall once the zoom lands */
+.lp[data-mode="full"] .lp-stage > .lp-inhand { display: flex; align-items: center; justify-content: center; padding: calc(var(--bar) + 8px) clamp(16px, 4vw, 64px) 12px; overflow: hidden; }
+.lp[data-mode="full"] .lp-inhand-bg { z-index: 4; }
+.lp[data-mode="full"] .lp-how { z-index: 5; }
+/* the active step is sharp, the others dimmed and softened; a hovered or focused one comes forward */
+.lp[data-mode="full"] .lp-how-steps > li[data-active="false"] .lp-how-step { opacity: .5; filter: blur(.8px); }
+.lp[data-mode="full"] .lp-how-steps > li[data-active="false"] .lp-how-step:is(:hover, :focus-visible) { opacity: 1; filter: none; }
+.lp[data-mode="full"] .lp-dot { cursor: pointer; }
+/* pinned, the whole tablet and its buttons must fit the window: on short windows the tablet gives way (about 260 px
+   go to the bar, card and buttons; the tablet's height is about .53 of its width) */
+.lp[data-mode="full"] .lp-step { max-width: min(620px, calc((100vh - 260px) * 1.88)); }
+/* a control reached by Tab before the scroll has revealed it shows itself */
+.lp[data-mode="full"] .lp-how-text:focus-within, .lp[data-mode="full"] .lp-step-nav:focus-within {
+  position: relative; z-index: 4; opacity: 1 !important; transform: none !important; }
+
+/* short windows (a laptop at 720-820 px): the panels tighten so nothing is clipped while pinned */
+@media (min-width: 900px) and (max-height: 820px) {
+  .lp[data-mode="full"] .lp-problem .lp-copy, .lp[data-mode="full"] .lp-solution .lp-copy { gap: 12px; padding: 18px 22px; }
+  .lp[data-mode="full"] .lp-stage h2 { font-size: clamp(26px, 2.5vw, 34px); }
+  .lp[data-mode="full"] .lp-stage .lp-lead { font-size: 17px; line-height: 1.4; }
+  .lp[data-mode="full"] .lp-steps { gap: 10px; }
+  .lp[data-mode="full"] .lp-steps li { padding: 10px 14px; }
+  .lp[data-mode="full"] .lp-steps strong { font-size: 17px; }
+  .lp[data-mode="full"] .lp-steps li > span { font-size: 15px; line-height: 1.35; }
+  .lp[data-mode="full"] .lp-points { font-size: 17px; }
+  .lp[data-mode="full"] .lp-how-text { gap: 10px; padding: 16px 20px; }
+  .lp[data-mode="full"] .lp-inhand-head p { font-size: 15.5px; line-height: 1.35; }
+  .lp[data-mode="full"] .lp-how-step { padding: 5px 10px; min-height: 44px; }
+  .lp[data-mode="full"] .lp-how-words strong { font-size: 16.5px; }
+  .lp[data-mode="full"] .lp-how-words > span { font-size: 14px; }
+  .lp[data-mode="full"] .lp-how-text .lp-btn { min-height: 44px; }
+}
+
+/* 5 · the counter, on the stage above how it works: his room full bleed (the 4:3 painting covers the stage, his face
+   kept clear of the bar), the desk window to his right, the words in a panel at the lower left over the drawn monitor */
+.lp[data-mode="full"] .lp-stage > .lp-counter { z-index: 6; container-type: size; }
+/* a step's control reached by Tab while the counter covers it: the counter gives way */
+.lp[data-mode="full"] .lp-stage:has(.lp-how-text:focus-within, .lp-step-nav:focus-within) > .lp-counter { opacity: 0 !important; }
+.lp[data-mode="full"] .lp-counter-art { position: absolute; inset: 0; display: block; }
+.lp[data-mode="full"] .lp-counter .lp-view { position: absolute; inset: 0; z-index: 0; border-radius: 0; box-shadow: none; background: none; container-type: size; }
+.lp[data-mode="full"] .lp-counter .lp-view::before { display: none; }
+.lp[data-mode="full"] .lp-counter .lp-frame { --fw: max(100cqw, 133.333cqh); width: var(--fw); left: 0;
+  top: clamp(100cqh - .75 * var(--fw), 80px - .15 * var(--fw), 0px); }
+.lp[data-mode="full"] .lp-token-rest { opacity: 0; } /* the flying card lands here and stays */
+.lp[data-mode="full"] .lp-token-fly { display: block; position: absolute; left: 0; top: 0; z-index: 8; width: 160px; } /* FLY_W in story.ts */
+.lp[data-mode="full"] .lp-token-fly .lp-token { box-shadow: 0 0 0 1px rgba(167, 120, 99, .4), 0 2px 4px rgba(31, 27, 22, .2), 0 10px 24px rgba(31, 27, 22, .25); }
+.lp[data-mode="full"] .lp-counter-desk { position: absolute; z-index: 2; right: clamp(20px, 4vw, 64px); top: calc(var(--bar) + 20px); width: min(820px, 56vw); margin: 0; }
+/* the panel covers the drawn monitor (its screen would read as a blank one beside the window): the monitor is at
+   4.4-31.2% x, 50.8-78.3% y of the painting, and the painting is --fw wide (3:4 tall) from --ftop (as .lp-frame above), so
+   the panel reaches up to just above it (37.5% of --fw: below his hand and the card) and is wide enough to cover it */
+.lp[data-mode="full"] .lp-counter .lp-copy { --fw: max(100cqw, 133.333cqh); --ftop: clamp(100cqh - .75 * var(--fw), 80px - .15 * var(--fw), 0px);
+  --left: clamp(16px, 2.5vw, 40px); --bottom: clamp(16px, 3vh, 32px);
+  position: absolute; z-index: 3; left: var(--left); bottom: var(--bottom); justify-content: center;
+  width: max(min(26rem, 34vw), .325 * var(--fw) - var(--left)); min-height: calc(100cqh - var(--bottom) - var(--ftop) - .375 * var(--fw));
+  gap: 12px; padding: clamp(18px, 2vw, 28px); border-radius: 18px; background: var(--lp-cream);
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .12); }
+.lp[data-mode="full"] .lp-counter h2 { font-size: clamp(26px, 2.4vw, 40px); }
+.lp[data-mode="full"] .lp-counter .lp-lead { font-size: clamp(16.5px, 1.15vw, 20px); line-height: 1.4; }
+.lp[data-mode="full"] .lp-counter .lp-points { font-size: clamp(15.5px, 1.05vw, 18px); gap: 6px; }
+
+/* ---------- small life: breathing and the footer marquee (CSS, every screen size) ---------- */
+/* Mitra breathes: a slow 4 px bob */
+.lp-bob { animation: lp-bob 5s ease-in-out infinite alternate; }
+@keyframes lp-bob { from { translate: 0 0; } to { translate: 0 -4px; } }
+
+/* the footer's marquee: the name in three scripts, outlined, scrolling slowly; two equal halves make the loop seamless */
+/* restrained: a cream band, thin sepia rules, letters outlined in soft ink */
+.lp-marquee { overflow: hidden; border-block: 1px solid rgba(167, 120, 99, .55); background: var(--lp-cream); padding: 16px 0 8px; } /* room above for the Gujarati and Devanagari vowel signs */
+.lp-marquee-track { display: flex; width: max-content; animation: lp-marquee 30s linear infinite; }
+.lp-marquee-half { display: flex; flex: none; }
+/* outlined: a 2 px stroke painted under a fill in the band's colour, so a thin 1 px line shows outside each letter and
+   the letters' overlapping inner contours (variable fonts, joined scripts) stay hidden (a transparent fill shows them) */
+.lp-marquee-half > span { flex: none; padding-right: .4em; white-space: nowrap; font-size: clamp(48px, 7vw, 104px); line-height: 1.15; font-weight: 700; letter-spacing: .01em;
+  color: var(--lp-cream); -webkit-text-stroke: 2px var(--lp-ink-soft); paint-order: stroke fill; }
+.lp-marquee-half i { font-style: normal; color: var(--lp-sepia); -webkit-text-stroke: 0; }
+/* the Gujarati and Devanagari names use their Anek fonts once the band is near (Footer.tsx sets data-near) or the page is
+   in that language, so the first screen loads only its own language's Anek font (see the language switch) */
+.lp-marquee span[lang="gu"], .lp-marquee span[lang="hi"] { font-family: system-ui, sans-serif; }
+.lp-marquee[data-near] span[lang], html[lang="gu"] .lp-marquee span[lang="gu"], html[lang="hi"] .lp-marquee span[lang="hi"] { font-family: var(--lp-font); }
+@keyframes lp-marquee { from { translate: 0 0; } to { translate: -50% 0; } }
+.lp-footer .lp-marquee { margin: 24px calc(-1 * clamp(16px, 4vw, 64px)) -56px; }
+@media (min-width: 900px) {
+  /* a band along the bottom of the scene; the art sits on it */
+  .lp-footer { --band: clamp(84px, 9vw, 140px); padding-bottom: calc(var(--band) + 24px); }
+  .lp-footer .lp-view { bottom: var(--band); }
+  .lp-footer .lp-marquee { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: var(--band); margin: 0; display: flex; align-items: center; }
+}
+
+/* ---------- reduced motion: nothing moves on its own; the hero tablet rests on its heard-and-reply frame ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .lp-bob, .lp-marquee-track { animation: none; }
+  .lp-hero-cards { gap: 8px; }
+  .lp-hero-cards > div { animation: none; grid-area: auto; opacity: 1; }
+  .lp-loop-a, .lp-loop-greet span, .lp-loop-mic::before, .lp-loop-mic::after, .lp-loop-heard, .lp-loop-reply { animation: none; }
+  .lp-btn, .lp .lp-flip-btn { transition: none; }
+  .lp-btn:hover, .lp .lp-flip-btn:hover { transform: none; }
+  .lp-nav a { transition: none; }
+  .lp-rise > *, .lp-rise > ul > li { transition: none; }
+}

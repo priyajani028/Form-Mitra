@@ -1,0 +1,8 @@
+.desk-demo-banner { align-self: stretch; padding: 8px 14px; border-radius: 12px; background: #fff4d6; color: #5c4300; font-weight: 700; text-align: center; }
+.desk-demo-note, .desk-demo-request { margin: 0; color: var(--muted); font-size: 15px; }
+.desk-demo-request { text-align: center; font-weight: 600; }
+.desk-demo-pw { position: relative; display: flex; }
+.desk-demo-pw input { flex: 1; padding-right: 52px; }
+.desk-demo-eye { position: absolute; right: 0; top: 0; bottom: 0; width: 48px; min-height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: inherit; border-radius: 12px; cursor: pointer; }
+.desk-demo-eye:focus-visible, .desk-demo-back:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.desk-demo-back { text-align: center; font-weight: 600; color: inherit; }

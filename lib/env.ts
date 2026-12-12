@@ -187,7 +187,7 @@ function speakersFrom(src: Source, problems: string[]): Record<Lang, string> {
 
 /** COUNTER_PATH: 8 to 64 letters, digits, dashes or underscores, and not a path the app already uses. */
 export const COUNTER_PATH_RE = /^[A-Za-z0-9_-]{8,64}$/;
-const TAKEN_PATHS = new Set(['api', 'token', 'print', 'icons', 'docs', 'audio', 'mitra', '_next', 'counter']);
+const TAKEN_PATHS = new Set(['api', 'token', 'print', 'icons', 'docs', 'audio', 'mitra', '_next', 'counter', 'desk-demo', 'start', 'landing']);
 
 function counterPathFrom(v: string | undefined, problems: string[]): string {
   const p = (v ?? '').trim().replace(/^\/+|\/+$/g, '');

@@ -425,7 +425,7 @@ describe('saying "send" at the review', () => {
     }
     expect(t('en', 'review.done')).toMatch(/correct and true, shall I send it to the counter\? An employee will verify it/);
     expect(t('en', 'review.missing')).toMatch(/correct and true, shall I get the form ready to print\?/);
-    const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../app/start/page.tsx', import.meta.url), 'utf8');
     expect(page).toMatch(/<p className="review-decl">\{t\(lang, 'declaration'\)\}<\/p>/);
     // The page opens the next screen before any speech, and the token page shows the token before waiting for the voices.
     expect(page.indexOf('if (out.navigate) {')).toBeLessThan(page.indexOf('const done = await speakAll(out.say'));

@@ -5,3 +5,6 @@ node_modules
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# Raw generated art (81 MB) lives in the team drive; only processed images in public/landing/ are committed
+design/illustrations/source/poster/

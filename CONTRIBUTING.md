@@ -38,6 +38,10 @@ Rules that keep `main` working, keep keys out of the repository, and keep every 
 | The voice flow | Say three requests through to the print page, on a phone |
 | The Dockerfile or compose file | `docker compose up --build` and open http://localhost:3000 |
 
+## Translations
+
+Gujarati and Hindi text is machine-drafted until a native speaker has reviewed it. Still waiting for review: the landing page's `landing.*` texts in `i18n/gu.json` and `i18n/hi.json`. Keep numbers in the same order as in English (`tests/landing-text.test.ts` checks the facts' digits).
+
 ## If a secret is committed
 
 Treat it as leaked even if the repository is private. In this order: replace the key at the provider, put the new one in `.env`, and only then remove it from the files. Deleting the commit alone does not make a key safe again.
