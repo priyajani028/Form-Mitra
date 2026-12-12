@@ -83,19 +83,43 @@ export default function Landing({ initialLang = 'en' }: { initialLang?: Lang }) 
     return () => io.disconnect();
   }, []);
 
-  // the section link of the part of the page in view (the band across the middle of the screen)
+  // the section link of the part of the page being read: the section that crosses a line a third of the way down the
+  // screen. "Services" holds from the services strip to the end of the proof (the screens row after it), so a jump to
+  // either link highlights that link. In the moving story "How it works" sits on the pinned stage, which crosses the
+  // line for the whole story: there it is current only while the stage shows the six steps (story.ts sets data-beat).
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const seen = new Map<NavSection, boolean>();
-    const io = new IntersectionObserver((es) => {
-      for (const e of es) {
-        const n = NAV_SECTIONS.find((k) => NAV_TARGET[k] === e.target.id);
-        if (n) seen.set(n, e.isIntersecting);
-      }
-      setCurrent(NAV_SECTIONS.find((k) => seen.get(k)) ?? null);
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    for (const n of NAV_SECTIONS) { const el = document.getElementById(NAV_TARGET[n]); if (el) io.observe(el); }
-    return () => io.disconnect();
+    const page = main.current;
+    const stage = page?.querySelector<HTMLElement>('.lp-stage');
+    const el = (n: NavSection) => document.getElementById(NAV_TARGET[n]);
+    const [how, proof, services] = NAV_SECTIONS.map(el);
+    if (!page) return;
+    let raf = 0;
+    const pick = () => {
+      raf = 0;
+      const line = window.innerHeight / 3;
+      const across = (top: Element | null, bottom: Element | null = top) =>
+        !!top && !!bottom && top.getBoundingClientRect().top <= line && bottom.getBoundingClientRect().bottom > line;
+      const full = page.dataset.mode === 'full';
+      const on: Record<NavSection, boolean> = {
+        how: full ? stage?.dataset.beat === 'steps' : across(how),
+        proof: across(proof),
+        services: across(services, proof),
+      };
+      setCurrent(on.services ? 'services' : on.proof ? 'proof' : on.how ? 'how' : null);
+    };
+    const later = () => { if (!raf) raf = requestAnimationFrame(pick); };
+    pick();
+    window.addEventListener('scroll', later, { passive: true });
+    window.addEventListener('resize', later, { passive: true });
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(later);
+    mo?.observe(page, { attributes: true, attributeFilter: ['data-mode'] });
+    if (stage) mo?.observe(stage, { attributes: true, attributeFilter: ['data-beat'] });
+    return () => {
+      window.removeEventListener('scroll', later);
+      window.removeEventListener('resize', later);
+      mo?.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   // the thin line under the bar fills with the scroll: a transform only, one frame at a time, a passive listener

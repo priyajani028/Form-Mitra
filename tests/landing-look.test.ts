@@ -64,3 +64,31 @@ describe('top bar', () => {
     }
   });
 });
+
+describe('the whole-page pass', () => {
+  it('shows the section links only from 1100 px, on one line each (Gujarati and Hindi need the room)', () => {
+    expect(css).toMatch(/\.lp-nav \{ display: none; \}\s*@media \(min-width: 1100px\) \{\s*\.lp-nav \{ display: flex;/);
+    expect(css).toMatch(/\.lp-nav a \{[^}]*white-space: nowrap/);
+  });
+
+  it('lands the Services link clear of the fixed bar', () => {
+    expect(css).toMatch(/\.lp-services \{ scroll-margin-top: \d+px;/);
+  });
+
+  it('covers the drawn monitor with the counter panel in the moving story', () => {
+    const r = css.match(/\.lp\[data-mode="full"\] \.lp-counter \.lp-copy \{([^}]*)\}/)?.[1] ?? '';
+    expect(r).toContain('min-height: calc(100cqh - var(--bottom) - var(--ftop) - .375 * var(--fw))');
+    expect(r).toContain('background: var(--lp-cream)'); // opaque, so the monitor does not show through
+    expect(css).toMatch(/\.lp-stage > \.lp-counter \{ z-index: 6; container-type: size; \}/);
+  });
+
+  it('gives the proof row a simpler desk thumbnail with larger words', () => {
+    expect(css).toMatch(/\.lp-screen-box \.lp-dw-in \{ font-size: clamp\(12px,/);
+    expect(css).toMatch(/\.lp-screen-box \.lp-dw-list, \.lp-screen-box \.lp-dw-btns \{ display: none; \}/);
+    expect(css).toMatch(/\.lp-screen \{[^}]*grid-template-columns: minmax\(0, 1fr\)/); // never wider than its column
+  });
+
+  it('has no stale note about a cream halo on the focus ring', () => {
+    expect(css).not.toMatch(/cream halo/);
+  });
+});

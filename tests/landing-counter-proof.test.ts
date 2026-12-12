@@ -80,6 +80,10 @@ describe('the proof', () => {
     for (const s of ['question', 'spell', 'token']) expect(row).toContain(`data-step="${s}"`);
     expect(row).toContain('class="lp-dw"');
   });
+
+  it('keeps the row a tab stop in the still markup, where a phone scrolls it sideways (it drops out once it fits)', () => {
+    expect(html).toMatch(/<div class="lp-screens[^"]*"[^>]*role="region" tabindex="0"/);
+  });
 });
 
 describe('the page', () => {

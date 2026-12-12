@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import InHand from '../components/landing/scenes/InHand';
+import InHand, { HowStep } from '../components/landing/scenes/InHand';
 import { startStory } from '../components/landing/story';
 import Landing from '../components/landing/Landing';
 import { FULL_MQ, activeStepAt, nextStep, stepAt, stepScrollY, type StoryStep } from '../lib/landing';
@@ -110,7 +110,7 @@ describe('the tablet in her hands', () => {
   it('marks the current step and dot, shows its result card, links to the app', () => {
     const html = hand('spell');
     expect(html).toContain('R-U-D-R-A');
-    expect(html.match(/aria-current="step"/g)).toHaveLength(1);
+    expect(html.match(/<li data-active="true"/g)).toHaveLength(1);
     expect(html.match(/data-on="true"/g)).toHaveLength(1);
     const live = html.match(/<div class="lp-step-card" aria-live="polite">(.*?)<\/div><div class="lp-step-nav"/s)![1];
     expect(live).toContain('Spelled back: R-U-D-R-A');
@@ -121,11 +121,19 @@ describe('the tablet in her hands', () => {
     expect(hand('check')).toMatch(/<div class="lp-step-card" aria-live="polite"><\/div>/);
   });
 
-  it('tells the tablet which step a click in the list picks', () => {
-    // the list is real buttons, one per step, before the tablet's Back / Next
+  it('makes the steps buttons only where there is a tablet for them to drive', () => {
+    // the still markup (no JavaScript, phones): plain text, so no button that does nothing; only Back / Next
     const b = buttons(hand('need'));
-    expect(b).toHaveLength(6 + 2);
-    expect(b.slice(0, 6).every((x) => x.includes('lp-how-step'))).toBe(true);
+    expect(b).toHaveLength(2);
+    expect(hand('need').match(/<div class="lp-how-step">/g)).toHaveLength(6);
+    // beside the tablet: a real button, the current one marked
+    const on = renderToStaticMarkup(createElement(HowStep, { lang: 'en', step: 'spell', current: true, tablet: true, onStep: () => {} }));
+    expect(on).toMatch(/^<button type="button" class="lp-how-step" aria-current="step">/);
+    const off = renderToStaticMarkup(createElement(HowStep, { lang: 'en', step: 'spell', current: false, tablet: true, onStep: () => {} }));
+    expect(off).not.toContain('aria-current');
+    const plain = renderToStaticMarkup(createElement(HowStep, { lang: 'en', step: 'spell', current: true, tablet: false, onStep: () => {} }));
+    expect(plain).toMatch(/^<div class="lp-how-step">/);
+    expect(plain).not.toContain('aria-current');
   });
 });
 

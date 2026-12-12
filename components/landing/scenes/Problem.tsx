@@ -25,7 +25,9 @@ function Figures({ text, lang }: { text: string; lang: Lang }) {
 
 /**
  * The three facts as steps. Still mode shows every one at full strength; in the moving story the timeline sets
- * data-active on one at a time. On a wide screen with reduced motion (still mode, but room to spare) the step nearest
+ * data-active on one at a time. Ownership of data-active: React renders it from `active` (the first fact, or with
+ * reduced motion the one in the middle of the screen); in the moving story story.ts writes it directly on every scroll
+ * update and is its only writer there (`active` stays 0, as `io` is off whenever the moving story can run). On a wide screen with reduced motion (still mode, but room to spare) the step nearest
  * the middle of the screen is the active one, so the list still reads one fact at a time.
  */
 function Steps({ lang, facts }: { lang: Lang; facts: [string, string][] }) {

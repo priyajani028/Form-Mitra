@@ -39,6 +39,47 @@ const WIDE_AR = 2400 / 992;
 
 const STILL: Story = { refresh() {}, stop() {}, toStep: () => false };
 
+/** Where this page was scrolled when it was left, kept in its own history entry (not in storage): a number only. */
+const KEEP_Y = 'lpY';
+/** Read as this module loads, before hydration: the router's first history write replaces the entry's state. */
+const KEPT_Y: unknown = typeof window === 'undefined' ? undefined : window.history.state?.[KEEP_Y];
+let restored = false;
+
+/**
+ * A reload (or Back) into the middle of the story: the browser puts the scroll back while the page is still the short
+ * still story, before the pins exist, so it lands earlier. Once the stage is pinned, put back the position the page
+ * was left at. Once per document, and only for a reload or a history move.
+ */
+function restoreScroll() {
+  if (restored) return;
+  restored = true;
+  const y = KEPT_Y;
+  const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (typeof y !== 'number' || !nav || (nav.type !== 'reload' && nav.type !== 'back_forward')) return;
+  window.scrollTo(0, y);
+}
+
+/**
+ * Keeps the scroll position in this history entry (merged into the router's own state, whose __NA mark makes the router
+ * pass it straight through), once the scroll has rested: a write while the page unloads does not reach a reload.
+ */
+function keepScroll(): () => void {
+  let timer = 0;
+  const keep = () => {
+    timer = 0;
+    try { window.history.replaceState({ ...window.history.state, [KEEP_Y]: Math.round(window.scrollY) }, ''); } catch { /* not kept */ }
+  };
+  const onScroll = () => {
+    if (timer) window.clearTimeout(timer);
+    timer = window.setTimeout(keep, 400);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  return () => {
+    window.removeEventListener('scroll', onScroll);
+    if (timer) window.clearTimeout(timer);
+  };
+}
+
 /** A motion path measured when the tween starts and again on every refresh (GSAP calls function values; its types
  * only allow them for plain numbers). */
 function measured(f: () => { path: { x: number; y: number }[]; curviness: number }) {
@@ -89,34 +130,55 @@ export async function startStory(root: HTMLElement, opts: { onStep: (s: StorySte
   if (opts.signal?.aborted) return STILL;
 
   let stage: Trigger | null = null;
+  // the scroll position of step i's middle, from the live trigger's start and end, so a resize or a new language never
+  // leaves it stale; the steps end where the counter beat begins (story time AT.counter of AT.end)
+  const stepY = (t: Trigger, i: number) =>
+    stepScrollY(t.start, t.start + ((t.end - t.start) * AT.counter) / AT.end, AT.steps, i, STORY_STEPS.length);
   const mm = gsap.matchMedia();
   mm.add(FULL_MQ, () => {
     root.dataset.mode = 'full';
     const played = storyStage(gsap, ScrollTrigger, root, opts.onStep);
     stage = played?.trigger ?? null;
+    // Tab reaching the steps' controls from before or after them (the hero, the footer): the story moves to that step
+    // at once, so a keyboard lands on the steps' own frame, never on them laid over another scene
+    const steps = root.querySelector<HTMLElement>('#inhand');
+    const onFocus = (e: FocusEvent) => {
+      const t = stage;
+      if (!t || !steps || steps.closest<HTMLElement>('.lp-stage')?.dataset.beat === 'steps') return;
+      const rows = Array.from(steps.querySelectorAll('.lp-how-steps > li'));
+      const row = (e.target as Element).closest('.lp-how-steps > li');
+      const i = row ? rows.indexOf(row) : rows.findIndex((r) => r.getAttribute('data-active') === 'true');
+      window.scrollTo({ top: stepY(t, Math.max(0, i)), behavior: 'instant' });
+    };
+    steps?.addEventListener('focusin', onFocus);
     return () => {
+      steps?.removeEventListener('focusin', onFocus);
       played?.undo();
       root.dataset.mode = 'still';
       stage = null;
     };
   });
-  // fonts change the text's size, and with it where every pin starts and ends
-  document.fonts?.ready.then(() => ScrollTrigger.refresh()).catch(() => {});
+  const unkeep = keepScroll();
+  // fonts change the text's size, and with it where every pin starts and ends; once measured, a reload goes back to
+  // where it was in the story
+  const fonts = document.fonts?.ready ?? Promise.resolve();
+  fonts.then(() => {
+    ScrollTrigger.refresh();
+    if (stage) requestAnimationFrame(restoreScroll);
+  }).catch(() => {});
 
   return {
     refresh() {
       ScrollTrigger.refresh();
     },
     stop() {
+      unkeep();
       mm.revert();
       root.dataset.mode = 'still';
     },
     toStep(s) {
       if (!stage) return false;
-      // the live trigger's start and end, so a resize or a new language never leaves the position stale; the steps
-      // end where the counter beat begins (story time AT.counter of AT.end)
-      const stepsEnd = stage.start + ((stage.end - stage.start) * AT.counter) / AT.end;
-      window.scrollTo({ top: stepScrollY(stage.start, stepsEnd, AT.steps, STORY_STEPS.indexOf(s), STORY_STEPS.length), behavior: 'smooth' });
+      window.scrollTo({ top: stepY(stage, STORY_STEPS.indexOf(s)), behavior: 'smooth' });
       return true;
     },
   };
@@ -232,13 +294,14 @@ function storyStage(gsap: Gsap, ST: typeof import('gsap/ScrollTrigger').ScrollTr
     return { x: r.x + r.w / 2, y: r.y + r.h / 2, k: r.w / FLY_W };
   };
 
-  let fact = -1;
   let last: StoryStep | null = null;
   let shown = -1;
   const update = (p: number) => {
     const at = p * AT.end; // story time
+    // the facts' data-active: React renders it (Problem.tsx, the still story's value); in the moving story this is its
+    // one writer. It checks the DOM rather than a cache, so a React re-render (a new language) never leaves it stale.
     const f = activeStepAt(at / AT.leave, facts.length);
-    if (f !== fact) facts.forEach((li, i) => li.setAttribute('data-active', String(i === (fact = f))));
+    facts.forEach((li, i) => { const v = String(i === f); if (li.getAttribute('data-active') !== v) li.setAttribute('data-active', v); });
     const s = STORY_STEPS[activeStepAt((at - AT.steps) / (AT.counter - AT.steps), STORY_STEPS.length)];
     if (s !== last) onStep((last = s));
     // the token typed into the desk's search box one digit at a time (scrubbed, so it follows the scroll both ways)

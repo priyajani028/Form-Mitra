@@ -28,6 +28,26 @@ function useRise(ref: RefObject<HTMLElement>): 'still' | 'wait' | 'in' {
   return seen ? 'in' : 'wait';
 }
 
+/**
+ * Whether a row scrolls sideways (wider than its box). True in the server markup, so without JavaScript a phone's row
+ * can still be reached and scrolled with the keyboard; after mount it follows the row's size.
+ */
+function useScrolls(ref: RefObject<HTMLElement>): boolean {
+  const [scrolls, setScrolls] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    check();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [ref]);
+  return scrolls;
+}
+
 const order = (i: number) => ({ '--i': i }) as CSSProperties;
 
 /** 6 · Proof: what it changes for citizens, for civic centres, and for privacy; today's services; four screens. */
@@ -38,6 +58,7 @@ export default function Proof({ lang }: { lang: Lang }) {
   const cards = useRise(cardsRef);
   const services = useRise(servicesRef);
   const screens = useRise(screensRef);
+  const scrolls = useScrolls(screensRef);
   const rise = (r: 'still' | 'wait' | 'in') => (r === 'still' ? undefined : r);
   const list: [string, string][] = [
     ['landing.proof_citizen_title', 'landing.proof_citizen'],
@@ -64,9 +85,9 @@ export default function Proof({ lang }: { lang: Lang }) {
           {SERVICES_PLANNED.map((k, i) => <li key={k} style={order(SERVICES_WORKING.length + 2 + i)}>{t(lang, k)}</li>)}
         </ul>
       </div>
-      {/* a row of product screens: side by side on wide screens, a sideways scroll (with snap) on phones; the row
-          takes focus so a keyboard can scroll it too */}
-      <div ref={screensRef} className="lp-screens lp-rise" data-rise={rise(screens)} role="region" tabIndex={0} aria-label={t(lang, 'landing.screens_label')}>
+      {/* a row of product screens: side by side on wide screens, a sideways scroll (with snap) on phones; while it
+          scrolls the row takes focus, so a keyboard can scroll it too */}
+      <div ref={screensRef} className="lp-screens lp-rise" data-rise={rise(screens)} role="region" tabIndex={scrolls ? 0 : undefined} aria-label={t(lang, 'landing.screens_label')}>
         <ul>
           {SHOTS.map((s, i) => (
             <li key={s} className="lp-screen" style={order(i)}>

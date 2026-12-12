@@ -45,12 +45,13 @@ describe('the how-it-works scene', () => {
   const page = renderToStaticMarkup(createElement(Landing, { initialLang: 'en' }));
   const inhand = page.slice(page.indexOf('id="inhand"'), page.indexOf('id="counter"'));
 
-  it('lists six steps, each a button, each with its own small screen', () => {
+  it('lists six steps, each with its own small screen (plain text until a tablet is there to drive)', () => {
     const list = inhand.match(/<ol class="lp-how-steps">(.*?)<\/ol>/s)![1];
     expect(list.match(/<li data-active=/g)).toHaveLength(6); // the steps (their screens have lists of their own)
-    expect(list.match(/<button[^>]*type="button"/g)).toHaveLength(6);
+    expect(list.match(/<div class="lp-how-step">/g)).toHaveLength(6);
+    expect(list).not.toContain('<button');
     expect(list.match(/class="lp-tab lp-tab-/g)).toHaveLength(6);
-    expect(list.match(/aria-current="step"/g)).toHaveLength(1);
+    expect(list.match(/<li data-active="true"/g)).toHaveLength(1);
   });
 
   it('shows the read-back and the token, and six dots', () => {

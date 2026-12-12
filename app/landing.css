@@ -28,7 +28,7 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(167, 120, 99, .5), 0 2px 4px rgba(31, 27, 22, .16), 0 8px 16px rgba(31, 27, 22, .14); }
 .lp-btn:active, .lp .lp-flip-btn:active { transform: translateY(0); transition-duration: .1s; }
 .lp .lp-btn:disabled { background: #e3d6bd; color: #5c5446; box-shadow: none; transform: none; cursor: not-allowed; }
-/* focus ring: 3 px cobalt-dark (9:1 on cream) with a cream halo between it and the control, so it also stands out on cobalt */
+/* focus ring: 3 px cobalt-dark (9:1 on cream), 3 px clear of the control; on a cobalt button the gap shows the page behind */
 .lp a:focus-visible, .lp button:focus-visible, .lp-bar a:focus-visible, .lp-bar button:focus-visible { outline: 3px solid var(--lp-cobalt-d); outline-offset: 3px; }
 
 /* a calm cream panel: hairline, soft layered shadow, generous padding */
@@ -66,11 +66,12 @@
 /* the language buttons stay 44 px; on narrow phones the name gives way instead (in Gujarati and Hindi the longer
    Start a form needs about 440 px with the name), and nothing in the bar wraps to two lines */
 .lp-brand span, .lp-bar .lp-btn { white-space: nowrap; }
-/* section links: only where there is room; the current one is underlined; the 2 px cobalt line under the bar fills with the scroll */
+/* section links: only where there is room (in Gujarati and Hindi they need about 1100 px beside the rest of the bar,
+   and never wrap); the current one is underlined; the 2 px cobalt line under the bar fills with the scroll */
 .lp-nav { display: none; }
-@media (min-width: 900px) {
+@media (min-width: 1100px) {
   .lp-nav { display: flex; gap: 4px; margin-right: 8px; }
-  .lp-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--lp-ink-soft); font-weight: 600; font-size: 16px; text-decoration: none; transition: color .3s, background-color .3s; }
+  .lp-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--lp-ink-soft); font-weight: 600; font-size: 16px; text-decoration: none; white-space: nowrap; transition: color .3s, background-color .3s; }
   .lp-nav a:hover { color: var(--lp-ink); background: rgba(255, 246, 228, .8); }
   .lp-nav a[aria-current="true"] { color: var(--lp-cobalt); box-shadow: inset 0 -2px 0 var(--lp-cobalt); border-radius: 0; }
 }
@@ -264,6 +265,9 @@ img.lp-layer { object-fit: contain; }
 .lp-how-step { display: flex; gap: 14px; align-items: flex-start; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 12px; background: transparent;
   color: var(--lp-ink); font: inherit; text-align: left; cursor: pointer; transition: background-color .3s, box-shadow .3s; }
 .lp-how-step:hover { background: rgba(255, 255, 255, .55); }
+/* plain text where there is no tablet to drive (phones, no JavaScript) */
+div.lp-how-step { cursor: auto; }
+div.lp-how-step:hover { background: transparent; }
 .lp-how-step[aria-current="step"] { background: #fff; box-shadow: inset 4px 0 0 var(--lp-cobalt), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 12px rgba(31, 27, 22, .06); }
 .lp-how-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-top: 1px; border-radius: 50%; font-size: 15px; font-weight: 800;
   color: var(--lp-cobalt); box-shadow: inset 0 0 0 1.5px var(--lp-cobalt); }
@@ -292,10 +296,6 @@ img.lp-layer { object-fit: contain; }
   /* phones: the list is the whole story, each step with its screen under its text */
   .lp-step { display: none; }
   .lp-how-shot { display: flex; }
-  .lp-how-step { cursor: default; }
-  .lp-how-step:hover { background: transparent; }
-  .lp-how-step[aria-current="step"] { background: transparent; box-shadow: none; }
-  .lp-how-step[aria-current="step"] .lp-how-n { background: transparent; color: var(--lp-cobalt); }
 }
 @media (max-width: 479.98px) {
   .lp-how-shot { padding-left: 0; }
@@ -330,6 +330,9 @@ img.lp-layer { object-fit: contain; }
 /* still: the window overlaps the art's lower right (the desk and the drawn monitor), never his face */
 .lp-counter-desk { position: relative; z-index: 1; width: 90%; margin: -14% 0 0 auto; }
 @media (min-width: 900px) { .lp-counter-desk { width: 78%; margin-top: -22%; } }
+/* phones: the window (stacked, taller than the monitor) rises over the drawn monitor (47.7-110% of the art width down), below
+   the card in his hand (to 43%), so no blank screen shows beside it */
+@media (max-width: 479.98px) { .lp-counter-desk { margin-top: -66%; } }
 /* the token as a paper card, sized in cqw of its box (in his hand, or flying) */
 .lp-token-rest, .lp-token-fly { container-type: inline-size; }
 .lp-token { display: flex; flex-direction: column; align-items: center; gap: 5cqw; padding: 9cqw 7cqw; border-radius: 7cqw; background: #fffaf0; color: var(--lp-ink);
@@ -376,7 +379,13 @@ img.lp-layer { object-fit: contain; }
 .lp-dw-btns { display: flex; justify-content: flex-end; gap: .6em; margin-top: .2em; }
 .lp-dw-btns span { padding: .45em 1.1em; border-radius: 999px; background: var(--lp-cobalt); color: #fff; font-weight: 700; font-size: .9em; }
 .lp-dw-btns span + span { background: #fff; color: var(--lp-cobalt); box-shadow: inset 0 0 0 1.5px var(--lp-cobalt); }
-/* a small window (the proof's row, a phone): the waiting list goes above the papers */
+/* the proof row's thumbnail: a simpler window with larger words (the search box with the token, its form and papers;
+   no waiting list or buttons), so it reads at about 280 px wide like the tablet screens beside it */
+.lp-screen-box .lp-dw-in { font-size: clamp(12px, 4.6cqw, 14px); }
+.lp-screen-box .lp-dw-list, .lp-screen-box .lp-dw-btns { display: none; }
+.lp-screen-box .lp-dw-search { margin: .7em .9em .1em; }
+.lp-screen-box .lp-dw-body { padding: .6em .9em .8em; }
+/* a small window (a phone): the waiting list goes above the papers */
 @container (max-width: 420px) {
   .lp-dw-body { flex-direction: column; gap: .7em; }
   .lp-dw-list { width: auto; }
@@ -394,7 +403,8 @@ img.lp-layer { object-fit: contain; }
 .lp-card ul { display: grid; gap: 10px; font-size: 17px; line-height: 1.4; }
 .lp-card li { padding-left: 18px; position: relative; }
 .lp-card li::before { content: ''; position: absolute; left: 0; top: .5em; width: 8px; height: 8px; border-radius: 50%; background: var(--lp-sepia); }
-.lp-services { width: 100%; max-width: 1240px; display: grid; gap: 12px; padding: 18px 24px; border-radius: var(--lp-radius); box-shadow: inset 0 0 0 2px rgba(167, 120, 99, .4); }
+/* the top bar's Services link lands here: clear of the fixed bar */
+.lp-services { scroll-margin-top: 84px; width: 100%; max-width: 1240px; display: grid; gap: 12px; padding: 18px 24px; border-radius: var(--lp-radius); box-shadow: inset 0 0 0 2px rgba(167, 120, 99, .4); }
 .lp-services ul { display: flex; flex-wrap: wrap; gap: 8px; }
 .lp-services li { padding: 6px 12px; border-radius: 999px; font-size: 15px; color: var(--lp-ink-soft); box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .5); }
 .lp-services li.on { background: var(--lp-cobalt); color: #fff; box-shadow: none; font-weight: 700; }
@@ -402,7 +412,7 @@ img.lp-layer { object-fit: contain; }
 .lp-screens { width: 100%; max-width: 1240px; border-radius: var(--lp-radius); }
 .lp-screens:focus-visible { outline: 3px solid var(--lp-cobalt); outline-offset: 4px; }
 .lp-screens > ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: start; }
-.lp-screen { display: grid; gap: 10px; }
+.lp-screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .lp-screen > p { font-size: 15px; font-weight: 700; color: var(--lp-ink-soft); text-align: center; }
 .lp-screen-box { aspect-ratio: 4 / 3; display: flex; align-items: center; }
 .lp-screen-tab { container-type: inline-size; overflow: hidden; border-radius: 12px; border: 6px solid #2a2622;
@@ -521,7 +531,7 @@ img.lp-layer { object-fit: contain; }
 
 /* 5 · the counter, on the stage above how it works: his room full bleed (the 4:3 painting covers the stage, his face
    kept clear of the bar), the desk window to his right, the words in a panel at the lower left over the drawn monitor */
-.lp[data-mode="full"] .lp-stage > .lp-counter { z-index: 6; }
+.lp[data-mode="full"] .lp-stage > .lp-counter { z-index: 6; container-type: size; }
 /* a step's control reached by Tab while the counter covers it: the counter gives way */
 .lp[data-mode="full"] .lp-stage:has(.lp-how-text:focus-within, .lp-step-nav:focus-within) > .lp-counter { opacity: 0 !important; }
 .lp[data-mode="full"] .lp-counter-art { position: absolute; inset: 0; display: block; }
@@ -533,12 +543,18 @@ img.lp-layer { object-fit: contain; }
 .lp[data-mode="full"] .lp-token-fly { display: block; position: absolute; left: 0; top: 0; z-index: 8; width: 160px; } /* FLY_W in story.ts */
 .lp[data-mode="full"] .lp-token-fly .lp-token { box-shadow: 0 0 0 1px rgba(167, 120, 99, .4), 0 2px 4px rgba(31, 27, 22, .2), 0 10px 24px rgba(31, 27, 22, .25); }
 .lp[data-mode="full"] .lp-counter-desk { position: absolute; z-index: 2; right: clamp(20px, 4vw, 64px); top: calc(var(--bar) + 20px); width: min(820px, 56vw); margin: 0; }
-.lp[data-mode="full"] .lp-counter .lp-copy { position: absolute; z-index: 3; left: clamp(16px, 2.5vw, 40px); bottom: clamp(16px, 3vh, 32px);
-  width: min(30rem, 34vw); gap: 12px; padding: clamp(18px, 2vw, 24px); border-radius: 18px; background: rgba(252, 236, 208, .96);
+/* the panel covers the drawn monitor (its screen would read as a blank one beside the window): the monitor is at
+   4.4-31.2% x, 50.8-78.3% y of the painting, and the painting is --fw wide (3:4 tall) from --ftop (as .lp-frame above), so
+   the panel reaches up to just above it (37.5% of --fw: below his hand and the card) and is wide enough to cover it */
+.lp[data-mode="full"] .lp-counter .lp-copy { --fw: max(100cqw, 133.333cqh); --ftop: clamp(100cqh - .75 * var(--fw), 80px - .15 * var(--fw), 0px);
+  --left: clamp(16px, 2.5vw, 40px); --bottom: clamp(16px, 3vh, 32px);
+  position: absolute; z-index: 3; left: var(--left); bottom: var(--bottom); justify-content: center;
+  width: max(min(26rem, 34vw), .325 * var(--fw) - var(--left)); min-height: calc(100cqh - var(--bottom) - var(--ftop) - .375 * var(--fw));
+  gap: 12px; padding: clamp(18px, 2vw, 28px); border-radius: 18px; background: var(--lp-cream);
   box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .12); }
-.lp[data-mode="full"] .lp-counter h2 { font-size: clamp(26px, 2.4vw, 34px); }
-.lp[data-mode="full"] .lp-counter .lp-lead { font-size: 16.5px; line-height: 1.4; }
-.lp[data-mode="full"] .lp-counter .lp-points { font-size: 15.5px; gap: 6px; }
+.lp[data-mode="full"] .lp-counter h2 { font-size: clamp(26px, 2.4vw, 40px); }
+.lp[data-mode="full"] .lp-counter .lp-lead { font-size: clamp(16.5px, 1.15vw, 20px); line-height: 1.4; }
+.lp[data-mode="full"] .lp-counter .lp-points { font-size: clamp(15.5px, 1.05vw, 18px); gap: 6px; }
 
 /* ---------- small life: breathing and the footer marquee (CSS, every screen size) ---------- */
 /* Mitra breathes: a slow 4 px bob */
