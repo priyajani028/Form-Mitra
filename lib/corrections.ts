@@ -8,15 +8,8 @@ import { detectScript, gujaratiToDevanagari, spellLetters, toGujarati, toLatin, 
 import { monthFromToken, normalizeDigits, parseDate, parseName } from './parsers';
 import { wordsToDigits } from './numwords';
 
-/** A name in the three forms the app keeps: as said (any script), English capitals, Gujarati. */
+/** A name, or one word of it, in the three forms the app keeps: as said (any script), English capitals, Gujarati. */
 export interface NameValue {
-  value: string;
-  latin: string;
-  local: string;
-}
-
-/** One word of a name in the same three forms. */
-export interface NameWord {
   value: string;
   latin: string;
   local: string;
@@ -24,7 +17,7 @@ export interface NameWord {
 
 export type NameCorrection =
   /** The name changed. `changed` holds the new words, to spell back to the person. */
-  | { kind: 'changed'; name: NameValue; changed: NameWord[] }
+  | { kind: 'changed'; name: NameValue; changed: NameValue[] }
   /** The person pointed at one part ("the surname", "Patel", a tap) without saying the new spelling. */
   | { kind: 'point'; spot: NameSpot }
   /** `nothing`: the sentence says nothing about the name at all ("next", "go ahead"): no part, no letter, no word of it. */
@@ -61,12 +54,12 @@ function inScript(latin: string, local: string, script: Script, like?: string): 
 }
 
 /** The words of a pending name, with the three spellings lined up word by word. */
-export function nameWords(cur: NameValue): NameWord[] {
+export function nameWords(cur: NameValue): NameValue[] {
   const value = split(cur.value);
   const latin = split(cur.latin || toLatin(cur.value));
   const local = split(cur.local || toGujarati(cur.value));
   if (value.length === latin.length && latin.length === local.length) return value.map((v, i) => ({ value: v, latin: latin[i], local: local[i] }));
-  // Typed by hand so the boxes no longer line up word for word: follow the English spelling.
+  // Typed by hand so the boxes do not line up word for word: follow the English spelling.
   const script = detectScript(cur.value);
   return latin.map((l) => {
     const lo = toGujarati(l);
@@ -74,12 +67,12 @@ export function nameWords(cur: NameValue): NameWord[] {
   });
 }
 
-function join(words: NameWord[]): NameValue {
+function join(words: NameValue[]): NameValue {
   return { value: words.map((w) => w.value).join(' '), latin: words.map((w) => w.latin).join(' '), local: words.map((w) => w.local).join(' ') };
 }
 
 /** A new word from what the person said, in the script of the name it goes into. */
-function wordFromSaid(raw: string, script: Script, old?: NameWord): NameWord {
+function wordFromSaid(raw: string, script: Script, old?: NameValue): NameValue {
   const sc = detectScript(raw);
   let latin = toLatin(raw);
   const local = toGujarati(raw);
@@ -92,13 +85,17 @@ function wordFromSaid(raw: string, script: Script, old?: NameWord): NameWord {
   return { value, latin, local };
 }
 
-function wordFromLatin(latin: string, script: Script, old?: NameWord): NameWord {
+function wordFromLatin(latin: string, script: Script, old?: NameValue): NameValue {
   const local = toGujarati(latin);
   return { value: inScript(latin, local, script, old?.value), latin, local };
 }
 
 /* ------------------------------ understanding the sentence ------------------------------ */
 
+/**
+ * Counts of a letter ("two As", "double T"). Sibling number tables: WORD_DIGITS and MULTIPLIERS in lib/parsers.ts,
+ * lib/numwords.ts, COUNT_TOKENS and PAPER_COUNT_TOKENS in lib/intents/papers-said.ts.
+ */
 const COUNTS: Record<string, number> = {
   one: 1, single: 1, '1': 1, 'એક': 1, 'एक': 1,
   two: 2, double: 2, '2': 2, 'બે': 2, 'दो': 2, 'ડબલ': 2, 'डबल': 2, dabal: 2, dabbal: 2,
@@ -200,17 +197,28 @@ const RIGHT = new Set(['sahi', 'theek', 'thik', 'correct', 'right', 'fine', 'bar
 
 const isFiller = (tok: string): boolean => FILLERS.has(tok.toLowerCase()) || PART_NOUNS.has(tok.toLowerCase()) || parseName(tok) === null;
 
-/** Gujarati endings glued to a word ("રુદ્રમાં" = in Rudra), dropped when looking for the word meant. */
+/**
+ * Gujarati endings glued to a word ("રુદ્રમાં" = in Rudra), dropped when looking for the word meant. GU_ENDS in
+ * lib/intents/fields.ts is a sibling that also drops "નાં".
+ */
 const GU_ENDINGS = ['માંથી', 'માં', 'નું', 'ના', 'ની', 'નો', 'ને', 'થી'];
 
 type Role = 'word' | 'used';
+/** A word of the correction: as said, lower case, and whether it still may be part of the name or is already used. */
 interface Tok {
   raw: string;
   low: string;
   role: Role;
 }
 
-function tokenize(text: string): Tok[] {
+/** A word that may be part of the name, and where it stands among the tokens. */
+interface Cand {
+  raw: string;
+  idx: number;
+}
+
+/** The words of a correction, with letters spelled out in one piece ("R-U-D-R-A") joined. */
+function correctionTokens(text: string): Tok[] {
   return normalizeDigits(text.normalize('NFC').replace(/[’‘]/g, "'"))
     .split(/[\s,;:!?।|/()"“”]+/u)
     .map((p) => p.replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, ''))
@@ -222,12 +230,15 @@ function tokenize(text: string): Tok[] {
     });
 }
 
-/** "Badal" and "Sudhar" are names too: they mean "change" only before a helper verb ("surname badal do Shah"). */
-const VERB_STEMS = new Set(['badal', 'badli', 'sudhar']);
-const VERB_HELPERS = new Set(['do', 'de', 'dena', 'dijiye', 'dijie', 'karo', 'kar', 'kardo', 'kariye', 'nakho', 'nakhjo', 'nakhvu', 'devu', 'dejo']);
+/**
+ * "Badal" and "Sudhar" are names too: they mean "change" only before a helper verb ("surname badal do Shah", "naam badal
+ * do"). Whole words; lib/intents/fields.ts uses the same two lists.
+ */
+export const CHANGE_VERB_TOKENS = new Set(['badal', 'badli', 'sudhar']);
+export const CHANGE_HELPER_TOKENS = new Set(['do', 'de', 'dena', 'dijiye', 'dijie', 'karo', 'kar', 'kardo', 'kariye', 'nakho', 'nakhjo', 'nakhvu', 'devu', 'dejo']);
 function asVerbs(toks: Tok[]): Tok[] {
   toks.forEach((t, k) => {
-    if (VERB_STEMS.has(t.low) && VERB_HELPERS.has(toks[k + 1]?.low ?? '')) t.role = 'used';
+    if (CHANGE_VERB_TOKENS.has(t.low) && CHANGE_HELPER_TOKENS.has(toks[k + 1]?.low ?? '')) t.role = 'used';
   });
   return toks;
 }
@@ -386,7 +397,7 @@ function applyLetterFix(word: string, f: LetterFix): string | null {
 
 /* ------------------------------ matching words ------------------------------ */
 
-function lev(a: string, b: string): number {
+function levenshtein(a: string, b: string): number {
   const dp = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     let prev = dp[0];
@@ -404,7 +415,7 @@ function lev(a: string, b: string): number {
 function distance(a: string, b: string): number | null {
   if (!a || !b) return null;
   if (a === b) return 0;
-  const d = lev(a, b);
+  const d = levenshtein(a, b);
   const len = Math.max(a.length, b.length);
   if (a[0] === b[0] && d <= Math.max(1, Math.floor(len / 3))) return d;
   if (d <= 1 && len >= 4) return d;
@@ -419,7 +430,7 @@ interface Match {
 }
 
 /** Which word of the name a heard word means: the same word, or the same word spelled a little differently. */
-function matchWord(raw: string, words: NameWord[], after = -1): Match | null {
+function matchWord(raw: string, words: NameValue[], after = -1): Match | null {
   const sc = detectScript(raw);
   const indic = sc === 'gu' || sc === 'hi';
   const local0 = indic ? toGujarati(raw) : '';
@@ -478,7 +489,7 @@ function spotFor(kind: Phrase['kind'], n: number): NameSpot | null {
   return n > 2 ? { at: 1 } : { at: 1, insert: true, part: 'middle' };
 }
 
-function same(a: NameWord[], b: NameWord[]): boolean {
+function same(a: NameValue[], b: NameValue[]): boolean {
   return a.length === b.length && a.every((w, i) => w.latin === b[i].latin && w.local === b[i].local);
 }
 
@@ -498,7 +509,7 @@ export function correctName(cur: NameValue, text: string, opts: CorrectOpts = {}
  * ordinal counts only as it would in a correction ("the second one"). Used to tell that "change the surname" is about a name.
  */
 export function mentionsNamePart(text: string): boolean {
-  return findPhrase(joinSpelledLetters(tokenize(text))) !== null;
+  return findPhrase(joinSpelledLetters(correctionTokens(text))) !== null;
 }
 
 /** "The whole name", "both", "all of it", "આખું", "પૂરું નામ", "पूरा", "दोनों": every word is wrong, not one part. */
@@ -513,89 +524,141 @@ const WHOLE = new Set([
  * a whole-word and nothing that could be a new spelling. The engine then asks for the whole name again.
  */
 export function meansWholeName(text: string): boolean {
-  const toks = tokenize(text);
+  const toks = correctionTokens(text);
   return toks.some((t) => WHOLE.has(t.low)) && toks.every((t) => WHOLE.has(t.low) || isFiller(t.raw));
 }
 
 /** Whether a sentence says anything about the name: a part of it, a letter count, or a word close to one of its words. */
 function aboutName(cur: NameValue, text: string): boolean {
   const words = nameWords(cur);
-  const toks = joinSpelledLetters(tokenize(text));
+  const toks = joinSpelledLetters(correctionTokens(text));
   if (findPhrase(toks) || findLetterFixes(toks).length) return true;
   return toks.some((t) => !isFiller(t.raw) && matchWord(t.raw, words) !== null);
 }
 
+/** The pending name and what the correction is read against: its words, their script, and the part just asked for. */
+interface Pending {
+  words: NameValue[];
+  script: Script;
+  focus?: NameSpot;
+}
+
+/** The words of the name that may be a new spelling: not used up by a part, a letter fix or a verb, and not filler. */
+const candidates = (toks: Tok[]): Cand[] => toks.flatMap((t, idx) => (t.role === 'word' && !isFiller(t.raw) ? [{ raw: t.raw, idx }] : []));
+
+/** The corrected name, or unclear when nothing changed or it grew past six words. */
+function changedTo(words: NameValue[], next: NameValue[]): NameCorrection {
+  if (same(next, words) || next.length > 6) return { kind: 'unclear' };
+  const changed = next.filter((w) => !words.some((o) => o.latin === w.latin && o.local === w.local));
+  return { kind: 'changed', name: join(next), changed: changed.length ? changed : next };
+}
+
+/** The words with the one at `spot` replaced by `add`, or `add` put in there. */
+const replaceAt = (words: NameValue[], spot: NameSpot, add: NameValue[]): NameValue[] =>
+  spot.insert ? [...words.slice(0, spot.at), ...add, ...words.slice(spot.at)] : [...words.slice(0, spot.at), ...add, ...words.slice(spot.at + 1)];
+
+const inClause = (c: Cand, clause: { from: number; to: number }): boolean => c.idx >= clause.from && c.idx <= clause.to;
+
+/** The part a correction names, and the clause around it that speaks of it. */
+interface PartNamed {
+  phrase: { kind: Phrase['kind']; from: number; to: number } | null;
+  /** The part of the name meant, or null when none (or it was said to be right). */
+  spot: NameSpot | null;
+  clause: { from: number; to: number };
+}
+
+/**
+ * Step 1: which part the sentence names ("surname", "first name", "the second one"). Only its own clause, up to a "but",
+ * speaks about it. A part said to be right ("Rudraa magar surname sahi hai") is not the one being corrected. Marks the
+ * part's words (and a clause that says it is right) as used.
+ */
+function partNamed(toks: Tok[], words: NameValue[], choosing?: boolean): PartNamed {
+  const phrase = findPhrase(toks, choosing);
+  if (phrase) for (let k = phrase.from; k <= phrase.to; k++) toks[k].role = 'used';
+  let spot = phrase ? spotFor(phrase.kind, words.length) : null;
+  const clause = { from: phrase?.from ?? 0, to: phrase?.to ?? toks.length - 1 };
+  while (phrase && clause.from > 0 && !BUT.has(toks[clause.from - 1].low)) clause.from--;
+  while (phrase && clause.to < toks.length - 1 && !BUT.has(toks[clause.to + 1].low)) clause.to++;
+  if (spot) {
+    const old = spot.insert ? undefined : words[spot.at];
+    const saysRight = toks.slice(clause.from, clause.to + 1).some((t) => RIGHT.has(t.low));
+    const newValue = candidates(toks).some((c) => inClause(c, clause) && !(old && matchWord(c.raw, [old])?.exact));
+    if (saysRight && !newValue) {
+      for (let k = clause.from; k <= clause.to; k++) toks[k].role = 'used';
+      spot = null;
+    }
+  }
+  return { phrase, spot, clause };
+}
+
+/**
+ * Step 2: letter fixes ("with two As", "one T not two"), applied to the word asked for, the part named, the word said, or
+ * else the first name or the only word the fix fits. Null when the sentence holds none; unclear when one does not fit.
+ */
+function letterFixesApplied(toks: Tok[], pending: Pending, spot: NameSpot | null): NameCorrection | null {
+  const { words, script, focus } = pending;
+  const fixes = findLetterFixes(toks);
+  if (!fixes.length) return null;
+  for (const f of fixes) for (let k = f.from; k <= f.to; k++) if (toks[k]) toks[k].role = 'used';
+  const named = candidates(toks)
+    .map((c) => matchWord(c.raw, words))
+    .find((m): m is Match => !!m);
+  const next = words.map((w) => ({ ...w }));
+  for (const f of fixes) {
+    const target = focus && !focus.insert ? focus.at : spot && !spot.insert ? spot.at : named ? named.idx : -1;
+    let idx = target;
+    if (idx < 0) {
+      // Not said which word: the first name (the one spelled aloud) if the fix fits it, else the only word it fits.
+      const fits = next.map((w, i) => (applyLetterFix(w.latin, f) ? i : -1)).filter((i) => i >= 0);
+      idx = fits.includes(0) ? 0 : fits.length === 1 ? fits[0] : -1;
+    }
+    const fixed = idx >= 0 ? applyLetterFix(next[idx].latin, f) : null;
+    if (!fixed) return { kind: 'unclear' };
+    next[idx] = wordFromLatin(fixed, script, next[idx]);
+  }
+  return changedTo(words, next);
+}
+
+/**
+ * Step 3: a named part, with or without its new spelling: "surname is Shah", "Shah is the surname", "the surname is
+ * wrong". The words right after the part (else right before it, in its clause) are the new spelling; none points at it.
+ * Null when no part is named.
+ */
+function partRespelled(toks: Tok[], pending: Pending, part: PartNamed, strict?: boolean): NameCorrection | null {
+  const { words, script } = pending;
+  const { phrase, spot, clause } = part;
+  if (!spot || !phrase) return null;
+  const old = spot.insert ? undefined : words[spot.at];
+  const all = candidates(toks).filter((c) => inClause(c, clause));
+  const after = firstRun(all.filter((c) => c.idx > phrase.to));
+  const said = after.length ? after : lastRun(all.filter((c) => c.idx < phrase.from));
+  const values = said.filter((c) => !old || matchWord(c.raw, [old])?.exact !== true);
+  if (!values.length) return said.length && strict ? { kind: 'unclear' } : { kind: 'point', spot };
+  if (values.length > 3) return { kind: 'unclear' };
+  return changedTo(words, replaceAt(words, spot, values.map((c, k) => wordFromSaid(c.raw, script, k === 0 ? old : undefined))));
+}
+
+/** The correction, read in steps from the most explicit sign (a part named, a letter fixed) to the least. */
 function applyCorrection(cur: NameValue, text: string, opts: CorrectOpts): NameCorrection {
   const words = nameWords(cur);
   const n = words.length;
   if (!n) return { kind: 'unclear' };
   const script = detectScript(cur.value);
-  const toks = asVerbs(joinSpelledLetters(tokenize(text)));
+  const toks = asVerbs(joinSpelledLetters(correctionTokens(text)));
   const focus = opts.focus && (opts.focus.insert || words[opts.focus.at]) ? opts.focus : undefined;
+  const pending: Pending = { words, script, focus };
+  const done = (next: NameValue[]): NameCorrection => changedTo(words, next);
+  const cands = (): Cand[] => candidates(toks);
 
-  const done = (next: NameWord[]): NameCorrection => {
-    if (same(next, words) || next.length > 6) return { kind: 'unclear' };
-    const changed = next.filter((w) => !words.some((o) => o.latin === w.latin && o.local === w.local));
-    return { kind: 'changed', name: join(next), changed: changed.length ? changed : next };
-  };
-  const replaceAt = (spot: NameSpot, add: NameWord[]): NameWord[] =>
-    spot.insert ? [...words.slice(0, spot.at), ...add, ...words.slice(spot.at)] : [...words.slice(0, spot.at), ...add, ...words.slice(spot.at + 1)];
-
-  const cands = (): Cand[] => toks.flatMap((t, idx) => (t.role === 'word' && !isFiller(t.raw) ? [{ raw: t.raw, idx }] : []));
-
-  // 1. Which part the sentence names: "surname", "first name", "the second one". Only its own clause speaks about it.
-  const phrase = findPhrase(toks, opts.choosing);
-  if (phrase) for (let k = phrase.from; k <= phrase.to; k++) toks[k].role = 'used';
-  let spoken = phrase ? spotFor(phrase.kind, n) : null;
-  const clause = { from: phrase?.from ?? 0, to: phrase?.to ?? toks.length - 1 };
-  while (phrase && clause.from > 0 && !BUT.has(toks[clause.from - 1].low)) clause.from--;
-  while (phrase && clause.to < toks.length - 1 && !BUT.has(toks[clause.to + 1].low)) clause.to++;
-  const inClause = (c: Cand) => c.idx >= clause.from && c.idx <= clause.to;
-  // "Rudraa magar surname sahi hai": the surname is right, so it is not the part being corrected.
-  if (spoken) {
-    const old = spoken.insert ? undefined : words[spoken.at];
-    const saysRight = toks.slice(clause.from, clause.to + 1).some((t) => RIGHT.has(t.low));
-    const newValue = cands().some((c) => inClause(c) && !(old && matchWord(c.raw, [old])?.exact));
-    if (saysRight && !newValue) {
-      for (let k = clause.from; k <= clause.to; k++) toks[k].role = 'used';
-      spoken = null;
-    }
-  }
-
+  // 1. Which part the sentence names: "surname", "first name", "the second one".
+  const part = partNamed(toks, words, opts.choosing);
   // 2. Letter fixes: "with two As", "one T not two".
-  const fixes = findLetterFixes(toks);
-  if (fixes.length) {
-    for (const f of fixes) for (let k = f.from; k <= f.to; k++) if (toks[k]) toks[k].role = 'used';
-    const named = cands()
-      .map((c) => matchWord(c.raw, words))
-      .find((m): m is Match => !!m);
-    const next = words.map((w) => ({ ...w }));
-    for (const f of fixes) {
-      const target = focus && !focus.insert ? focus.at : spoken && !spoken.insert ? spoken.at : named ? named.idx : -1;
-      let idx = target;
-      if (idx < 0) {
-        // Not said which word: the first name (the one spelled aloud) if the fix fits it, else the only word it fits.
-        const fits = next.map((w, i) => (applyLetterFix(w.latin, f) ? i : -1)).filter((i) => i >= 0);
-        idx = fits.includes(0) ? 0 : fits.length === 1 ? fits[0] : -1;
-      }
-      const fixed = idx >= 0 ? applyLetterFix(next[idx].latin, f) : null;
-      if (!fixed) return { kind: 'unclear' };
-      next[idx] = wordFromLatin(fixed, script, next[idx]);
-    }
-    return done(next);
-  }
-
+  const fixed = letterFixesApplied(toks, pending, part.spot);
+  if (fixed) return fixed;
   // 3. A named part, with or without the new spelling: "surname is Shah", "Shah is the surname", "the surname is wrong".
-  if (spoken && phrase) {
-    const old = spoken.insert ? undefined : words[spoken.at];
-    const all = cands().filter(inClause);
-    const after = firstRun(all.filter((c) => c.idx > phrase.to));
-    const said = after.length ? after : lastRun(all.filter((c) => c.idx < phrase.from));
-    const values = said.filter((c) => !old || matchWord(c.raw, [old])?.exact !== true);
-    if (!values.length) return said.length && opts.strict ? { kind: 'unclear' } : { kind: 'point', spot: spoken };
-    if (values.length > 3) return { kind: 'unclear' };
-    return done(replaceAt(spoken, values.map((c, k) => wordFromSaid(c.raw, script, k === 0 ? old : undefined))));
-  }
+  const respelled = partRespelled(toks, pending, part, opts.strict);
+  if (respelled) return respelled;
+
   // Only the words that are clearly a respelling of a word of the name ("arre woh Rudraa likho" changes Rudra).
   const respell = (said: Cand[]): NameCorrection => {
     const next = words.map((w) => ({ ...w }));
@@ -614,7 +677,7 @@ function applyCorrection(cur: NameValue, text: string, opts: CorrectOpts): NameC
   // 4. The part just asked for: whatever is said replaces it.
   if (focus && said.length === 1) {
     const old = focus.insert ? undefined : words[focus.at];
-    return done(replaceAt(focus, [wordFromSaid(said[0].raw, script, old)]));
+    return done(replaceAt(words, focus, [wordFromSaid(said[0].raw, script, old)]));
   }
 
   // A whole new name, said in one breath ("no, it is Aarav Shah").
@@ -631,7 +694,7 @@ function applyCorrection(cur: NameValue, text: string, opts: CorrectOpts): NameC
     const m = matchWord(said[0].raw, words);
     if (!m) return { kind: 'unclear' };
     if (m.exact) return { kind: 'point', spot: { at: m.idx } };
-    return done(replaceAt({ at: m.idx }, [wordFromSaid(said[0].raw, script, words[m.idx])]));
+    return done(replaceAt(words, { at: m.idx }, [wordFromSaid(said[0].raw, script, words[m.idx])]));
   }
 
   // 7. Several words, each a word of the name in order: change only those that differ.
@@ -657,11 +720,6 @@ function applyCorrection(cur: NameValue, text: string, opts: CorrectOpts): NameC
 
   // 9. Otherwise only the words that are clearly a respelling of a word of the name.
   return respell(said);
-}
-
-interface Cand {
-  raw: string;
-  idx: number;
 }
 
 /** The first run of words said one after another, with nothing else between them. */
