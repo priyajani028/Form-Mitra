@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { PauseIcon, PlayIcon } from './icons';
 
 const MEDIA = '/landing/media';
 
@@ -61,16 +62,7 @@ export default function RailwayClip({ label, play, pause }: { label: string; pla
         <source src={`${MEDIA}/railway.mp4`} type="video/mp4" />
       </video>
       <button type="button" className="lp-clip-btn" onClick={toggle} aria-label={playing ? pause : play}>
-        {playing ? (
-          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-            <rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor" />
-            <rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor" />
-          </svg>
-        ) : (
-          <svg width="26" height="26" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-            <path d="M6 3.5v13l10.5-6.5z" fill="currentColor" />
-          </svg>
-        )}
+        {playing ? <PauseIcon /> : <PlayIcon />}
       </button>
     </div>
   );

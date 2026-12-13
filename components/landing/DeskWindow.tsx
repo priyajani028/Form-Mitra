@@ -1,6 +1,7 @@
 import { t } from '@/lib/i18n';
 import { SAMPLE_TOKEN } from '@/lib/landing';
 import type { Lang } from '@/lib/types';
+import { SearchIcon } from './icons';
 
 /** The waiting list: the sample token on top, then two that came before it (made up). */
 const WAITING = [SAMPLE_TOKEN, '4817', '4809'] as const;
@@ -24,9 +25,7 @@ export default function DeskWindow({ lang, typed = SAMPLE_TOKEN }: { lang: Lang;
           <strong className="lp-dw-title">{t(lang, 'landing.desk_title')}</strong>
         </div>
         <div className="lp-dw-search">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
-            <circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" />
-          </svg>
+          <SearchIcon />
           <input type="text" readOnly tabIndex={-1} defaultValue={typed} aria-label={t(lang, 'landing.desk_search')} data-layer="typed" />
         </div>
         <div className="lp-dw-body">
