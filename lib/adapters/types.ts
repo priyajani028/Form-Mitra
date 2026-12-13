@@ -1,3 +1,7 @@
+/**
+ * What every vendor adapter shares: the interfaces (SttAdapter, TtsAdapter, InterpretAdapter), the context and result of a
+ * model call, and the errors (KeyNotSet when a key is missing, UpstreamError when a vendor fails) with the status each maps to.
+ */
 import type { AckId, FaqId, Interp, Lang } from '../types';
 import type { Pace } from '../voiceCatalog';
 
