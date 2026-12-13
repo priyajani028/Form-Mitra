@@ -11,9 +11,9 @@ import type { InterpretContext, ModelUsage } from '@/lib/adapters/types';
 import { readEnv } from '@/lib/env';
 import { isLang } from '@/lib/i18n';
 import { rateLimited } from '@/lib/rateLimit';
-import { clientIp, errorResponse, timed } from '@/lib/server';
+import { clientIp, errorResponse, ID_MAX_CHARS, timed } from '@/lib/server';
 import { keypadOnly, longNumbersAllowed, maskPrivateNumbers } from '@/lib/privacy';
-import { catalogueEntry } from '@/lib/catalogue';
+import { catalogueEntry, MAX_FORM_CHOICES } from '@/lib/catalogue';
 import { getSkill } from '@/lib/skills';
 import type { Lang } from '@/lib/types';
 
@@ -21,12 +21,9 @@ export const dynamic = 'force-dynamic';
 
 /** The longest sentence the model is asked about. */
 const MAX_TEXT_CHARS = 300;
-/** The most characters read from a step or awaiting code, from a skill or field id, and from the value read back. */
+/** The most characters read from a step or awaiting code, and from the value read back (a skill or field id: ID_MAX_CHARS). */
 const CODE_MAX_CHARS = 40;
-const ID_MAX_CHARS = 60;
 const READBACK_MAX_CHARS = 80;
-/** The most forms that may be offered to choose from. */
-const MAX_CHOICES = 3;
 
 const short = (v: unknown, n = CODE_MAX_CHARS): string => (typeof v === 'string' ? v.slice(0, n) : '');
 /** An unknown language is read as English, silently. */
@@ -80,7 +77,7 @@ function contextFrom(c: Record<string, unknown>): InterpretContext {
   const field = skill?.fields.find((f) => f.id === fieldId) ?? null;
   // Ids only reach the instruction once they are checked against the packs; free text never does.
   const gateId = typeof c.gateId === 'string' && skill?.gates.some((g) => g.id === c.gateId) ? c.gateId : null;
-  const choices = Array.isArray(c.choices) ? c.choices.filter((x): x is string => typeof x === 'string' && !!catalogueEntry(x)).slice(0, MAX_CHOICES) : [];
+  const choices = Array.isArray(c.choices) ? c.choices.filter((x): x is string => typeof x === 'string' && !!catalogueEntry(x)).slice(0, MAX_FORM_CHOICES) : [];
   // The value read back is data for the turn, like the sentence: masked here too, and never a keypad-only number. A field
   // that takes long numbers (a tenement number) keeps them, as in the browser; Aadhaar- and mobile-shaped ones are still hidden.
   const readback =

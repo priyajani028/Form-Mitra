@@ -1,13 +1,16 @@
 /**
  * Server-only helpers for the API routes: JSON answers (noStoreJson, readJson), the client's address (clientIp), error
- * answers (noKey, errorResponse) and the one log line per call (timed). The rate limits are in lib/rateLimit.ts. Audio,
- * transcripts and keys are never logged.
+ * answers (noKey, errorResponse), the one log line per call (timed) and the longest id a route reads (ID_MAX_CHARS). The
+ * rate limits are in lib/rateLimit.ts. Audio, transcripts and keys are never logged.
  */
 // Server only: a Client Component that imports this fails the build (Next resolves 'server-only' itself).
 import 'server-only';
 import { KeyNotSet, UpstreamError } from './adapters/types';
 import { readEnv } from './env';
 import { FORWARDED_COPY, HOP_MAX_CHARS } from './forwarded';
+
+/** The longest skill or field id an API route reads from a request (/api/interpret, /api/stt). */
+export const ID_MAX_CHARS = 60;
 
 /** A JSON answer the browser and any proxy must not keep: forms and sign-ins hold personal data. */
 export function noStoreJson(body: unknown, init: ResponseInit = {}): Response {
