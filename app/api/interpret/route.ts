@@ -1,6 +1,7 @@
 import { getAdapters } from '@/lib/adapters';
 import type { InterpretContext, ModelUsage } from '@/lib/adapters/types';
 import { readEnv } from '@/lib/env';
+import { isLang } from '@/lib/i18n';
 import { clientIp, errorResponse, rateLimited, timed } from '@/lib/server';
 import { keypadOnly, longNumbersAllowed, maskPrivateNumbers } from '@/lib/privacy';
 import { catalogueEntry, getSkill } from '@/lib/skills';
@@ -8,8 +9,18 @@ import type { Lang } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
-const short = (v: unknown, n = 40): string => (typeof v === 'string' ? v.slice(0, n) : '');
-const langOf = (v: unknown): Lang => (v === 'gu' || v === 'hi' || v === 'en' ? v : 'en');
+/** The longest sentence the model is asked about. */
+const MAX_TEXT_CHARS = 300;
+/** The most characters read from a step or awaiting code, from a skill or field id, and from the value read back. */
+const CODE_MAX_CHARS = 40;
+const ID_MAX_CHARS = 60;
+const READBACK_MAX_CHARS = 80;
+/** The most forms that may be offered to choose from. */
+const MAX_CHOICES = 3;
+
+const short = (v: unknown, n = CODE_MAX_CHARS): string => (typeof v === 'string' ? v.slice(0, n) : '');
+/** An unknown language is read as English, silently. */
+const langOf = (v: unknown): Lang => (isLang(v) ? v : 'en');
 
 /** Token counts and the model only (never the prompt or the answer), so caching can be checked in the server log. Silent under tests. */
 function logUsage(u: ModelUsage | undefined, what = 'turn'): void {
@@ -29,7 +40,7 @@ const warmAgainMs = (ttl: '5m' | '1h'): number => (ttl === '1h' ? 50 : 4) * 60_0
  */
 async function warm(c: Record<string, unknown>): Promise<Response> {
   const lang = langOf(c.lang);
-  const id = c.skillId ? short(c.skillId, 60) : null;
+  const id = c.skillId ? short(c.skillId, ID_MAX_CHARS) : null;
   // An unknown id builds the same instruction as no form, so it is warmed as no form.
   const skillId = getSkill(id) ? id : null;
   const key = `${skillId ?? ''}|${lang}`;
@@ -49,30 +60,42 @@ async function warm(c: Record<string, unknown>): Promise<Response> {
   }
 }
 
+/** The moment, from what the browser sent (lib/turn modelContext): ids only reach the instruction once the packs know them. */
+function contextFrom(c: Record<string, unknown>): InterpretContext {
+  const lang = langOf(c.lang);
+  const skillId = c.skillId ? short(c.skillId, ID_MAX_CHARS) : null;
+  const fieldId = c.fieldId ? short(c.fieldId, ID_MAX_CHARS) : null;
+  const awaiting = short(c.awaiting);
+  const skill = getSkill(skillId);
+  const field = skill?.fields.find((f) => f.id === fieldId) ?? null;
+  // Ids only reach the instruction once they are checked against the packs; free text never does.
+  const gateId = typeof c.gateId === 'string' && skill?.gates.some((g) => g.id === c.gateId) ? c.gateId : null;
+  const choices = Array.isArray(c.choices) ? c.choices.filter((x): x is string => typeof x === 'string' && !!catalogueEntry(x)).slice(0, MAX_CHOICES) : [];
+  // The value read back is data for the turn, like the sentence: masked here too, and never a keypad-only number. A field
+  // that takes long numbers (a tenement number) keeps them, as in the browser; Aadhaar- and mobile-shaped ones are still hidden.
+  const readback =
+    awaiting === 'confirm' && typeof c.readback === 'string' && c.readback && !keypadOnly(field)
+      ? maskPrivateNumbers(c.readback.slice(0, READBACK_MAX_CHARS), { allowLong: longNumbersAllowed(skillId, fieldId) }).text
+      : undefined;
+  const altFor = typeof c.altFor === 'string' && skill?.documents.some((d) => d.id === c.altFor && d.alternatives?.length) ? c.altFor : null;
+  return { lang, step: short(c.step), awaiting, skillId, fieldId, gateId, readback, choices, ...(altFor ? { altFor } : {}) };
+}
+
+/**
+ * POST /api/interpret: the model's label for one sentence.
+ * Request JSON: { text, ctx }, `text` at most MAX_TEXT_CHARS (already masked by the browser) and `ctx` the moment as ids
+ * (lib/turn modelContext); or { warm: true, ctx: { lang, skillId } } (see warm).
+ * Answers the sanitized label (lib/adapters/types.ts InterpretResult, without the token counts), or { warmed }; or { error }:
+ * rate_limited (429), bad_text (400), vendor (502: no usable answer), or what errorResponse makes of a body that is not
+ * JSON, a missing key or a vendor failure.
+ */
 async function post(req: Request) {
   if (rateLimited('interpret', clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
   try {
     const body = (await req.json()) as { text?: string; ctx?: Record<string, unknown>; warm?: unknown };
     if (body.warm === true) return await warm(body.ctx ?? {});
-    if (typeof body.text !== 'string' || body.text.length === 0 || body.text.length > 300) return Response.json({ error: 'bad_text' }, { status: 400 });
-    const c = body.ctx ?? {};
-    const lang = langOf(c.lang);
-    const skillId = c.skillId ? short(c.skillId, 60) : null;
-    const fieldId = c.fieldId ? short(c.fieldId, 60) : null;
-    const awaiting = short(c.awaiting);
-    const skill = getSkill(skillId);
-    const field = skill?.fields.find((f) => f.id === fieldId) ?? null;
-    // Ids only reach the instruction once they are checked against the packs; free text never does.
-    const gateId = typeof c.gateId === 'string' && skill?.gates.some((g) => g.id === c.gateId) ? c.gateId : null;
-    const choices = Array.isArray(c.choices) ? c.choices.filter((x): x is string => typeof x === 'string' && !!catalogueEntry(x)).slice(0, 3) : [];
-    // The value read back is data for the turn, like the sentence: masked here too, and never a keypad-only number. A field
-    // that takes long numbers (a tenement number) keeps them, as in the browser; Aadhaar- and mobile-shaped ones are still hidden.
-    const readback =
-      awaiting === 'confirm' && typeof c.readback === 'string' && c.readback && !keypadOnly(field)
-        ? maskPrivateNumbers(c.readback.slice(0, 80), { allowLong: longNumbersAllowed(skillId, fieldId) }).text
-        : undefined;
-    const altFor = typeof c.altFor === 'string' && skill?.documents.some((d) => d.id === c.altFor && d.alternatives?.length) ? c.altFor : null;
-    const ctx: InterpretContext = { lang, step: short(c.step), awaiting, skillId, fieldId, gateId, readback, choices, ...(altFor ? { altFor } : {}) };
+    if (typeof body.text !== 'string' || body.text.length === 0 || body.text.length > MAX_TEXT_CHARS) return Response.json({ error: 'bad_text' }, { status: 400 });
+    const ctx = contextFrom(body.ctx ?? {});
     // The browser already hides Aadhaar- and mobile-shaped numbers; hiding them again here means a model never sees one.
     // Whether the asked field takes long numbers comes from the skill pack, never from a flag in the request.
     const allowLong = ctx.awaiting === 'value' && longNumbersAllowed(ctx.skillId, ctx.fieldId);
