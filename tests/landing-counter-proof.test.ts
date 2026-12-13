@@ -100,7 +100,7 @@ describe('the page', () => {
     expect(html).toContain(SAMPLE_TOKEN);
   });
 
-  it('drops the old desk on the monitor', () => {
+  it('has no desk on a monitor in the moving story', () => {
     const story = readFileSync(join(__dirname, '..', 'components', 'landing', 'story.ts'), 'utf8');
     expect(story).not.toContain('counter-monitor');
     expect(story).not.toMatch(/function proof\(/);

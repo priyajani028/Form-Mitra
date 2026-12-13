@@ -5,10 +5,9 @@ import type { Lang } from '../lib/types';
 import { at, decided, keys, offline, withModel } from './understanding-helpers';
 
 /**
- * QA-05: "पता नहीं", "मालूम नहीं", "ખબર નથી" ("I don't know") where a yes or no is asked decides nothing. Its "नहीं" or
- * "નથી" used to count as a no: a rule that passes on yes failed with the handoff, one that passes on no passed, and at the
- * papers it was "I don't have them". Now Mitra says that's all right, offers the desk helper, and asks the same question
- * again; nothing changes. Offline and whatever a model labels it.
+ * "पता नहीं", "मालूम नहीं", "ખબર નથી" ("I don't know") where a yes or no is asked decides nothing. Its "नहीं" or "નથી" is
+ * not a no: a rule neither passes nor fails, and at the papers it is not "I don't have them". Mitra says that's all right,
+ * offers the desk helper, and asks the same question again; nothing changes. Offline and whatever a model labels it.
  */
 
 const SAID: [Lang, string][] = [
@@ -28,7 +27,7 @@ const SAID: [Lang, string][] = [
   ['en', 'not sure'],
 ];
 
-describe('QA-05: "I don\'t know" decides nothing where a yes or no is asked', () => {
+describe('"I don\'t know" decides nothing where a yes or no is asked', () => {
   it('saysDontKnow: only a sentence that says nothing more', () => {
     for (const [, text] of SAID) expect(saysDontKnow(text), text).toBe(true);
     for (const text of ['शायद', 'કદાચ', 'maybe', 'sorry, I really don\'t know', 'हाँ, पता नहीं']) expect(saysDontKnow(text), text).toBe(true);

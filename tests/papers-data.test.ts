@@ -156,7 +156,7 @@ describe('what each form takes instead (docs/papers-sources.md)', () => {
     }
   });
 
-  it("never hears a paper in the name of a paper listed in its place, and never gives a paper an alternative's name (QA-17)", () => {
+  it("never hears a paper in the name of a paper listed in its place, and never gives a paper an alternative's name", () => {
     for (const sk of SKILLS) {
       for (const d of sk.documents) {
         for (const id of d.alternatives ?? []) {

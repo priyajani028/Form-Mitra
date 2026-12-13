@@ -119,7 +119,7 @@ describe('interpretation (model output is untrusted)', () => {
     expect(r.service).toBe('');
     expect(r.faq).toBe('');
   });
-  it('lets a model pick a prepared answer; an answer it writes needs its sources (see tests/llm-first.test.ts)', () => {
+  it('lets a model pick a prepared answer; an answer it writes needs its sources (see tests/llm-prompt.test.ts)', () => {
     expect(sanitize({ intent: 'question', faq: 'docs', confidence: 0.9 }, ctx)).toMatchObject({ intent: 'question', faq: 'docs', answer: '', sources: [] });
   });
   it('builds the instruction from the skill files', () => {

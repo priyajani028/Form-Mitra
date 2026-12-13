@@ -45,7 +45,7 @@ async function stt(said: string, fields: Record<string, string> = {}): Promise<u
   return (await sttPost(new Request('http://app.test/api/stt', { method: 'POST', body: fd, headers: ip() }))).json();
 }
 
-describe('the server hides private numbers too (D9)', () => {
+describe('the server hides private numbers too', () => {
   it('never passes an Aadhaar- or mobile-shaped number to the language model', async () => {
     expect(await interpret('my aadhaar is 1234 5678 9012 and reg B/2019/04821', { lang: 'en' })).toBe('my aadhaar is •••• and reg B/2019/04821');
   });

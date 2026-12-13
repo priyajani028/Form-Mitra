@@ -93,7 +93,7 @@ describe('the words of a check-in', () => {
   });
 
   it('is only ever the whole sentence: any other word makes it something else', () => {
-    // "Ek vaar fari bolo" is "say it once more", not "wait a while" ("thodi vaar"): the repeat command, as before.
+    // "Ek vaar fari bolo" is "say it once more", not "wait a while" ("thodi vaar"): the repeat command.
     expect(checkIn('ek vaar fari bolo')).toBeNull();
     expect(localInterpret('ek vaar fari bolo', ctxOf(atGate(0))).intent).toBe('repeat');
     expect(checkIn('thodi vaar')).toBe('wait');
@@ -737,7 +737,7 @@ describe('the prepared lines', () => {
   });
 
   it('are honest about hearing: "yes, I can hear you" is only said when words came in', () => {
-    // An empty turn is not a check-in: with no words Mitra says she did not hear (app/start/page.tsx, noheard).
+    // An empty turn is no check-in: with no words Mitra says she did not hear (components/start/useTurnLoop.ts, noheard).
     expect(checkIn('')).toBeNull();
     expect(localInterpret('', { step: 'GATES', expectYesNo: true, inField: false }).intent).toBe('unknown');
   });

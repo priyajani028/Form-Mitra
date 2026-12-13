@@ -182,7 +182,7 @@ describe('shop registration (Gumasta), end to end', () => {
   });
 });
 
-describe('shop registration: the shop paper\'s own name is not one brought in its place (QA-18)', () => {
+describe('shop registration: the shop paper\'s own name is not one brought in its place', () => {
   const HAVE: Record<Lang, (x: string) => string> = { en: (x) => `I have the ${x}`, hi: (x) => `${x} है`, gu: (x) => `${x} છે` };
   const LACK: Record<Lang, (x: string) => string> = { en: (x) => `I don't have the ${x}`, hi: (x) => `${x} नहीं है`, gu: (x) => `${x} નથી` };
   for (const lang of LANGS) {

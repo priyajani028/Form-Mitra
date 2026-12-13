@@ -3,7 +3,10 @@ import { COMMON_NAMES } from '../lib/common-names';
 import { nameForms } from '../lib/parsers';
 import { detectScript, gujaratiToDevanagari, hindiWordByRules, indicWordByRules, latinWordByRules, toGujarati, toLatin } from '../lib/speller';
 
-/** QA's names, each said in English, Hindi and Gujarati. Every spelling should give the other scripts' usual one. */
+/**
+ * The names used in QA testing, each said in English, Hindi and Gujarati. Every spelling should give the other scripts'
+ * usual one.
+ */
 const QA: [string, string, string][] = [
   ['Rudra Patel', 'रुद्र पटेल', 'રુદ્ર પટેલ'], ['Mahendra Patel', 'महेंद्र पटेल', 'મહેન્દ્ર પટેલ'], ['Rahul Shah', 'राहुल शाह', 'રાહુલ શાહ'],
   ['Pooja Shah', 'पूजा शाह', 'પૂજા શાહ'], ['Amit Desai', 'अमित देसाई', 'અમિત દેસાઈ'], ['Mahesh Joshi', 'महेश जोशी', 'મહેશ જોશી'],
@@ -13,8 +16,8 @@ const QA: [string, string, string][] = [
   ['Sunita Parekh', 'सुनीता पारेख', 'સુનીતા પારેખ'], ['Geeta Rathod', 'गीता राठौड़', 'ગીતા રાઠોડ'], ['Anita Chauhan', 'अनीता चौहान', 'અનીતા ચૌહાણ'],
 ];
 
-describe('names in the other script: the cases QA found wrong', () => {
-  it('gives the reported spellings', () => {
+describe('names in the other script: common names in all three scripts', () => {
+  it('gives the usual spelling of each name', () => {
     expect(toGujarati('Meena Shah')).toBe('મીના શાહ');
     expect(toGujarati('Pooja')).toBe('પૂજા');
     expect(toGujarati('Shanta')).toBe('શાંતા');

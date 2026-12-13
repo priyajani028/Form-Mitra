@@ -36,7 +36,7 @@ describe('per-route rate limits', () => {
     expect(readEnv({}).rateLimits).toEqual(RATE_LIMIT_DEFAULTS);
     expect(readEnv({}).problems).toEqual([]);
   });
-  it('takes an override per route, reports a bad one, and no longer reads the old shared RATE_LIMIT_PER_MIN', () => {
+  it('takes an override per route, reports a bad one, and ignores a shared RATE_LIMIT_PER_MIN', () => {
     const e = readEnv({ RATE_LIMIT_STT_PER_MIN: '30', RATE_LIMIT_SAY_PER_MIN: '500', RATE_LIMIT_INTERPRET_PER_MIN: 'lots', RATE_LIMIT_PER_MIN: '30' });
     expect(e.rateLimits).toEqual({ stt: 30, say: 500, interpret: RATE_LIMIT_DEFAULTS.interpret });
     expect(e.problems).toEqual(['RATE_LIMIT_INTERPRET_PER_MIN must be a positive number']);

@@ -8,12 +8,11 @@ import type { Lang, Session } from '../lib/types';
 import { at, decided, keys, offline, withModel } from './understanding-helpers';
 
 /**
- * Off-topic sentences ("what is the weather today?", "tell me a joke", "I like mangoes", "book a train ticket") got
- * "faq.unknown" ("I don't have verified information about that. Please ask the employee at the counter."), which is for a
- * question about the forms that has no prepared answer. They now get "faq.off_topic" ("I can only help with the forms at this
- * civic centre. Let's carry on."), then the question that was waiting, at every step, with nothing changed; offline, and when
- * a model labels them so (question, faq "off_topic"). "faq.unknown" stays for questions about the counter or the form with
- * no prepared text.
+ * Off-topic sentences ("what is the weather today?", "tell me a joke", "I like mangoes", "book a train ticket") get
+ * "faq.off_topic" ("I can only help with the forms at this civic centre. Let's carry on."), then the question that was
+ * waiting, at every step, with nothing changed; offline, and when a model labels them so (question, faq "off_topic").
+ * "faq.unknown" ("I don't have verified information about that. Please ask the employee at the counter.") is kept for
+ * questions about the counter or the form with no prepared text.
  */
 
 const OFF: [Lang, string][] = [

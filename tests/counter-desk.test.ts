@@ -377,6 +377,7 @@ describe('signing in', () => {
     expect((await tryFrom(101, 'dummy-pass-one')).status).toBe(200);
   });
 
+  // 100 scrypt password checks take about 4.5 s, close to vitest's 5 s default, so this test gets 20 s.
   it(`stops all sign-ins after ${LOGIN_FAILS_ALL} wrong passwords in total, whatever the names and addresses`, async () => {
     vi.useFakeTimers({ now: Date.now() + 3 * LOGIN_WINDOW_MS, toFake: ['Date'] });
     for (let i = 0; i < LOGIN_FAILS_ALL; i++) {
@@ -387,7 +388,7 @@ describe('signing in', () => {
     expect((await login(req(`${D}/api/login`, { body: { user: 'desk2', password: 'dummy-pass-two' } }))).status).toBe(429);
     vi.setSystemTime(Date.now() + LOGIN_WINDOW_MS + 1000);
     expect((await login(req(`${D}/api/login`, { body: { user: 'desk2', password: 'dummy-pass-two' } }))).status).toBe(200);
-  });
+  }, 20_000);
 
   it('refuses a body that is not JSON', async () => {
     const res = await login(new Request(`http://app.test${D}/api/login`, { method: 'POST', headers: { 'x-forwarded-for': ip, 'content-type': 'text/plain' }, body: 'user=desk1' }));

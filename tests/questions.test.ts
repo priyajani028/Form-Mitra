@@ -206,7 +206,7 @@ describe('an answer and a question in one sentence: both are handled (offline)',
   });
 });
 
-describe('an answer and a question in one sentence: the model\'s extra (contract C6)', () => {
+describe('an answer and a question in one sentence: the model\'s extra', () => {
   it('handles the answer and says the question\'s answer first, after the acknowledgement', () => {
     const s = atName();
     const i: Interp = { intent: 'value', text: 'Rudra Patel, is my data safe?', value: 'Rudra Patel', ack: 'got_it', extra: { intent: 'question', faq: 'privacy' } };

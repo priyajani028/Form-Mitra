@@ -5,14 +5,14 @@ import type { Lang } from '../lib/types';
 import { at, keys, offline, withModel } from './understanding-helpers';
 
 /**
- * QA-08: amounts with fractions or number words were read wrong, silently: "साढ़े तीन लाख" as ₹3,00,000 (the unknown
- * "साढ़े" was skipped), "पच्चीस हज़ार" as ₹5,000. Now every number word 1 to 99 in English, Hindi and Gujarati (their
- * scripts and Latin letters) is read, with साढ़े/સાડા (+½), सवा/સવા (+¼), पौने/પોણા (−¼), डेढ़/દોઢ (1½), ढाई/અઢી (2½) and
- * "and a half"; anything that cannot be read for sure is asked again rather than guessed.
+ * Amounts with fractions or number words are read in full: "साढ़े तीन लाख" is ₹3,50,000 and "पच्चीस हज़ार" is ₹25,000.
+ * Every number word 1 to 99 in English, Hindi and Gujarati (their scripts and Latin letters) is read, with साढ़े/સાડા (+½),
+ * सवा/સવા (+¼), पौने/પોણા (−¼), डेढ़/દોઢ (1½), ढाई/અઢી (2½) and "and a half"; anything that cannot be read for sure is asked
+ * again rather than guessed.
  */
 
 const READ: [string, string][] = [
-  // QA's table (qa/layerA/amounts.mjs)
+  // everyday amounts, in each language and script
   ['एक लाख बीस हज़ार', '120000'], ['एक लाख बीस हजार', '120000'], ['એક લાખ વીસ હજાર', '120000'], ['one lakh twenty thousand', '120000'],
   ['ek lakh bees hazaar', '120000'], ['ek lakh bees hazar', '120000'], ['साढ़े तीन लाख', '350000'], ['સાડા ત્રણ લાખ', '350000'],
   ['saadhe teen lakh', '350000'], ['1,20,000', '120000'], ['120000 rupees', '120000'], ['1.2 lakh', '120000'], ['डेढ़ लाख', '150000'],
@@ -51,8 +51,8 @@ const english = (n: number) => {
   return ones ? [`${enTens[Math.floor(n / 10)]} ${enOnes[ones]}`, `${enTens[Math.floor(n / 10)]}-${enOnes[ones]}`] : [enTens[n / 10]];
 };
 
-describe('QA-08: amounts with fractions and number words', () => {
-  it('reads QA\'s table, the fractions and combinations', () => {
+describe('amounts with fractions and number words', () => {
+  it('reads everyday amounts, the fractions and combinations', () => {
     for (const [said, want] of READ) expect(parseAmount(said), said).toBe(want);
   });
 

@@ -5,9 +5,9 @@ import type { Lang } from '../lib/types';
 import { at, keys, offline } from './understanding-helpers';
 
 /**
- * QA-16: "એક મિનિટ, ના" at a read-back or the review was only a wait (the "ના" was taken for the "right?" tag), while "ek
- * minute, no" and "एक मिनट, नहीं" are that no. A "na" after a pause, with no "?", is now the no in Gujarati as in Hindi and
- * English; with no pause ("થોભો ના", "रुको ना") it still softens the wait, and at a rule question any of them is a wait.
+ * "એક મિનિટ, ના", "ek minute, no" and "एक मिनट, नहीं" at a read-back or the review are that no, not only a wait: a "na" after
+ * a pause, with no "?", is the no in Gujarati as in Hindi and English, never the "right?" tag. With no pause ("થોભો ના",
+ * "रुको ना") it softens the wait, and at a rule question any of them is a wait.
  */
 
 const SAID: [Lang, string][] = [
@@ -25,7 +25,7 @@ const SOFT: [Lang, string][] = [
   ['hi', 'रुको ना'],
 ];
 
-describe('QA-16: "one minute, no" at a read-back or the review is that no, in every language', () => {
+describe('"one minute, no" at a read-back or the review is that no, in every language', () => {
   it('noWord: the "na" after a pause is a no; straight after the wait it is not', () => {
     for (const [, text] of SAID) expect(noWord(text), text).not.toBeNull();
     for (const [, text] of SOFT) expect(noWord(text), text).toBeNull();

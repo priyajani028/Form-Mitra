@@ -5,7 +5,7 @@ import { servicesDown } from '../lib/status';
 
 /**
  * Listening with fakes for the microphone, the recorder, the level meter, the server's speech to text and the browser's
- * recogniser: the screen hears "the person has finished" before the words are back (audit Tier 1 #12), and a transcript
+ * recogniser: the screen hears "the person has finished" before the words are back, and a transcript
  * that does not come back in time gives way to the browser's recogniser.
  */
 

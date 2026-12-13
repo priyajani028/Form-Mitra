@@ -7,7 +7,7 @@ import type { Interp, Lang } from '../lib/types';
 
 /**
  * "Yes, I have all of them" at "Do you have these papers?" means every paper is there, even when the model labels it
- * "partial". Before, that label asked "Which of these papers do you not have?", and the same answer asked it again.
+ * "partial": it never leads to "Which of these papers do you not have?", and the same answer there does not ask it again.
  */
 
 const PAPERS = ['old_certificate', 'child_aadhaar', 'parent_id'];
@@ -43,7 +43,7 @@ describe('"I have all of them" at the papers step', () => {
       });
     }
   }
-  it('also after "Which of these papers do you not have?" (the loop the model\'s label used to cause)', () => {
+  it('also after "Which of these papers do you not have?", labelled partial, so the question is not asked again', () => {
     const o = turn('docs_which', 'en', 'I have all of them', 'partial');
     for (const id of PAPERS) expect(o.session.docs[id], id).toBe(true);
     expect(o.session.step).toBe('FIELDS');

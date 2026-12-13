@@ -7,7 +7,7 @@ import type { Lang } from '../lib/types';
 /**
  * "Which of these papers do you not have?" (docMode 'which'): "all", "sab", "બધા" mean every needed paper is missing, never
  * "You have everything". A bare "yes" names no paper, so the question is asked again. "I have all of them" still means all
- * are there, and at "Do you have these papers?" every "all" means all are there, as before.
+ * are there, and at "Do you have these papers?" every "all" means all are there.
  */
 
 const PAPERS = ['old_certificate', 'child_aadhaar', 'parent_id'];
@@ -74,7 +74,7 @@ describe('"I have all of them" still means every paper is there', () => {
     }
   }
   for (const [lang, said] of [['en', 'all'], ['en', 'yes'], ['hi', 'sab'], ['hi', 'हाँ'], ['gu', 'બધા'], ['gu', 'હા']] as [Lang, string][]) {
-    it(`docs [${lang}] "${said}": all there, as before`, () => {
+    it(`docs [${lang}] "${said}": all there`, () => {
       const o = turn('docs', lang, said);
       for (const id of PAPERS) expect(o.session.docs[id], id).toBe(true);
       expect(keys(o)).toContain('docs.all');
@@ -83,13 +83,13 @@ describe('"I have all of them" still means every paper is there', () => {
 });
 
 describe('a yes after tiles were tapped at "which papers do you not have?"', () => {
-  it('is "that\'s all": the tapped papers are missing and the rest are there, as before', () => {
+  it('is "that\'s all": the tapped papers are missing and the rest are there', () => {
     const s = sessionAt('docs_which', 'en');
     const tapped = { ...s, docs: { child_aadhaar: false } };
     const o = step(tapped, prepareTurn(tapped, 'yes', { source: 'tap' }).local);
     expect(o.session.docs).toEqual({ child_aadhaar: false, old_certificate: true, parent_id: true });
   });
-  it('"all" after a tap keeps its old meaning: only the tapped paper is missing, the rest are there', () => {
+  it('"all" after a tap means only the tapped paper is missing, and the rest are there', () => {
     const s = sessionAt('docs_which', 'hi');
     const tapped = { ...s, docs: { child_aadhaar: false } };
     const o = step(tapped, prepareTurn(tapped, 'सब', { source: 'voice' }).local);

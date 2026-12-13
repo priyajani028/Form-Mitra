@@ -5,9 +5,9 @@ import type { Lang } from '../lib/types';
 import { at, decided, keys, offline } from './understanding-helpers';
 
 /**
- * QA-06: "गुजराती में बोलो" never switched to Gujarati: the language names were known only in some scripts (Gujarati in
- * Gujarati and Latin letters, not in Devanagari). Every language's name in every script now switches, alone or in a sentence
- * asking for it, at every step, with the model down; nothing else changes.
+ * A language asked for by its name switches to it in any script: "गुजराती में बोलो" names Gujarati in Devanagari. Every
+ * language's name in every script switches, alone or in a sentence asking for it, at every step, with the model down;
+ * nothing else changes.
  */
 
 const ASKS: Record<Lang, string[]> = {
@@ -17,7 +17,7 @@ const ASKS: Record<Lang, string[]> = {
 };
 const POINTS = ['confirm', 'gate', 'docs', 'field:applicant_name', 'field:annual_income', 'field:purpose', 'readback:applicant_name', 'readback:annual_income', 'review'];
 
-describe('QA-06: a language asked for by its name in any script', () => {
+describe('a language asked for by its name in any script', () => {
   for (const from of ['en', 'hi', 'gu'] as Lang[]) {
     it(`from ${from}: every name of every other language switches, at every step, offline`, () => {
       for (const to of (['en', 'hi', 'gu'] as Lang[]).filter((x) => x !== from)) {

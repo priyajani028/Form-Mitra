@@ -159,7 +159,7 @@ describe('property tax payment, end to end', () => {
   });
 });
 
-describe('property tax payment: the bill and the last receipt are two papers (QA-09)', () => {
+describe('property tax payment: the bill and the last receipt are two papers', () => {
   const atPapers = (lang: Lang) => run(tap(lang).session, lang === 'en' ? 'yes' : lang === 'hi' ? 'हाँ' : 'હા', ...getSkill(ID)!.gates.map(() => (lang === 'en' ? 'yes' : lang === 'hi' ? 'हाँ' : 'હા')));
   it('naming the receipt never marks the bill, in each language', () => {
     for (const [lang, said] of [

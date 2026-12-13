@@ -153,10 +153,10 @@ describe('non-availability certificate, end to end', () => {
   });
 });
 
-describe('non-availability certificate: the proof fits a birth and a death (QA-10)', () => {
+describe('non-availability certificate: the proof fits a birth and a death', () => {
   const sk = getSkill(ID)!;
   const proof = sk.documents.find((d) => d.id === 'nac_proof')!;
-  it('lists nothing in its place: the hospital record of a birth was offered even for a death, and the event is asked later', () => {
+  it('lists nothing in its place, so a death is never offered the hospital record of a birth; the event is asked later', () => {
     expect(proof.alternatives ?? []).toEqual([]);
     for (const lang of LANGS) {
       const o = step(atPapers(lang), { intent: 'doc', text: '', docs: { nac_proof: false } });
@@ -175,7 +175,7 @@ describe('non-availability certificate: the proof fits a birth and a death (QA-1
     expect(t('hi', 'doc.where.nac_proof')).toMatch(/जन्म[\s\S]*मृत्यु/);
     expect(t('gu', 'doc.where.nac_proof')).toMatch(/જન્મ[\s\S]*મરણ/);
   });
-  it('is heard by the Hindi word for proof (QA-17): lacking it stops the form', () => {
+  it('is heard by the Hindi word for proof: lacking it stops the form', () => {
     for (const said of ['मेरे पास जन्म या मृत्यु का प्रमाण नहीं है', 'जन्म का प्रमाण नहीं है', 'मृत्यु का प्रमाण नहीं है']) {
       const o = say(atPapers('hi'), said);
       expect(o.session.docs, said).toEqual({ nac_proof: false });

@@ -315,7 +315,7 @@ describe('go back to edit', () => {
     expect((stale as Session & { edit?: unknown }).edit).toBeDefined();
   });
 
-  it('from the reopened review, a change and printing again work as before', () => {
+  it('from the reopened review, a change and printing again work as from any review', () => {
     const back = reopenReview(printed()).session;
     const change = step(back, { intent: 'change', text: '', field: 'dob' });
     expect(change.session.step).toBe('FIELDS');

@@ -5,9 +5,9 @@ import type { Lang } from '../lib/types';
 import { at, decided, offline, withModel } from './understanding-helpers';
 
 /**
- * QA-14: with the model down, Gujarati questions at a field ("આ ફોર્મ શેના માટે છે?", "what is this form for?") became the
- * value: "શેના" (of what) and the other "whose / which / for what" words were not known as question words. A question is
- * never a value, at any field or read-back of any form, offline or labelled a value by a model.
+ * A question is never a value, at any field or read-back of any form, offline or labelled a value by a model. With the
+ * model down, Gujarati questions at a field ("આ ફોર્મ શેના માટે છે?", "what is this form for?") are known by "શેના" (of
+ * what) and the other "whose / which / for what" words.
  */
 
 const ASKED: [Lang, string][] = [
@@ -24,7 +24,7 @@ const ASKED: [Lang, string][] = [
   ['en', 'why do you need this?'],
 ];
 
-describe('QA-14: a question is never a value', () => {
+describe('a question is never a value', () => {
   it('the "of what", "whose", "which" words ask', () => {
     for (const [, text] of ASKED) expect(asksInWords(text), text).toBe(true);
     for (const text of ['Sheena Patel', 'school admission', 'શીના પટેલ', 'शिक्षा के लिए']) expect(asksInWords(text), text).toBe(false);

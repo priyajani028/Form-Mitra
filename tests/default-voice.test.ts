@@ -3,7 +3,7 @@ import { readEnv } from '../lib/env';
 import { DEFAULT_VOICES, findVoice } from '../lib/voiceCatalog';
 import { POST as say } from '../app/api/say/route';
 
-/** A voice per language when none was picked in the voice sheet (audit Tier 1 #8), and the settings that override it. */
+/** A voice per language when none was picked in the voice sheet, and the settings that override it. */
 
 afterEach(() => {
   vi.unstubAllEnvs();

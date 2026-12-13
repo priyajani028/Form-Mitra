@@ -5,8 +5,9 @@ import { mergeReply, prepareTurn, readReply, type ModelReply } from '../lib/turn
 import type { Interp, Lang, Out, Session, SkillField } from '../lib/types';
 
 /**
- * Shared helpers for the "understanding" tests (QA-03 to QA-22): reach any point of a form, then say one sentence there,
- * offline (the local rules alone, as when the model is down) or with a model's label, the way app/start/page.tsx does.
+ * Shared helpers for the "understanding" tests: reach any point of a form, then say one sentence there, offline (the local
+ * rules alone, as when the model is down) or with a model's label, the way the screen's turn loop
+ * (components/start/useTurnLoop.ts) does.
  */
 
 export const keys = (o: Out): string[] => o.say.map((x) => x.key);
@@ -67,7 +68,7 @@ export function offline(s: Session, text: string): Out & { label: Interp } {
   return { ...step(s, p.local), label: p.local };
 }
 
-/** One spoken sentence with a model's reply, merged the way app/start/page.tsx does (lib/turn.ts mergeReply). */
+/** One spoken sentence with a model's reply, merged as the screen merges it (lib/turn/merge.ts mergeReply). */
 export function withModel(s: Session, text: string, reply: Partial<ModelReply>): Out & { label: Interp } {
   const p = prepareTurn(s, text, { source: 'voice' });
   const j = readReply({ value: '', fields: {}, docs: {}, service: '', choices: [], faq: '', answer: '', sources: [], ack: '', confidence: 0.9, ...reply });

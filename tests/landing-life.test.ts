@@ -56,7 +56,7 @@ describe('the hero tablet loop', () => {
     }
   });
 
-  it('is not typed by the moving story any more', () => {
+  it('is not typed out by the moving story', () => {
     const src = readFileSync(join(__dirname, '..', 'components', 'landing', 'story.ts'), 'utf8');
     expect(src).not.toContain('data-layer="greet"');
     expect(hero('en')).not.toContain('lp-type');
