@@ -42,7 +42,7 @@ describe('a soft yes that asks is a question, never a yes', () => {
         expect(o.label.intent, 'offline label').not.toBe('yes');
         expect(o.navigate, 'the form is not sent').toBeUndefined();
         expect(decided(o.session)).toEqual(decided(s));
-        // A model that calls it a yes is not followed (lib/turn.ts labelFits).
+        // A model that calls it a yes is not followed (lib/turn/merge.ts labelFits).
         const m = withModel(s, text, { intent: 'yes', ack: 'ok' });
         expect(m.label.intent, 'model label').not.toBe('yes');
         expect(m.navigate).toBeUndefined();

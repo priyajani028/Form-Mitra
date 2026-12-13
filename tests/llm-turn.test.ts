@@ -9,8 +9,9 @@ import { afterHold, interpretTurn, mergeReply, modelContext, prepareTurn, readRe
 import type { Interp, Lang, Out, Session } from '../lib/types';
 
 /**
- * One turn as the screen runs it (app/start/page.tsx): prepareTurn, then interpretTurn against a fake /api/interpret, then the
- * engine. These pin which sentences reach the model, and that its labels still go through validation, read-back and a yes.
+ * One turn as the screen runs it (components/start/useTurnLoop.ts): prepareTurn, then interpretTurn against a fake
+ * /api/interpret, then the engine. These pin which sentences reach the model, and that its labels still go through
+ * validation, read-back and a yes.
  */
 
 const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });

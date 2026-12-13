@@ -7,7 +7,10 @@ import type { Lang } from '../lib/types';
 import { afterSpeech, dateInputToText, formatDateTyping, inputKindFor, inputKindForField, keyboardAfterSend, keyStopsSpeech, listensNow } from '../lib/typing';
 import { keypadEdit, keypadSpec, keypadStroke, KEY_DELETE } from '../lib/keypad';
 
-/** The quiet typing box (app/start/page.tsx): the input that suits each question, and the date conversions it relies on. */
+/**
+ * The quiet typing box (components/start/TypingSheet.tsx): the input that suits each question, and the date conversions
+ * it relies on.
+ */
 
 const PROPERTY = 'property-name-transfer';
 const INCOME = 'income-certificate';
