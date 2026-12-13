@@ -69,12 +69,12 @@ describe('problem facts', () => {
 
 describe('CountUp', () => {
   it('renders the final formatted value on the server', () => {
-    expect(html(createElement(CountUp, { to: 10000, lang: 'en' }))).toContain('>10,000<');
-    expect(html(createElement(CountUp, { to: 31, suffix: '%', lang: 'gu' }))).toContain('>31%<');
+    expect(html(createElement(CountUp, { to: 10000 }))).toContain('>10,000<');
+    expect(html(createElement(CountUp, { to: 31, suffix: '%' }))).toContain('>31%<');
   });
 
   it('exposes the final value to assistive tech and hides the moving digits', () => {
-    const m = html(createElement(CountUp, { to: 31, suffix: '%', lang: 'en' }));
+    const m = html(createElement(CountUp, { to: 31, suffix: '%' }));
     expect(m).toContain('<span class="lp-count-final">31%</span>');
     expect(m).toContain('<span aria-hidden="true">31%</span>');
     expect(css).toMatch(/\.lp-count-final \{[^}]*clip-path/);

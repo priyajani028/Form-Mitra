@@ -1,6 +1,11 @@
+'use client';
+
 import { useEffect, useState, type RefObject } from 'react';
 
-/** True once the element has entered the viewport, then stays true. True at once where there is no IntersectionObserver. */
+/**
+ * True once the element has entered the viewport, then stays true. True at once where there is no
+ * IntersectionObserver.
+ */
 export function useInView(ref: RefObject<Element>, opts?: IntersectionObserverInit): boolean {
   const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined');
   useEffect(() => {
@@ -12,7 +17,7 @@ export function useInView(ref: RefObject<Element>, opts?: IntersectionObserverIn
     }, opts);
     io.observe(el);
     return () => io.disconnect();
-    // opts is a plain config object: observing again for each new object would reset the wait
+    // opts is a plain config object, and observing again for each new object would reset the wait.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref, seen]);
   return seen;

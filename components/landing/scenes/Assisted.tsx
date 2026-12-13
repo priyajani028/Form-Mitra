@@ -1,15 +1,17 @@
-import { t, tl } from '../../../lib/i18n';
-import type { Lang } from '../../../lib/types';
+import { t, tl } from '@/lib/i18n';
+import type { Lang } from '@/lib/types';
 import RailwayClip from '../RailwayClip';
+
+/**
+ * 6 · Assisted use, after the story stage and before the proof: not everyone fills the form themselves. A real clip of
+ * a railway station attendant working a ticket machine for passengers, framed like a print with its caption, beside a
+ * clipping of WION's report; then what it shows, and the credit, which says plainly that this is a railway station,
+ * not Form Mitra.
+ */
 
 /** WION's report of the clip (6 July 2022), which the clipping links to. */
 const WION = 'https://www.wionews.com/india-news/india-viral-video-shows-railway-employee-churning-out-4-tickets-in-10-seconds-495062';
 
-/**
- * Assisted use, after the story stage and before the proof: not everyone fills the form themselves. A real clip of a railway station
- * attendant working a ticket machine for passengers, framed like a print with its caption, beside a clipping of WION's
- * report; then what it shows, and the credit, which says plainly that this is a railway station, not Form Mitra.
- */
 export default function Assisted({ lang }: { lang: Lang }) {
   return (
     <>

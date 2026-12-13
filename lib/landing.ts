@@ -1,12 +1,20 @@
+/**
+ * The landing page's data and pure helpers, shared by components/landing and the tests: the language pick (pickLang;
+ * parseLang and langFromSearch are also used by /start), the top bar's section links, the scene and story-step lists,
+ * the moving story's media query and scroll maths (FULL_MQ, activeStepAt, stepScrollY), the sample data the mock
+ * screens show, and the services strip.
+ */
 import type { Lang } from './types';
 
 /** localStorage key for the language chosen on the landing page. */
 export const LANG_KEY = 'formmitra.lang';
 
+/** The language code if it is one of the app's three, else null. */
 export function parseLang(v: string | null | undefined): Lang | null {
   return v === 'gu' || v === 'hi' || v === 'en' ? v : null;
 }
 
+/** The language named by a query string's `lang` parameter, or null. */
 export function langFromSearch(search: string): Lang | null {
   return parseLang(new URLSearchParams(search).get('lang'));
 }
@@ -23,6 +31,7 @@ export function pickLang(saved: string | null, browser: readonly string[]): Lang
   return 'en';
 }
 
+/** The link that opens the app (/start) in a language. */
 export function startHref(lang: Lang): string {
   return `/start?lang=${lang}`;
 }
@@ -33,7 +42,10 @@ export type NavSection = (typeof NAV_SECTIONS)[number];
 export const NAV_TARGET: Record<NavSection, string> = { how: 'inhand', proof: 'proof', services: 'services' };
 export const NAV_KEY: Record<NavSection, string> = { how: 'landing.nav_how', proof: 'landing.nav_privacy', services: 'landing.nav_services' };
 
-/** Every landing.* text, in page order. Those marked [n] are lists of n lines; the rest are single strings. */
+/**
+ * Every landing.* text, in page order. Those marked [n] are lists of n lines; the rest are single strings. The page
+ * does not read this list: it exists for the tests, which check that every language has each text.
+ */
 export const LANDING_KEYS: readonly string[] = [
   'landing.nav_start', 'landing.nav_staff', 'landing.nav_lang', 'landing.nav_how', 'landing.nav_privacy', 'landing.nav_services', 'landing.nav_sections',
   'landing.hero_title', 'landing.hero_lead', 'landing.hero_points' /* [3] */, 'landing.hero_tablet_greet', 'landing.hero_heard', 'landing.hero_reply', 'landing.hero_card_heard', 'landing.hero_card_ready',
@@ -78,7 +90,10 @@ export function nextStep(s: StoryStep, dir: 1 | -1): StoryStep {
 /** The moving story (pinned, scrubbed scenes) runs only where this matches; elsewhere the page is the still story. */
 export const FULL_MQ = '(min-width: 900px) and (prefers-reduced-motion: no-preference)';
 
-/** The step at a position (0 to 1) across the in-hand scene: six equal parts; out of range is clamped. */
+/**
+ * The step at a position (0 to 1) across the in-hand scene: six equal parts; out of range is clamped. Only the tests
+ * use it; the moving story uses activeStepAt.
+ */
 export function stepAt(progress: number): StoryStep {
   const i = Math.floor(progress * STORY_STEPS.length);
   return STORY_STEPS[Math.min(STORY_STEPS.length - 1, Math.max(0, i))];
@@ -100,14 +115,14 @@ export function stepScrollY(start: number, end: number, zoom: number, i: number,
   return start + (end - start) * (zoom + ((1 - zoom) * (i + 0.5)) / count);
 }
 
-/** Sample data for the mock screens (made up, no real person). */
-export const SAMPLE_TOKEN = '4821';
-
 /** The steps that end in a result card, and its icon (the card's text is landing.how_<step>_card). */
 export const STEP_CARD: Partial<Record<StoryStep, 'heard' | 'check' | 'token'>> = { need: 'heard', spell: 'check', token: 'token' };
+
+/** Sample data for the mock screens (made up, no real person). */
+export const SAMPLE_TOKEN = '4821';
 export const SAMPLE_NAME = { latin: 'Rudra Mahendrabhai Patel', spelled: 'R-U-D-R-A', gu: 'રુદ્ર મહેન્દ્રભાઈ પટેલ' };
 
-/** The services strip, as README.md states today's scope: title keys of the services working end to end, then the planned ones. */
+/** The services strip, as README.md states the scope: title keys of the services working end to end, then the planned ones. */
 export const SERVICES_WORKING: readonly string[] = ['service.title', 'service.income'];
 export const SERVICES_PLANNED: readonly string[] = [
   'service.birth_copy', 'service.add_name', 'svc.death_copy.title', 'svc.non_availability.title',

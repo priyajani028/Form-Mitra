@@ -1,10 +1,14 @@
+'use client';
+
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { t, tl } from '../../../lib/i18n';
-import { SERVICES_PLANNED, SERVICES_WORKING, type StoryStep } from '../../../lib/landing';
-import type { Lang } from '../../../lib/types';
+import { t, tl } from '@/lib/i18n';
+import { SERVICES_PLANNED, SERVICES_WORKING, type StoryStep } from '@/lib/landing';
+import type { Lang } from '@/lib/types';
 import DeskWindow from '../DeskWindow';
 import TabletScreen from '../TabletScreen';
 import { useInView } from '../useInView';
+
+/** 7 · Proof: what it changes for citizens, for civic centres, and for privacy; today's services; four screens. */
 
 /** The screens the row shows: three from the tablet, then the counter desk. */
 const SHOTS: readonly StoryStep[] = ['question', 'spell', 'token'];
@@ -21,7 +25,8 @@ function useRise(ref: RefObject<HTMLElement>): 'still' | 'wait' | 'in' {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.88) return; // already in view or past it
+    // Already in view or past it: show it at once.
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.88) return;
     setArmed(true);
   }, [ref]);
   if (!armed) return 'still';
@@ -50,7 +55,6 @@ function useScrolls(ref: RefObject<HTMLElement>): boolean {
 
 const order = (i: number) => ({ '--i': i }) as CSSProperties;
 
-/** 6 · Proof: what it changes for citizens, for civic centres, and for privacy; today's services; four screens. */
 export default function Proof({ lang }: { lang: Lang }) {
   const cardsRef = useRef<HTMLDivElement>(null);
   const servicesRef = useRef<HTMLDivElement>(null);
@@ -76,17 +80,17 @@ export default function Proof({ lang }: { lang: Lang }) {
           </article>
         ))}
       </div>
-      {/* the top bar's "Services" link lands here */}
+      {/* The top bar's "Services" link lands here. */}
       <div ref={servicesRef} id="services" className="lp-services lp-rise" data-rise={rise(services)}>
         <p><strong>{t(lang, 'landing.services_strip', { working: SERVICES_WORKING.length, planned: SERVICES_PLANNED.length })}</strong></p>
         <ul>
-          {/* the working services first, then the planned ones after them */}
+          {/* The working services come first, then the planned ones. */}
           {SERVICES_WORKING.map((k, i) => <li key={k} className="on" style={order(i)}>{t(lang, k)}</li>)}
           {SERVICES_PLANNED.map((k, i) => <li key={k} style={order(SERVICES_WORKING.length + 2 + i)}>{t(lang, k)}</li>)}
         </ul>
       </div>
-      {/* a row of product screens: side by side on wide screens, a sideways scroll (with snap) on phones; while it
-          scrolls the row takes focus, so a keyboard can scroll it too */}
+      {/* A row of product screens: side by side on wide screens, a sideways scroll (with snap) on phones. While it
+          scrolls, the row takes focus, so a keyboard can scroll it too. */}
       <div ref={screensRef} className="lp-screens lp-rise" data-rise={rise(screens)} role="region" tabIndex={scrolls ? 0 : undefined} aria-label={t(lang, 'landing.screens_label')}>
         <ul>
           {SHOTS.map((s, i) => (
