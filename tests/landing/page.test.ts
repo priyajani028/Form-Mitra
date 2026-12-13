@@ -73,17 +73,19 @@ describe('landing page (still story)', () => {
     for (const img of imgs.filter((i) => !clipping.includes(i))) expect(img).toContain('alt=""');
   });
 
-  it('ends with the links, the dummy-data note and the flipbook button', () => {
+  it('ends with the links, the dummy-data note and the demo button', () => {
     const foot = en.slice(en.indexOf('id="footer"'));
     expect(foot).toContain('href="https://youtu.be/jXG3mmYQz1Q"');
     expect(foot).toContain('href="https://github.com/priyajani028/Form-Mitra/blob/main/docs/Form-Mitra-Pitch-Deck.pdf"');
     expect(foot).toContain('href="https://github.com/priyajani028/Form-Mitra"');
     expect(foot).toContain('href="/start?lang=en"');
     expect(foot).toContain('Demo with dummy data');
-    const button = foot.match(/<button[^>]*aria-expanded="false"[^>]*>/)?.[0] ?? '';
-    expect(button).toContain('aria-label="Scenario flipbook"');
-    expect(button).toMatch(/aria-controls="[^"]+"/);
-    expect(foot).not.toContain('coming soon'); // the popover opens only on a tap
+    const button = foot.match(/<button[^>]*class="lp-demo-round"[^>]*>/)?.[0] ?? '';
+    expect(button).toContain('aria-label="Demo"');
+    expect(button).toContain('aria-haspopup="dialog"');
+    // The picker is a closed dialog until the button opens it; each story links to /start in demo mode.
+    expect(foot).toMatch(/<dialog[^>]*class="lp-demo"(?![^>]*\bopen\b)/);
+    expect(foot).toContain('href="/start?lang=gu&amp;demo=birth"');
   });
 
   it('does not import the desk words', () => {

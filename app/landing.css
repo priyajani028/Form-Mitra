@@ -39,18 +39,18 @@
   font-family: inherit; font-weight: 700; font-size: 17px; line-height: 1.15; text-decoration: none; text-align: center; cursor: pointer; }
 /* calm pills: soft layered shadows, no outline. Primary: cobalt with cream text (6.5:1). Secondary: cream with cobalt text.
    They lift 1-2 px on hover with a deeper shadow and settle back on press. Upright: nothing on the page is tilted. */
-.lp-btn, .lp .lp-flip-btn { border: 0; border-radius: 999px;
+.lp-btn, .lp .lp-demo-round { border: 0; border-radius: 999px;
   transition: transform .3s ease-out, box-shadow .3s ease-out, background-color .3s; }
 .lp-btn-1 { background: var(--lp-cobalt); color: var(--lp-cream);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 2px rgba(31, 27, 22, .3), 0 4px 8px rgba(31, 27, 22, .16), 0 12px 24px rgba(31, 27, 22, .14); }
-.lp-btn-2, .lp .lp-flip-btn { background: var(--lp-cream); color: var(--lp-cobalt);
+.lp-btn-2, .lp .lp-demo-round { background: var(--lp-cream); color: var(--lp-cobalt);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .14), 0 4px 10px rgba(31, 27, 22, .1); }
-.lp-btn:hover, .lp .lp-flip-btn:hover { transform: translateY(-2px); }
+.lp-btn:hover, .lp .lp-demo-round:hover { transform: translateY(-2px); }
 .lp-btn-1:hover { background: var(--lp-cobalt-d);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 2px 3px rgba(31, 27, 22, .3), 0 8px 14px rgba(31, 27, 22, .2), 0 18px 32px rgba(31, 27, 22, .18); }
-.lp-btn-2:hover, .lp .lp-flip-btn:hover { background: #fff6e4;
+.lp-btn-2:hover, .lp .lp-demo-round:hover { background: #fff6e4;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(167, 120, 99, .5), 0 2px 4px rgba(31, 27, 22, .16), 0 8px 16px rgba(31, 27, 22, .14); }
-.lp-btn:active, .lp .lp-flip-btn:active { transform: translateY(0); transition-duration: .1s; }
+.lp-btn:active, .lp .lp-demo-round:active { transform: translateY(0); transition-duration: .1s; }
 .lp .lp-btn:disabled { background: #e3d6bd; color: #5c5446; box-shadow: none; transform: none; cursor: not-allowed; }
 /* focus ring: 3 px cobalt-dark (9:1 on cream), 3 px clear of the control; on a cobalt button the gap shows the page behind */
 .lp a:focus-visible, .lp button:focus-visible, .lp-bar a:focus-visible, .lp-bar button:focus-visible { outline: 3px solid var(--lp-cobalt-d); outline-offset: 3px; }
@@ -87,6 +87,13 @@
 }
 /* the hero has its own Staff sign-in; the bar drops it until both buttons fit in Gujarati and Hindi (about 620 px) */
 @media (max-width: 639.98px) { .lp-bar-staff { display: none; } }
+/* the demo button: icon and name; on narrow phones the icon alone (its name stays as the button's text for screen readers) */
+.lp-bar-demo { gap: 6px; }
+.lp-bar-demo svg { flex: none; }
+@media (max-width: 759.98px) {
+  .lp-bar .lp-bar-demo { padding: 8px 12px; }
+  .lp-bar-demo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 /* the language buttons stay 44 px; on narrow phones the name gives way instead (in Gujarati and Hindi the longer
    Start a form needs about 440 px with the name), and nothing in the bar wraps to two lines */
 .lp-brand span, .lp-bar .lp-btn { white-space: nowrap; }
@@ -501,15 +508,27 @@ div.lp-how-step:hover { background: transparent; }
 .lp-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lp-ink); text-decoration: underline; text-underline-offset: 3px; }
 .lp-links a:hover { color: var(--lp-cobalt-d); }
 .lp-dummy { font-size: 15px; color: var(--lp-ink); } /* ink, not ink-soft: ink-soft is 3.9:1 on the footer peach */
-/* the flipbook: a round book button; its note opens above the button row, from its left edge, so it stays on screen */
-.lp-footer .lp-ctas { position: relative; }
-.lp .lp-flip-btn { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; cursor: pointer;
+/* the demo button: round, mustard, a screen with a play mark; it opens the demo picker */
+.lp .lp-demo-round { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; cursor: pointer;
   background: var(--lp-mustard); color: var(--lp-ink); }
-.lp .lp-flip-btn[aria-expanded="true"] { background: #f1cd7c; }
-.lp-flip-pop { position: absolute; z-index: 2; left: 0; bottom: calc(100% + 10px); width: max-content; max-width: min(18rem, 100%); padding: 10px 14px;
-  border-radius: 12px; background: var(--lp-ink); color: var(--lp-cream); font-size: 15px; line-height: 1.35; font-weight: 600;
-  box-shadow: 0 6px 18px rgba(87, 53, 43, .25); }
-.lp-flip-pop[hidden] { display: none; }
+/* the demo picker: a dialog over the page, a card per story */
+.lp-demo { width: min(30rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 22px; background: var(--lp-cream);
+  color: var(--lp-ink); font-family: var(--lp-font); box-shadow: 0 20px 60px rgba(31, 27, 22, .3); }
+.lp-demo::backdrop { background: rgba(31, 27, 22, .45); }
+.lp-demo-box { padding: 20px 20px 22px; }
+.lp-demo-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lp-demo-head h2 { margin: 0; font-size: 24px; line-height: 1.2; }
+.lp-demo-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff6e4; color: var(--lp-ink); font-size: 26px; line-height: 1; cursor: pointer; }
+.lp-demo-lead { margin: 6px 0 14px; font-size: 15px; line-height: 1.4; }
+.lp-demo-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lp-demo-list a { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 14px 16px; border-radius: 16px; background: #fff; color: var(--lp-ink);
+  text-decoration: none; box-shadow: 0 0 0 1px rgba(167, 120, 99, .25), 0 4px 12px rgba(31, 27, 22, .08); transition: transform .15s, box-shadow .15s; }
+.lp-demo-list a:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--lp-cobalt), 0 6px 16px rgba(31, 27, 22, .12); }
+.lp-demo-name { font-size: 18px; font-weight: 800; line-height: 1.25; }
+.lp-demo-lang { align-self: start; padding: 2px 10px; border-radius: 999px; background: var(--lp-mustard); font-size: 14px; font-weight: 700; font-family: system-ui, sans-serif; }
+.lp-demo-blurb { grid-column: 1 / -1; font-size: 15px; line-height: 1.35; }
+.lp-demo a:focus-visible, .lp-demo button:focus-visible { outline: 3px solid var(--lp-cobalt-d); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .lp-demo-list a { transition: none; } .lp-demo-list a:hover { transform: none; } }
 @media (min-width: 900px) {
   .lp-footer { display: block; min-height: 100vh; min-height: 100svh; overflow: hidden; padding-top: 120px; }
 }
@@ -654,10 +673,12 @@ div.lp-how-step:hover { background: transparent; }
   .lp-hero-cards { gap: 8px; }
   .lp-hero-cards > div { animation: none; grid-area: auto; opacity: 1; }
   .lp-loop-a, .lp-loop-greet span, .lp-loop-mic::before, .lp-loop-mic::after, .lp-loop-heard, .lp-loop-reply { animation: none; }
-  .lp-btn, .lp .lp-flip-btn { transition: none; }
-  .lp-btn:hover, .lp .lp-flip-btn:hover { transform: none; }
+  .lp-btn, .lp .lp-demo-round { transition: none; }
+  .lp-btn:hover, .lp .lp-demo-round:hover { transform: none; }
   .lp-nav a { transition: none; }
   .lp-rise > *, .lp-rise > ul > li { transition: none; }
   .lp-clip-btn, .lp-cutting { transition: none; }
   .lp-clip-btn:hover, .lp-cutting:hover { transform: none; }
 }
+/* the picker's title keeps the landing's sans in every language, wherever the dialog sits (bar or footer) */
+html .lp-demo .lp-demo-head h2 { font-family: var(--lp-font); font-size: 24px; font-weight: 800; letter-spacing: 0; }

@@ -24,7 +24,7 @@ describe('a calm, upright page', () => {
   });
 
   it('keeps calm pill buttons: no outline, lift on hover, settle on press', () => {
-    expect(css).toMatch(/\.lp-btn, \.lp \.lp-flip-btn \{[^}]*border: 0[^}]*border-radius: 999px/);
+    expect(css).toMatch(/\.lp-btn, \.lp \.lp-demo-round \{[^}]*border: 0[^}]*border-radius: 999px/);
     expect(css).toMatch(/\.lp-btn:hover[^{]*\{[^}]*translateY\(-2px\)/);
     expect(css).toMatch(/\.lp-btn:active[^{]*\{[^}]*translateY\(0\)/);
   });

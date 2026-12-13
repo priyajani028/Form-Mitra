@@ -59,7 +59,8 @@ export const LANDING_KEYS: readonly string[] = [
   'landing.proof_title', 'landing.proof_citizen_title', 'landing.proof_citizen' /* [3] */, 'landing.proof_centre_title', 'landing.proof_centre' /* [4] */,
   'landing.proof_privacy_title', 'landing.proof_privacy' /* [3] */, 'landing.services_strip', 'landing.screens_label',
   'landing.footer_title', 'landing.footer_video', 'landing.footer_deck', 'landing.footer_code', 'landing.footer_dummy',
-  'landing.flipbook', 'landing.flipbook_soon',
+  'landing.demo', 'landing.demo_title', 'landing.demo_lead', 'landing.demo_close', 'landing.demo_birth_title', 'landing.demo_birth',
+  'landing.demo_income_title', 'landing.demo_income', 'landing.demo_tax_title', 'landing.demo_tax',
   'landing.art_alt_hero', 'landing.art_alt_queue', 'landing.art_alt_booth', 'landing.art_alt_counter', 'landing.art_alt_footer',
 ];
 

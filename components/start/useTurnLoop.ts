@@ -72,6 +72,9 @@ export function useTurnLoop({ router, setPaper, setNotice }: TurnLoopDeps) {
   const waiting = useRef(false);
   const [paused, setPaused] = useState(false);
   const runId = useRef(0);
+  // Demo mode (lib/demo.ts): Mitra never opens the mic or the keypad by herself, and the offline rules label every line,
+  // so a story goes the same way each time. Set by /start once it reads ?demo= from the address.
+  const demoRef = useRef(false);
 
   const setPhase = (p: Phase) => {
     phRef.current = p;
@@ -184,6 +187,7 @@ export function useTurnLoop({ router, setPaper, setNotice }: TurnLoopDeps) {
     // A private number is typed, never listened for: the keypad opens instead of the microphone. In keyboard mode Mitra
     // does not start listening by herself, nor after "wait a moment" (lib/typing.ts).
     const next = afterSpeech(out.session, done, kbRef.current, out.pause);
+    if (demoRef.current) return;
     if (next === 'keypad') setPad(true);
     else if (next === 'listen') void listen();
   }
@@ -204,7 +208,7 @@ export function useTurnLoop({ router, setPaper, setNotice }: TurnLoopDeps) {
     setMood('thinking');
     setHeard(p.privateEntry ? MASK : p.text);
     // Every sentence but the fast path goes to the model when one is set; it only labels, and the engine decides.
-    const h = getHealth();
+    const h = demoRef.current ? { ...getHealth(), llm: false } : getHealth();
     let hold: Promise<boolean> | undefined;
     let holdTimer: number | undefined;
     const replyReady = new AbortController();
@@ -313,7 +317,7 @@ export function useTurnLoop({ router, setPaper, setNotice }: TurnLoopDeps) {
 
   return {
     s, sRef, commit, say, mood, phase, phRef, heard, reading, paused, pad, setPad, kb, kbRef, setKb,
-    handleText, apply, hush, tap, quietTap, mic, restart,
+    handleText, apply, hush, tap, quietTap, mic, restart, demoRef,
   };
 }
 
