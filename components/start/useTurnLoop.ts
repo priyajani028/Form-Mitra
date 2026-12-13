@@ -22,15 +22,13 @@ import { clearSpeechCache, getHealth, listen as listenOnce, prefetchSpeech, spea
 import { MASK, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import type { Phase } from '@/lib/screen';
 import { afterSpeech, listensNow } from '@/lib/typing';
-import { wipeStored } from '@/lib/tabStorage';
+import { SESSION_KEY, wipeStored } from '@/lib/tabStorage';
 import { markService } from '@/lib/status';
 import { breakers } from '@/lib/breaker';
 import { viewTransition } from '@/components/Motion';
 import { asksAlts, paperAfterTurn, type PaperOpen } from '@/components/PaperPanel';
 import { ackLines, holdLine } from './lines';
 
-/** Where the session is kept for a reload (the same key as lib/printpage.ts SESSION_KEY). */
-const SESSION_KEY = 'formmitra.session';
 /** What was heard stays on screen this long once Mitra starts her reply. */
 const HEARD_CLEAR_MS = 1800;
 /**
