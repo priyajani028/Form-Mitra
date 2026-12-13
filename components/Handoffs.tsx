@@ -1,4 +1,9 @@
 'use client';
+/**
+ * Handoffs: the desk helper, a failed rule check, a paper the form cannot be done without, typing after repeated misses,
+ * and languages Mitra does not speak. Every button sends an ordinary input to the engine; nothing here decides anything
+ * or sends anything anywhere.
+ */
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Lang, Say, Session, SkillDoc } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
@@ -11,28 +16,10 @@ import Mitra from './Mitra';
 import GateTimer from './GateTimer';
 import { reducedMotion } from './Motion';
 import { DocPicture } from './DocPicture';
+import { BackArrowIcon, GlobeIcon, HandIcon, KeyboardIcon, RestartIcon } from './Icons';
 import './paper-need.css';
 
-/**
- * Handoffs: the desk helper, a failed rule check, typing after repeated misses, and languages Mitra does not speak.
- * Every button sends an ordinary input to the engine; nothing here decides anything or sends anything anywhere.
- */
 export type HandoffAct = 'human_help' | 'unsupported_lang';
-
-const Ic = ({ size = 20, children }: { size?: number; children: ReactNode }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {children}
-  </svg>
-);
-const HandIcon = ({ size }: { size?: number }) => (
-  <Ic size={size}><circle cx="10" cy="8" r="3.4" /><path d="M3.5 20a6.5 6.5 0 0 1 11-4.7" /><path d="M16 14l2.6-8.6" /><circle cx="19" cy="4" r="1.4" fill="currentColor" /></Ic>
-);
-const GlobeIcon = ({ size }: { size?: number }) => (
-  <Ic size={size}><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5s1.2-6.1 3.8-8.5z" /></Ic>
-);
-const BackArrow = ({ size }: { size?: number }) => <Ic size={size}><path d="M10 6l-6 6 6 6M4 12h16" /></Ic>;
-const Restart = ({ size }: { size?: number }) => <Ic size={size}><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" /></Ic>;
-const KeysIcon = ({ size }: { size?: number }) => <Ic size={size}><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><path d="M6.5 10h.01M10.5 10h.01M14.5 10h.01M18 10h.01M7 14h10" /></Ic>;
 
 /** The small "Desk helper" and "Other language" buttons, on every screen. */
 export function HandoffBar({ lang, helper, onAct }: { lang: Lang; helper: boolean; onAct: (a: HandoffAct) => void }) {
@@ -48,7 +35,7 @@ export function HandoffBar({ lang, helper, onAct }: { lang: Lang; helper: boolea
   );
 }
 
-interface Props {
+interface HandoffsProps {
   s: Session;
   say: Say[];
   onAct: (a: HandoffAct) => void;
@@ -65,7 +52,7 @@ interface Props {
 }
 
 /** What the conversation screen shows for a handoff, in this order: "Helper needed", other language, failed rule, typing. */
-export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang, onSession, gateSecs, onHave }: Props) {
+export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang, onSession, gateSecs, onHave }: HandoffsProps) {
   const lang = s.lang;
   const gate = failedGate(s);
   const paper = paperStop(s);
@@ -98,7 +85,7 @@ export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang,
 
       {offersTyping(s) && (
         <div className="hbtns row2">
-          <button className="btn" onClick={onType}><KeysIcon size={22} /> {t(lang, currentField(s)?.type === 'regno' ? 'ui.keypad' : 'helper.type')}</button>
+          <button className="btn" onClick={onType}><KeyboardIcon size={22} /> {t(lang, currentField(s)?.type === 'regno' ? 'ui.keypad' : 'helper.type')}</button>
           {!s.helper && <button className="btn" onClick={() => onAct('human_help')}><HandIcon size={22} /> {t(lang, 'helper.call')}</button>}
         </div>
       )}
@@ -106,72 +93,75 @@ export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang,
   );
 }
 
-/**
- * Stopped at a failed rule check: the rule, the countdown back to the start (components/hooks/useGateCountdown.ts) and every way on,
- * which all stay after the helper is called: change the answer (that rule question again), call the helper, start again.
- * On a phone the card may not fit below Mitra's words, so its buttons are scrolled into view when it opens and when the
- * helper banner appears above it.
- */
+/** Stopped at a failed rule check: the rule, then every way on (see StopCard); "Change my answer" asks that rule again. */
 function GateCard({ lang, failKey, helper, secs, onAct, onBack, onRestart }: {
   lang: Lang; failKey: string; helper: boolean; secs: number | null; onAct: (a: HandoffAct) => void; onBack: () => void; onRestart: () => void;
 }) {
-  const btns = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    btns.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
-  }, [helper]);
   return (
-    <Card className="hcard gatefail gstop">
-      <div className="gfhead">
-        <Mitra mood="confused" />
-        <div>
-          <h3>{t(lang, 'gate.title')}</h3>
-          <p>{t(lang, failKey)}</p>
-        </div>
-      </div>
-      <GateTimer lang={lang} secs={secs} totalSecs={Math.round(GATE_RETURN_MS / 1000)} />
-      <div className="hbtns" ref={btns}>
-        {!helper && <button className="btn hprimary" onClick={() => onAct('human_help')}><HandIcon size={22} /> {t(lang, 'helper.call')}</button>}
-        <div className="hbtns row2">
-          <button className="btn" onClick={onBack}><BackArrow size={20} /> {t(lang, 'gate.change')}</button>
-          <button className="btn" onClick={onRestart}><Restart size={20} /> {t(lang, 'ui.restart')}</button>
-        </div>
-      </div>
-    </Card>
+    <StopCard
+      lang={lang} className="hcard gatefail gstop" figure={<Mitra mood="confused" />} title={t(lang, 'gate.title')}
+      helper={helper} secs={secs} onAct={onAct} backLabel={t(lang, 'gate.change')} onBack={onBack} onRestart={onRestart}
+    >
+      <p>{t(lang, failKey)}</p>
+    </StopCard>
   );
 }
 
 /**
- * Stopped at a paper the form cannot be done without (lib/engine.ts paperStop): the paper's picture and name, why it is needed,
- * that the form cannot be filled without it, the countdown back to the start, and every way on: call the helper, "I have it
- * after all" (the paper back, and the papers step goes on), start again. Laid out like the failed rule check's card.
+ * Stopped at a paper the form cannot be done without (lib/engine.ts paperStop): the paper's picture and name, why it is needed
+ * and that the form cannot be filled without it, then every way on (see StopCard); "I have it after all" brings the paper
+ * back and the papers step goes on.
  */
 function PaperStopCard({ lang, doc, helper, secs, onAct, onHave, onRestart }: {
   lang: Lang; doc: SkillDoc; helper: boolean; secs: number | null; onAct: (a: HandoffAct) => void; onHave: () => void; onRestart: () => void;
+}) {
+  const name = t(lang, doc.labelKey);
+  const key = doc.alternatives?.length ? 'stop.no_form_alt' : 'stop.no_form';
+  const figure = (
+    <div className="ps-pic" aria-hidden="true">
+      <DocPicture pic={getPicture(ownKind(doc))} />
+    </div>
+  );
+  return (
+    <StopCard
+      lang={lang} className="hcard gatefail gstop paperstop" figure={figure} title={<>{t(lang, 'stop.title')}: {name}</>}
+      helper={helper} secs={secs} onAct={onAct} backLabel={t(lang, 'stop.have')} onBack={onHave} onRestart={onRestart}
+    >
+      <p>{t(lang, doc.needKey)}</p>
+      <p className="ps-no">{t(lang, key, { doc: inline(lang, name), proof: proofOf(lang, doc) })}</p>
+    </StopCard>
+  );
+}
+
+/**
+ * The card of a stop (a failed rule check or a missing paper): a figure beside the title and the lines under it, the countdown
+ * back to the start (components/hooks/useGateCountdown.ts) and every way on, which all stay after the helper is called: call
+ * the helper, go back (`backLabel`), start again. On a phone the card may not fit below Mitra's words, so its buttons are
+ * scrolled into view when it opens and when the helper banner appears above it.
+ */
+function StopCard({ lang, className, figure, title, children, helper, secs, onAct, backLabel, onBack, onRestart }: {
+  lang: Lang; className: string; figure: ReactNode; title: ReactNode; children: ReactNode; helper: boolean; secs: number | null;
+  onAct: (a: HandoffAct) => void; backLabel: string; onBack: () => void; onRestart: () => void;
 }) {
   const btns = useRef<HTMLDivElement>(null);
   useEffect(() => {
     btns.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   }, [helper]);
-  const name = t(lang, doc.labelKey);
-  const key = doc.alternatives?.length ? 'stop.no_form_alt' : 'stop.no_form';
   return (
-    <Card className="hcard gatefail gstop paperstop">
+    <Card className={className}>
       <div className="gfhead">
-        <div className="ps-pic" aria-hidden="true">
-          <DocPicture pic={getPicture(ownKind(doc))} />
-        </div>
+        {figure}
         <div>
-          <h3>{t(lang, 'stop.title')}: {name}</h3>
-          <p>{t(lang, doc.needKey)}</p>
-          <p className="ps-no">{t(lang, key, { doc: inline(lang, name), proof: proofOf(lang, doc) })}</p>
+          <h3>{title}</h3>
+          {children}
         </div>
       </div>
       <GateTimer lang={lang} secs={secs} totalSecs={Math.round(GATE_RETURN_MS / 1000)} />
       <div className="hbtns" ref={btns}>
         {!helper && <button className="btn hprimary" onClick={() => onAct('human_help')}><HandIcon size={22} /> {t(lang, 'helper.call')}</button>}
         <div className="hbtns row2">
-          <button className="btn" onClick={onHave}><BackArrow size={20} /> {t(lang, 'stop.have')}</button>
-          <button className="btn" onClick={onRestart}><Restart size={20} /> {t(lang, 'ui.restart')}</button>
+          <button className="btn" onClick={onBack}><BackArrowIcon size={20} /> {backLabel}</button>
+          <button className="btn" onClick={onRestart}><RestartIcon size={20} /> {t(lang, 'ui.restart')}</button>
         </div>
       </div>
     </Card>

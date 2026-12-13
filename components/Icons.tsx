@@ -65,3 +65,11 @@ export const CareIcon = ({ size }: P) => (
 export const GovernmentIcon = ({ size }: P) => (
   <S size={size}><path d="M3 9.5h18L12 4z" /><path d="M6 12.5v5M10 12.5v5M14 12.5v5M18 12.5v5" /><path d="M3.5 20.5h17" /></S>
 );
+/* the hand-offs (components/Handoffs.tsx): the desk helper, another language, going back */
+export const HandIcon = ({ size }: P) => (
+  <S size={size}><circle cx="10" cy="8" r="3.4" /><path d="M3.5 20a6.5 6.5 0 0 1 11-4.7" /><path d="M16 14l2.6-8.6" /><circle cx="19" cy="4" r="1.4" fill="currentColor" /></S>
+);
+export const GlobeIcon = ({ size }: P) => (
+  <S size={size}><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5s1.2-6.1 3.8-8.5z" /></S>
+);
+export const BackArrowIcon = ({ size }: P) => <S size={size}><path d="M10 6l-6 6 6 6M4 12h16" /></S>;
