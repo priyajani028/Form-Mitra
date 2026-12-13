@@ -5,7 +5,7 @@ import { skillOf } from '@/lib/engine';
 import { clearSpeechCache, stopSpeaking } from '@/lib/voice';
 import { countdownUp, crossedMark, printTimerLine, REMIND_AT, restoreCountdown } from '@/lib/countdown';
 import { loadCountdown, SESSION_KEY, wipeStored } from '@/lib/tabStorage';
-import { usePrintCountdown } from '@/components/usePrintCountdown';
+import { usePrintCountdown } from '@/components/hooks/usePrintCountdown';
 
 /**
  * What the two end screens (the token page and the print page) share. useEndSession reads the finished session once
