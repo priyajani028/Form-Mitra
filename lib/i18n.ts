@@ -1,3 +1,8 @@
+/**
+ * Every sentence Mitra says or shows, in Gujarati, Hindi and English (i18n/*.json), and the language list.
+ * t() fills one sentence's {placeholders}; tl() reads a list of lines; monthNames() and digitWords() serve the date and token
+ * readers. Shared by the browser and the server.
+ */
 import gu from '../i18n/gu.json';
 import hi from '../i18n/hi.json';
 import en from '../i18n/en.json';
@@ -10,10 +15,16 @@ const dict: Record<Lang, Dict> = {
   en: en as unknown as Dict,
 };
 
+/** The locale of each language, for the browser's and the vendor's speech services. */
+export const LOCALE: Record<Lang, string> = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' };
+
+/** True for a language the app speaks: the check every route makes on a `lang` it is sent. */
+export const isLang = (v: unknown): v is Lang => v === 'gu' || v === 'hi' || v === 'en';
+
 export const LANGS: { code: Lang; label: string; bcp: string }[] = [
-  { code: 'gu', label: 'ગુ', bcp: 'gu-IN' },
-  { code: 'hi', label: 'हि', bcp: 'hi-IN' },
-  { code: 'en', label: 'En', bcp: 'en-IN' },
+  { code: 'gu', label: 'ગુ', bcp: LOCALE.gu },
+  { code: 'hi', label: 'हि', bcp: LOCALE.hi },
+  { code: 'en', label: 'En', bcp: LOCALE.en },
 ];
 
 export function t(lang: Lang, key: string, vars?: Record<string, string | number>): string {

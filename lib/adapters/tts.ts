@@ -1,9 +1,15 @@
+/**
+ * Text to speech on the server: Sarvam when SARVAM_API_KEY is set, in a voice from lib/voices.json, else an adapter that
+ * throws KeyNotSet, so the browser speaks instead. createTts picks one; mockTts is the test double.
+ */
 import type { Env } from '../env';
+import { LOCALE } from '../i18n';
 import { findVoice, ttsPace } from '../voices';
 import { KeyNotSet, UpstreamError, failFrom, isTimeout, type FetchLike, type TtsAdapter } from './types';
 
-const CODES = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' } as const;
 export const MAX_TTS_CHARS = 500;
+/** How long one line may take at the vendor. The browser says a late line in its own voice sooner (lib/voice sayTimeoutMs). */
+const TTS_VENDOR_TIMEOUT_MS = 15_000;
 
 /**
  * Output settings, from Sarvam's text-to-speech docs. mp3 is the format they suggest for web and mobile.
@@ -27,7 +33,7 @@ export function sarvamTts(env: Env, doFetch: FetchLike = fetch): TtsAdapter {
           headers: { 'Content-Type': 'application/json', 'api-subscription-key': env.sarvamKey },
           body: JSON.stringify({
             text,
-            language_code: CODES[lang],
+            language_code: LOCALE[lang],
             model: voice?.model ?? env.ttsModel,
             speaker: voice?.id ?? env.ttsSpeaker,
             // Slower speech is made slower by the vendor, never stretched in the browser.
@@ -35,7 +41,7 @@ export function sarvamTts(env: Env, doFetch: FetchLike = fetch): TtsAdapter {
             ...TTS_OUTPUT,
             ...(env.ttsTemperature !== undefined ? { temperature: env.ttsTemperature } : {}),
           }),
-          signal: AbortSignal.timeout(15_000),
+          signal: AbortSignal.timeout(TTS_VENDOR_TIMEOUT_MS),
         });
       } catch (e) {
         throw new UpstreamError('voice service unreachable', isTimeout(e) ? 'timeout' : 'vendor');
