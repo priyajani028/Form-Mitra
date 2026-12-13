@@ -11,7 +11,7 @@ import { newSession } from '@/lib/engine';
 import { browserVoiceAvailable, clearSpeechCache, loadHealth, prefetchSpeech, stopListening, stopSpeaking } from '@/lib/voice';
 import { warmModel } from '@/lib/turn';
 import { langFromSearch } from '@/lib/landing';
-import { resumeFromPrint, wipeStored } from '@/lib/printpage';
+import { resumeFromPrint, wipeStored } from '@/lib/tabStorage';
 import { resumeFromGate } from '@/lib/gatestop';
 import { readyLines } from './lines';
 

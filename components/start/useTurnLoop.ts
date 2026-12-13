@@ -22,7 +22,7 @@ import { clearSpeechCache, getHealth, listen as listenOnce, prefetchSpeech, spea
 import { MASK, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
 import type { Phase } from '@/lib/screen';
 import { afterSpeech, listensNow } from '@/lib/typing';
-import { wipeStored } from '@/lib/printpage';
+import { wipeStored } from '@/lib/tabStorage';
 import { markService } from '@/lib/status';
 import { breakers } from '@/lib/breaker';
 import { viewTransition } from '@/components/Motion';

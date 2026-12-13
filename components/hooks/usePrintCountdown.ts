@@ -1,9 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { PRINT_RETURN_MS } from '@/lib/thresholds';
-import {
-  loadCountdown, nextCountdown, remainingMs, restoreCountdown, saveCountdown, secondsLeft, type Countdown, type CountdownEvent,
-} from '@/lib/printpage';
+import { nextCountdown, remainingMs, restoreCountdown, secondsLeft, type Countdown, type CountdownEvent } from '@/lib/countdown';
+import { loadCountdown, saveCountdown } from '@/lib/tabStorage';
 
 /**
  * The print page's countdown (rules in lib/printpage.ts). Runs while `active`; calls `onDone` once when the time is up.

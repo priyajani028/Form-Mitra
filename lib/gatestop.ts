@@ -1,6 +1,7 @@
 import type { Out, Session } from './types';
 import { failedGate, paperStop, promptFor } from './engine';
-import { countdownUp, restoreCountdown, SESSION_KEY, type Countdown } from './printpage';
+import { countdownUp, restoreCountdown, type Countdown } from './countdown';
+import { SESSION_KEY } from './tabStorage';
 import { PRINT_RETURN_MS } from './thresholds';
 
 /**

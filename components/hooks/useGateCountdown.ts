@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { remainingMs, restoreCountdown, secondsLeft } from '@/lib/printpage';
+import { remainingMs, restoreCountdown, secondsLeft } from '@/lib/countdown';
 import { clearGateCountdown, GATE_RETURN_MS, loadGateCountdown, saveGateCountdown } from '@/lib/gatestop';
 
 /**

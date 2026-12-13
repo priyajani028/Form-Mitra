@@ -1,7 +1,7 @@
 'use client';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { clockText } from '@/lib/printpage';
+import { clockText } from '@/lib/countdown';
 import { CountdownRing } from './CountdownRing';
 import './PrintCountdown.css';
 
