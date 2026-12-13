@@ -5,9 +5,9 @@
 **A voice-first form helper for India's civic centres.**
 Speak in Gujarati, Hindi or English. Mitra asks one question at a time, shows you where to look on your papers, spells every name back to you, and sends the confirmed form to the counter with a 4-digit token (or prints it), with the list of papers to bring.
 
-[**Try it live**](https://form-mitra-alpha.vercel.app/) · [Demo video](https://youtu.be/jXG3mmYQz1Q) · [Pitch deck (PDF)](docs/Form-Mitra-Pitch-Deck.pdf) · [Run it in one command](#run-it-in-one-command)
+[**Try it live**](https://form-mitra-alpha.vercel.app/) · [Demo video](https://youtu.be/jXG3mmYQz1Q) · [Pitch deck (PDF)](docs/Form-Mitra-Pitch-Deck.pdf) · [Run it in one command](#run-it-in-one-command) · [Read the code in 10 minutes](#reading-the-code-in-10-minutes)
 
-![Next.js 14](https://img.shields.io/badge/Next.js-14-000?logo=nextdotjs) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white) ![Tests](https://img.shields.io/badge/tests-2538%20passing-2ea44f) ![Docker](https://img.shields.io/badge/docker%20compose-up-2496ed?logo=docker&logoColor=white) ![No keys needed](https://img.shields.io/badge/keys-none%20required-f5a623)
+![Next.js 14](https://img.shields.io/badge/Next.js-14-000?logo=nextdotjs) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white) ![Tests](https://img.shields.io/badge/tests-2538%20passing-2ea44f) ![Docker](https://img.shields.io/badge/docker%20compose-up-2496ed?logo=docker&logoColor=white) ![No keys needed](https://img.shields.io/badge/keys-none%20required-f5a623) ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 <img src="docs/images/welcome.jpg" alt="Form Mitra welcome screen in Gujarati: Mitra says Namaste, with one large microphone button" width="820">
 
@@ -74,6 +74,72 @@ Every form in the catalogue is filled end to end, in all three languages.
 
 Each service is a pack in [`skills/`](skills) (rules, papers, fields, help texts, print layout) plus its sentences in [`i18n/`](i18n). Adding a form needs no change to the engine or the screens. Services and offices follow public Ahmedabad (AMC) and Surat (SMC) information from November 2026 and must be checked with the corporation before real use.
 
+## How it works
+
+<img src="docs/images/architecture.svg" alt="Diagram of one turn and the hand-off. The citizen speaks; Mitra listens by mic, keyboard or keypad, with Sarvam speech as an option. A fast path sends plain yes/no, numbers and dates straight to the engine; other sentences go to /api/interpret, where Claude labels them, or the offline rules do when there is no key or the call times out. The engine, the only place state changes, sends the next question to be spoken back. When all is confirmed, /api/submit checks the form again and encrypts it into Supabase or memory for 24 hours; the token screen says a 4-digit token, the clerk types it on the counter desk. Print is the fallback." width="100%">
+
+Each turn, Mitra listens. Plain answers (a yes or no, a number, a date) take the **fast path** straight to the engine; everything else goes to `/api/interpret`, where a model labels it, or to the offline rules when there is no key or the call times out.
+The **engine** checks every value in code, reads it back and asks the next question.
+When the whole form is confirmed, `/api/submit` checks it again, encrypts it and stores it, and the person gets a **4-digit token** to tell the clerk at the **counter desk**. Printing is the fallback.
+Source: [`docs/architecture.excalidraw`](docs/architecture.excalidraw).
+
+## Code map
+
+| Where | What is in it |
+|---|---|
+| [`skills/`](skills) | One JSON pack per form; `index.json`, the catalogue on the welcome screen; `papers.json`, the kinds of paper that may be brought instead |
+| [`i18n/`](i18n) | Every sentence Mitra says or shows, in `gu.json`, `hi.json` and `en.json`; the counter desk's own sentences in `desk.*.json` |
+| [`app/`](app) | Pages and API routes: the landing page, `/start`, the end screens `/token` and `/print`, the staff desk `app/[desk]/`, the demo desk, and `app/api/` (health, stt, say, interpret, submit) |
+| [`lib/engine/`](lib/engine) | The conversation's state machine, and the only place its state changes: one turn (`step.ts`), papers, details, changes, questions, choosing a form, and what the screens read (`view.ts`) |
+| [`lib/intents/`](lib/intents) | Offline understanding: the word lists and rules that label a sentence (yes/no, commands, papers, questions, the review) in three languages and Hinglish |
+| [`lib/turn/`](lib/turn) | One turn in the browser: hide private numbers, take the fast path or call the model, and merge the model's label with the offline one |
+| [`lib/adapters/`](lib/adapters) | Vendors behind interfaces, each with a no-key version and a test double: speech to text, text to speech, the model (Claude, Gemini or Groq) with its prompt, `sanitize()` and guards, and `store/` for sent forms (Supabase or memory, sealed) |
+| [`lib/voice/`](lib/voice) | The browser's voice: listening, speaking, the server-audio cache, the voice settings and Mitra's lip sync |
+| [`lib/submit/`](lib/submit) | A confirmed form on its way to the counter: the payload, the server's check, the 4-digit token and the send |
+| [`lib/desk/`](lib/desk) | The counter desk's server side: staff sign-in, the hidden address, and what the list and an open form show |
+| `lib/*.ts` | One job per file: parsers, the name speller, check-ins, prepared answers, papers, privacy, sealing (`seal.ts`), settings (`env.ts`), timings (`thresholds.ts`), shared types (`types.ts`) |
+| [`components/start/`](components/start) | The parts of `/start`: header, welcome, Mitra's stage, field and review cards, dock, typing sheet, and the turn loop (`useTurnLoop.ts`) |
+| [`components/desk/`](components/desk) | The counter desk's screen parts, shared by the real desk and the demo |
+| [`components/landing/`](components/landing) | The landing page: its scenes, art placement and scroll story |
+| `components/*.tsx` | Shared widgets: Mitra, the paper tiles and panel, keypad, catalogue, hand-offs, print sheet |
+| [`middleware.ts`](middleware.ts), [`next.config.mjs`](next.config.mjs) | The origin check on every API call; CSP, HSTS and the microphone-only permissions policy |
+| [`tests/`](tests) | Vitest: unit, contract and phrase-set tests ([`tests/phrases.json`](tests/phrases.json)) |
+| [`scripts/`](scripts) | `npm run doctor` (`scripts/doctor.mjs`), the commit guard, password hashing, the build's chunk check |
+| [`public/`](public) | Paper pictures (`public/docs/`), Mitra's art, icons and the service worker (`sw.js`) |
+| [`supabase/`](supabase) | The SQL migrations for the counter's table |
+| [`design/`](design) | The landing page's source art (`npm run landing:images` turns it into `public/landing/`) |
+| [`docs/`](docs) | The papers' sources, the diagram, the pitch deck and the project's history |
+
+## Reading the code in 10 minutes
+
+Each file starts with a comment that says what it does and where to begin. Read these in order:
+
+1. **A form, as data.** [`skills/birth-cert-name-correction.json`](skills/birth-cert-name-correction.json): its rule questions (`gates`), papers (`documents`), details (`fields`) and print layout. Each `…Key` names a sentence in [`i18n/en.json`](i18n/en.json) and its Gujarati and Hindi twins.
+2. **The shared shapes.** [`lib/types.ts`](lib/types.ts): `Skill` (a pack), `Session` (the conversation so far), `Interp` (what a sentence meant) and `Out` (the engine's reply: the new session and the lines to say).
+3. **The engine.** [`lib/engine/index.ts`](lib/engine/index.ts) lists the steps and modules. [`lib/engine/step.ts`](lib/engine/step.ts) has `step()`, which takes one turn and returns the new session and the lines to say.
+4. **One turn.** [`lib/turn/index.ts`](lib/turn/index.ts) maps the path a sentence takes. [`lib/turn/route.ts`](lib/turn/route.ts) labels it with the offline rules (`lib/intents/`) and picks the fast path or the model.
+5. **What is kept of the model's answer.** [`lib/adapters/sanitize.ts`](lib/adapters/sanitize.ts) keeps only known labels and ids, and passes any words the model wrote through [`lib/adapters/guards.ts`](lib/adapters/guards.ts).
+6. **The start page.** [`app/start/page.tsx`](app/start/page.tsx) puts the screen together. [`components/start/useTurnLoop.ts`](components/start/useTurnLoop.ts) runs the loop: listen, understand, let the engine take the turn, speak.
+7. **Sending.** [`app/api/submit/route.ts`](app/api/submit/route.ts) and [`lib/submit/check.ts`](lib/submit/check.ts): the server checks the form again, stores it sealed ([`lib/adapters/store/`](lib/adapters/store)) and returns the token.
+8. **The counter desk.** [`lib/desk/server.ts`](lib/desk/server.ts) keeps the desk hidden unless it is set up. [`app/[desk]/Desk.tsx`](app/%5Bdesk%5D/Desk.tsx) is the clerk's screen.
+
+## Glossary
+
+| Word | Meaning | In the code |
+|---|---|---|
+| **Skill, pack** | One form, as data: its gates, papers, fields and print layout. No form has code of its own | `skills/*.json`, `lib/skills.ts` |
+| **Gate** | A yes/no rule question that decides whether the form fits ("Is the child's birth registered in Ahmedabad?"). A "no" stops and says why | `gates`, the `GATES` step |
+| **Field** | One detail the form asks for: a registration number, a name, a date, an amount or a short text | `fields`, the `FIELDS` step, `lib/engine/fields.ts` |
+| **Papers, docs** | The documents the person brings to the counter. Not this repo's `docs/` folder | `documents`, the `DOCS` step, pictures in `public/docs/` |
+| **Alternative** | A paper the counter may take in place of a listed one (a ration card for an electricity bill as address proof). Offered only if [`docs/papers-sources.md`](docs/papers-sources.md) lists it | `alternatives`, `skills/papers.json`, `lib/engine/alternatives.ts` |
+| **Read-back** | Mitra says a value back ("R-U-D-R-A, Rudra Mahendrabhai Patel. Correct?") and keeps it only after a yes | `readback.*` in `i18n/`, `lib/engine/prompts.ts` |
+| **Fast path** | A turn that code answers at once with no model call: a plain yes or no, a language name, a bare command, a tap, or a number or date the field's parser accepts | `routeTurn` in `lib/turn/route.ts` |
+| **Check-in** | A sentence said to Mitra herself ("can you hear me?", "thank you", "wait"). She answers with a fixed line and asks the waiting question again | `lib/checkin.ts`, `CHECKIN_FAQ` in `lib/faq.ts` |
+| **Hand-off, desk helper** | Mitra hands the person to a member of staff at the centre: after a failed rule, a missing paper the form cannot do without, repeated misses, or on request. The screen shows "Helper needed"; nothing is sent anywhere | `components/Handoffs.tsx` |
+| **Token** | The 4-digit number the person tells the clerk. It finds their form on the counter desk | `lib/submit/token.ts`, `app/token/` |
+| **Counter desk** | The clerk's screen, at an unlisted address (`COUNTER_PATH`) with a staff sign-in | `app/[desk]/`, `lib/desk/`, `components/desk/` |
+| **Sealing** | Encrypting a sent form on the server before it is stored (AES-256-GCM). Only the desk's signed-in routes open it | `lib/seal.ts`, `lib/adapters/store/sealing.ts` |
+
 ## Run it in one command
 
 ```bash
@@ -92,6 +158,8 @@ COUNTER_USERS='desk1:scrypt:<salt>:<hash>' COUNTER_PATH='<your-own-segment>' doc
 ```
 
 `COUNTER_PATH` is the desk's address, one segment of 8 to 64 letters, digits, `-` or `_` that you make up (say `desk-` and a few random characters). Then sign in at **http://localhost:3000/&lt;your-own-segment&gt;** as `desk1` with that password. Without Supabase settings the sent forms are kept in the server's memory (lost on restart); see [Counter desk and Supabase](#counter-desk-and-supabase).
+
+To see the desk without setting anything up, open **http://localhost:3000/desk-demo**: sample forms, any sign-in works, and nothing is saved.
 
 ## Install on a phone
 
@@ -121,24 +189,7 @@ A vendor that hangs rather than failing fast would make every turn wait the full
 
 **The model never decides.** It may label a sentence, copy out what was said and reword prepared answers it cites. Eligibility, validation, every state change, the read-backs and the printout are plain, tested code in [`lib/engine/`](lib/engine). Model output is checked by [`sanitize()`](lib/adapters/sanitize.ts) and the [guards](lib/adapters/guards.ts) before anything is said.
 
-## How it is built
-
-```mermaid
-flowchart LR
-  P(["Citizen speaks<br/>gu / hi / en"]) --> L["Listen<br/>browser or Sarvam"]
-  L --> F{"Fast path?<br/>yes/no, number,<br/>date, command"}
-  F -- yes --> E
-  F -- no --> M["Model labels and copies<br/>Claude / Gemini / Groq<br/>or local rules"]
-  M --> G["Sanitize and guard<br/>known ids only"]
-  G --> E["Engine: validate in code<br/>lib/engine/"]
-  E --> R["Read back and spell<br/>from language files"]
-  R --> S["Speak<br/>Sarvam or browser"]
-  S --> P
-  E -- "all confirmed" --> SUB["Send to the counter<br/>checked again on the server,<br/>4-digit token"]
-  SUB --> DB[("Supabase, or memory<br/>deleted within 24 h")]
-  DB --> DESK["Counter desk<br/>staff sign-in"]
-  SUB -. "if it fails" .-> PR["Print: SAMPLE form,<br/>QR, checklist"]
-```
+## Stack, tests, privacy and security
 
 | | |
 |---|---|
@@ -164,6 +215,10 @@ flowchart LR
 - Priya Jani
 - Anurag Bansal
 
+## License
+
+MIT. See [LICENSE](LICENSE).
+
 ---
 
 # Engineering notes
@@ -187,12 +242,13 @@ At any point the person can say "what is this?", "why?", "I don't have it", "go 
 
 ## Architecture
 
-One Next.js app. The browser does the conversation; the server wraps optional vendors and keeps sent forms for the counter.
+One Next.js app. The browser does the conversation; the server wraps optional vendors and keeps sent forms for the counter. Where each part lives is in the [code map](#code-map).
 
 ```mermaid
 flowchart LR
   subgraph browser["Browser (phone or tablet)"]
     ui["Screens<br/>app/start/page.tsx, components/start"]
+    turn["One turn<br/>lib/turn/ (fast path or model)"]
     engine["Conversation engine<br/>lib/engine/ (state machine)"]
     local["Local understanding<br/>lib/intents/, parsers, speller"]
     voice["Voice layer<br/>lib/voice/"]
@@ -206,12 +262,14 @@ flowchart LR
     ad["Adapters<br/>lib/adapters/"]
   end
   desk["Counter desk at /COUNTER_PATH<br/>app/[desk] (staff)"]
-  ui --> engine
+  ui --> turn
+  turn --> local
+  turn --> engine
   engine --> local
   ui --> voice
   engine --> store
   voice -->|"browser speech, or"| api
-  ui -->|"every sentence but the fast path"| api
+  turn -->|"every sentence but the fast path"| api
   api --> mw
   api --> ad
   ad --> sarvam["Sarvam<br/>speech to text, text to speech"]
@@ -222,18 +280,6 @@ flowchart LR
   capi --> ad
   ad --> db[("Supabase table, or memory<br/>deleted within 24 h")]
 ```
-
-| Part | Where | Job |
-|---|---|---|
-| Engine | `lib/engine/` | The fixed state machine `WELCOME → REQUEST → GATES → DOCS → FIELDS → REVIEW → PRINT`. The only place conversation state changes |
-| Skills | `skills/*.json` | Each form is data: gates, documents, fields, validators, print layout. No form-specific app code |
-| Text | `i18n/{gu,hi,en}.json` | Every spoken and shown sentence |
-| Understanding | `lib/intents/`, `lib/parsers.ts`, `lib/speller.ts` | Offline matching and the Gujarati/Hindi to Latin name speller |
-| Voice | `lib/voice/` | Browser listening and speaking, with the server voices as an upgrade and the browser as the fallback |
-| Adapters | `lib/adapters/` | One module per vendor job (`stt.ts`, `tts.ts`, `interpret.ts`, `store/`), each with an interface, a no-key version and a test double |
-| Counter | `lib/submit/`, `lib/adapters/store/`, `app/token`, `app/[desk]`, `app/api/submit`, `lib/desk/` | The payload and its server check, the token, the store (Supabase over PostgREST, or memory), the token screen, and the staff desk with its sign-in (`lib/desk/auth.ts`). The desk is one top-level segment, `app/[desk]`, that answers 404 unless it equals `COUNTER_PATH`; its API is under it (`app/[desk]/api`) and its words are in `i18n/desk.{gu,hi,en}.json`, loaded only there |
-| Config | `lib/env.ts` | Typed, validated environment. Every value optional |
-| Guard | `middleware.ts`, `next.config.mjs` | Origin check on API calls; CSP, HSTS and a microphone-only permission policy |
 
 ### What happens in one turn
 
@@ -413,32 +459,17 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 |---|---|
 | `/` | The landing page: the story of one visit, in Gujarati, Hindi or English, with two doors (Start a form, Staff sign-in). It reads with JavaScript off; wide screens with motion allowed get the scroll story |
 | `/start` | The app (`/start?lang=gu`, `hi` or `en` opens it in that language) |
+| `/token` | The end screen after sending: the 4-digit token, said aloud, and the papers to bring |
+| `/print` | The print sheet, the fallback |
 | `/desk-demo` | A demo of the counter desk with sample forms: any sign-in works, nothing is sent and no form data is saved |
-| `/<COUNTER_PATH>` | The real counter desk, for staff |
-
-## Layout
-
-```
-app/               landing (page.tsx), the app (start/, token/, print/), the demo desk (desk-demo/), the staff desk ([desk]/, at /<COUNTER_PATH>), manifest, API routes (app/api)
-components/landing/ the landing page's scenes, art placement and scroll story
-components/        Mitra character, Waveform, field and document widgets, shared UI, icons
-public/sw.js       the service worker (offline first screen, see Service worker and privacy)
-lib/engine/        the state machine
-lib/intents/       offline intent matching          lib/parsers.ts   numbers, dates, names
-lib/turn/          fast path and the model call     lib/adapters/guards.ts  checks on model-written text
-lib/speller.ts     Gujarati/Hindi to Latin          lib/voice/       browser voice layer
-lib/adapters/      one module per vendor job        lib/env.ts       typed environment
-lib/submit/        the form sent to the counter     lib/desk/        the counter desk's server side
-skills/            one JSON file per form           i18n/            sentences per language
-tests/             unit, contract and phrase-set tests
-scripts/           commit guard, doctor, hashing    docs/            papers' sources, diagram, pitch deck, history
-supabase/          the counter table's migrations
-```
+| `/<COUNTER_PATH>` | The real counter desk, for staff. One top-level segment, `app/[desk]`, that answers 404 unless it equals `COUNTER_PATH`; its API is under it (`app/[desk]/api`) and its words are in `i18n/desk.{gu,hi,en}.json`, loaded only there |
+| `/api/health`, `/api/stt`, `/api/say`, `/api/interpret`, `/api/submit` | Which upgrades are on, listening, the server voice, the model, and sending a form to the counter |
 
 ## Rules that hold everywhere
 
 - Vendor keys live only in server environment variables.
 - Audio and transcripts are never written to logs.
+- Conversation state changes only in the engine (`lib/engine/`).
 - A model's output is untrusted input; it can never change state, validation or eligibility.
 - Aadhaar and mobile numbers are never asked by voice, never put in the QR and never sent to the counter.
 - What the counter keeps is deleted within 24 hours, and only the server can read the table.
