@@ -7,10 +7,10 @@ import type { Lang, Session } from '../lib/types';
 import { at, decided, keys, NO_WORD, offline, withModel, YES_WORD } from './understanding-helpers';
 
 /**
- * QA-03: another form asked for part-way through one ("actually I want a death certificate copy", "असल में मुझे मृत्यु
- * प्रमाणपत्र की कॉपी चाहिए") was taken as an answer: read back as the name DEATH-CERTIFICATE-COPY, as the papers had, or as
- * an invalid date. Now it is never an answer: Mitra offers to switch, warning that the answers will not carry over. Yes starts
- * the other form; no goes back to the same question with nothing changed. Offline and whatever a model labels it.
+ * Another form asked for part-way through one ("actually I want a death certificate copy", "असल में मुझे मृत्यु प्रमाणपत्र
+ * की कॉपी चाहिए") is never an answer: not a name (DEATH-CERTIFICATE-COPY), not the papers had, not an invalid date. Mitra
+ * offers to switch, warning that the answers will not carry over. Yes starts the other form; no goes back to the same
+ * question with nothing changed. Offline and whatever a model labels it.
  */
 
 const DEATH = 'death-certificate-copy';
@@ -36,7 +36,7 @@ const POINTS = [
 /** The question that was waiting, as it is asked again after an answer (only the last line at the review). */
 const waiting = (s: Session): string[] => (s.step === 'REVIEW' ? promptFor(s).slice(-1) : promptFor(s)).map((x) => x.key);
 
-describe('QA-03: another form asked for part-way through one', () => {
+describe('another form asked for part-way through one', () => {
   it('asksForForm: words that ask for something, not a question, not only what it is for', () => {
     for (const [, text] of ASKED) expect(asksForForm(text), text).toBe(true);
     for (const text of ['I need it for the pension', 'मुझे पेंशन के लिए चाहिए', 'પેન્શન માટે જોઈએ છે', 'can I get a death certificate copy?', 'death certificate copy', 'Rudra Patel']) {

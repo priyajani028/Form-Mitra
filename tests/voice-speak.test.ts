@@ -187,7 +187,7 @@ describe('speaking with the server voice', () => {
   });
 });
 
-describe('making the next lines ready (audit Tier 1 #12)', () => {
+describe('making the next lines ready', () => {
   it('keeps fixed lines across applicants, and forgets lines with the applicant\'s words', async () => {
     const fixed: Say[] = [{ key: 'q', text: 'a fixed question', fixed: true }];
     await speakAll(fixed, 'en');

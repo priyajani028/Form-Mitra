@@ -6,12 +6,12 @@ import type { Lang } from '../lib/types';
 import { at, decided, keys, offline, withModel } from './understanding-helpers';
 
 /**
- * QA-15, messy input: "uh hmm the the" was read back as the name "UH HMM"; "R-U-D-R-A Patel" kept its dashes; "नहीं जी,
- * बिल्कुल नहीं" was no answer at all ("जी" counted as a yes); "all three are there" at the papers was a question ("are
- * there"); "15-8-19" was no date. Each is now read as said, or asked again where it cannot be.
+ * Messy input is read as said, or asked again where it cannot be: "uh hmm the the" is no name; "R-U-D-R-A Patel" is
+ * RUDRA PATEL; "नहीं जी, बिल्कुल नहीं" is a no ("जी" is no yes there); "all three are there" at the papers says every paper is
+ * there, not a question ("are there"); "15-8-19" is a date.
  */
 
-describe('QA-15: messy input', () => {
+describe('messy input', () => {
   it('a pause is not a name; letters spelled one by one make one word; initials stay', () => {
     for (const text of ['uh hmm the the', 'umm', 'hmm hmm', 'हम्म', 'अं', 'ઉમ્મ', '15-8-19', '- -']) expect(parseName(text), text).toBeNull();
     expect(parseName('R-U-D-R-A Patel')).toBe('RUDRA Patel');

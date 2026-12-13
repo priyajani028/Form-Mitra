@@ -27,7 +27,7 @@ function withMobile(): Skill {
   };
 }
 
-describe('private numbers stay out of the QR (D2)', () => {
+describe('private numbers stay out of the QR', () => {
   it('skips a sensitive field even when the pack lists it in print.qrFields', () => {
     const sk = withMobile();
     const s = filled(sk);
@@ -46,7 +46,7 @@ describe('private numbers stay out of the QR (D2)', () => {
   });
 });
 
-describe('private numbers are keypad-only (D9)', () => {
+describe('private numbers are keypad-only', () => {
   it('every sensitive field in every pack takes keypad input only, never voice', () => {
     for (const sk of [...SKILLS, withMobile()]) {
       for (const f of sk.fields) {
@@ -57,7 +57,7 @@ describe('private numbers are keypad-only (D9)', () => {
   });
 });
 
-describe('spoken or typed Aadhaar and mobile numbers are hidden (D9)', () => {
+describe('spoken or typed Aadhaar and mobile numbers are hidden', () => {
   const hidden = (text: string) => {
     const m = maskPrivateNumbers(text);
     expect(m.masked, text).toBe(true);

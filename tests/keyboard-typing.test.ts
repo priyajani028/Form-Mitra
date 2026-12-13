@@ -100,7 +100,7 @@ describe('typed answers take the fast path when the offline rules understand the
     }
     expect(typed('review', 'send').p.reason).toBe('print');
   });
-  it('paper names typed at "which ones don\'t you have?", in each language, decided as before', () => {
+  it('paper names typed at "which ones don\'t you have?", in each language, decided by the offline rules', () => {
     const cases: [Lang, string][] = [['en', 'Aadhaar card'], ['en', 'aadhaar and PAN'], ['en', 'aadhaar, old certificate'], ['gu', 'આધાર કાર્ડ'], ['hi', 'आधार कार्ड']];
     for (const [lang, said] of cases) {
       const s = sessionAt('docs_which', lang);
@@ -143,7 +143,7 @@ describe('keyboard mode and listening', () => {
       expect(afterSpeech(s, true, true), at).toBe('none');
     }
   });
-  it('listens after Mitra speaks exactly as before when keyboard mode is off', () => {
+  it('listens after Mitra speaks, at every step, when keyboard mode is off', () => {
     for (const at of ['welcome', 'confirm', 'gate', 'blocked', 'docs', 'docs_which', 'field:reg_no', 'rb:dob', 'field:correct_name', 'review'] as const) {
       const s = sessionAt(at, 'en');
       expect(listensNow(s, false), at).toBe(true);

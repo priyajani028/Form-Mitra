@@ -214,7 +214,7 @@ describe('conversation: a no-word turns "ठीक" and "ઠીક" into a no', 
     expect(o.session.fieldIdx).toBe(at.fieldIdx);
   });
 
-  it('leaves a plain yes word with a no-word undecided, as before', () => {
+  it('leaves a plain yes word with a no-word undecided', () => {
     const ctx = { step: 'FIELDS' as const, expectYesNo: true, inField: false };
     expect(localInterpret('not correct', ctx).intent).toBe('no');
     expect(localInterpret('yes no problem', ctx).intent).toBe('unknown');
@@ -380,7 +380,7 @@ describe('conversation: corrections and the low-confidence ladder', () => {
     expect(texts(o)).toBe('Did you say R-U-D-R-A, Rudra Mahendrabhai Shah?');
     expect(nameFix(o.session)).toBeNull();
     expect(texts(heard(heard(unsure, 'no, the surname', 0.9).session, 'Shah', 0.95))).toBe('Got it, S-H-A-H. Let me read it once more. Rudra Mahendrabhai Shah. Correct?');
-    // A sure read-back, a no, then "which part" works as before; the yes that follows keeps the name.
+    // The which-part flow after a sure read-back and a no; the yes that follows keeps the name.
     const which = say(heard(atName('en'), RMP, 0.95).session, 'no').session;
     expect(texts(heard(which, 'second', 0.9))).toBe('What should Mahendrabhai be?');
     expect(say(say(which, 'yes').session, 'yes').session.answers.correct_name?.confirmed).toBe(true);

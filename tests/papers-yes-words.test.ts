@@ -4,12 +4,11 @@ import type { Lang } from '../lib/types';
 import { at, decided, keys, offline, withModel } from './understanding-helpers';
 
 /**
- * At "Do you have these papers?", "मुझे आम पसंद है", "આજે હવામાન કેવું છે?" and "આજ મૌસમ કૈસા હૈ?" were taken as "yes, I have
- * all the papers" (every paper marked had), even with the model on: their "है" or "છે" was read as "I have them". And "I have
- * the wedding photo", something not on the list, was a yes to them all too. Now "है" and "છે" say "I have them" only with
- * nothing else said (or with "all", or "them"); a sentence that says something else is had is told it is not on the list
+ * At "Do you have these papers?", "है" and "છે" say "I have them" only with nothing else said (or with "all", or "them"):
+ * "मुझे आम पसंद है", "આજે હવામાન કેવું છે?" and "આજ મૌસમ કૈસા હૈ?" mark no paper had, even with the model on. A sentence
+ * that says something else is had ("I have the wedding photo", not on the list) is told it is not on the list
  * (docs.not_listed) and the papers are asked again. "Yes, I have all of them", "હા બધા છે", "सब हैं" and a plain yes still
- * have them all (QA-01).
+ * have them all.
  */
 
 const FORMS = ['income-certificate', 'birth-certificate-copy', 'marriage-registration'];
@@ -113,7 +112,7 @@ describe('something had that is not on the list', () => {
   });
 });
 
-describe('"I have them all" still has them all (QA-01)', () => {
+describe('"I have them all" still has them all', () => {
   for (const form of FORMS) {
     it(form, () => {
       for (const [lang, text] of HAVE_ALL) {

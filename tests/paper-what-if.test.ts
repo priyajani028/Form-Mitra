@@ -6,7 +6,7 @@ import { currentField, expectsYesNo, newSession, skillOf, step } from '../lib/en
 import type { Interp, Lang, Out, Session } from '../lib/types';
 
 /**
- * "What if I don't have the Aadhaar?" (QA-07): a question about a paper, answered with why it is needed and what may be
+ * "What if I don't have the Aadhaar?": a question about a paper, answered with why it is needed and what may be
  * brought in its place, then the waiting question again. The papers never change, and it is never a "no", a paper said
  * missing or a name. Offline, and with the labels a model has given it (a question with the paper as missing, or a paper).
  */

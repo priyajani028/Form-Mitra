@@ -27,14 +27,14 @@ describe('paper words people use', () => {
     for (const said of ['लाइट बिल नहीं है', 'बिजली का बिल नहीं है', 'किराया करार नहीं है', 'रेंट एग्रीमेंट नहीं है', 'લાઇટ બિલ નથી', 'લાઈટ બિલ નથી', 'વીજળી બિલ નથી', 'ભાડા કરાર નથી', 'no rent agreement', 'bijli ka bill nahi hai']) {
       expect(docs('income-certificate', said), said).toEqual({ address_proof: false });
     }
-    // The broken alias mixed two scripts; no paper word may do that.
+    // No paper word mixes two scripts (Devanagari and Gujarati).
     for (const sk of ['income-certificate', 'birth-cert-name-correction', 'birth-cert-add-name', 'birth-certificate-copy', 'property-name-transfer']) {
       for (const d of skill(sk).documents) for (const a of d.aliases) expect(/[ऀ-ॿ]/.test(a) && /[઀-૿]/.test(a), `${sk}:${d.id}:${a}`).toBe(false);
     }
   });
 
   it('hears voter cards and driving licences as papers brought in place of the parent ID, not as the parent ID', () => {
-    // Lacking a paper listed in its place says nothing about the parent ID itself (QA-17).
+    // Lacking a paper listed in its place says nothing about the parent ID itself.
     for (const said of ['ચૂંટણી કાર્ડ નથી', 'મતદાર કાર્ડ નથી', 'ડ્રાઇવિંગ લાઇસન્સ નથી', 'ड्राइविंग लाइसेंस नहीं है', 'मतदाता पहचान पत्र नहीं है']) {
       expect(docs('birth-cert-name-correction', said), said).toEqual({});
       expect(docs('birth-cert-add-name', said), said).toEqual({});
@@ -124,7 +124,7 @@ describe('optional papers', () => {
     expect(keys(asked)).toEqual(['doc.one.ask_optional']);
   });
 
-  it('marks optional papers on the checklist (C5)', () => {
+  it('marks optional papers on the checklist', () => {
     const s = run(atDocs('birth-certificate-copy'), 'yes');
     expect(checklist(s)).toEqual([
       { id: 'aadhaar', labelKey: 'doc.aadhaar', have: true },

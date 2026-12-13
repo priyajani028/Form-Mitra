@@ -118,7 +118,7 @@ describe('the fast path: answered by code, with no model call', () => {
   });
 });
 
-describe('commands are whole words, and a name is never taken for one (audit Tier 1 #4)', () => {
+describe('commands are whole words, and a name is never taken for one', () => {
   const names: [Lang, string][] = [['gu', 'ધીરેન પટેલ'], ['hi', 'धीरेंद्र कुमार'], ['gu', 'ફરીદા શેખ'], ['en', 'Tom Backer'], ['gu', 'ધીરે પટેલ'], ['en', 'Again Patel']];
   for (const [lang, name] of names) {
     it(`"${name}" at the name question is a name for the model, not a command`, async () => {
@@ -194,7 +194,7 @@ describe('the routing sends what a person would call unclear to the model', () =
     expect(prepareTurn(review, 'everything is fine, print it', { source: 'voice' }).fast).toBe(true);
     expect(prepareTurn(review, 'send it to the counter', { source: 'voice' })).toMatchObject({ fast: true, reason: 'print' });
     const no = prepareTurn(review, "don't print yet, change the date", { source: 'voice' });
-    // Offline this used to be taken as "print"; it is a change now, and still goes to the model.
+    // Offline this is a change, never "print", and it still goes to the model.
     expect(no.local.intent).toBe('change');
     expect(no.fast).toBe(false);
     const notYet = prepareTurn(review, "don't send it yet", { source: 'voice' });
@@ -232,7 +232,7 @@ describe('everything else goes to the model', () => {
     const q = await turn(atDocs(), 'is my data safe?', server({ intent: 'question', faq: 'privacy', confidence: 0.9 }));
     expect(q).toMatchObject({ via: 'llm', reason: 'question' });
   });
-  it('sends no request at all without a model, and the offline rules answer as before', async () => {
+  it('sends no request at all without a model, and the offline rules answer', async () => {
     const srv = server({}, false);
     const r = await turn(atName(), "my son's name is Aarav Patel", srv);
     expect(srv.calls).toHaveLength(0);
@@ -253,7 +253,7 @@ describe('everything else goes to the model', () => {
   });
 });
 
-describe('a hidden number never reaches the model (D9)', () => {
+describe('a hidden number never reaches the model', () => {
   it('sends nothing when the sentence held an Aadhaar or mobile number, and asks again', async () => {
     for (const text of ['my aadhaar is 2345 6789 0124', 'Aarav, mobile 98765 43210', 'नौ आठ सात छह पांच चार तीन दो एक शून्य']) {
       const r = await turn(atName(), text, server({ intent: 'value', value: 'Aarav', confidence: 0.99 }));
@@ -337,7 +337,7 @@ describe('after the holding line', () => {
   });
 });
 
-describe('a question asked along with an answer (contract C6)', () => {
+describe('a question asked along with an answer', () => {
   it('reaches the engine with the model\'s label, re-checked for shape', async () => {
     const extra = { intent: 'why', sources: ['help.why.correct_name'], answer: 'This name goes on the new certificate.' };
     const r = await turn(atName(), 'Aarav Patel, why do you need it?', server({ intent: 'value', value: 'Aarav Patel', extra: extra as never, confidence: 0.95 }));
@@ -354,7 +354,7 @@ describe('a question asked along with an answer (contract C6)', () => {
   });
 });
 
-describe('a change names its target field, even with no new value (contract C1)', () => {
+describe('a change names its target field, even with no new value', () => {
   const review = () => run(atDob(), '15 August 2019', 'yes');
   it('keeps a field named with an empty value as the target, and in `field`', async () => {
     const r = await turn(review(), 'I want to change the date', server({ intent: 'change', value: '', fields: { dob: '' }, confidence: 0.9 }));
@@ -401,7 +401,7 @@ describe('rule questions take a model\'s yes or no only with a yes or no word in
   });
 });
 
-describe('the model picks the form; the engine routes it as before', () => {
+describe('the model picks the form; the engine routes it', () => {
   it('a ready form goes to its confirm question', async () => {
     const r = await turn(newSession('gu'), 'મારે આવકનો દાખલો જોઈએ છે', server({ intent: 'service', service: 'income-certificate', confidence: 0.95 }));
     expect(r.out.session).toMatchObject({ step: 'REQUEST', skillId: 'income-certificate' });
@@ -458,7 +458,7 @@ describe('answers to questions reword prepared texts, and the question is asked 
   });
 });
 
-describe('a short acknowledgement before the next question (contract C3: an id, said from the language file)', () => {
+describe('a short acknowledgement before the next question: an id, said from the language file', () => {
   const acks = (o: Out) => keys(o).filter((k) => k.startsWith('ack'));
   it('is said before the read-back of a value the model understood, as a fixed line', async () => {
     const r = await turn(atName(), "my son's name is Aarav Patel", server({ intent: 'value', value: 'Aarav Patel', ack: 'got_it', confidence: 0.95 }));

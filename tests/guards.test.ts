@@ -4,9 +4,9 @@ import { ANSWER_MAX_WORDS, answerProblem, blockedStem, guardAck, guardAnswer, in
 import { ACK_IDS } from '../lib/modelReply';
 import { t } from '../lib/i18n';
 
-/** The free text a model may write: an answer that rewords prepared texts, and a short acknowledgement (design D7, §6). */
+/** The free text a model may write: an answer that rewords prepared texts, and a short acknowledgement. */
 
-describe('the prepared texts a model may reword (D7)', () => {
+describe('the prepared texts a model may reword', () => {
   it('holds the form\'s field help, paper texts, rule texts, prepared answers and catalogue descriptions, in the session language', () => {
     const en = sourcesFor('birth-cert-name-correction', 'en');
     for (const k of ['help.why.reg_no', 'help.what.correct_name', 'help.where.dob', 'doc.where.child_aadhaar', 'gate.age', 'gate.age.fail', 'faq.privacy', 'faq.docs', 'faq.eligibility', 'svc.income.desc']) expect(en, k).toHaveProperty([k]);
@@ -96,11 +96,11 @@ describe('answer guard: no fee, time or verdict, and mostly the cited texts\' ow
   });
 });
 
-describe('answer guard: money, today and tomorrow, loanwords and stems (audit Tier 1 #7)', () => {
+describe('answer guard: money, today and tomorrow, loanwords and stems', () => {
   const en = sourcesFor('birth-cert-name-correction', 'en');
   const hi = sourcesFor('birth-cert-name-correction', 'hi');
   const gu = sourcesFor('birth-cert-name-correction', 'gu');
-  it('drops the audit\'s examples, which passed before', () => {
+  it('drops a claim about money, tomorrow or eligibility, in English, Hindi and Gujarati', () => {
     expect(guardAnswer('No money is needed.', ['faq.docs'], en, 'en')).toBeNull();
     expect(guardAnswer('You will get it tomorrow.', ['faq.next'], en, 'en')).toBeNull();
     expect(guardAnswer('यह फ्री है।', ['gate.corrected_before.fail'], hi, 'hi')).toBeNull();
@@ -160,7 +160,7 @@ describe('answerProblem: why the guard dropped an answer (for the doctor\'s repo
   });
 });
 
-describe('acknowledgement guard (contract C3): an id from the fixed list, never words', () => {
+describe('acknowledgement guard: an id from the fixed list, never words', () => {
   it('keeps a known id', () => {
     for (const id of ACK_IDS) expect(guardAck(id)).toBe(id);
   });

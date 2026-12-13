@@ -8,7 +8,7 @@ import type { Interp, Lang, Out, Session } from '../lib/types';
 
 /**
  * Changing any detail at any time: during later questions, at another value's read-back, right after confirming, or at the
- * review. Replayed turn by turn through the engine, with the offline rules and with a model's "change" reply (contract C1).
+ * review. Replayed turn by turn through the engine, with the offline rules and with a model's "change" reply.
  */
 
 const ctxOf = (s: Session) => ({ step: s.step, expectYesNo: expectsYesNo(s), inField: s.step === 'FIELDS' && s.awaiting === 'value', skill: skillOf(s) });
@@ -94,7 +94,7 @@ describe('change the surname at any time, and come back to where you were', () =
     expect(o.mood).toBe('happy');
   });
 
-  it('never jumps to the review early: unanswered questions are still asked (audit Tier 1 #10)', () => {
+  it('never jumps to the review early: unanswered questions are still asked', () => {
     const at = fill(toFields('en', BIRTH), 'B 2019 04821');
     expect(fieldId(at)).toBe('correct_name');
     const o = run(at, 'change the registration number to B 2019 04812', 'yes');
@@ -403,7 +403,7 @@ describe('keep it as it was: nothing confirmed is ever wiped', () => {
   });
 });
 
-describe('a model\'s "change" reply (contract C1: fields [{id, value}])', () => {
+describe('a model\'s "change" reply (fields [{id, value}])', () => {
   const model = (s: Session, text: string, extra: Partial<Interp>): Out => step(s, { intent: 'change', text, ...extra } as Interp);
 
   it('takes the target and the new value it copied out, and still reads back and waits for a yes', () => {
@@ -423,7 +423,7 @@ describe('a model\'s "change" reply (contract C1: fields [{id, value}])', () => 
     expect(model(atDob('en'), 'the date should be 16 August 2019', { fields: { dob: '16 August 2019' } }).session.pending).toBe('2019-08-16');
   });
 
-  it('takes a target with no value as "ask for it", and the older contract (the field id in "field")', () => {
+  it('takes a target with no value as "ask for it", and a target given as the field id in "field"', () => {
     const o = model(atDeed('en'), 'please fix it', { fields: { buyer_name: '' } });
     expect(fieldId(o.session)).toBe('buyer_name');
     expect(o.session.awaiting).toBe('value');
@@ -474,7 +474,7 @@ describe('a model\'s "change" reply (contract C1: fields [{id, value}])', () => 
   });
 });
 
-describe('a plain "no" at a read-back (audit Tier 1 #5) and dates in words', () => {
+describe('a plain "no" at a read-back, and dates in words', () => {
   const NOES: Record<Lang, string[]> = {
     en: ["No, that's wrong", 'no, wrong number', 'wrong', 'that is not correct', 'no, you got it wrong'],
     gu: ['ના, ખોટું છે', 'ખોટું છે', 'સાચું નથી', 'ના, ખોટો નંબર છે'],

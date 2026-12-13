@@ -93,7 +93,7 @@ describe('the words of a check-in', () => {
   });
 
   it('is only ever the whole sentence: any other word makes it something else', () => {
-    // "Ek vaar fari bolo" is "say it once more", not "wait a while" ("thodi vaar"): the repeat command, as before.
+    // "Ek vaar fari bolo" is "say it once more", not "wait a while" ("thodi vaar"): the repeat command.
     expect(checkIn('ek vaar fari bolo')).toBeNull();
     expect(localInterpret('ek vaar fari bolo', ctxOf(atGate(0))).intent).toBe('repeat');
     expect(checkIn('thodi vaar')).toBe('wait');

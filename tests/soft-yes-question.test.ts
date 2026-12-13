@@ -5,9 +5,9 @@ import type { Lang } from '../lib/types';
 import { at, decided, keys, offline, withModel } from './understanding-helpers';
 
 /**
- * QA-04: "ઝેરોક્ષ ચાલશે?" ("will a photocopy do?") is a question about the photocopy, never the soft yes "ચાલશે" ("it will
- * do") it holds. With the model down it used to send the form at the review, confirm a read-back, mark every paper had and
- * confirm the form. A sentence that asks (a question word, a "?", a tag, or "will X do" about something named) is never a
+ * "ઝેરોક્ષ ચાલશે?" ("will a photocopy do?") is a question about the photocopy, never the soft yes "ચાલશે" ("it will do") it
+ * holds: even with the model down it never sends the form at the review, confirms a read-back, marks every paper had or
+ * confirms the form. A sentence that asks (a question word, a "?", a tag, or "will X do" about something named) is never a
  * soft yes, offline or whatever label a model gives it.
  */
 
@@ -27,7 +27,7 @@ const ASKED: [Lang, string][] = [
 /** Every point where a yes moves the form on. */
 const POINTS = ['confirm', 'gate', 'docs', 'docs-alt:address_proof', 'readback:applicant_name', 'readback:annual_income', 'readback:purpose', 'review'];
 
-describe('QA-04: a soft yes that asks is a question, never a yes', () => {
+describe('a soft yes that asks is a question, never a yes', () => {
   it('softYesAsked: asked by "?", a tag, or "will X do" about something named; a bare soft yes still answers', () => {
     for (const [, text] of ASKED.filter(([, x]) => !x.startsWith('will'))) expect(softYesAsked(text).asked, text).toBe(true);
     for (const text of ['ચાલશે?', 'theek hai?', 'chalega na?', 'chalse ne']) expect(softYesAsked(text), text).toEqual({ asked: true, bare: true });

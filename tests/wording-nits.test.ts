@@ -5,12 +5,12 @@ import { getSkill } from '../lib/skills';
 import { at, keys } from './understanding-helpers';
 
 /**
- * QA-22 (wording): a, an optional paper's name mid-sentence started with a capital ("That's fine, Old copy of the
- * certificate is not required."); c, "(state)" was spoken in the Jan Seva Kendra's name; e, free text heard in lower case
- * showed so on the review ("Purpose: scholarship").
+ * Wording: an optional paper's name mid-sentence is in lower case ("That's fine, old copy of the certificate is not
+ * required."); the Jan Seva Kendra's name has no "(state)"; free text heard in lower case starts with a capital on the
+ * review ("Purpose: Scholarship").
  */
-describe('QA-22: wording', () => {
-  it('a: an optional paper said to be missing is named in the sentence in lower case', () => {
+describe('wording', () => {
+  it('an optional paper said to be missing is named in the sentence in lower case', () => {
     for (const form of ['birth-certificate-copy', 'death-certificate-copy']) {
       const sk = getSkill(form)!;
       const d = sk.documents.find((x) => x.required === false)!;
@@ -22,11 +22,11 @@ describe('QA-22: wording', () => {
     }
   });
 
-  it('c: no "(state)" in the office name, in any language', () => {
+  it('no "(state)" in the office name, in any language', () => {
     for (const lang of ['en', 'hi', 'gu'] as const) expect(t(lang, 'office.jan_seva_kendra'), lang).not.toMatch(/[()]/);
   });
 
-  it('e: a free text in lower case starts with a capital on the review and in the read-back', () => {
+  it('a free text in lower case starts with a capital on the review and in the read-back', () => {
     const sk = getSkill('income-certificate')!;
     const f = sk.fields.find((x) => x.type === 'text')!;
     const s = at('income-certificate', 'en', 'review');

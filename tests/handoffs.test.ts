@@ -327,7 +327,7 @@ describe('low recognition confidence: "Did you say …?", then "slowly", then ty
     expect(say(again.session, 'no').slow).toBe(true);
   });
 
-  it('a "no" to a sure value just asks again, as before', () => {
+  it('a "no" to a sure value just asks again', () => {
     const o = say(heard(birthFields(), 'B 2019 04821', 0.95).session, 'no');
     expect(o.slow).toBeUndefined();
     expect(keys(o)).toEqual(['field.reg_no.ask']);

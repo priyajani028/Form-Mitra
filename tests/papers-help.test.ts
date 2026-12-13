@@ -157,7 +157,7 @@ describe('"I don\'t have it": what can be brought instead is offered', () => {
     expect(last.session.step).toBe('FIELDS');
   });
 
-  it('"yes, I have them all" is as short as before', () => {
+  it('"yes, I have them all" gets one short line, then the first question', () => {
     const o = step(atDocs('income-certificate'), YES);
     expect(keys(o)).toEqual(['docs.all', 'field.applicant_name.ask']);
   });
@@ -418,7 +418,7 @@ describe('offline, in three languages: "I don\'t have it" and an alternative', (
     }
   });
 
-  it('"yes, I have them all" stays as short as before, in each language', () => {
+  it('"yes, I have them all" gets one short line, then the first question, in each language', () => {
     for (const [lang, said] of [['gu', 'હા, બધા છે'], ['hi', 'हाँ, सब हैं'], ['en', 'I have all of them']] as [Lang, string][]) {
       expect(keys(say(atDocs('income-certificate', lang), said)), lang).toEqual(['docs.all', 'field.applicant_name.ask']);
     }

@@ -5,8 +5,8 @@ import { mergeReply, prepareTurn, readReply, type ModelReply } from '../lib/turn
 import type { Interp, Lang, Out, Session, SkillField } from '../lib/types';
 
 /**
- * Shared helpers for the "understanding" tests (QA-03 to QA-22): reach any point of a form, then say one sentence there,
- * offline (the local rules alone, as when the model is down) or with a model's label, the way app/start/page.tsx does.
+ * Shared helpers for the "understanding" tests: reach any point of a form, then say one sentence there, offline (the local
+ * rules alone, as when the model is down) or with a model's label, the way app/start/page.tsx does.
  */
 
 export const keys = (o: Out): string[] => o.say.map((x) => x.key);

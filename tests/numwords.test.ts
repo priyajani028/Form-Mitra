@@ -50,7 +50,7 @@ describe('dates said in words', () => {
     expect(wordsToDigits('do August', (t) => monthFromToken(t) > 0)).toBe('2 august');
     expect(parseDate('I do remember: 15 August 2019')).toBe('2019-08-15');
     expect(parseDate('the old one, 15 August 2019')).toBe('2019-08-15');
-    // Registration numbers and amounts read as before.
+    // The same words give no registration number or amount, and a real registration number is read.
     expect(parseRegNo('I do not remember the number')).toBeNull();
     expect(parseAmount('I do not know')).toBeNull();
     expect(parseRegNo('B 2019 04821')).toBe('B/2019/04821');

@@ -32,7 +32,7 @@ describe('sanitize: what survives of the model\'s answer', () => {
     expect(q({ answer: 'The certificate states the yearly income.', sources: ['help.why.income'] }, { ...birth, skillId: 'income-certificate' }).answer).not.toBe('');
     expect(q({ answer: 'This name goes on the new certificate.', sources: ['help.why.correct_name'] }, { ...birth, lang: 'hi' }).answer).toBe('');
   });
-  it('keeps an acknowledgement id only for an answer-like turn, and never words (contract C3)', () => {
+  it('keeps an acknowledgement id only for an answer-like turn, and never words', () => {
     const v = (ack: string, intent = 'value') => sanitize({ ...blank, intent, value: 'Aarav Patel', ack }, birth)!.ack;
     expect(v('got_it')).toBe('got_it');
     expect(v('noted', 'doc')).toBe('noted');
@@ -160,7 +160,7 @@ describe('refusals, cut-offs and failures fall back to the offline rules', () =>
   });
 });
 
-describe('contract C1: what to change, and the new value as said', () => {
+describe('a change: what to change, and the new value as said', () => {
   const change = (fields: Record<string, unknown>, value = '', ctx: Partial<InterpretContext> = birth) => sanitize({ ...blank, intent: 'change', value, fields }, ctx)!;
   it('keeps the named field with the new value, the field with no value, and an unnamed target with a value', () => {
     expect(change({ correct_name: 'Aarav Shah' })).toMatchObject({ fields: { correct_name: 'Aarav Shah' }, value: 'correct_name' });
@@ -171,7 +171,7 @@ describe('contract C1: what to change, and the new value as said', () => {
     expect(change({ passport_no: 'X', '': '  ', dob: 7 }).fields).toEqual({});
     expect(Object.keys(change({ reg_no: 'a', correct_name: 'b', dob: 'c', '': 'd' }).fields)).toHaveLength(3);
   });
-  it('still accepts a target the model put in "value", as before', () => {
+  it('also accepts a target the model put in "value"', () => {
     expect(change({}, 'dob')).toMatchObject({ value: 'dob', fields: {} });
   });
   it('reads the Claude list shape, with "" for a target not named', async () => {
@@ -186,7 +186,7 @@ describe('contract C1: what to change, and the new value as said', () => {
     // Only a field of the current form: another form's field is dropped, even for a change.
     expect(sanitize({ ...blank, intent: 'change', fields: { applicant_name: '' } }, birth)!.fields).toEqual({});
   });
-  it('keeps the old rule for other intents: a value for another field needs a known id and a value', () => {
+  it('for other intents, keeps a value for another field only with a known id and a value', () => {
     expect(sanitize({ ...blank, intent: 'value', fields: { '': 'x', dob: '' } }, birth)!.fields).toEqual({});
   });
   it('tells the model how to fill it', () => {
@@ -196,7 +196,7 @@ describe('contract C1: what to change, and the new value as said', () => {
   });
 });
 
-describe('contract C6: a question asked in the same sentence as an answer', () => {
+describe('a question asked in the same sentence as an answer', () => {
   const mixed = (extra: Record<string, unknown>, intent = 'value') => sanitize({ ...blank, intent, value: 'Aarav Patel', extra: { ...noExtra, ...extra } }, birth)!;
   it('keeps the question and its guarded answer next to an answer-like intent', () => {
     const r = mixed({ intent: 'why', faq: '', sources: ['help.why.correct_name'], answer: 'This name goes on the new certificate.' });

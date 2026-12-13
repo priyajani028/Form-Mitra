@@ -80,7 +80,7 @@ describe('old-age pension (the welfare entry): the pack', () => {
 });
 
 describe('old-age pension: choosing the form', () => {
-  it('is reached by the old-age pension, and by widow assistance or PM SVANidhi as before', () => {
+  it('is reached by the old-age pension, and by widow assistance or PM SVANidhi', () => {
     const said = [
       'old age pension form', 'I want to apply for widow pension', 'PM SVANidhi loan', 'welfare scheme',
       'વૃદ્ધ પેન્શન જોઈએ છે', 'વિધવા સહાયનું ફોર્મ', 'સ્વનિધિ યોજના',

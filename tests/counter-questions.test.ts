@@ -4,9 +4,9 @@ import type { Lang } from '../lib/types';
 import { at, decided, keys, offline, withModel } from './understanding-helpers';
 
 /**
- * QA-13: "what is the fee?" at a field got the field's help ("help.what.<field>"), not the fee. The counter's questions (the
- * fee, the time, the office hours, the status, where to submit) get the counter's prepared answer wherever they are asked,
- * offline or whatever field help a model labels them; then the same question again, with nothing changed.
+ * The counter's questions ("what is the fee?", the time, the office hours, the status, where to submit) get the counter's
+ * prepared answer wherever they are asked, never the field's help ("help.what.<field>"), offline or whatever field help a
+ * model labels them; then the same question again, with nothing changed.
  */
 
 const ASKED: [Lang, string, string][] = [
@@ -28,7 +28,7 @@ const ASKED: [Lang, string, string][] = [
 const income = getSkill('income-certificate')!;
 const POINTS = ['gate', 'docs', ...income.fields.map((f) => `field:${f.id}`), ...income.fields.map((f) => `readback:${f.id}`), 'review'];
 
-describe('QA-13: the counter\'s questions get the counter\'s answer, not field help', () => {
+describe('the counter\'s questions get the counter\'s answer, not field help', () => {
   for (const point of POINTS) {
     it(`income certificate, ${point}`, () => {
       for (const [lang, text, faq] of ASKED) {

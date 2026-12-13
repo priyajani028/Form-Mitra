@@ -3,11 +3,11 @@ import type { Lang } from '../lib/types';
 import { at, decided, keys, offline, withModel } from './understanding-helpers';
 
 /**
- * "What is the weather today?" and "what is the cricket score" at the papers step and the amount question were answered as
- * "what is this?" help (help.what.docs, help.what.income), offline and whenever the model was unsure, since its "unknown"
- * left the offline label standing. A "what is …?" (or "where is …?") about something the form and the question on screen
- * never mention is not that help: off the forms when its words say so (faq.off_topic), else a question for the counter
- * (faq.unknown). "What is this?", "what should I write?" and questions naming the form's own words still get the help.
+ * A "what is …?" (or "where is …?") about something the form and the question on screen never mention ("What is the
+ * weather today?", "what is the cricket score" at the papers step and the amount question) is not "what is this?" help
+ * (help.what.docs, help.what.income): it is off the forms when its words say so (faq.off_topic), else a question for the
+ * counter (faq.unknown). This holds offline and when the model is unsure, as its "unknown" leaves the offline label
+ * standing. "What is this?", "what should I write?" and questions naming the form's own words still get the help.
  */
 
 const POINTS = ['gate', 'docs', 'field:applicant_name', 'field:annual_income', 'field:purpose'];
@@ -32,7 +32,7 @@ const ELSE: [Lang, string][] = [
   ['gu', 'ATM ક્યાં છે?'],
 ];
 
-/** Questions about the question on screen or the form: the help, as before. */
+/** Questions about the question on screen or the form: these get the help. */
 const HELP_ANYWHERE: [Lang, string][] = [
   ['en', 'what is this?'],
   ['en', 'what does it mean?'],

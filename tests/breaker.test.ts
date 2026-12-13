@@ -207,7 +207,7 @@ describe('a model that hangs', () => {
     }
   });
 
-  it('is not skipped without a switch (the screen passes one; other callers keep the old behaviour)', async () => {
+  it('is not skipped without a switch (the screen passes one; other callers call the model every time)', async () => {
     const { srv, deps } = model(fresh());
     const plain: ModelDeps = { ...deps, breaker: undefined };
     for (let i = 0; i < 3; i++) expect((await timedTurn(plain)).reason).toBe('timeout');

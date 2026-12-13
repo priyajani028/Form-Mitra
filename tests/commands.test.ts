@@ -3,7 +3,7 @@ import { localInterpret, pureCommand, type IntentCtx } from '../lib/intents';
 import { getSkill } from '../lib/skills';
 
 /**
- * Repeat, slowly and back are whole words (audit Tier 1 #4): ધીરેન, धीरेंद्र and ફરીદા hold ધીરે/धीरे ("slowly") and ફરી
+ * Repeat, slowly and back are whole words: ધીરેન, धीरेंद्र and ફરીદા hold ધીરે/धीरे ("slowly") and ફરી
  * ("again") inside them, and "Backer" holds "back". Taken as commands, those names could never be entered.
  */
 const skill = getSkill('birth-cert-name-correction');
@@ -34,7 +34,7 @@ describe('commands are whole words', () => {
     expect(localInterpret('back', atName).intent).toBe('back');
     expect(localInterpret('ધીરે પટેલ', atName).intent).toBe('value');
     expect(localInterpret('Again Patel', atName).intent).toBe('value');
-    // Elsewhere the old rule stands: a short sentence with a command word is a command.
+    // Elsewhere, a short sentence with a command word is a command.
     expect(localInterpret('ok repeat', atGate).intent).toBe('repeat');
   });
   it('hears repeat and slowly before a form is chosen, but only as a command on its own', () => {

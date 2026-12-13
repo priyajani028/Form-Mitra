@@ -4,11 +4,11 @@ import type { Lang } from '../lib/types';
 import { at, decided, keys, offline, withModel } from './understanding-helpers';
 
 /**
- * Off-topic sentences were kept as answers: at the name question "I like mangoes" was read back as the name "mangoes", and
- * "मुझे आम पसंद", "મને કેરી ગમે" and "एक चुटकुला सुनाओ" as names; at the amount question "एक चुटकुला सुनाओ" became ₹1. They are
- * now off the forms (faq.off_topic, then the same question), offline and whatever a model labels them, and "एक"/"એક" alone
- * ("a") is no amount. Real names, including names that are also words ("Mausam", "Geet") and names said with "my name is",
- * and real amounts (QA-08) read back as before.
+ * Off-topic sentences are never kept as answers: at the name question "I like mangoes", "मुझे आम पसंद", "મને કેરી ગમે" and
+ * "एक चुटकुला सुनाओ" are no names, and at the amount question "एक चुटकुला सुनाओ" is not ₹1. They are off the forms
+ * (faq.off_topic, then the same question), offline and whatever a model labels them, and "एक"/"એક" alone ("a") is no
+ * amount. Real names, including names that are also words ("Mausam", "Geet") and names said with "my name is", and real
+ * amounts are read back as said.
  */
 
 const OFF: [Lang, string][] = [
@@ -115,7 +115,7 @@ describe('real names and amounts still read back', () => {
     }
   });
 
-  it('amounts (QA-08)', () => {
+  it('amounts', () => {
     const AMOUNTS: [Lang, string, string][] = [
       ['en', '1,20,000', '120000'],
       ['en', 'one lakh twenty thousand', '120000'],
