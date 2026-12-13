@@ -4,7 +4,7 @@ import { askingParts, asksFor, asksInWords, COUNTER_FAQ, faqTopic, isCheckIn, LI
 import { KB_EXTRA, kbMatch, papersHeard } from './kb';
 import { allKinds, formAlts, kindsHeard } from './papers';
 import { t } from './i18n';
-import { mentionsNamePart } from './corrections';
+import { CHANGE_HELPER_TOKENS, CHANGE_VERB_TOKENS, mentionsNamePart } from './corrections';
 import { aboutHearing, checkIn, checkInOf, noWord, notUnderstood, untagged, waitOpener } from './checkin';
 
 export interface IntentCtx {
@@ -19,14 +19,14 @@ export interface IntentCtx {
   nameField?: boolean;
 }
 
-const YES = new Set([
+const YES_TOKENS = new Set([
   'હા', 'હાં', 'હાજી', 'જી', 'બરાબર', 'સાચું', 'સાચુ', 'ઠીક', 'ચાલો', 'ઓકે',
   'हाँ', 'हां', 'हा', 'जी', 'हाँजी', 'सही', 'ठीक', 'बिल्कुल', 'ओके',
   'yes', 'yeah', 'yep', 'ok', 'okay', 'correct', 'right', 'sure', 'haan', 'ha', 'haa',
 ]);
-const DOC_YES = new Set(['છે', 'ચે', 'है', 'hai', 'chhe', 'che', 'have', 'got', 'બધા', 'બધું', 'બધાં', 'सब', 'सभी', 'sab', 'badha', 'all', 'everything']);
-const NEG = new Set(['no', 'not', 'without', 'missing', 'lost', 'dont', "don't", 'nahi', 'nahin', 'nathi', 'ના', 'નથી', 'નહીં', 'નહિ', 'नहीं', 'नही', 'ना', 'ખોવાઈ', 'ખોવાય', 'खो', 'खोया', 'खोई']);
-const NO = new Set([
+const DOC_YES_TOKENS = new Set(['છે', 'ચે', 'है', 'hai', 'chhe', 'che', 'have', 'got', 'બધા', 'બધું', 'બધાં', 'सब', 'सभी', 'sab', 'badha', 'all', 'everything']);
+const NEGATION_TOKENS = new Set(['no', 'not', 'without', 'missing', 'lost', 'dont', "don't", 'nahi', 'nahin', 'nathi', 'ના', 'નથી', 'નહીં', 'નહિ', 'नहीं', 'नही', 'ना', 'ખોવાઈ', 'ખોવાય', 'खो', 'खोया', 'खोई']);
+const NO_TOKENS = new Set([
   'ના', 'નહીં', 'નહિ', 'ખોટું', 'ખોટુ', 'નથી',
   'ना', 'नहीं', 'नही', 'गलत', 'नहीं है',
   'no', 'nope', 'wrong', 'nahi', 'nahin', 'na',
@@ -35,26 +35,26 @@ const NO = new Set([
  * Yes words that a no-word turns around: "ठीक नहीं", "ઠીક નથી", "सही नहीं है", "not correct" are a no. "जी" and "જી" beside a
  * no are polite, not a yes: "नहीं जी, बिल्कुल नहीं", "जी नहीं", "ના જી" are a no (QA-15).
  */
-const TURNED_BY_NO = new Set(['ठीक', 'ઠીક', 'सही', 'સાચું', 'સાચુ', 'બરાબર', 'बिल्कुल', 'correct', 'right', 'जी', 'જી']);
+const TURNED_BY_NO_TOKENS = new Set(['ठीक', 'ઠીક', 'सही', 'સાચું', 'સાચુ', 'બરાબર', 'बिल्कुल', 'correct', 'right', 'जी', 'જી']);
 /** The words that turn them: the no-words, and "not", "isn't", "don't", "nathi", "never". */
-const TURNERS = new Set([...Array.from(NO), 'not', "isn't", 'isnt', "don't", 'dont', 'nathi', 'never']);
+const TURNER_TOKENS = new Set([...Array.from(NO_TOKENS), 'not', "isn't", 'isnt', "don't", 'dont', 'nathi', 'never']);
 
 /**
  * Softer ways of saying yes: "theek hai", "હો", "બરોબર", "yup". They count only in a short reply with no no-word,
  * so "theek nahi hai" stays a no and "bilkul theek nahi" is never read as yes, and never at a rule check.
  */
-const SOFT_YES = new Set([
+const SOFT_YES_TOKENS = new Set([
   'theek', 'thik', 'thek', 'barobar', 'barabar', 'yup', 'sahi', 'bilkul', 'sachu', 'saachu', 'perfect', 'alright', 'fine', 'chalega', 'chalse',
   'હો', 'બરોબર', 'ચાલશે', 'चलेगा',
 ]);
 /** The soft yes words that say "it will do": with anything else named ("ઝેરોક્ષ ચાલશે", "photocopy chalega") they ask whether that will do. */
-const WILL_DO_SOFT = new Set(['chalega', 'chalegi', 'chalse', 'chalshe', 'ચાલશે', 'चलेगा', 'चलेगी']);
+const WILL_DO_SOFT_TOKENS = new Set(['chalega', 'chalegi', 'chalse', 'chalshe', 'ચાલશે', 'चलेगा', 'चलेगी']);
 /** Words that may stand with a "will do" and still leave it a soft yes: "ye chalega", "aa chalse", "sab chalega", "હા, ચાલશે". */
-const WILL_DO_BARE = new Set(['ye', 'yeh', 'yah', 'woh', 'wo', 'vo', 'aa', 'e', 'this', 'that', 'it', 'one', 'bhi', 'pan', 'to', 'toh', 'यह', 'ये', 'वो', 'वह', 'भी', 'तो', 'આ', 'એ', 'પણ', 'તો']);
+const WILL_DO_BARE_TOKENS = new Set(['ye', 'yeh', 'yah', 'woh', 'wo', 'vo', 'aa', 'e', 'this', 'that', 'it', 'one', 'bhi', 'pan', 'to', 'toh', 'यह', 'ये', 'वो', 'वह', 'भी', 'तो', 'આ', 'એ', 'પણ', 'તો']);
 /** The Gujarati tag that asks "won't it?" at the end: "ચાલશે ને", "chalse ne". */
-const ASK_TAG = new Set(['ne', 'ને']);
+const ASK_TAG_TOKENS = new Set(['ne', 'ને']);
 /** "Right?" tags said with a soft yes ("chalega na?"): nothing named. */
-const TAG_WORDS = new Set(['na', 'naa', 'ना', 'ના']);
+const TAG_TOKENS = new Set(['na', 'naa', 'ना', 'ના']);
 
 /**
  * A sentence that asks something, by a question word, a "?", a tag ("ke nahi", "ya nahi") or the Gujarati "ને" at the end.
@@ -62,7 +62,7 @@ const TAG_WORDS = new Set(['na', 'naa', 'ना', 'ના']);
  */
 function asksSoftly(text: string): boolean {
   const toks = tokenize(text);
-  return asksQuestion(text) || ASK_TAG.has(toks[toks.length - 1] ?? '');
+  return asksQuestion(text) || ASK_TAG_TOKENS.has(toks[toks.length - 1] ?? '');
 }
 
 /**
@@ -76,16 +76,16 @@ function asksSoftly(text: string): boolean {
  * whatever a model calls it. A plain yes said with a rising tone ("correct?", "ok?") holds its yes word.
  */
 export function asksWithoutYes(text: string): boolean {
-  return asksInWords(text) && !tokenize(text).some((tk) => YES.has(tk) || SOFT_YES.has(tk) || DOC_YES.has(tk));
+  return asksInWords(text) && !tokenize(text).some((tk) => YES_TOKENS.has(tk) || SOFT_YES_TOKENS.has(tk) || DOC_YES_TOKENS.has(tk));
 }
 
 export function softYesAsked(text: string): { asked: boolean; bare: boolean } {
   const toks = tokenize(text);
   const none = { asked: false, bare: false };
-  if (!toks.some((tk) => SOFT_YES.has(tk) || WILL_DO_SOFT.has(tk)) || toks.some((tk) => YES.has(tk) && !TURNED_BY_NO.has(tk))) return none;
-  const filler = (tk: string) => YES.has(tk) || SOFT_YES.has(tk) || WILL_DO_SOFT.has(tk) || YES_NO_FILLER.has(tk) || ASK_TAG.has(tk) || BARE_YES_NO.has(tk) || TAG_WORDS.has(tk);
-  const bare = toks.every((tk) => filler(tk) || WILL_DO_BARE.has(tk));
-  const named = toks.some((tk) => WILL_DO_SOFT.has(tk)) && !bare;
+  if (!toks.some((tk) => SOFT_YES_TOKENS.has(tk) || WILL_DO_SOFT_TOKENS.has(tk)) || toks.some((tk) => YES_TOKENS.has(tk) && !TURNED_BY_NO_TOKENS.has(tk))) return none;
+  const filler = (tk: string) => YES_TOKENS.has(tk) || SOFT_YES_TOKENS.has(tk) || WILL_DO_SOFT_TOKENS.has(tk) || YES_NO_FILLER_TOKENS.has(tk) || ASK_TAG_TOKENS.has(tk) || BARE_YES_NO_TOKENS.has(tk) || TAG_TOKENS.has(tk);
+  const bare = toks.every((tk) => filler(tk) || WILL_DO_BARE_TOKENS.has(tk));
+  const named = toks.some((tk) => WILL_DO_SOFT_TOKENS.has(tk)) && !bare;
   return asksSoftly(text) || named ? { asked: true, bare: toks.every(filler) } : none;
 }
 
@@ -97,15 +97,18 @@ function willDoAsks(part: string): boolean {
 
 const has = (low: string, words: string[]) => words.some((w) => low.includes(w));
 
+/** "Is not" in two words, which no single word holds: "નહીં હોય", "नहीं है". */
+const IS_NOT_PHRASES = ['નહીં હોય', 'नहीं है'];
+
 /*
  * Repeat, slowly and back are matched as whole words or phrases, never inside a word: ધીરેન, धीरेंद्र and ફરીદા are names,
  * not "slowly" or "again", and "Backer" is not "back" (audit Tier 1 #4).
  */
-const REPEAT = ['ફરી', 'ફરીથી', 'ફરીવાર', 'दोबारा', 'दुबारा', 'फिर से', 'फ़िर से', 'फिरसे', 'repeat', 'again', 'once more', 'phir se', 'fir se', 'phirse', 'firse', 'dobara', 'dubara', 'fari', 'farithi'];
-const SLOW = ['ધીમે', 'ધીમેથી', 'ધીરે', 'ધીરેથી', 'धीरे', 'slow', 'slowly', 'slower', 'dheere', 'dhire', 'dheeme', 'dhime'];
-const BACK = ['પાછળ', 'પાછા', 'पीछे', 'वापस', 'go back', 'previous', 'back', 'peeche', 'piche', 'pichhe', 'peechhe', 'wapas', 'vapas', 'pachal', 'pachhal', 'paachal'];
+const REPEAT_PHRASES = ['ફરી', 'ફરીથી', 'ફરીવાર', 'दोबारा', 'दुबारा', 'फिर से', 'फ़िर से', 'फिरसे', 'repeat', 'again', 'once more', 'phir se', 'fir se', 'phirse', 'firse', 'dobara', 'dubara', 'fari', 'farithi'];
+const SLOW_PHRASES = ['ધીમે', 'ધીમેથી', 'ધીરે', 'ધીરેથી', 'धीरे', 'slow', 'slowly', 'slower', 'dheere', 'dhire', 'dheeme', 'dhime'];
+const BACK_PHRASES = ['પાછળ', 'પાછા', 'पीछे', 'वापस', 'go back', 'previous', 'back', 'peeche', 'piche', 'pichhe', 'peechhe', 'wapas', 'vapas', 'pachal', 'pachhal', 'paachal'];
 /** Words that go with a command without adding anything to it: "please say it again", "થોડું ધીમે બોલો", "पीछे जाओ". */
-const COMMAND_COMPANIONS = new Set([
+const COMMAND_COMPANION_TOKENS = new Set([
   'please', 'pls', 'say', 'speak', 'tell', 'it', 'that', 'the', 'question', 'once', 'more', 'go', 'one', 'step', 'can', 'could', 'you', 'a', 'bit', 'little', 'sir', 'madam', 'ji',
   'bolo', 'boliye', 'bolie', 'kaho', 'kahiye', 'batao', 'bataiye', 'jao', 'jaiye', 'chalo', 'thoda', 'zara', 'jara', 'karo', 'kijiye', 'se', 'ek', 'baar', 'bar', 'vaar', 'var',
   'બોલો', 'બોલશો', 'બોલજો', 'કહો', 'કહેશો', 'કહેજો', 'જાઓ', 'જાવ', 'ચાલો', 'થોડું', 'થોડા', 'જરા', 'પ્લીઝ', 'જી', 'સવાલ', 'પ્રશ્ન', 'કરો', 'એક', 'વાર', 'વખત',
@@ -114,11 +117,11 @@ const COMMAND_COMPANIONS = new Set([
 
 const phraseToks = (list: string[]): string[][] => list.map((p) => tokenize(p));
 const COMMANDS: { intent: 'repeat' | 'slow' | 'back'; phrases: string[][]; max: number }[] = [
-  { intent: 'repeat', phrases: phraseToks(REPEAT), max: 4 },
-  { intent: 'slow', phrases: phraseToks(SLOW), max: 5 },
-  { intent: 'back', phrases: phraseToks(BACK), max: 4 },
+  { intent: 'repeat', phrases: phraseToks(REPEAT_PHRASES), max: 4 },
+  { intent: 'slow', phrases: phraseToks(SLOW_PHRASES), max: 5 },
+  { intent: 'back', phrases: phraseToks(BACK_PHRASES), max: 4 },
 ];
-const COMMAND_WORDS = new Set(COMMANDS.flatMap((c) => c.phrases.flat()));
+const COMMAND_TOKENS = new Set(COMMANDS.flatMap((c) => c.phrases.flat()));
 
 /** True when the words hold one of the phrases as whole, consecutive words. */
 function holdsPhrase(toks: string[], phrases: string[][]): boolean {
@@ -139,7 +142,7 @@ function commandIn(toks: string[], nameField = false): 'repeat' | 'slow' | 'back
   return nameField && !onlyCommandWords(toks) ? null : c.intent;
 }
 
-const onlyCommandWords = (toks: string[]): boolean => toks.length > 0 && toks.every((tk) => COMMAND_WORDS.has(tk) || COMMAND_COMPANIONS.has(tk));
+const onlyCommandWords = (toks: string[]): boolean => toks.length > 0 && toks.every((tk) => COMMAND_TOKENS.has(tk) || COMMAND_COMPANION_TOKENS.has(tk));
 
 /**
  * The command the sentence gives when it holds nothing but a command and the words that go with one: "repeat", "please say
@@ -150,16 +153,16 @@ export function pureCommand(text: string): 'repeat' | 'slow' | 'back' | null {
   const toks = tokenize(text);
   return onlyCommandWords(toks) ? commandIn(toks) : null;
 }
-const WHY = ['કેમ', 'શા માટે', 'શું કામ', 'क्यों', 'क्यूँ', 'क्यूं', 'why'];
-const WHAT = ['શું છે', 'આ શું', 'એટલે શું', 'क्या है', 'यह क्या', 'क्या होता', 'what is', 'what does', 'what'];
-const DONT_HAVE = ['નથી', 'નહીં હોય', 'नहीं है', 'नही है', "don't have", 'dont have', 'do not have', 'not have', 'no idea', "don't know", 'khabar nahi'];
-const SKIP = ['છોડો', 'છોડી દો', 'skip', 'छोड़', 'छोड़ो'];
+const WHY_PHRASES = ['કેમ', 'શા માટે', 'શું કામ', 'क्यों', 'क्यूँ', 'क्यूं', 'why'];
+const WHAT_PHRASES = ['શું છે', 'આ શું', 'એટલે શું', 'क्या है', 'यह क्या', 'क्या होता', 'what is', 'what does', 'what'];
+const DONT_HAVE_PHRASES = ['નથી', 'નહીં હોય', 'नहीं है', 'नही है', "don't have", 'dont have', 'do not have', 'not have', 'no idea', "don't know", 'khabar nahi'];
+const SKIP_PHRASES = ['છોડો', 'છોડી દો', 'skip', 'छोड़', 'छोड़ो'];
 /**
  * "I don't know", "पता नहीं", "मालूम नहीं", "ખબર નથી", "not sure", "shayad": the person does not know. Where a yes or no is asked
  * it decides nothing (QA-05): never the "no" its "नहीं" or "નથી" sounds like (that failed or passed a rule, or marked the papers
  * missing). Where a value is asked it is "I don't know it" (left for the employee), as before.
  */
-const DONT_KNOW: RegExp[] = [
+const DONT_KNOW_PATTERNS: RegExp[] = [
   /\b(?:do\s*n'?t|do\s+not|did\s*n'?t|did\s+not)\s+(?:really\s+)?know\b/u, /\bdunno\b/u, /\bno\s+(?:idea|clue)\b/u, /\bnot\s+(?:really\s+|quite\s+|very\s+|so\s+|too\s+)?(?:sure|certain)\b/u, /\bwho\s+knows\b/u,
   /\b(?:do\s*n'?t|do\s+not|can'?t|cannot|can\s+not)\s+(?:remember|recall|say)\b/u,
   /\b(?:pata|pta|maloom|malum|maaloom|maalum|yaad|yad|pakka|pakki|khabar|khabr|khyal|khyaal|khatri)\s+(?:nahi|nahin|nai|nhi|nathi)\b/u,
@@ -168,9 +171,9 @@ const DONT_KNOW: RegExp[] = [
   /(?:ખબર|ખ્યાલ|યાદ|ખાતરી|જાણ)\s*(?:નથી|નહીં|નહિ)/u, /શું\s+ખબર/u,
 ];
 /** "Maybe", "शायद", "કદાચ": no yes or no either, but not "I don't know it" where a value is asked. */
-const MAYBE: RegExp[] = [/\b(?:maybe|perhaps|shayad|shaayad|kadach|kadaach)\b/u, /शायद/u, /કદાચ/u];
+const MAYBE_PATTERNS: RegExp[] = [/\b(?:maybe|perhaps|shayad|shaayad|kadach|kadaach)\b/u, /शायद/u, /કદાચ/u];
 /** Words that may stand with "I don't know" without saying anything more: "mujhe pata nahi", "ना, मुझे नहीं पता", "sorry, no idea". */
-const DONT_KNOW_FILLER = new Set([
+const DONT_KNOW_FILLER_TOKENS = new Set([
   'i', "i'm", 'im', 'am', 'me', 'really', 'exactly', 'actually', 'sorry', 'sir', 'madam', 'maam', 'ji', 'jee', 'bhai', 'ben', 'it', 'that', 'for', 'sure', 'to', 'be', 'honest', 'about',
   'mujhe', 'muje', 'mujhko', 'hame', 'hamen', 'humein', 'mane', 'amne', 'abhi', 'hamna', 'to', 'toh', 'hai', 'he', 'che', 'chhe', 'ki', 'ke', 'kuch', 'koi', 'bilkul',
   'मुझे', 'मुझको', 'हमें', 'अभी', 'तो', 'है', 'कि', 'कुछ', 'कोई', 'बिल्कुल', 'जी', 'भाई', 'साहब', 'सर', 'मैडम', 'સાહેબ', 'મને', 'અમને', 'હમણાં', 'તો', 'છે', 'કે', 'કંઈ', 'કાંઈ', 'બિલકુલ', 'જી', 'ભાઈ', 'બેન',
@@ -182,47 +185,45 @@ const DONT_KNOW_FILLER = new Set([
  * are read as usual.
  */
 export function saysDontKnow(text: string, maybe = true): boolean {
-  let low = text.toLowerCase().normalize('NFC').replace(/[’‘]/g, "'");
-  const res = maybe ? [...DONT_KNOW, ...MAYBE] : DONT_KNOW;
+  let low = lower(text).replace(/[’‘]/g, "'");
+  const res = maybe ? [...DONT_KNOW_PATTERNS, ...MAYBE_PATTERNS] : DONT_KNOW_PATTERNS;
   if (!res.some((re) => re.test(low))) return false;
   for (const re of res) low = low.replace(new RegExp(re.source, 'gu'), ' ');
-  return tokenize(low).every((tk) => DONT_KNOW_FILLER.has(tk) || YES.has(tk) || NO.has(tk) || NEG.has(tk) || BARE_YES_NO.has(tk) || TURNERS.has(tk));
+  return tokenize(low).every((tk) => DONT_KNOW_FILLER_TOKENS.has(tk) || YES_TOKENS.has(tk) || NO_TOKENS.has(tk) || NEGATION_TOKENS.has(tk) || BARE_YES_NO_TOKENS.has(tk) || TURNER_TOKENS.has(tk));
 }
 
 /** Asking to change something: Gujarati and Hindi stems match inside a word ("બદલો", "बदलना"), Latin words whole. */
-const CHANGE = ['બદલ', 'સુધાર', 'बदल', 'सुधार'];
-const CHANGE_EN = ['change', 'edit', 'fix', 'correct', 'update', 'modify', 'badlo', 'badliye', 'badalna', 'badalni', 'badlna', 'sudharo', 'sudharna', 'badlavu', 'badalvu', 'sudharvu'];
-/** "Badal" and "Sudhar" are names too: a change only with a helper verb after them ("naam badal do", "sudhar dijiye"). */
-const CHANGE_STEMS = new Set(['badal', 'badli', 'sudhar']);
-const CHANGE_HELPERS = new Set(['do', 'de', 'dena', 'dijiye', 'dijie', 'karo', 'kar', 'kardo', 'kariye', 'nakho', 'nakhjo', 'nakhvu', 'devu', 'dejo']);
+const CHANGE_PHRASES = ['બદલ', 'સુધાર', 'बदल', 'सुधार'];
+const CHANGE_TOKENS = ['change', 'edit', 'fix', 'correct', 'update', 'modify', 'badlo', 'badliye', 'badalna', 'badalni', 'badlna', 'sudharo', 'sudharna', 'badlavu', 'badalvu', 'sudharvu'];
 /** Words after which "correct" is a verb ("correct the name", "correct it"); "the correct name is X" is a value, not a change. */
-const CORRECT_OBJECTS = new Set(['the', 'my', 'it', 'this', 'that', 'his', 'her', 'its', 'their', 'our', 'a']);
+const CORRECT_OBJECT_TOKENS = new Set(['the', 'my', 'it', 'this', 'that', 'his', 'her', 'its', 'their', 'our', 'a']);
 /** Saying a value is wrong: "the date is wrong", "surname galat hai", "નંબર ખોટો છે", "नाम गलत है". */
-const WRONG_CUES = new Set(['wrong', 'incorrect', 'mistake', 'galat', 'galt', 'ghalat', 'khotu', 'khoti', 'khoto', 'गलत', 'ग़लत', 'गलती', 'ગલત', 'ખોટું', 'ખોટુ', 'ખોટી', 'ખોટો', 'ભૂલ']);
+const VALUE_WRONG_TOKENS = new Set(['wrong', 'incorrect', 'mistake', 'galat', 'galt', 'ghalat', 'khotu', 'khoti', 'khoto', 'गलत', 'ग़लत', 'गलती', 'ગલત', 'ખોટું', 'ખોટુ', 'ખોટી', 'ખોટો', 'ભૂલ']);
 /** "Make it", "write": a change only together with words that name a detail ("उपनाम शाह करो", "અટક શાહ કરો", "make the surname Shah"). */
-const SET_CUES = ['करो', 'कर दो', 'कीजिए', 'करें', 'लिखो', 'लिखिए', 'કરો', 'કરી દો', 'કરજો', 'લખો', 'karo', 'kar do', 'kardo', 'kijiye', 'likho', 'lakho', 'make', 'put', 'write'];
-const SPELL = ['spell', 'spelling', 'letters', 'સ્પેલ', 'સ્પેલિંગ', 'અક્ષર', 'स्पेल', 'स्पेलिंग', 'अक्षर'];
-const PRINT = ['છાપો', 'છાપ', 'प्रिंट', 'print', 'पिंट'];
+const SET_TOKENS = ['make', 'put', 'write', 'karo', 'kardo', 'kijiye', 'likho', 'lakho'];
+const SET_PHRASES = ['kar do', 'करो', 'कर दो', 'कीजिए', 'करें', 'लिखो', 'लिखिए', 'કરો', 'કરી દો', 'કરજો', 'લખો'];
+const SPELL_PHRASES = ['spell', 'spelling', 'letters', 'સ્પેલ', 'સ્પેલિંગ', 'અક્ષર', 'स्पेल', 'स्पेलिंग', 'अक्षर'];
+const PRINT_PHRASES = ['છાપો', 'છાપ', 'प्रिंट', 'print', 'पिंट'];
 
 /* ---- sending at the review ---- */
 
-const nfc = (words: string[]) => new Set(words.map((w) => w.normalize('NFC')));
+const nfcSet = (words: string[]) => new Set(words.map((w) => w.normalize('NFC')));
 /**
  * Words that send the form at the review (or print it), matched as whole words only: "Jamalpur" is not "jama", "જમાઈ"
  * is not "જમા", "भेजने" is not "भेज".
  */
-const SEND_TOKENS = nfc([
+const SEND_TOKENS = nfcSet([
   'send', 'submit', 'done', 'finish', 'finished', 'print', 'printout',
   'bhej', 'bhejo', 'bhejdo', 'bhejiye', 'bhejie', 'bhejna', 'jama', 'mokal', 'mokli', 'moklo', 'mokalo', 'moklido', 'mokaldo', 'moklijo', 'moklavu', 'mokalvu',
   'भेज', 'भेजो', 'भेजिए', 'भेजिये', 'भेजें', 'भेजना', 'भेजदो', 'जमा', 'सबमिट', 'प्रिंट', 'पिंट',
   'મોકલ', 'મોકલો', 'મોકલી', 'મોકલજો', 'મોકલશો', 'મોકલવું', 'મોકલવાનું', 'જમા', 'સબમિટ', 'છાપો', 'છાપ', 'છાપી', 'પ્રિન્ટ',
 ]);
 /** Send words that only say something is finished: they send the whole form, not "done with the name, now the income". */
-const COMPLETION_TOKENS = nfc(['done', 'finish', 'finished']);
+const COMPLETION_TOKENS = nfcSet(['done', 'finish', 'finished']);
 /** "Next", "agla", "अगला", "આગળ": moving on to another part, so "done" there is not the whole form. */
-const NEXT_CUES = nfc(['next', 'agla', 'agle', 'agli', 'अगला', 'अगली', 'अगले', 'આગળ', 'આગળનું', 'પછીનું']);
+const NEXT_TOKENS = nfcSet(['next', 'agla', 'agle', 'agli', 'अगला', 'अगली', 'अगले', 'આગળ', 'આગળનું', 'પછીનું']);
 /** Words naming one detail of a form ("done with the name"), whatever the form. */
-const DETAIL_WORDS = nfc([
+const DETAIL_TOKENS = nfcSet([
   'name', 'surname', 'income', 'date', 'birth', 'dob', 'address', 'number', 'purpose', 'place', 'amount', 'year', 'field', 'detail', 'details',
   'registration', 'father', 'mother', 'parent', 'husband', 'wife', 'child', 'village', 'ward', 'paper', 'papers', 'document', 'documents',
   'naam', 'aay', 'aavak', 'avak', 'tarikh', 'tareekh', 'pata', 'sarnamu', 'nambar', 'hetu', 'karan', 'vigat', 'jankari',
@@ -230,36 +231,38 @@ const DETAIL_WORDS = nfc([
   'નામ', 'અટક', 'આવક', 'તારીખ', 'જન્મ', 'સરનામું', 'નંબર', 'હેતુ', 'કારણ', 'વિગત', 'માહિતી', 'કાગળ',
 ]);
 /** Words for the whole form: "all the details are right, done" is the whole form after all. */
-const WHOLE_WORDS = nfc(['all', 'everything', 'every', 'whole', 'entire', 'form', 'sab', 'sabhi', 'saari', 'sari', 'sara', 'poora', 'pura', 'puri', 'badhu', 'badha', 'aakhu', 'सब', 'सभी', 'सारी', 'सारा', 'पूरा', 'पूरी', 'फ़ॉर्म', 'फॉर्म', 'બધું', 'બધી', 'બધા', 'આખું', 'ફોર્મ']);
+const WHOLE_FORM_TOKENS = nfcSet(['all', 'everything', 'every', 'whole', 'entire', 'form', 'sab', 'sabhi', 'saari', 'sari', 'sara', 'poora', 'pura', 'puri', 'badhu', 'badha', 'aakhu', 'सब', 'सभी', 'सारी', 'सारा', 'पूरा', 'पूरी', 'फ़ॉर्म', 'फॉर्म', 'બધું', 'બધી', 'બધા', 'આખું', 'ફોર્મ']);
 /** Two words that send together, and only together: "ho gaya", "થઈ ગયું", "हो गया". */
-const SEND_PHRASES = [['ho', 'gaya'], ['ho', 'gya'], ['thai', 'gayu'], ['thai', 'gyu'], ['thai', 'gaya'], ['हो', 'गया'], ['થઈ', 'ગયું'], ['થઇ', 'ગયું']].map((p) => p.map((w) => w.normalize('NFC')));
-const PHRASE_TOKENS = new Set(SEND_PHRASES.flat());
+const SEND_PAIRS = [['ho', 'gaya'], ['ho', 'gya'], ['thai', 'gayu'], ['thai', 'gyu'], ['thai', 'gaya'], ['हो', 'गया'], ['થઈ', 'ગયું'], ['થઇ', 'ગયું']].map((p) => p.map((w) => w.normalize('NFC')));
+const SEND_PAIR_TOKENS = new Set(SEND_PAIRS.flat());
 /** "Before", "then", "first", "pehle", "phir", "बाद", "પછી": a send that comes after something else is not a send now. */
-const SEQUENCE_CUES = nfc([
+const SEQUENCE_TOKENS = nfcSet([
   'before', 'then', 'first', 'after', 'afterwards', 'pehle', 'pahle', 'pehla', 'pahla', 'phir', 'fir', 'baad', 'badme', 'pachhi', 'pachi', 'pela', 'pehlan',
   'पहले', 'फिर', 'फ़िर', 'बाद', 'પહેલાં', 'પહેલા', 'પછી',
 ]);
 /** "Read it again", "पढ़कर सुनाओ", "ફરી વાંચી સંભળાવો": the form read out once more. */
-const READ_CUES = nfc([
+const READ_TOKENS = nfcSet([
   'read', 'reread', 'repeat', 'again', 'padh', 'padho', 'padhkar', 'padhke', 'padhiye', 'sunao', 'sunaiye', 'sunado', 'dobara', 'dubara',
   'vanch', 'vancho', 'vanchi', 'vanchine', 'sambhlavo', 'sambhalavo', 'fari', 'farithi',
   'पढ़', 'पढ़ो', 'पढ़कर', 'पढ़के', 'पढ़िए', 'पढ़ें', 'सुनाओ', 'सुनाइए', 'सुनाएं', 'दोबारा', 'दुबारा',
   'વાંચ', 'વાંચો', 'વાંચી', 'વાંચીને', 'વાંચજો', 'સંભળાવો', 'સંભળાવ', 'સંભળાવશો', 'ફરી', 'ફરીથી',
 ]);
+/** "Once more", "फिर से", "ફરી એક વાર": read out again, in words that are not one token. */
+const READ_AGAIN_PATTERN = /\b(?:once more|one more time)\b|फिर से|फ़िर से|ફરી\s+એક\s+વાર/u;
 /** "Let me check", "I haven't finished checking", "dekhna hai", "ચેક કરવું છે": still looking. */
-const CHECK_CUES = nfc([
+const CHECK_TOKENS = nfcSet([
   'check', 'checking', 'checked', 'verify', 'look', 'looking', 'dekh', 'dekhna', 'dekhne', 'dekho', 'dekhlu', 'chek', 'joi', 'jou', 'jovu', 'tapas',
   'चेक', 'जांच', 'जाँच', 'जांचना', 'देख', 'देखना', 'देखने', 'देखो', 'देखूं', 'ચેક', 'જોઉં', 'જોવું', 'જોઈ', 'તપાસ', 'તપાસી',
 ]);
 /** "Send me a copy", "send it to my son", "मुझे भेजो", "મને મોકલો": sent somewhere else, not to the counter. */
-const RECIPIENT_CUES = nfc([
+const RECIPIENT_TOKENS = nfcSet([
   'me', 'my', 'mine', 'myself', 'him', 'her', 'them', 'his', 'copy', 'copies', 'whatsapp', 'email', 'mail', 'sms', 'message',
   'mujhe', 'mujhko', 'mere', 'meri', 'mera', 'usko', 'unko', 'mane', 'mara', 'mari', 'maru', 'maro', 'nakal', 'kopi',
   'मुझे', 'मुझको', 'मेरे', 'मेरी', 'मेरा', 'उसे', 'उसको', 'उनको', 'कॉपी', 'कापी', 'प्रति',
   'મને', 'મારા', 'મારી', 'મારો', 'મારું', 'તેને', 'એને', 'કોપી', 'નકલ',
 ]);
 /** "Don't send it yet", "abhi mat bhejo", "હમણાં ના મોકલો", "I haven't": not now. */
-const NOT_NOW = nfc([
+const NOT_NOW_TOKENS = nfcSet([
   'mat', 'मत', 'yet', 'wait', 'hold', 'later', 'ruko', 'ruk', 'रुको', 'रुकिए', 'રોકો', 'થોભો',
   "haven't", 'havent', "didn't", 'didnt', "isn't", 'isnt', "can't", 'cant', 'never',
 ]);
@@ -267,7 +270,7 @@ const NOT_NOW = nfc([
  * "No changes", "nothing to change", "no, everything is correct", "कुछ नहीं बदलना", "કંઈ બદલવું નથી": nothing to change.
  * Taken out before the rest is read, so their "no" or "nahi" does not stop the send that follows ("no changes, send it").
  */
-const NO_CHANGE: RegExp[] = [
+const NO_CHANGE_PATTERNS: RegExp[] = [
   /\b(?:no|nothing)\s+(?:more\s+)?(?:changes?|corrections?)(?:\s+needed)?\b/giu,
   /\bnothing\s+(?:to|i\s+want\s+to|needs\s+to\s+be)\s+(?:change|correct)(?:ed)?\b/giu,
   /\bno\s+need\s+to\s+change\b/giu,
@@ -285,18 +288,18 @@ const NO_CHANGE: RegExp[] = [
 /** The sentence without its "nothing to change" parts, and whether there were any. */
 function withoutNoChange(raw: string): { rest: string; noChange: boolean } {
   let rest = raw.normalize('NFC');
-  for (const re of NO_CHANGE) rest = rest.replace(re, ' , ');
+  for (const re of NO_CHANGE_PATTERNS) rest = rest.replace(re, ' , ');
   return { rest, noChange: rest !== raw.normalize('NFC') };
 }
 
 /** A send word, or a two-word send phrase, among these words. */
 function sendWordIn(toks: string[]): boolean {
   if (toks.some((tk) => SEND_TOKENS.has(tk))) return true;
-  return SEND_PHRASES.some(([a, b]) => toks.some((tk, i) => tk === a && toks[i + 1] === b));
+  return SEND_PAIRS.some(([a, b]) => toks.some((tk, i) => tk === a && toks[i + 1] === b));
 }
 
 /** Words that go with a plain send without adding anything: "please send it to the counter", "हाँ, भेज दो", "હા, મોકલી દો". */
-const SEND_COMPANIONS = nfc([
+const SEND_COMPANION_TOKENS = nfcSet([
   'please', 'it', 'now', 'do', 'the', 'form', 'go', 'ahead', 'everything', 'all', 'is', 'fine', 'good', 'ok', 'okay', 'yes', 'haan', 'ji', 'karo', 'kar', 'kijiye', 'sab', 'theek', 'hai',
   'to', 'counter', 'i', 'am', "i'm", 'we', 'are', 'de', 'dijiye', 'kari', 'karjo', 'aapo', 'badhu', 'barabar', 'che', 'chhe', 'have', 'par', 'pe', 'correct', 'right',
   'हाँ', 'हां', 'करो', 'कर', 'दो', 'दीजिए', 'कीजिए', 'करें', 'जी', 'सब', 'ठीक', 'है', 'अब', 'काउंटर', 'पर', 'को', 'सही',
@@ -333,38 +336,38 @@ export function sendCheck(text: string): SendCheck {
   const toks = tokenize(rest);
   const low = rest.toLowerCase();
   const hasSend = sendWordIn(toks);
-  const read = toks.some((tk) => READ_CUES.has(tk)) || /\b(?:once more|one more time)\b|फिर से|फ़िर से|ફરી\s+એક\s+વાર/u.test(low);
-  const holdsYes = read || toks.some((tk) => SEQUENCE_CUES.has(tk) || CHECK_CUES.has(tk));
+  const read = toks.some((tk) => READ_TOKENS.has(tk)) || READ_AGAIN_PATTERN.test(low);
+  const holdsYes = read || toks.some((tk) => SEQUENCE_TOKENS.has(tk) || CHECK_TOKENS.has(tk));
   const blocked =
-    holdsYes || /[?？]/.test(raw) || toks.some((tk) => RECIPIENT_CUES.has(tk) || NEG.has(tk) || NOT_NOW.has(tk)) ||
-    changeCue(rest) || saysWrong(rest) || asksInWords(rest) || wordHit(low, toks, CALL_WORDS);
+    holdsYes || /[?？]/.test(raw) || toks.some((tk) => RECIPIENT_TOKENS.has(tk) || NEGATION_TOKENS.has(tk) || NOT_NOW_TOKENS.has(tk)) ||
+    changeCue(rest) || saysWrong(rest) || asksInWords(rest) || wordHit(low, toks, CALL_TERMS);
   // Only "done" / "ho gaya" with a next part or one named detail, and no word for the whole form: that part is done, not the form.
   const explicit = toks.some((tk) => SEND_TOKENS.has(tk) && !COMPLETION_TOKENS.has(tk));
-  const partial = hasSend && !explicit && (toks.some((tk) => NEXT_CUES.has(tk)) || (toks.some((tk) => DETAIL_WORDS.has(tk)) && !toks.some((tk) => WHOLE_WORDS.has(tk))));
+  const partial = hasSend && !explicit && (toks.some((tk) => NEXT_TOKENS.has(tk)) || (toks.some((tk) => DETAIL_TOKENS.has(tk)) && !toks.some((tk) => WHOLE_FORM_TOKENS.has(tk))));
   const send = hasSend && !blocked && !partial;
-  const plain = send && toks.length <= (noChange ? 5 : 6) && toks.every((tk) => SEND_TOKENS.has(tk) || PHRASE_TOKENS.has(tk) || SEND_COMPANIONS.has(tk));
+  const plain = send && toks.length <= (noChange ? 5 : 6) && toks.every((tk) => SEND_TOKENS.has(tk) || SEND_PAIR_TOKENS.has(tk) || SEND_COMPANION_TOKENS.has(tk));
   return { send, read, holdsYes, held: hasSend && !send, plain };
 }
 
 /** "Is it needed?": with a paper's name and no "have" or "not", the sentence asks about the paper. */
-const NEED = ['જોઈએ', 'જોઇએ', 'જરૂરી', 'चाहिए', 'ज़रूरी', 'जरूरी', 'need', 'required', 'chahiye', 'chaiye', 'joie', 'joiye', 'jaruri', 'zaroori'];
+const NEED_PHRASES = ['જોઈએ', 'જોઇએ', 'જરૂરી', 'चाहिए', 'ज़रूरी', 'जरूरी', 'need', 'required', 'chahiye', 'chaiye', 'joie', 'joiye', 'jaruri', 'zaroori'];
 
 /**
  * Words for a kind of field, in every language: "change the name", "the date is wrong", "the number". Matched as whole words
  * (Gujarati endings such as "નામમાં" dropped), so "surname" is not "name" and "No." is not a number.
  */
-const NUMBER_WORDS = ['નંબર', 'नंबर', 'number', 'numbar', 'nambar', 'સંખ્યા', 'संख्या', 'ક્રમાંક', 'क्रमांक'];
-const TYPE_WORDS: Record<FieldType, string[]> = {
+const NUMBER_TOKENS = ['નંબર', 'नंबर', 'number', 'numbar', 'nambar', 'સંખ્યા', 'संख्या', 'ક્રમાંક', 'क्रमांक'];
+const TYPE_TOKENS: Record<FieldType, string[]> = {
   person_name: ['નામ', 'नाम', 'name', 'naam', 'spelling', 'સ્પેલિંગ', 'स्पेलिंग'],
   date: ['તારીખ', 'तारीख', 'तिथि', 'date', 'dob', 'tarikh', 'tareekh', 'taarikh'],
-  regno: NUMBER_WORDS,
-  digits: NUMBER_WORDS,
+  regno: NUMBER_TOKENS,
+  digits: NUMBER_TOKENS,
   amount: ['આવક', 'आय', 'income', 'amount', 'રકમ', 'रकम', 'salary', 'પગાર', 'पगार', 'कमाई', 'आमदनी', 'aavak', 'kamai', 'aamdani'],
   text: ['હેતુ', 'उद्देश्य', 'purpose', 'reason', 'કારણ', 'कारण'],
 };
 
 /** Label words that never tell one field from another: little words, and adjectives a value can have ("new", "correct"). */
-const LABEL_STOP = new Set([
+const LABEL_STOP_TOKENS = new Set([
   'of', 'the', 'on', 'or', 'now', 'a', 'an', 'and', 'to', 'in', 'for', 'my', 'is', 'at', 'by', 'no', 'new', 'correct', 'right', 'current',
   'ની', 'નું', 'ના', 'નો', 'ને', 'પર', 'અથવા', 'હાલ', 'અને', 'નવા', 'નવો', 'નવી', 'સાચું', 'સાચુ', 'સાચી',
   'का', 'की', 'के', 'पर', 'या', 'अभी', 'और', 'में', 'से', 'नए', 'नया', 'नई', 'सही', 'कर',
@@ -373,7 +376,7 @@ const GU_ENDS = ['માંથી', 'માં', 'નું', 'નાં', 'ન�
 
 /** A word as compared with field words: lower case, no "'s", and no Gujarati ending glued on ("માલિકનું" = "માલિક"). */
 function stemWord(tok: string): string {
-  let w = tok.toLowerCase().normalize('NFC').replace(/(?:'s|s')$/u, '');
+  let w = lower(tok).replace(/(?:'s|s')$/u, '');
   if (/\p{Script=Gujarati}/u.test(w)) {
     const end = GU_ENDS.find((e) => w.endsWith(e) && w.length > e.length + 1);
     if (end) w = w.slice(0, -end.length);
@@ -393,7 +396,7 @@ interface FieldWords {
   aliases: string[][];
 }
 const WORDS_CACHE = new Map<string, { byField: Map<string, FieldWords>; df: Map<string, number> }>();
-const TYPE_STEMS = new Set(Object.values(TYPE_WORDS).flat().map(stemWord));
+const STEMMED_TYPE_TOKENS = new Set(Object.values(TYPE_TOKENS).flat().map(stemWord));
 
 /** Each field's words, from its label in Gujarati, Hindi and English and its aliases in the pack. Built once per form. */
 function fieldWordsOf(skill: Skill): { byField: Map<string, FieldWords>; df: Map<string, number> } {
@@ -405,7 +408,7 @@ function fieldWordsOf(skill: Skill): { byField: Map<string, FieldWords>; df: Map
     const label = new Set<string>();
     for (const l of ['gu', 'hi', 'en'] as Lang[]) for (const tk of tokenize(t(l, f.labelKey))) {
       const w = stemWord(tk);
-      if (w.length > 1 && !LABEL_STOP.has(w) && !TYPE_STEMS.has(w)) label.add(w);
+      if (w.length > 1 && !LABEL_STOP_TOKENS.has(w) && !STEMMED_TYPE_TOKENS.has(w)) label.add(w);
     }
     for (const w of Array.from(label)) df.set(w, (df.get(w) ?? 0) + 1);
     const aliases = (f.aliases ?? []).map((a) => tokenize(a).map(stemWord)).filter((a) => a.length);
@@ -440,7 +443,7 @@ export function matchField(skill: Skill | null | undefined, text: string): Field
   const raw = tokenize(text);
   const stems = raw.map(stemWord);
   const types = new Set<string>();
-  for (const [type, words] of Object.entries(TYPE_WORDS)) if (stems.some((x) => words.some((w) => sameWord(x, stemWord(w))))) types.add(type);
+  for (const [type, words] of Object.entries(TYPE_TOKENS)) if (stems.some((x) => words.some((w) => sameWord(x, stemWord(w))))) types.add(type);
   if (mentionsNamePart(text)) types.add('person_name');
   const typed = skill.fields.filter((f) => types.has(f.type));
   const pool = typed.length ? typed : skill.fields;
@@ -479,15 +482,10 @@ export function matchField(skill: Skill | null | undefined, text: string): Field
   return { ...(typed.length === 1 ? { id: typed[0].id } : {}), candidates: typed.map((f) => f.id), used: [], byType: true };
 }
 
-/** Which field a "change the name" style sentence points at: the one field its words name, if they name one. */
-function fieldByWords(skill: Skill | null | undefined, text: string): string | undefined {
-  return matchField(skill, text).id;
-}
-
 /** An explicit request to change: "change", "edit", "correct the ...", "બદલો", "सुधारना है". Not "the correct name is ...". */
 function asksChange(low: string, toks: string[]): boolean {
-  if (has(low, CHANGE)) return true;
-  return toks.some((tk, k) => (CHANGE_EN.includes(tk) && (tk !== 'correct' || CORRECT_OBJECTS.has(toks[k + 1] ?? ''))) || (CHANGE_STEMS.has(tk) && CHANGE_HELPERS.has(toks[k + 1] ?? '')));
+  if (has(low, CHANGE_PHRASES)) return true;
+  return toks.some((tk, k) => (CHANGE_TOKENS.includes(tk) && (tk !== 'correct' || CORRECT_OBJECT_TOKENS.has(toks[k + 1] ?? ''))) || (CHANGE_VERB_TOKENS.has(tk) && CHANGE_HELPER_TOKENS.has(toks[k + 1] ?? '')));
 }
 
 /**
@@ -496,12 +494,12 @@ function asksChange(low: string, toks: string[]): boolean {
  * which ask for a change only when they come with words that name a detail.
  */
 export function changeCue(text: string, named = false): boolean {
-  const low = text.toLowerCase().normalize('NFC');
+  const low = lower(text);
   const toks = tokenize(text);
-  if (asksChange(low, toks) || toks.some((tk) => WRONG_CUES.has(tk))) return true;
+  if (asksChange(low, toks) || toks.some((tk) => VALUE_WRONG_TOKENS.has(tk))) return true;
   // "सही नहीं है", "સાચું નથી", "not correct": a yes word turned by a no word.
-  if (toks.some((tk) => TURNED_BY_NO.has(tk)) && toks.some((tk) => TURNERS.has(tk))) return true;
-  return named && SET_CUES.some((w) => (w.includes(' ') || !/^[a-z]+$/.test(w) ? low.includes(w) : toks.includes(w)));
+  if (toks.some((tk) => TURNED_BY_NO_TOKENS.has(tk)) && toks.some((tk) => TURNER_TOKENS.has(tk))) return true;
+  return named && (has(low, SET_PHRASES) || toks.some((tk) => SET_TOKENS.includes(tk)));
 }
 
 /* ---- another form asked for part-way through one ---- */
@@ -510,7 +508,7 @@ export function changeCue(text: string, named = false): boolean {
  * Words that ask for a form: "I want", "I need", "instead", "चाहिए", "જોઈએ". "Actually" ("असल में", "ખરેખર") alone does not:
  * "actually I have the proof of the birth" is about a paper. Latin words match whole words, Gujarati and Devanagari anywhere.
  */
-const SWITCH_CUES = [
+const SWITCH_TERMS = [
   'want', 'wanted', 'wanna', 'need', 'needed', 'apply', 'applying', 'instead', 'rather', 'switch', 'fill', 'came for', 'here for', 'looking for',
   'chahiye', 'chaiye', 'chahie', 'chahta', 'chahti', 'chahte', 'balki', 'bajay', 'bharna', 'banwana', 'banvana', 'nikalwana', 'nikalvana',
   'joie', 'joiye', 'joiee', 'bharvu', 'bharvanu', 'kadhavvu', 'kadhavvo', 'kadhavvanu', 'levu', 'levo',
@@ -518,8 +516,8 @@ const SWITCH_CUES = [
   'જોઈએ', 'જોઇએ', 'ભરવું', 'ભરવાનું', 'ભરવો', 'કઢાવવું', 'કઢાવવો', 'કઢાવવાનો', 'કઢાવવાનું', 'લેવું', 'લેવો', 'અરજી',
 ];
 /** "For …" (the purpose after it), and "… के लिए", "… ke liye", "… માટે", "… mate" (the purpose before it). */
-const FOR_AFTER = /(?:^|[^a-z])for\s+(.+)$/u;
-const FOR_BEFORE = /^(.*?)(?:(?:^|[^a-z])(?:ke\s*liye|ke\s*lie|maa?te)(?=$|[^a-z])|के\s*लि(?:ए|ये)|માટે)/u;
+const FOR_AFTER_PATTERN = /(?:^|[^a-z])for\s+(.+)$/u;
+const FOR_BEFORE_PATTERN = /^(.*?)(?:(?:^|[^a-z])(?:ke\s*liye|ke\s*lie|maa?te)(?=$|[^a-z])|के\s*लि(?:ए|ये)|માટે)/u;
 const FORM_STEPS = new Set<Step>(['GATES', 'DOCS', 'FIELDS', 'REVIEW']);
 
 /** The forms a sentence names: the one it fits best, or those it fits equally. */
@@ -533,9 +531,9 @@ export function formsNamed(text: string): string[] {
  * "for", before "के लिए" or "માટે"). "I want a death certificate copy for my mother" names none that way.
  */
 function formsAsPurpose(text: string): string[] {
-  const low = text.toLowerCase().normalize('NFC');
-  const after = FOR_AFTER.exec(low)?.[1];
-  const before = FOR_BEFORE.exec(low)?.[1];
+  const low = lower(text);
+  const after = FOR_AFTER_PATTERN.exec(low)?.[1];
+  const before = FOR_BEFORE_PATTERN.exec(low)?.[1];
   const near = [after && tokenize(after).slice(0, 4).join(' '), before && tokenize(before).slice(-3).join(' ')].filter((x): x is string => !!x);
   return near.flatMap(formsNamed);
 }
@@ -545,17 +543,17 @@ function formsAsPurpose(text: string): string[] {
  * what something is for ("मुझे पेंशन के लिए चाहिए"). Only such a sentence can ask for another form part-way through one.
  */
 export function asksForForm(text: string): boolean {
-  const low = text.toLowerCase().normalize('NFC');
-  if (!saysAny(low, tokenize(text), SWITCH_CUES) || asksInWords(text)) return false;
+  const low = lower(text);
+  if (!saysAny(low, tokenize(text), SWITCH_TERMS) || asksInWords(text)) return false;
   const ids = formsNamed(text);
   const purpose = formsAsPurpose(text);
-  return ids.length ? ids.some((id) => !purpose.includes(id)) : !FOR_AFTER.test(low) && !FOR_BEFORE.test(low);
+  return ids.length ? ids.some((id) => !purpose.includes(id)) : !FOR_AFTER_PATTERN.test(low) && !FOR_BEFORE_PATTERN.test(low);
 }
 
 /** The sentence without these words: Latin ones as whole words or phrases, Gujarati and Devanagari ones anywhere. */
 function withoutWords(text: string, words: string[]): string {
-  let low = text.toLowerCase().normalize('NFC');
-  for (const w of [...words].map((x) => x.toLowerCase().normalize('NFC')).sort((a, b) => b.length - a.length)) {
+  let low = lower(text);
+  for (const w of [...words].map((x) => lower(x)).sort((a, b) => b.length - a.length)) {
     low = /^[a-z' -]+$/.test(w) ? low.replace(new RegExp(`(^|[^a-z])${w.replace(/[-]/g, '\\-')}(?=$|[^a-z])`, 'g'), '$1 ') : low.split(w).join(' ');
   }
   return low;
@@ -603,7 +601,7 @@ export function offTopic(raw: string, ctx: IntentCtx): boolean {
   if (kindsHeard(raw, allKinds()).length || (ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length)) return false;
   const valueHere = !NO_VALUE_STEPS.has(ctx.step);
   // "Can you change the business to cricket goods?": a change, whatever it names.
-  if (valueHere && (asksChange(raw.toLowerCase().normalize('NFC'), tokenize(raw)) || changeCue(raw))) return false;
+  if (valueHere && (asksChange(lower(raw), tokenize(raw)) || changeCue(raw))) return false;
   const asks = hits.includes(LIKING_SAID) || asksFor(raw) || (valueHere ? asksInWords(raw) : looksLikeQuestion(raw));
   if (asks) return true;
   const strong = hits.some((h) => h !== LIKING_SAID && !OFF_TOPIC_NAMES.has(h));
@@ -614,7 +612,7 @@ export function offTopic(raw: string, ctx: IntentCtx): boolean {
  * Words a "what is …?" may hold about the question on screen itself, in the three languages and typed in Latin letters:
  * "what is this?", "what does it mean?", "what should I write here?", "isme kya likhu?", "આમાં શું લખવાનું?".
  */
-const ABOUT_THIS = new Set([
+const ABOUT_THIS_TOKENS = new Set([
   'what', "what's", 'whats', 'where', "where's", 'how', 'which', 'who', 'is', 'are', 'was', 'were', 'be', 'do', 'does', 'did', 'done', 'can', 'could', 'should',
   'shall', 'will', 'would', 'must', 'have', 'has', 'this', 'that', 'it', 'its', "it's", 'these', 'those', 'here', 'there', 'the', 'a', 'an', 'my', 'your', 'his',
   'her', 'their', 'our', 'of', 'for', 'in', 'on', 'to', 'at', 'by', 'from', 'with', 'about', 'me', 'you', 'i', 'we', 'they', 'he', 'she', 'them', 'mean', 'means',
@@ -654,7 +652,7 @@ function formVocab(skill: Skill): Set<string> {
     ...skill.documents.flatMap((d) => [...d.aliases, ...(d.alternatives ?? []).flatMap((k) => paperKind(k)?.aliases ?? [])]),
     ...skill.gates.map((g) => g.id.replace(/_/g, ' ')),
   ];
-  const out = new Set(words.flatMap(tokenize).filter((w) => w.length >= 3 && !ABOUT_THIS.has(w)));
+  const out = new Set(words.flatMap(tokenize).filter((w) => w.length >= 3 && !ABOUT_THIS_TOKENS.has(w)));
   vocabCache.set(skill.id, out);
   return out;
 }
@@ -667,7 +665,7 @@ function formWord(vocab: Set<string>, tk: string): boolean {
   return false;
 }
 
-/** The words of ASK_WORDS ("kahan", "milega", "ક્યાંથી"), one by one: made on first use, as ASK_WORDS comes later in the file. */
+/** The words of ASK_TOKENS and ASK_PHRASES ("kahan", "milega", "ક્યાંથી"), one by one: made on first use, as they come later in the file. */
 let asking: Set<string> | null = null;
 
 /**
@@ -680,9 +678,9 @@ let asking: Set<string> | null = null;
 function asksAboutElse(raw: string, ctx: IntentCtx): boolean {
   if (!ctx.skill) return false;
   const vocab = formVocab(ctx.skill);
-  const askWords = (asking ??= new Set(Object.values(ASK_WORDS).flatMap((w) => [...w.latin, ...w.indic].flatMap(tokenize))));
+  const askWords = (asking ??= new Set([...Object.values(ASK_TOKENS).flat(), ...Object.values(ASK_PHRASES).flat()].flatMap(tokenize)));
   // Short words are endings and particles ("से", "થી", "to"): never what a question is about.
-  const rest = tokenize(raw).filter((tk) => tk.length > 2 && !ABOUT_THIS.has(tk) && !askWords.has(tk) && !/^\d+$/.test(tk));
+  const rest = tokenize(raw).filter((tk) => tk.length > 2 && !ABOUT_THIS_TOKENS.has(tk) && !askWords.has(tk) && !/^\d+$/.test(tk));
   return rest.length > 0 && !rest.some((tk) => formWord(vocab, tk));
 }
 
@@ -690,13 +688,13 @@ function asksAboutElse(raw: string, ctx: IntentCtx): boolean {
 const elseAsked = (raw: string): Interp => ({ text: raw, intent: 'question', faq: offTopicHits(raw).length ? 'off_topic' : 'unknown' });
 
 /** Each language's name in all three scripts and as typed in Latin letters ("गुजराती में बोलो", "અંગ્રેજીમાં", "Gujarati mein"). */
-const LANG_WORDS: Record<Lang, string[]> = {
+const LANG_NAME_PHRASES: Record<Lang, string[]> = {
   gu: ['ગુજરાતી', 'ગુજરાતિ', 'गुजराती', 'गुजराथी', 'गुजरती', 'gujarati', 'gujrati', 'gujarathi', 'gujraati'],
   hi: ['હિન્દી', 'હિંદી', 'हिन्दी', 'हिंदी', 'hindi', 'hindee'],
   en: ['અંગ્રેજી', 'ઇંગ્લિશ', 'ઈંગ્લિશ', 'ઇંગ્લીશ', 'अंग्रेजी', 'अंग्रेज़ी', 'इंग्लिश', 'इंगलिश', 'english', 'inglish', 'angrezi', 'angreji', 'angrezee'],
 };
 /** Words asking to be spoken to in a language: a longer sentence with one of them and a language's name asks for it. */
-const LANG_TALK = [
+const LANG_TALK_TERMS = [
   'speak', 'talk', 'language', 'switch', 'change', 'bolo', 'boliye', 'bolie', 'bolna', 'boliyo', 'baat', 'bhasha', 'bolsho', 'bolo ne', 'vaat',
   'बोलो', 'बोलिए', 'बोलिये', 'बोलना', 'बोल', 'बात', 'भाषा', 'બોલો', 'બોલજો', 'બોલશો', 'બોલવાનું', 'વાત', 'ભાષા',
 ];
@@ -706,57 +704,61 @@ const LANG_TALK = [
  * to be spoken to in it ("क्या आप गुजराती में बात कर सकते हैं"). The first of gu, hi, en named; null for none.
  */
 function langAsked(low: string, toks: string[]): Lang | null {
-  const l = (['gu', 'hi', 'en'] as Lang[]).find((x) => LANG_WORDS[x].some((w) => low.includes(w)));
+  const l = (['gu', 'hi', 'en'] as Lang[]).find((x) => LANG_NAME_PHRASES[x].some((w) => low.includes(w)));
   if (!l) return null;
-  return toks.length <= 4 || (toks.length <= 9 && saysAny(low, toks, LANG_TALK)) ? l : null;
+  return toks.length <= 4 || (toks.length <= 9 && saysAny(low, toks, LANG_TALK_TERMS)) ? l : null;
+}
+
+/** Lower case, then NFC (so a nukta written either way is the same letter). */
+function lower(text: string): string {
+  return text.toLowerCase().normalize('NFC');
 }
 
 function tokenize(text: string): string[] {
-  return text.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
+  return lower(text).split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
 }
 
 
+/** The help a question asks for: where to get something, why it is needed, or what it is. */
+type AskKind = 'where' | 'why' | 'what';
 /**
  * "What is this / why do you need it / where do I find it", in three languages and in Hinglish typed with Latin letters.
- * Latin words must match a whole word; Gujarati and Devanagari words match anywhere in the sentence.
+ * Latin words match a whole word; Gujarati and Devanagari words (ASK_PHRASES) match anywhere in the sentence.
  */
-const ASK_WORDS: Record<'where' | 'why' | 'what', { latin: string[]; indic: string[] }> = {
-  where: {
-    latin: ['where', 'kahan', 'kahaan', 'kaha', 'kyan', 'kyanthi', 'kyathi', 'milega', 'milegi', 'milta', 'milti', 'malshe', 'dikhega', 'dikhegi', 'dikhta', 'dekhu'],
-    indic: ['કયાં', 'ક્યાં', 'ક્યાંથી', 'મળશે', 'મળે', 'દેખાશે', 'જોવા', 'कहाँ', 'कहां', 'मिलेगा', 'मिलेगी', 'मिलता', 'मिलती', 'दिखेगा', 'दिखता', 'देखूं', 'देखूँ'],
-  },
-  why: {
-    latin: ['why', 'kyun', 'kyu', 'kyon', 'kem', 'kisliye', 'shu mate'],
-    indic: ['કેમ', 'શા માટે', 'શું કામ', 'શાના માટે', 'क्यों', 'क्यूँ', 'क्यूं', 'किसलिए', 'किस लिए', 'क्यों चाहिए'],
-  },
-  what: {
-    latin: ['what', 'meaning', 'matlab', 'explain'],
-    indic: ['શું છે', 'શું હોય', 'શું હોય છે', 'આ શું', 'એટલે શું', 'મતલબ', 'क्या है', 'क्या होता', 'क्या होती', 'यह क्या', 'ये क्या', 'मतलब', 'किसे कहते'],
-  },
+const ASK_TOKENS: Record<AskKind, string[]> = {
+  where: ['where', 'kahan', 'kahaan', 'kaha', 'kyan', 'kyanthi', 'kyathi', 'milega', 'milegi', 'milta', 'milti', 'malshe', 'dikhega', 'dikhegi', 'dikhta', 'dekhu'],
+  why: ['why', 'kyun', 'kyu', 'kyon', 'kem', 'kisliye'],
+  what: ['what', 'meaning', 'matlab', 'explain'],
 };
-const ASK_PHRASES: Record<'where' | 'why' | 'what', RegExp> = {
+/** The same in Gujarati and Devanagari, and "shu mate": found anywhere in the sentence. */
+const ASK_PHRASES: Record<AskKind, string[]> = {
+  where: ['કયાં', 'ક્યાં', 'ક્યાંથી', 'મળશે', 'મળે', 'દેખાશે', 'જોવા', 'कहाँ', 'कहां', 'मिलेगा', 'मिलेगी', 'मिलता', 'मिलती', 'दिखेगा', 'दिखता', 'देखूं', 'देखूँ'],
+  why: ['shu mate', 'કેમ', 'શા માટે', 'શું કામ', 'શાના માટે', 'क्यों', 'क्यूँ', 'क्यूं', 'किसलिए', 'किस लिए', 'क्यों चाहिए'],
+  what: ['શું છે', 'શું હોય', 'શું હોય છે', 'આ શું', 'એટલે શું', 'મતલબ', 'क्या है', 'क्या होता', 'क्या होती', 'यह क्या', 'ये क्या', 'मतलब', 'किसे कहते'],
+};
+/** English and Latin-letter phrases that ask, as patterns. */
+const ASK_PATTERNS: Record<AskKind, RegExp> = {
   where: /\b(?:from where|how (?:do|can|to) i (?:get|find|see|check))\b/,
   why: /\bwhy\b/,
   what: /\b(?:kya (?:hai|hota|hoti|matlab|hota hai)|ye kya|yeh kya|shu (?:che|hoy|hoy che)|e shu|aa shu|su che|kise kehte|what is|what does)\b/,
 };
 
 /** English "what" and "where" ask only where a part of the sentence starts: "what is this?", not "that's what I said". */
-const AT_START = new Set(['what', 'where']);
+const AT_START_TOKENS = new Set(['what', 'where']);
 
 /** askKind for a whole sentence. */
-export const askKindOf = (text: string): 'where' | 'why' | 'what' | null => askKind(text.toLowerCase().normalize('NFC'), tokenize(text));
+export const askKindOf = (text: string): AskKind | null => askKind(lower(text), tokenize(text));
 
 /** Which kind of help the sentence asks for, or null when it is not asking for help. Where beats why beats what. */
-export function askKind(low: string, toks: string[]): 'where' | 'why' | 'what' | null {
-  const latinHit = (x: string) => (x.includes(' ') ? low.includes(x) : toks.includes(x) && (!AT_START.has(x) || asksInWords(low)));
+export function askKind(low: string, toks: string[]): AskKind | null {
+  const tokenHit = (x: string) => toks.includes(x) && (!AT_START_TOKENS.has(x) || asksInWords(low));
   for (const kind of ['where', 'why', 'what'] as const) {
-    const w = ASK_WORDS[kind];
-    if (w.latin.some(latinHit) || w.indic.some((x) => low.includes(x)) || ASK_PHRASES[kind].test(low)) return kind;
+    if (ASK_TOKENS[kind].some(tokenHit) || has(low, ASK_PHRASES[kind]) || ASK_PATTERNS[kind].test(low)) return kind;
   }
   return null;
 }
 
-const CLAUSE_SPLIT = /[,;.]|\b(?:but|and|also|while|except)\b|(?:પણ|અને|સિવાય|બાકી|લેકિન|लेकिन|और|सिवाय|बाकी|मगर)/giu;
+const CLAUSE_SPLIT_PATTERN = /[,;.]|\b(?:but|and|also|while|except)\b|(?:પણ|અને|સિવાય|બાકી|લેકિન|लेकिन|और|सिवाय|बाकी|मगर)/giu;
 
 /**
  * Which papers the sentence says the person has (true) or lacks (false). Each clause is judged on its own:
@@ -766,12 +768,12 @@ const CLAUSE_SPLIT = /[,;.]|\b(?:but|and|also|while|except)\b|(?:પણ|અન�
  */
 export function docsFromText(skill: Skill, text: string): Record<string, boolean> {
   const out: Record<string, boolean> = {};
-  const clauses = text.toLowerCase().normalize('NFC').split(CLAUSE_SPLIT).map((c) => c.trim()).filter(Boolean);
+  const clauses = lower(text).split(CLAUSE_SPLIT_PATTERN).map((c) => c.trim()).filter(Boolean);
   let carry = false;
   let last: string[] = [];
   for (const clause of clauses) {
     const tokens = tokenize(clause);
-    const neg = tokens.some((tk) => NEG.has(tk));
+    const neg = tokens.some((tk) => NEGATION_TOKENS.has(tk));
     const hits = papersHeard(skill, clause).map((p) => p.doc);
     // "I don't have Aadhaar and ID": the negation carries into a bare follow-on clause.
     const verbless = tokens.length <= 3;
@@ -779,7 +781,7 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
     // bill, will a ration card do?", where "ration" is also one of its words) do not make it had.
     for (const d of hits) out[d.id] = out[d.id] === false ? false : !(neg || (carry && verbless));
     // "I'm leaving my passbook at home, I don't have it": a "not" about "it" is about the paper just named.
-    if (!hits.length && neg && tokens.some((tk) => BACK_REF.has(tk))) for (const id of last) out[id] = false;
+    if (!hits.length && neg && tokens.some((tk) => BACK_REF_TOKENS.has(tk))) for (const id of last) out[id] = false;
     if (hits.length === 0 && neg) carry = true;
     else carry = neg && hits.length > 0;
     if (hits.length) last = hits.map((d) => d.id);
@@ -788,7 +790,7 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
 }
 
 /** Words that point back to the paper just named: "it", "that one", "એ", "તે", "वो", "वह". */
-const BACK_REF = new Set(['it', 'that', 'this', 'one', 'them', 'those', 'e', 'te', 'ae', 'એ', 'તે', 'એય', 'woh', 'vo', 'wo', 'वो', 'वह', 'यह', 'ये', 'वे']);
+const BACK_REF_TOKENS = new Set(['it', 'that', 'this', 'one', 'them', 'those', 'e', 'te', 'ae', 'એ', 'તે', 'એય', 'woh', 'vo', 'wo', 'वो', 'वह', 'यह', 'ये', 'वे']);
 
 /* ---- something brought instead of a paper (docs/papers-sources.md) ---- */
 
@@ -797,7 +799,7 @@ function saysAny(low: string, toks: string[], words: string[]): boolean {
   return words.some((w) => (/^[a-z']+$/.test(w) ? toks.includes(w) : /^[a-z' ]+$/.test(w) ? new RegExp(`(^|[^a-z])${w}($|[^a-z])`).test(low) : low.includes(w)));
 }
 /** "Instead", "any other option", "बदले में", "તેના બદલે": a paper in place of another. */
-const INSTEAD_WORDS = [
+const INSTEAD_TERMS = [
   'instead', 'alternative', 'alternatives', 'alternate', 'in place of', 'in its place', 'substitute', 'replacement', 'other option', 'another option', 'any option',
   'other options', 'other document', 'another document', 'other paper', 'another paper', 'other proof', 'another proof', 'badle', 'badale', 'badla', 'badlama', 'badle ma',
   'bajay', 'bajaye', 'ki jagah', 'ni jagyae', 'vikalp', 'option chhe', 'option che', 'option hai',
@@ -805,20 +807,20 @@ const INSTEAD_WORDS = [
   'બદલે', 'બદલામાં', 'ની જગ્યાએ', 'વિકલ્પ', 'ઓપ્શન', 'બીજો કાગળ', 'બીજો દસ્તાવેજ', 'બીજું ડોક્યુમેન્ટ', 'બીજો પુરાવો',
 ];
 /** "Something else", "koi aur", "biju kai": with "will it do" or "can I bring", a question about what else is taken. */
-const OTHER_WORDS = [
+const OTHER_TERMS = [
   'something else', 'anything else', 'what else', 'any other', 'koi aur', 'aur koi', 'koi dusra', 'koi doosra', 'dusra koi', 'aur kya', 'biju kai', 'bijo kai', 'biju kain',
   'biju shu', 'bijo koi', 'biju koi', 'koi biju',
   'कोई और', 'और कोई', 'कोई दूसरा', 'दूसरा कोई', 'और क्या', 'બીજું કંઈ', 'બીજુ કંઈ', 'બીજું કાંઈ', 'બીજો કોઈ', 'બીજું કોઈ', 'કોઈ બીજું', 'બીજું શું', 'બીજા કયા',
 ];
 /** "Will it do?": "chalega", "ચાલશે", "accepted". */
-const WILL_DO_WORDS = [
+const WILL_DO_TERMS = [
   'chalega', 'chalegi', 'chalenge', 'chal jayega', 'chalse', 'chalshe', 'chale', 'will do', 'will it do', 'would do', 'will work', 'would work', 'accepted', 'acceptable', 'allowed',
   'चलेगा', 'चलेगी', 'चलेंगे', 'चल जाएगा', 'चल जायेगा', 'ચાલશે', 'ચાલે', 'ચાલી જશે',
 ];
 /** "Can I bring": "la sakte", "લાવી શકું". */
-const BRING_WORDS = ['bring', 'la sakte', 'la sakta', 'la sakti', 'lau', 'laun', 'lavu', 'laavu', 'lavi', 'लाऊं', 'लाऊँ', 'ला सकते', 'ला सकता', 'ला सकती', 'लाना', 'लाएं', 'લાવું', 'લાવી', 'લાવવું', 'લાવીએ'];
+const BRING_TERMS = ['bring', 'la sakte', 'la sakta', 'la sakti', 'lau', 'laun', 'lavu', 'laavu', 'lavi', 'लाऊं', 'लाऊँ', 'ला सकते', 'ला सकता', 'ला सकती', 'लाना', 'लाएं', 'લાવું', 'લાવી', 'લાવવું', 'લાવીએ'];
 /** "Document", "કાગળ", "कागज़": a paper in general. */
-const PAPER_WORDS = ['document', 'documents', 'paper', 'papers', 'proof', 'kagal', 'kagaz', 'kagad', 'dastavej', 'purava', 'puravo', 'कागज', 'दस्तावेज', 'प्रमाण', 'કાગળ', 'દસ્તાવેજ', 'પુરાવો', 'પુરાવા', 'ડોક્યુમેન્ટ'];
+const PAPER_TERMS = ['document', 'documents', 'paper', 'papers', 'proof', 'kagal', 'kagaz', 'kagad', 'dastavej', 'purava', 'puravo', 'कागज', 'दस्तावेज', 'प्रमाण', 'કાગળ', 'દસ્તાવેજ', 'પુરાવો', 'પુરાવા', 'ડોક્યુમેન્ટ'];
 
 /**
  * Words that ask for something in place of a paper: "instead", "any other option", "what else", "બીજું શું", "और कोई". With a
@@ -826,27 +828,31 @@ const PAPER_WORDS = ['document', 'documents', 'paper', 'papers', 'proof', 'kagal
  * offers its alternatives whatever label the sentence got).
  */
 export function asksForOther(text: string): boolean {
-  const low = text.toLowerCase().normalize('NFC');
+  const low = lower(text);
   const toks = tokenize(text);
-  return saysAny(low, toks, INSTEAD_WORDS) || saysAny(low, toks, OTHER_WORDS);
+  return saysAny(low, toks, INSTEAD_TERMS) || saysAny(low, toks, OTHER_TERMS);
 }
+
+/** Words that say "if … not" on their own: "न हो तो", "ન હોય તો", "nahi hai to". */
+const IF_NOT_TERMS = [
+  'न हो तो', 'ना हो तो', 'नहीं हो तो', 'नहीं है तो', 'न हुआ तो', 'नहीं हुआ तो', 'न हों तो', 'नहीं हैं तो',
+  'ન હોય તો', 'ના હોય તો', 'નહીં હોય તો', 'નહિ હોય તો', 'નથી તો',
+  'na ho to', 'nahi ho to', 'nahi hai to', 'nahin hai to', 'nai hai to', 'na hoy to', 'nathi to', 'nahi hoy to',
+];
+/** "If": with a "not", a question about lacking a paper. */
+const IF_TERMS = ['what if', 'if i', 'if we', 'if there', 'if no', 'in case', 'suppose', 'agar', 'yadi', 'अगर', 'यदि'];
+/** "Lost", "missing": "what if I lost it?" asks what to do about a lost paper (its own answer), not what can be brought instead. */
+const LOST_TOKENS = new Set(['lost', 'missing', 'ખોવાઈ', 'ખોવાય', 'खो', 'खोया', 'खोई']);
 
 /**
  * "What if I don't have the Aadhaar?", "अगर आधार नहीं है तो?", "આધાર ન હોય તો?": a question about lacking a paper, never a
  * statement that it is missing. Words that say "if … not" on their own ("न हो तो", "ન હોય તો"), or "if" with a "not".
  */
-const IF_NOT = [
-  'न हो तो', 'ना हो तो', 'नहीं हो तो', 'नहीं है तो', 'न हुआ तो', 'नहीं हुआ तो', 'न हों तो', 'नहीं हैं तो',
-  'ન હોય તો', 'ના હોય તો', 'નહીં હોય તો', 'નહિ હોય તો', 'નથી તો', 'ન હોય તો?',
-  'na ho to', 'nahi ho to', 'nahi hai to', 'nahin hai to', 'nai hai to', 'na hoy to', 'nathi to', 'nahi hoy to',
-];
-const IF_WORDS = ['what if', 'if i', 'if we', 'if there', 'if no', 'in case', 'suppose', 'agar', 'yadi', 'अगर', 'यदि'];
 export function asksIfLacking(text: string): boolean {
-  const low = text.toLowerCase().normalize('NFC').replace(/[?.!,।]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (IF_NOT.some((w) => (/^[a-z ]+$/.test(w) ? new RegExp(`(^|[^a-z])${w}($|[^a-z])`).test(low) : low.includes(w.replace('?', '').trim())))) return true;
-  // "What if I lost it?" asks what to do about a lost paper (its own answer), not what can be brought instead.
-  const LOST = new Set(['lost', 'missing', 'ખોવાઈ', 'ખોવાય', 'खो', 'खोया', 'खोई']);
-  return saysAny(low, tokenize(low), IF_WORDS) && saysNot(tokenize(low).filter((tk) => !LOST.has(tk)).join(' '));
+  const low = lower(text).replace(/[?.!,।]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const toks = tokenize(low);
+  if (saysAny(low, toks, IF_NOT_TERMS)) return true;
+  return saysAny(low, toks, IF_TERMS) && saysNot(toks.filter((tk) => !LOST_TOKENS.has(tk)).join(' '));
 }
 
 /** The form's paper a "what if I don't have it?" question is about, by its words; null when it is not one. */
@@ -856,29 +862,29 @@ export function lackingAsked(text: string, skill: Skill | null | undefined): str
 }
 
 /** "All", "બધા", "सब": every paper ("yes, I have all the papers"). */
-const ALL_WORDS = ['all', 'everything', 'all of them', 'sab', 'sabhi', 'saare', 'sare', 'badha', 'badhu', 'badhaj', 'सब', 'सभी', 'सारे', 'બધા', 'બધું', 'બધાં', 'બધાય'];
+const ALL_TERMS = ['all', 'everything', 'all of them', 'sab', 'sabhi', 'saare', 'sare', 'badha', 'badhu', 'badhaj', 'सब', 'सभी', 'सारे', 'બધા', 'બધું', 'બધાં', 'બધાય'];
 /** "Both", "બંને", "दोनों": a kind of paper for two papers at once ("the passport, for both"). */
-const BOTH_WORDS = ['both', 'dono', 'donon', 'banne', 'bane', 'banney', 'दोनों', 'दोनो', 'બંને', 'બન્ને', 'બેઉ'];
+const BOTH_TERMS = ['both', 'dono', 'donon', 'banne', 'bane', 'banney', 'दोनों', 'दोनो', 'બંને', 'બન્ને', 'બેઉ'];
 
 /** "Yes, I have all the papers": the word for every paper. */
 export function saysAll(text: string): boolean {
   // "All right", "બધું બરાબર", "सब ठीक": fine, not every paper.
-  const low = text.toLowerCase().normalize('NFC').replace(/\ball (right|ok|okay|fine|good)\b|alright|બધું બરાબર|सब ठीक|badhu barabar|sab th[ie]+k/g, ' ');
-  return saysAny(low, tokenize(low), ALL_WORDS);
+  const low = lower(text).replace(/\ball (right|ok|okay|fine|good)\b|alright|બધું બરાબર|सब ठीक|badhu barabar|sab th[ie]+k/g, ' ');
+  return saysAny(low, tokenize(low), ALL_TERMS);
 }
 
 /** Words that say the person has something: "I have", "got", "છે", "है", "mere paas", "મારી પાસે". */
-const HAVE_SAID = new Set(['have', 'got', 'having', 'ive', "i've", 'છે', 'ચે', 'chhe', 'che', 'है', 'हैं', 'hai', 'hain', 'પાસે', 'पास', 'paas', 'pase']);
+const HAVE_TOKENS = new Set(['have', 'got', 'having', 'ive', "i've", 'છે', 'ચે', 'chhe', 'che', 'है', 'हैं', 'hai', 'hain', 'પાસે', 'पास', 'paas', 'pase']);
 
 /** "I have all of them", "બધા છે", "सब है": "all" said as had, not "all of them" as an answer to "which are missing?". */
 export function saysHave(text: string): boolean {
-  return tokenize(text).some((tk) => HAVE_SAID.has(tk));
+  return tokenize(text).some((tk) => HAVE_TOKENS.has(tk));
 }
 
 /** Words that say something is had, not only that it is (है, છે): "I have", "got", "मेरे पास", "મારી પાસે". */
-const POSSESS = new Set(['have', 'got', 'having', 'ive', "i've", 'has', 'પાસે', 'पास', 'paas', 'pase']);
+const POSSESS_TOKENS = new Set(['have', 'got', 'having', 'ive', "i've", 'has', 'પાસે', 'पास', 'paas', 'pase']);
 /** Numbers that count the papers: "all three are there", "ત્રણેય છે", "तीनों हैं". */
-const PAPER_COUNTS = new Set([
+const PAPER_COUNT_TOKENS = new Set([
   'two', 'three', 'four', 'five', 'both', 'teen', 'teeno', 'teenon', 'tino', 'char', 'charo', 'dono', 'donon', 'tran', 'trane', 'traney', 'bane', 'banne',
   'दो', 'तीन', 'चार', 'पांच', 'दोनों', 'दोनो', 'तीनों', 'चारों', 'બે', 'ત્રણ', 'ચાર', 'પાંચ', 'બંને', 'બન્ને', 'ત્રણેય', 'ત્રણે', 'ચારેય',
 ]);
@@ -886,7 +892,7 @@ const PAPER_COUNTS = new Set([
  * Words that may stand in "yes, I have them all" besides the yes, have, all and paper words: "with me", "ready", "here",
  * "मेरे पास", "મારી પાસે", "ही", "જ".
  */
-const PAPERS_YES_FILLER = new Set([
+const PAPERS_YES_FILLER_TOKENS = new Set([
   'i', 'we', 'my', 'me', 'with', 'of', 'them', 'they', 'these', 'those', 'it', 'all', 'here', 'there', 'ready', 'already', 'are', 'am', 'the', 'and', 'also',
   'everything', 'everyone', 'every', 'one', 'brought', 'along', 'right', 'now', 'today', 'sir', 'madam', 'ji', 'yes', 'got',
   'mere', 'mera', 'meri', 'hamare', 'humare', 'paas', 'pass', 'pas', 'mari', 'mara', 'maari', 'pase', 'paase', 'j', 'ja', 'bhi', 'hi', 'to', 'toh', 'ke', 'ka', 'ki',
@@ -902,20 +908,20 @@ const PAPERS_YES_FILLER = new Set([
  */
 export function papersYesOnly(text: string): boolean {
   const toks = tokenize(text);
-  const paperTok = (tk: string) => PAPER_WORDS.some((w) => !w.includes(' ') && (tk === w || (tk.startsWith(w) && w.length >= 4)));
-  const allTok = (tk: string) => ALL_WORDS.some((w) => !w.includes(' ') && tk === w);
-  return toks.length > 0 && toks.every((tk) => YES.has(tk) || SOFT_YES.has(tk) || DOC_YES.has(tk) || HAVE_SAID.has(tk) || YES_NO_FILLER.has(tk) ||
-    PAPERS_YES_FILLER.has(tk) || PAPER_COUNTS.has(tk) || /^\d+$/.test(tk) || allTok(tk) || paperTok(tk));
+  const paperTok = (tk: string) => PAPER_TERMS.some((w) => !w.includes(' ') && (tk === w || (tk.startsWith(w) && w.length >= 4)));
+  const allTok = (tk: string) => ALL_TERMS.some((w) => !w.includes(' ') && tk === w);
+  return toks.length > 0 && toks.every((tk) => YES_TOKENS.has(tk) || SOFT_YES_TOKENS.has(tk) || DOC_YES_TOKENS.has(tk) || HAVE_TOKENS.has(tk) || YES_NO_FILLER_TOKENS.has(tk) ||
+    PAPERS_YES_FILLER_TOKENS.has(tk) || PAPER_COUNT_TOKENS.has(tk) || /^\d+$/.test(tk) || allTok(tk) || paperTok(tk));
 }
 
 /** "Some", "a few", "most", "none": how many papers, not which. */
-const SOME_WORDS = new Set(['some', 'few', 'most', 'none', 'any', 'half', 'kuch', 'thoda', 'thode', 'amuk', 'kai', 'कुछ', 'थोड़े', 'थोड़ा', 'કેટલાક', 'થોડા', 'અમુક']);
+const SOME_TOKENS = new Set(['some', 'few', 'most', 'none', 'any', 'half', 'kuch', 'thoda', 'thode', 'amuk', 'kai', 'कुछ', 'थोड़े', 'थोड़ा', 'કેટલાક', 'થોડા', 'અમુક']);
 
 /** "I have them, let's go": the papers asked about, by a word that can mean only them. */
-const THE_PAPERS = new Set(['them', 'these', 'those']);
+const THEM_TOKENS = new Set(['them', 'these', 'those']);
 
 /** "I have a question", "I have a doubt": had, but not a paper. */
-const NOT_PAPERS = new Set(['question', 'questions', 'doubt', 'doubts', 'query', 'problem', 'issue', 'confusion', 'sawal', 'saval', 'prashn', 'samasya', 'sawaal',
+const NOT_PAPER_TOKENS = new Set(['question', 'questions', 'doubt', 'doubts', 'query', 'problem', 'issue', 'confusion', 'sawal', 'saval', 'prashn', 'samasya', 'sawaal',
   'सवाल', 'प्रश्न', 'समस्या', 'दिक्कत', 'સવાલ', 'પ્રશ્ન', 'સમસ્યા', 'તકલીફ']);
 
 /**
@@ -926,11 +932,11 @@ const NOT_PAPERS = new Set(['question', 'questions', 'doubt', 'doubts', 'query',
 export function saysOtherPaper(text: string, skill: Skill | null | undefined): boolean {
   if (!skill) return false;
   const toks = tokenize(text);
-  const possess = toks.some((tk, i) => POSSESS.has(tk) && toks[i + 1] !== 'to');
+  const possess = toks.some((tk, i) => POSSESS_TOKENS.has(tk) && toks[i + 1] !== 'to');
   if (!possess || saysNot(text) || papersYesOnly(text) || saysHaveAll(text, skill.documents.length) || asksQuestion(text)) return false;
-  if (toks.some((tk) => NOT_PAPERS.has(tk) || THE_PAPERS.has(tk))) return false;
+  if (toks.some((tk) => NOT_PAPER_TOKENS.has(tk) || THEM_TOKENS.has(tk))) return false;
   // "I have only two of them", "some of them", "2": how many, not what.
-  if (toks.some((tk) => PAPER_COUNTS.has(tk) || COUNT_WORDS[tk] !== undefined || ONLY_WORDS.has(tk) || SOME_WORDS.has(tk) || /^\d+$/.test(tk))) return false;
+  if (toks.some((tk) => PAPER_COUNT_TOKENS.has(tk) || COUNT_TOKENS[tk] !== undefined || ONLY_TOKENS.has(tk) || SOME_TOKENS.has(tk) || /^\d+$/.test(tk))) return false;
   return !Object.keys(docsFromText(skill, text)).length && !kindsHeard(text, allKinds()).length;
 }
 
@@ -941,62 +947,62 @@ export function saysOtherPaper(text: string, skill: Skill | null | undefined): b
 export function notAllPapers(text: string, skill: Skill | null | undefined): boolean {
   if (saysOtherPaper(text, skill)) return true;
   if (hearsYesNo(text) || papersYesOnly(text) || saysAll(text)) return false;
-  return asksQuestion(text) || tokenize(text).some((tk) => NOT_PAPERS.has(tk));
+  return asksQuestion(text) || tokenize(text).some((tk) => NOT_PAPER_TOKENS.has(tk));
 }
 
 /** "Found it", "मिल गया", "મળી ગયું": a paper said to be missing turned up. */
-const FOUND_SAID = ['found', 'mil gaya', 'mil gayi', 'mil gai', 'mali gayu', 'mali gyu', 'मिल गया', 'मिल गई', 'मिल गयी', 'મળી ગયું', 'મળી ગયો', 'મળી ગઈ', 'મળ્યું'];
+const FOUND_PHRASES = ['found', 'mil gaya', 'mil gayi', 'mil gai', 'mali gayu', 'mali gyu', 'मिल गया', 'मिल गई', 'मिल गयी', 'મળી ગયું', 'મળી ગયો', 'મળી ગઈ', 'મળ્યું'];
 
 /** "I have it", "found it", "मेरे पास है", "મળી ગયું": the paper is there after all. Never with a "not". */
 export function saysHaveIt(text: string): boolean {
-  return (saysHave(text) || has(text.toLowerCase().normalize('NFC'), FOUND_SAID)) && !saysNot(text);
+  return (saysHave(text) || has(lower(text), FOUND_PHRASES)) && !saysNot(text);
 }
 
 /** "Except", "but", "સિવાય", "बाकी", "अलावा": the sentence leaves some paper out. */
-const SAVE_FOR = /\b(?:except|but|besides|apart from|other than|siway|sivay|siva|sivaay|chhodke|chodke|chhod ke|baki|baaki)\b|સિવાય|બાકી|છોડીને|सिवाय|सिवा|अलावा|छोड़कर|छोड़ के|बाकी/iu;
+const SAVE_FOR_PATTERN = /\b(?:except|but|besides|apart from|other than|siway|sivay|siva|sivaay|chhodke|chodke|chhod ke|baki|baaki)\b|સિવાય|બાકી|છોડીને|सिवाय|सिवा|अलावा|छोड़कर|छोड़ के|बाकी/iu;
 
 /**
  * "Yes, I have all of them", "I have all the papers", "હા, બધા છે", "सब हैं": every paper is there. Never with a "not"
  * ("I don't have any of them"), an "only" with a count ("only two of them") or a paper left out ("all except Aadhaar").
  */
 export function saysHaveAll(text: string, papers = Infinity): boolean {
-  return saysAll(text) && saysHave(text) && !saysNot(text) && !onlySome(text, papers) && !SAVE_FOR.test(text.normalize('NFC'));
+  return saysAll(text) && saysHave(text) && !saysNot(text) && !onlySome(text, papers) && !SAVE_FOR_PATTERN.test(text.normalize('NFC'));
 }
 
 /** "That's all", "all done", "bas", "બસ આટલું", "बस इतना": done naming papers, never "all of them". */
-const DONE_SAID = new Set([
+const DONE_SENTENCES = new Set([
   "that's all", 'that is all', 'thats all', 'all done', "that's it", 'thats it', 'that is it',
   'bas', 'bas itna', 'bas itna hi', 'itna hi', 'bas yahi', 'bas aatlu', 'bas atlu', 'bas aatlu j', 'aatlu j',
   'बस', 'बस इतना', 'बस इतना ही', 'इतना ही', 'बस यही', 'બસ', 'બસ આટલું', 'બસ આટલું જ', 'આટલું જ', 'બસ આટલા', 'આટલા જ',
 ]);
-const DONE_LEAD = /^(?:(?:yes|yeah|ok|okay|haan|han|ha|hmm|ji|हाँ|हां|जी|હા|હાં|જી)[\s,]+)+/u;
-const DONE_IN = /(?:^|[\s,.!])(?:that'?s all|that is all|all done)(?=$|[\s,.!?])(?!\s+(?:of|the|my|three|two|papers?)\b)/u;
-const DONE_NOT = /(?:^|\s)(?:not|no|nahi|nahin|nathi|isn'?t|aren'?t)(?=$|[\s,.!?])|नहीं|નથી/u;
+const DONE_LEAD_PATTERN = /^(?:(?:yes|yeah|ok|okay|haan|han|ha|hmm|ji|हाँ|हां|जी|હા|હાં|જી)[\s,]+)+/u;
+const DONE_IN_PATTERN = /(?:^|[\s,.!])(?:that'?s all|that is all|all done)(?=$|[\s,.!?])(?!\s+(?:of|the|my|three|two|papers?)\b)/u;
+const DONE_NOT_PATTERN = /(?:^|\s)(?:not|no|nahi|nahin|nathi|isn'?t|aren'?t)(?=$|[\s,.!?])|नहीं|નથી/u;
 /** A thank-you after the closer ("that's all, thanks", "बस, धन्यवाद", "બસ આટલું જ, આભાર"): still a closer. */
-const DONE_TAIL = /(?:[\s,]+(?:thanks|thank you|thankyou|thanks a lot|dhanyavad|dhanyavaad|shukriya|aabhar|abhar|धन्यवाद|शुक्रिया|આભાર))+$/u;
+const DONE_TAIL_PATTERN = /(?:[\s,]+(?:thanks|thank you|thankyou|thanks a lot|dhanyavad|dhanyavaad|shukriya|aabhar|abhar|धन्यवाद|शुक्रिया|આભાર))+$/u;
 
 /** The whole answer is a closer ("that's all", "yes, bas", "બસ આટલું જ"), perhaps after a yes or before a thank-you: the person is done. */
 export function saysDone(text: string): boolean {
-  const low = text.toLowerCase().normalize('NFC').replace(/[’‘`]/g, "'").replace(/[.!?।,]+$/u, '').replace(/\s+/g, ' ').trim();
-  if (DONE_SAID.has(low.replace(DONE_LEAD, '').replace(DONE_TAIL, '').replace(/[.!?।,]+$/u, '').trim())) return true;
+  const low = lower(text).replace(/[’‘`]/g, "'").replace(/[.!?।,]+$/u, '').replace(/\s+/g, ' ').trim();
+  if (DONE_SENTENCES.has(low.replace(DONE_LEAD_PATTERN, '').replace(DONE_TAIL_PATTERN, '').replace(/[.!?।,]+$/u, '').trim())) return true;
   // Longer English ways of saying it ("thank you, that is all", "that's all, thank you so much"), never with a "not".
-  return DONE_IN.test(low) && !DONE_NOT.test(low);
+  return DONE_IN_PATTERN.test(low) && !DONE_NOT_PATTERN.test(low);
 }
 
 /** "For both", "બંને માટે", "दोनों के लिए": a kind of paper meant for every paper that takes it. */
 export function saysBoth(text: string): boolean {
-  const low = text.toLowerCase().normalize('NFC');
-  return saysAny(low, tokenize(text), BOTH_WORDS);
+  const low = lower(text);
+  return saysAny(low, tokenize(text), BOTH_TERMS);
 }
 
 /** "Instead", "in place of", "બદલે", "की जगह": something brought in place of a paper (not "any other option?"). */
 export function saysInstead(text: string): boolean {
-  const low = text.toLowerCase().normalize('NFC');
-  return saysAny(low, tokenize(text), INSTEAD_WORDS);
+  const low = lower(text);
+  return saysAny(low, tokenize(text), INSTEAD_TERMS);
 }
 
 /** The sentence with the given words taken out, so a kind's own words ("ration card") do not also name a form's paper. */
-const without = (text: string, words: string[]): string => words.reduce((t, w) => t.split(w).join(' '), text.toLowerCase().normalize('NFC'));
+const without = (text: string, words: string[]): string => words.reduce((t, w) => t.split(w).join(' '), lower(text));
 
 /**
  * "I have a voter ID instead of the light bill": the form's papers named in the part of the sentence that says "instead",
@@ -1005,7 +1011,7 @@ const without = (text: string, words: string[]): string => words.reduce((t, w) =
 export function insteadOf(skill: Skill, text: string, kindId: string): string[] {
   if (!saysInstead(text)) return [];
   const rest = without(text, paperKind(kindId)?.aliases.map((a) => a.toLowerCase()) ?? []);
-  const clause = rest.split(CLAUSE_SPLIT).find((c) => saysAny(c, tokenize(c), INSTEAD_WORDS)) ?? rest;
+  const clause = rest.split(CLAUSE_SPLIT_PATTERN).find((c) => saysAny(c, tokenize(c), INSTEAD_TERMS)) ?? rest;
   return Array.from(new Set(papersHeard(skill, clause).filter((p) => p.specific).map((p) => p.doc.id)));
 }
 
@@ -1017,13 +1023,13 @@ export function insteadOf(skill: Skill, text: string, kindId: string): string[] 
  * Null for anything else. "Can someone else come for me?" stays the prepared answer about that.
  */
 function altSaid(skill: Skill, raw: string, ctx: IntentCtx): Interp | null {
-  const low = raw.toLowerCase().normalize('NFC');
+  const low = lower(raw);
   const toks = tokenize(raw);
-  const instead = saysAny(low, toks, INSTEAD_WORDS);
+  const instead = saysAny(low, toks, INSTEAD_TERMS);
   // "Will a bank passbook do?", "would the ration card work?": the words around the kind's name.
-  const willDo = saysAny(low, toks, WILL_DO_WORDS) || /\b(will|would|does|can)\b.*\b(do|work|suffice)\b/.test(low);
-  const other = saysAny(low, toks, OTHER_WORDS);
-  const paperWord = saysAny(low, toks, PAPER_WORDS);
+  const willDo = saysAny(low, toks, WILL_DO_TERMS) || /\b(will|would|does|can)\b.*\b(do|work|suffice)\b/.test(low);
+  const other = saysAny(low, toks, OTHER_TERMS);
+  const paperWord = saysAny(low, toks, PAPER_TERMS);
   const heard = kindsHeard(raw, allKinds()).sort((a, b) => a.at - b.at);
   const formKinds = formAlts(skill);
   const isOwn = (id: string) => skill.documents.some((d) => (d.picture ?? d.id) === id);
@@ -1035,18 +1041,18 @@ function altSaid(skill: Skill, raw: string, ctx: IntentCtx): Interp | null {
   const asks = asksQuestion(raw) || asksInWords(raw) || willDo;
   // "Can someone else come for me?": the prepared answer, unless a paper is what is asked about.
   const aboutPerson = faqTopic(raw) === 'proxy' && !paperWord && !kind && !doc && !willDo;
-  if (asks && !aboutPerson && (kind ? instead || willDo || other : instead || (other && (willDo || paperWord || saysAny(low, toks, BRING_WORDS))))) {
+  if (asks && !aboutPerson && (kind ? instead || willDo || other : instead || (other && (willDo || paperWord || saysAny(low, toks, BRING_TERMS))))) {
     return { text: raw, intent: 'question', faq: 'unknown', alt: kind?.kind.id ?? 'any', ...(doc ? { doc } : {}) };
   }
   // A kind the form lists in place of one of its papers, or any known kind said with "instead" ("I have a voter ID instead
   // of the light bill"): the engine says whether that paper takes it. Never the paper it replaces as one they have.
   if (!kind || asks || (!formKinds.includes(kind.kind.id) && !instead)) return null;
   // Said as had: not in a clause that says "not".
-  const clause = low.split(CLAUSE_SPLIT).find((c) => kind.kind.aliases.some((a) => c.includes(a.toLowerCase())));
-  if (clause && tokenize(clause).some((tk) => NEG.has(tk) || TURNERS.has(tk))) return null;
+  const clause = low.split(CLAUSE_SPLIT_PATTERN).find((c) => kind.kind.aliases.some((a) => c.includes(a.toLowerCase())));
+  if (clause && tokenize(clause).some((tk) => NEGATION_TOKENS.has(tk) || TURNER_TOKENS.has(tk))) return null;
   if (!instead && (ctx.step !== 'DOCS' || isOwn(kind.kind.id))) return null;
   // During the details, "instead" also needs "I have" or "I'll bring": a purpose ("for a ration card instead") is a value.
-  if (ctx.step === 'FIELDS' && !toks.some((tk) => DOC_YES.has(tk)) && !saysAny(low, toks, BRING_WORDS)) return null;
+  if (ctx.step === 'FIELDS' && !toks.some((tk) => DOC_YES_TOKENS.has(tk)) && !saysAny(low, toks, BRING_TERMS)) return null;
   const docs = docsFromText(skill, without(raw, kindWords));
   const replaced = insteadOf(skill, raw, kind.kind.id);
   for (const id of replaced) docs[id] = false;
@@ -1054,16 +1060,16 @@ function altSaid(skill: Skill, raw: string, ctx: IntentCtx): Interp | null {
 }
 
 /** Question tags that end a spoken question with no "?": "ચાલશે કે નહીં", "चलेगा या नहीं", "or not". */
-const QUESTION_TAGS = ['કે નહીં', 'કે નહિ', 'કે ના', 'या नहीं', 'कि नहीं', 'or not', 'ke nahi', 'ki nahi', 'ya nahi'];
+const QUESTION_TAG_PHRASES = ['કે નહીં', 'કે નહિ', 'કે ના', 'या नहीं', 'कि नहीं', 'or not', 'ke nahi', 'ki nahi', 'ya nahi'];
 
 /** A question, by its words or its tag. */
 function asksQuestion(text: string): boolean {
-  const low = text.toLowerCase().normalize('NFC');
-  return looksLikeQuestion(text) || QUESTION_TAGS.some((q) => low.includes(q));
+  const low = lower(text);
+  return looksLikeQuestion(text) || QUESTION_TAG_PHRASES.some((q) => low.includes(q));
 }
 
-const COUNT_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, ek: 1, do: 2, teen: 3, be: 2, 'એક': 1, 'બે': 2, 'ત્રણ': 3, 'एक': 1, 'दो': 2, 'तीन': 3 };
-const ONLY_WORDS = new Set(['only', 'just', 'hi', 'j', 'bas', 'sirf', 'fakt', 'જ', 'ફક્ત', 'માત્ર', 'ही', 'बस', 'सिर्फ', 'सिर्फ़', 'केवल']);
+const COUNT_TOKENS: Record<string, number> = { one: 1, two: 2, three: 3, ek: 1, do: 2, teen: 3, be: 2, 'એક': 1, 'બે': 2, 'ત્રણ': 3, 'एक': 1, 'दो': 2, 'तीन': 3 };
+const ONLY_TOKENS = new Set(['only', 'just', 'hi', 'j', 'bas', 'sirf', 'fakt', 'જ', 'ફક્ત', 'માત્ર', 'ही', 'बस', 'सिर्फ', 'सिर्फ़', 'केवल']);
 
 /**
  * "બે જ છે", "दो ही हैं", "only two": a short count of papers with "only", fewer than the form lists. It means some are
@@ -1071,48 +1077,48 @@ const ONLY_WORDS = new Set(['only', 'just', 'hi', 'j', 'bas', 'sirf', 'fakt', '�
  */
 export function onlySome(text: string, papers = Infinity): boolean {
   const toks = tokenize(text);
-  if (toks.length > 7 || !toks.some((tk) => ONLY_WORDS.has(tk))) return false;
-  const n = toks.map((tk) => (/^[1-9]$/.test(tk) ? Number(tk) : COUNT_WORDS[tk])).find((x) => x !== undefined);
+  if (toks.length > 7 || !toks.some((tk) => ONLY_TOKENS.has(tk))) return false;
+  const n = toks.map((tk) => (/^[1-9]$/.test(tk) ? Number(tk) : COUNT_TOKENS[tk])).find((x) => x !== undefined);
   return n !== undefined && n < papers;
 }
 
 /** True when the sentence holds a "not" of any kind: नहीं, નથી, "don't", "missing", "lost", "without". */
 export function saysNot(text: string): boolean {
-  const low = text.toLowerCase().normalize('NFC');
-  return tokenize(text).some((tk) => NEG.has(tk) || TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+  const low = lower(text);
+  return tokenize(text).some((tk) => NEGATION_TOKENS.has(tk) || TURNER_TOKENS.has(tk)) || has(low, IS_NOT_PHRASES);
 }
 
 /* ---- handoffs: the desk helper, "I said it wrong", languages we do not speak ---- */
 
 /** Words for a person (helper, employee): asking for one is always a request for the desk helper. */
-const HELPER_WORDS = {
+const HELPER_TERMS = {
   latin: ['helper', 'employee', 'clerk', 'human', 'karmachari', 'sahayak'],
   indic: ['સહાયક', 'કર્મચારી', 'હેલ્પર', 'सहायक', 'कर्मचारी', 'हेल्पर'],
 };
 /** Plain "help": a request for the desk helper unless the sentence is a question about the form ("help, what is this?"). */
-const HELP_WORDS = {
+const HELP_TERMS = {
   latin: ['help', 'madad', 'madat', 'assist', 'assistance'],
   indic: ['મદદ', 'સહાય', 'मदद', 'सहायता'],
 };
 const HELP_PHRASES = ['talk to someone', 'call someone', 'real person', 'koi aao', 'koi bulao'];
 /** "Call" words: with a helper word they make an explicit request, even where an answer is expected. */
-const CALL_WORDS = { latin: ['call', 'bulao', 'bulaiye', 'bulana', 'bolavo', 'bolavi', 'bolao'], indic: ['બોલાવ', 'बुला'] };
+const CALL_TERMS = { latin: ['call', 'bulao', 'bulaiye', 'bulana', 'bolavo', 'bolavi', 'bolao'], indic: ['બોલાવ', 'बुला'] };
 /** Help words as whole words, and words that carry no answer ("please", "I need", "karo", "chahiye"). */
 const HELP_TOKENS = new Set(['help', 'madad', 'madat', 'assist', 'assistance', 'helper', 'મદદ', 'સહાય', 'હેલ્પર', 'मदद', 'सहायता', 'हेल्पर']);
-const FILLER = new Set([
+const HELP_FILLER_TOKENS = new Set([
   'please', 'pls', 'plz', 'i', 'need', 'want', 'me', 'some', 'now', 'sir', 'madam', 'ji', 'mujhe', 'muje', 'mane', 'karo', 'kariye', 'kijiye',
   'chahiye', 'chaiye', 'joie', 'joiye', 'koi', 'karjo', 'jarur', 'zarurat', 'મને', 'કરો', 'કરજો', 'જોઈએ', 'છે', 'કોઈ', 'જરૂર', 'પ્લીઝ',
   'मुझे', 'करो', 'कीजिए', 'करें', 'चाहिए', 'कोई', 'है', 'जी', 'ज़रूरत', 'जरूरत', 'प्लीज',
 ]);
 
 /** "I said it wrong" at a rule question: go back to that question. A bare "wrong" stays a "no". */
-const SAID_WRONG = [
+const SAID_WRONG_PHRASES = [
   'said it wrong', 'said wrong', 'wrong answer', 'mistake', 'galat bola', 'galat bol', 'galat kaha', 'galti', 'khotu bolyo', 'khotu kahyu',
   'ખોટું બોલ', 'ખોટુ બોલ', 'ખોટું કહ', 'ખોટુ કહ', 'ભૂલ', 'गलत बोल', 'गलत कहा', 'गलती', 'भूल से',
 ];
 
 /** "Change my answer" at a rule question: the words on the button of a failed rule check, and the way back it names. */
-const ANSWER_AGAIN = [
+const ANSWER_AGAIN_PHRASES = [
   'change my answer', 'change answer', 'change the answer', 'answer again', 'jawab badal', 'jawab badl', 'javab badal', 'javab badl',
   'जवाब बदल', 'जवाब फिर', 'फिर से जवाब', 'दोबारा जवाब', 'જવાબ બદલ', 'જવાબ ફરી', 'ફરી જવાબ', 'ફરીથી જવાબ',
 ];
@@ -1122,19 +1128,19 @@ const ANSWER_AGAIN = [
  * the answer to a rule question. Not a question about it ("what if I said it wrong?"), unless it also says "go back".
  */
 export function takesBackAnswer(text: string): boolean {
-  const low = text.toLowerCase().normalize('NFC');
-  return (has(low, SAID_WRONG) || has(low, ANSWER_AGAIN)) && !(asksInWords(text) && !has(low, BACK));
+  const low = lower(text);
+  return (has(low, SAID_WRONG_PHRASES) || has(low, ANSWER_AGAIN_PHRASES)) && !(asksInWords(text) && !has(low, BACK_PHRASES));
 }
 
 /** "Wrong" on its own. While stopped at a failed rule check it means "I said it wrong"; at an ordinary question it stays a "no". */
-const WRONG_WORDS = ['galat', 'galt', 'wrong', 'khotu', 'गलत', 'ગલત', 'ખોટું', 'ખોટુ'];
+const WRONG_TOKENS = ['galat', 'galt', 'wrong', 'khotu', 'गलत', 'ગલત', 'ખોટું', 'ખોટુ'];
 export function saysWrong(text: string): boolean {
   const toks = tokenize(text);
-  return toks.length > 0 && toks.length <= 3 && toks.some((tk) => WRONG_WORDS.includes(tk));
+  return toks.length > 0 && toks.length <= 3 && toks.some((tk) => WRONG_TOKENS.includes(tk));
 }
 
 /** "Start again": never a "repeat", though both say "again" (फिर से, ફરી). */
-const RESTART = [
+const RESTART_PHRASES = [
   'start again', 'start over', 'restart', 'new applicant', 'from the beginning', 'fir se shuru', 'phir se shuru', 'firse shuru', 'shuru se', 'fari sharu',
   'फिर से शुरू', 'फिरसे शुरू', 'शुरू से', 'नए सिरे', 'ફરી શરૂ', 'ફરીથી શરૂ', 'શરૂઆતથી', 'નવેસરથી',
 ];
@@ -1151,10 +1157,10 @@ function wordHit(low: string, toks: string[], w: { latin: string[]; indic: strin
  * - 'other': also a plain "help", unless it is a question about the form or names a paper.
  */
 export function wantsHelper(low: string, toks: string[], where: 'answer' | 'start' | 'other', aboutPaper = false): boolean {
-  const named = wordHit(low, toks, HELPER_WORDS);
-  if (HELP_PHRASES.some((p) => low.includes(p)) || (named && wordHit(low, toks, CALL_WORDS))) return true;
-  if (where === 'answer') return toks.length <= 5 && toks.some((tk) => HELP_TOKENS.has(tk)) && toks.every((tk) => HELP_TOKENS.has(tk) || FILLER.has(tk));
-  return named || (where === 'other' && wordHit(low, toks, HELP_WORDS) && !aboutPaper && askKind(low, toks) === null);
+  const named = wordHit(low, toks, HELPER_TERMS);
+  if (HELP_PHRASES.some((p) => low.includes(p)) || (named && wordHit(low, toks, CALL_TERMS))) return true;
+  if (where === 'answer') return toks.length <= 5 && toks.some((tk) => HELP_TOKENS.has(tk)) && toks.every((tk) => HELP_TOKENS.has(tk) || HELP_FILLER_TOKENS.has(tk));
+  return named || (where === 'other' && wordHit(low, toks, HELP_TERMS) && !aboutPaper && askKind(low, toks) === null);
 }
 
 const SUPPORTED_SCRIPT = /[\p{Script=Gujarati}\p{Script=Devanagari}\p{Script=Latin}]/u;
@@ -1179,11 +1185,11 @@ const FIELD_SAFE_TOPICS = new Set(['privacy', 'official', 'capability', 'fees', 
 
 /** Requests that may be put as questions: "can you repeat?", "can I change the name?", "could you go back?". */
 function commandWords(low: string, toks: string[]): boolean {
-  return [CHANGE, BACK, PRINT, SPELL, SKIP, REPEAT, SLOW].some((w) => has(low, w)) || toks.some((tk) => CHANGE_EN.includes(tk));
+  return [CHANGE_PHRASES, BACK_PHRASES, PRINT_PHRASES, SPELL_PHRASES, SKIP_PHRASES, REPEAT_PHRASES, SLOW_PHRASES].some((w) => has(low, w)) || toks.some((tk) => CHANGE_TOKENS.includes(tk));
 }
 
-const COUNT = /(\d|\bone\b|\btwo\b|\bthree\b|એક|બે|ત્રણ|एक|दो|तीन)/u;
-const PARTIAL = /(out of|માંથી|में से|mathi|\bonly\b|ફક્ત|માત્ર|सिर्फ|सिर्फ़|केवल)/u;
+const PAPER_COUNT_PATTERN = /(\d|\bone\b|\btwo\b|\bthree\b|એક|બે|ત્રણ|एक|दो|तीन)/u;
+const PARTIAL_PATTERN = /(out of|માંથી|में से|mathi|\bonly\b|ફક્ત|માત્ર|सिर्फ|सिर्फ़|केवल)/u;
 
 /** Fast, offline interpretation. Works with no keys at all. */
 export function localInterpret(text: string, ctx: IntentCtx): Interp {
@@ -1229,9 +1235,9 @@ const PLAIN_ANSWERS = new Set(['yes', 'no', 'doc', 'partial', 'dont_have', 'skip
 function hearingTakenAsAnswer(i: Interp, raw: string): boolean {
   if (!PLAIN_ANSWERS.has(i.intent) || !aboutHearing(raw)) return false;
   if (!i.extra || aboutHearing(i.text)) return true;
-  return (i.intent === 'yes' || i.intent === 'no') && tokenize(i.text).every((tk) => YES.has(tk) || NO.has(tk) || BARE_YES_NO.has(tk));
+  return (i.intent === 'yes' || i.intent === 'no') && tokenize(i.text).every((tk) => YES_TOKENS.has(tk) || NO_TOKENS.has(tk) || BARE_YES_NO_TOKENS.has(tk));
 }
-const BARE_YES_NO = new Set(['ji', 'jee', 'haanji', 'hanji', 'han', 'hmm', 'nai', 'nahi', 'nahin', 'हाँजी', 'હાજી']);
+const BARE_YES_NO_TOKENS = new Set(['ji', 'jee', 'haanji', 'hanji', 'han', 'hmm', 'nai', 'nahi', 'nahin', 'हाँजी', 'હાજી']);
 
 /**
  * The sentence as a check-in (a question with its prepared answer), or null. "I didn't understand" is the repeat command:
@@ -1257,12 +1263,14 @@ const noWaitIsNo = (ctx: IntentCtx): boolean => ctx.step === 'REVIEW' || (ctx.st
 
 const ASKING = new Set(['question', 'why', 'what', 'where']);
 /** Words that are no answer on their own, where a value is asked for: "okay, what is this?" is only a question. */
-const NO_VALUE = new Set([
+const NO_VALUE_TOKENS = new Set([
   'ok', 'okay', 'hmm', 'hm', 'sir', 'madam', 'maam', 'please', 'sorry', 'wait', 'hello', 'hi', 'achha', 'accha', 'acha', 'theek', 'thik', 'bhai', 'ben', 'ji', 'so', 'and', 'also', 'but', 'then',
   'अच्छा', 'ठीक', 'जी', 'सर', 'मैडम', 'भाई', 'सुनिए', 'सुनो', 'साहब', 'સાહેબ', 'ભાઈ', 'બેન', 'જી', 'સાંભળો', 'ઠીક', 'અચ્છા',
 ]);
-/** Words that say whether the person has a paper. A paper named with none of them ("આધાર પણ જોઈએ?") is not an answer. */
-const HAVE_WORDS = (toks: string[]) => toks.some((tk) => DOC_YES.has(tk) || NEG.has(tk) || YES.has(tk) || NO.has(tk));
+/** A word that says whether the person has a paper. A paper named with none ("આધાર પણ જોઈએ?") is not an answer. */
+function hasHaveWord(toks: string[]): boolean {
+  return toks.some((tk) => DOC_YES_TOKENS.has(tk) || NEGATION_TOKENS.has(tk) || YES_TOKENS.has(tk) || NO_TOKENS.has(tk));
+}
 
 /** A part that says nothing where the person is: no reading at all, or a yes or no where a value is asked for. */
 const saysNothingHere = (a: Interp, ctx: IntentCtx): boolean => a.intent === 'unknown' || (ctx.inField && (a.intent === 'yes' || a.intent === 'no'));
@@ -1278,11 +1286,11 @@ function answersNow(a: Interp, text: string, ctx: IntentCtx): boolean {
     case 'GATES':
       return a.intent === 'yes' || a.intent === 'no';
     case 'DOCS':
-      return ['yes', 'no', 'partial', 'dont_have'].includes(a.intent) || (a.intent === 'doc' && HAVE_WORDS(toks));
+      return ['yes', 'no', 'partial', 'dont_have'].includes(a.intent) || (a.intent === 'doc' && hasHaveWord(toks));
     case 'FIELDS':
       if (!ctx.inField) return ['yes', 'no', 'value', 'change', 'spell', 'dont_have'].includes(a.intent);
       if (a.intent === 'dont_have' || a.intent === 'skip') return true;
-      return a.intent === 'value' && !plainYesNo(text) && !toks.every((tk) => NO_VALUE.has(tk));
+      return a.intent === 'value' && !plainYesNo(text) && !toks.every((tk) => NO_VALUE_TOKENS.has(tk));
     case 'REVIEW':
       return ['yes', 'no', 'print', 'change'].includes(a.intent);
     default:
@@ -1324,7 +1332,7 @@ function answerAndQuestion(raw: string, ctx: IntentCtx): Interp | null {
   if (parts.length === 1) {
     const [first, ...rest] = raw.split(/\s+/);
     const tk = first.toLowerCase().replace(/[^\p{L}\p{M}']/gu, '');
-    if ((YES.has(tk) || NO.has(tk)) && rest.length && asksInWords(rest.join(' '))) parts = [{ part: first, asks: false }, { part: rest.join(' '), asks: true }];
+    if ((YES_TOKENS.has(tk) || NO_TOKENS.has(tk)) && rest.length && asksInWords(rest.join(' '))) parts = [{ part: first, asks: false }, { part: rest.join(' '), asks: true }];
   }
   const asked = parts.filter((p) => p.asks).map((p) => p.part);
   const said = parts.filter((p) => !p.asks).map((p) => p.part);
@@ -1380,16 +1388,16 @@ interface Heard {
 }
 
 function hear(raw: string, low: string, toks: string[], ctx: IntentCtx): Heard {
-  const negated = toks.some((tk) => TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+  const negated = toks.some((tk) => TURNER_TOKENS.has(tk)) || has(low, IS_NOT_PHRASES);
   // "ठीक नहीं" is a no. A plain yes word with a no-word ("haan, nahi") stays undecided.
-  const plainYes = toks.some((tk) => YES.has(tk) && !TURNED_BY_NO.has(tk));
-  const turned = negated && !plainYes && toks.some((tk) => TURNED_BY_NO.has(tk) || SOFT_YES.has(tk));
-  const tokNo = toks.some((tk) => NO.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']) || turned;
+  const plainYes = toks.some((tk) => YES_TOKENS.has(tk) && !TURNED_BY_NO_TOKENS.has(tk));
+  const turned = negated && !plainYes && toks.some((tk) => TURNED_BY_NO_TOKENS.has(tk) || SOFT_YES_TOKENS.has(tk));
+  const tokNo = toks.some((tk) => NO_TOKENS.has(tk)) || has(low, IS_NOT_PHRASES) || turned;
   // Not at a rule check: a factual question ("is the child under 15?") takes only a plain yes or no. Never when it asks:
   // "ઝેરોક્ષ ચાલશે?", "photocopy chalega", "theek hai?" ask whether something will do.
   const softAsk = softYesAsked(raw);
-  const softYes = ctx.step !== 'GATES' && !softAsk.asked && toks.length <= 4 && toks.some((tk) => SOFT_YES.has(tk)) && !toks.some((tk) => NO.has(tk) || NEG.has(tk));
-  const tokYes = !turned && (toks.some((tk) => YES.has(tk)) || softYes);
+  const softYes = ctx.step !== 'GATES' && !softAsk.asked && toks.length <= 4 && toks.some((tk) => SOFT_YES_TOKENS.has(tk)) && !toks.some((tk) => NO_TOKENS.has(tk) || NEGATION_TOKENS.has(tk));
+  const tokYes = !turned && (toks.some((tk) => YES_TOKENS.has(tk)) || softYes);
   // "Kahaan" is also a name: "Kahaan Patel" at a name question is a name, not "where".
   const nameOnly = ctx.inField && /^kahaa?n$/.test(toks[0] ?? '') && toks.length <= 3 && !asksInWords(toks.slice(1).join(' ')) && !askKindOf(toks.slice(1).join(' '));
   const review = ctx.step === 'REVIEW' ? sendCheck(raw) : null;
@@ -1403,7 +1411,7 @@ function hear(raw: string, low: string, toks: string[], ctx: IntentCtx): Heard {
  * field, an answer at the papers step, and the general rules.
  */
 function interpretOne(raw: string, ctx: IntentCtx): Interp {
-  const low = raw.toLowerCase().normalize('NFC');
+  const low = lower(raw);
   const toks = tokenize(raw);
   if (!toks.length) return { text: raw, intent: 'unknown' };
   const any = atAnyStep(raw, low, toks, ctx);
@@ -1457,7 +1465,7 @@ function startStep(heard: Heard, ctx: IntentCtx): Interp {
   if (!route.pick && route.choices.length === 0) {
     if (wantsHelper(low, toks, 'start')) return { ...base, intent: 'human_help' };
     // A bare "help" or "madad" at the start means "what can you do?": the options (and the form routing), not a call.
-    if (wordHit(low, toks, HELP_WORDS) && askKind(low, toks) === null) {
+    if (wordHit(low, toks, HELP_TERMS) && askKind(low, toks) === null) {
       return ctx.step === 'REQUEST' ? { ...base, intent: 'question', faq: 'services' } : { ...base, intent: 'service', value: '' };
     }
   }
@@ -1488,9 +1496,12 @@ function reviewAndHandoffs(heard: Heard, ctx: IntentCtx): Interp | null {
   if (wantsHelper(low, toks, heard.answering ? 'answer' : 'other', !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
   // "What if I make a mistake?" asks; "I made a mistake", "change my answer" (or "mistake, go back") goes back.
   if (ctx.step === 'GATES' && takesBackAnswer(raw)) return { ...base, intent: 'back' };
-  if (has(low, RESTART)) return { ...base, intent: 'restart' };
+  if (has(low, RESTART_PHRASES)) return { ...base, intent: 'restart' };
   return null;
 }
+
+/** Words about the office itself ("where is the office?", "counter timings"): a question for the counter, not about a paper. */
+const PLACE_PATTERN = /\b(?:office|offices|address|counter|centre|center|branch|timing|timings)\b|ઓફિસ|સરનામ|કાઉન્ટર|ऑफिस|दफ्तर|पता |काउंटर|ऑफ़िस/u;
 
 /** Something brought instead of a paper, or a question about a paper or a field, at any step of a form. */
 function paperOrFieldQuestion(heard: Heard, ctx: IntentCtx): Interp | null {
@@ -1515,7 +1526,7 @@ function paperOrFieldQuestion(heard: Heard, ctx: IntentCtx): Interp | null {
   const kb = kbMatch(skill, kindHit ? without(raw, kindHit.kind.aliases.map((a) => a.toLowerCase())) : raw);
   const extra = kb && (KB_EXTRA.includes(kb.topic) || kb.accept) && ((kb.sure && !heard.answering) || asksQuestion(raw)) ? kb : null;
   const kind = nameOnly ? null : askKind(low, toks) ?? (extra ? 'what' : null);
-  const aboutPlace = /\b(?:office|offices|address|counter|centre|center|branch|timing|timings)\b|ઓફિસ|સરનામ|કાઉન્ટર|ऑफिस|दफ्तर|पता |काउंटर|ऑफ़िस/u.test(low);
+  const aboutPlace = PLACE_PATTERN.test(low);
   // "When will I get it?" ("kab milega", "ક્યારે મળશે") is about time, not where to get a paper: only the counter knows.
   const topic = faqTopic(raw);
   const counterOnly = !extra && !!topic && topic !== 'place' && COUNTER_FAQ.includes(topic);
@@ -1523,7 +1534,7 @@ function paperOrFieldQuestion(heard: Heard, ctx: IntentCtx): Interp | null {
   // The paper's own name must not count as a field word: "income proof" is a paper, not the income field.
   let rest = low;
   for (const d of skill.documents.filter((x) => docHits.includes(x.id))) for (const a of [...d.aliases].sort((x, y) => y.length - x.length)) rest = rest.split(a.toLowerCase()).join(' ');
-  const field = extra ? undefined : fieldByWords(skill, rest);
+  const field = extra ? undefined : matchField(skill, rest).id;
   // "What is a ration card?": about that kind of paper, even if one of the form's papers lists the same words.
   const aboutKind = !field && !extra && kindHit;
   const doc = extra?.doc.id ?? (aboutKind ? undefined : docHits[0]);
@@ -1540,19 +1551,19 @@ function papersAnswer(heard: Heard, ctx: IntentCtx): Interp | null {
   const { raw, low, toks, softAsk } = heard;
   const base = { text: raw };
   const docs = docsFromText(ctx.skill, raw);
-  const negated = toks.some((tk) => NEG.has(tk));
+  const negated = toks.some((tk) => NEGATION_TOKENS.has(tk));
   // A question that names a paper ("which documents do I need?", "આધાર પણ જોઈએ?") says nothing about having it.
-  const question = toks.length > 1 && !negated && !toks.some((tk) => DOC_YES.has(tk)) && (asksQuestion(raw) || asksInWords(raw) || has(low, NEED));
+  const question = toks.length > 1 && !negated && !toks.some((tk) => DOC_YES_TOKENS.has(tk)) && (asksQuestion(raw) || asksInWords(raw) || has(low, NEED_PHRASES));
   if (Object.keys(docs).length && question) return { ...base, intent: 'question', faq: faqTopic(raw) ?? 'docs' };
   if (Object.keys(docs).length) return { ...base, intent: 'doc', docs };
-  if ((COUNT.test(low) && PARTIAL.test(low)) || onlySome(raw, ctx.skill.documents.length)) return { ...base, intent: 'partial' };
+  if ((PAPER_COUNT_PATTERN.test(low) && PARTIAL_PATTERN.test(low)) || onlySome(raw, ctx.skill.documents.length)) return { ...base, intent: 'partial' };
   // "છે" and "है" say "I have them", but not in "ફી કેટલી છે?", "ડેટા સુરક્ષિત છે?" or "फीस कितनी है?".
   const topic = faqTopic(raw);
   // Only with nothing else said ("मेरे पास तीनों हैं"), or with "all" ("badha document lai ne aavyo chu"): "मुझे आम पसंद है",
   // "અહીં પાર્કિંગ છે?" or "I have the wedding photo" hold a "है", "છે" or "have" too, but are not "I have them".
-  if (!negated && !asksInWords(raw) && !softAsk.asked && (!topic || topic === 'docs') && toks.some((tk) => DOC_YES.has(tk) || tk === 'हैं' || tk === 'hain')) {
-    const them = toks.some((tk) => THE_PAPERS.has(tk)) && saysHave(raw);
-    if (papersYesOnly(raw) || them || (saysAll(raw) && !onlySome(raw, ctx.skill.documents.length) && !SAVE_FOR.test(raw.normalize('NFC')))) return { ...base, intent: 'yes' };
+  if (!negated && !asksInWords(raw) && !softAsk.asked && (!topic || topic === 'docs') && toks.some((tk) => DOC_YES_TOKENS.has(tk) || tk === 'हैं' || tk === 'hain')) {
+    const them = toks.some((tk) => THEM_TOKENS.has(tk)) && saysHave(raw);
+    if (papersYesOnly(raw) || them || (saysAll(raw) && !onlySome(raw, ctx.skill.documents.length) && !SAVE_FOR_PATTERN.test(raw.normalize('NFC')))) return { ...base, intent: 'yes' };
   }
   return null;
 }
@@ -1597,7 +1608,7 @@ function generalAnswer(heard: Heard, ctx: IntentCtx): Interp {
     if (tokYes && !tokNo && !review?.holdsYes && !review?.held && !other) return { ...base, intent: 'yes' };
   }
 
-  if (has(low, SPELL) && toks.length <= 4) return { ...base, intent: 'spell' };
+  if (has(low, SPELL_PHRASES) && toks.length <= 4) return { ...base, intent: 'spell' };
 
   // "Change the surname to Shah", "the registration number is wrong", "पिता का नाम बदलना है", "उपनाम शाह करो": a change.
   // Saying a value is wrong, or "make it ...", counts only with words that name a detail. "The correct name is X" is a value.
@@ -1615,8 +1626,8 @@ function generalAnswer(heard: Heard, ctx: IntentCtx): Interp {
   if (counter && counter !== 'place' && counter !== 'unknown' && COUNTER_FAQ.includes(counter) && (asksInWords(raw) || looksLikeQuestion(raw))) {
     return { ...base, intent: 'question', faq: counter };
   }
-  if (has(low, WHY)) return { ...base, intent: 'why' };
-  if (has(low, WHAT)) return asksAboutElse(raw, ctx) ? elseAsked(raw) : { ...base, intent: 'what' };
+  if (has(low, WHY_PHRASES)) return { ...base, intent: 'why' };
+  if (has(low, WHAT_PHRASES)) return asksAboutElse(raw, ctx) ? elseAsked(raw) : { ...base, intent: 'what' };
   // Where an answer is expected the words decide, not a "?" (speech recognisers add one to a rising tone: "Aarav Patel?").
   // A "?" counts there only with words about a prepared answer that no name or purpose would hold ("મારો ડેટા સુરક્ષિત છે?").
   const topicAsked = ctx.step === 'FIELDS' && /[?？]/.test(raw) && FIELD_SAFE_TOPICS.has(faqTopic(raw) ?? '');
@@ -1627,14 +1638,14 @@ function generalAnswer(heard: Heard, ctx: IntentCtx): Interp {
     if (ctx.inField && toks.length <= 4) return asksAboutElse(raw, ctx) ? elseAsked(raw) : { ...base, intent: 'what' };
     return { ...base, intent: 'question', faq: 'unknown' };
   }
-  if (ctx.inField && has(low, SKIP)) return { ...base, intent: 'skip' };
-  if (has(low, DONT_HAVE)) return { ...base, intent: 'dont_have' };
+  if (ctx.inField && has(low, SKIP_PHRASES)) return { ...base, intent: 'skip' };
+  if (has(low, DONT_HAVE_PHRASES)) return { ...base, intent: 'dont_have' };
   if (cmd === 'back') return { ...base, intent: 'back' };
   return { ...base, intent: ctx.inField ? 'value' : 'unknown' };
 }
 
 /** Words that may sit around a plain yes or no without adding anything: "yes sir", "haan ji", "હા બરાબર છે", "no, that's wrong". */
-const YES_NO_FILLER = new Set([
+const YES_NO_FILLER_TOKENS = new Set([
   'ji', 'sir', 'madam', 'please', 'it', 'is', "it's", 'its', 'that', "that's", 'thats', 'this', 'very', 'good', 'true', 'not', "isn't", 'isnt',
   'hai', 'he', 'che', 'chhe', 'ekdum', 'sab',
   // "yes, thank you", "ના, આભાર": courtesy with the answer (lib/checkin.ts)
@@ -1653,16 +1664,16 @@ export function plainYesNo(text: string, docs = false): boolean {
   if (!toks.length || toks.length > 5) return false;
   let polar = false;
   for (const tk of toks) {
-    if (YES.has(tk) || NO.has(tk) || SOFT_YES.has(tk) || TURNED_BY_NO.has(tk) || NEG.has(tk) || WRONG_WORDS.includes(tk) || (docs && DOC_YES.has(tk))) polar = true;
-    else if (!YES_NO_FILLER.has(tk)) return false;
+    if (YES_TOKENS.has(tk) || NO_TOKENS.has(tk) || SOFT_YES_TOKENS.has(tk) || TURNED_BY_NO_TOKENS.has(tk) || NEGATION_TOKENS.has(tk) || WRONG_TOKENS.includes(tk) || (docs && DOC_YES_TOKENS.has(tk))) polar = true;
+    else if (!YES_NO_FILLER_TOKENS.has(tk)) return false;
   }
   return polar;
 }
 
 /** Nouns that only name the value being read back: "no, wrong number", "गलत नाम है", "ખોટી તારીખ છે". */
-const VALUE_NOUNS = new Set(['number', 'name', 'date', 'value', 'answer', 'amount', 'one', 'spelling', 'naam', 'numbar', 'tarikh', 'નંબર', 'નામ', 'તારીખ', 'રકમ', 'नंबर', 'नाम', 'तारीख', 'रकम']);
+const VALUE_NOUN_TOKENS = new Set(['number', 'name', 'date', 'value', 'answer', 'amount', 'one', 'spelling', 'naam', 'numbar', 'tarikh', 'નંબર', 'નામ', 'તારીખ', 'રકમ', 'नंबर', 'नाम', 'तारीख', 'रकम']);
 /** More ways to say "that's wrong" around a no: "you got it wrong", "the whole thing is incorrect". */
-const NO_CHATTER = new Set(['the', 'a', 'was', 'you', 'got', 'heard', 'have', 'written', 'wrote', 'said', 'all', 'totally', 'completely', 'hua', 'gaya', 'thayu', 'થયું', 'हुआ', 'गया', 'લખ્યું', 'लिखा']);
+const NO_CHATTER_TOKENS = new Set(['the', 'a', 'was', 'you', 'got', 'heard', 'have', 'written', 'wrote', 'said', 'all', 'totally', 'completely', 'hua', 'gaya', 'thayu', 'થયું', 'हुआ', 'गया', 'લખ્યું', 'लिखा']);
 
 /**
  * True when a reply to a read-back says only that it is wrong: "No, that's wrong", "ના, ખોટું છે", "गलत है", "सही नहीं है",
@@ -1673,14 +1684,14 @@ export function saysOnlyNo(text: string): boolean {
   if (!toks.length || toks.length > 7) return false;
   let no = false;
   for (const tk of toks) {
-    if (NO.has(tk) || NEG.has(tk) || TURNERS.has(tk) || WRONG_WORDS.includes(tk) || WRONG_CUES.has(tk)) no = true;
-    else if (!(YES_NO_FILLER.has(tk) || VALUE_NOUNS.has(tk) || TURNED_BY_NO.has(tk) || NO_CHATTER.has(tk))) return false;
+    if (NO_TOKENS.has(tk) || NEGATION_TOKENS.has(tk) || TURNER_TOKENS.has(tk) || WRONG_TOKENS.includes(tk) || VALUE_WRONG_TOKENS.has(tk)) no = true;
+    else if (!(YES_NO_FILLER_TOKENS.has(tk) || VALUE_NOUN_TOKENS.has(tk) || TURNED_BY_NO_TOKENS.has(tk) || NO_CHATTER_TOKENS.has(tk))) return false;
   }
   return no;
 }
 
 /** "Leave it", "never mind", "no change", "રહેવા દો", "जैसा था वैसा रखो": a change asked for is called off, with nothing changed. */
-const CANCEL_PHRASES = [
+const CANCEL_TERMS = [
   'leave it', 'leave that', 'let it be', 'never mind', 'nevermind', 'cancel', 'no change', "don't change", 'dont change', 'do not change', 'as it was',
   'as before', 'keep the old', 'keep it as it is', 'keep it as it was', 'keep it same', 'keep the same', 'nothing to change', 'nothing',
   'rehne do', 'rahne do', 'rehene do', 'jaisa tha', 'pehle jaisa', 'pahle jaisa', 'mat badlo', 'mat badliye', 'nahi badalna', 'nahin badalna', 'kuch nahi',
@@ -1689,8 +1700,8 @@ const CANCEL_PHRASES = [
   'रहने दो', 'रहने दीजिए', 'रहने दें', 'जैसा था', 'पहले जैसा', 'मत बदलो', 'मत बदलिए', 'नहीं बदलना', 'बदलना नहीं', 'कुछ नहीं', 'रद्द',
 ];
 /** "Keep it", "it's fine", "same", "ચાલશે", "ठीक है": in answer to the question of a detail being changed, it stays as it was. */
-const KEEP_WORDS = new Set(['keep', 'same', 'fine', 'ok', 'okay', 'theek', 'thik', 'sahi', 'barabar', 'barobar', 'chalega', 'chalse', 'wahi', 'vahi', 'ચાલશે', 'બરાબર', 'બરોબર', 'ઠીક', 'એજ', 'सही', 'ठीक', 'चलेगा', 'वही']);
-const KEEP_FILLER = new Set(['it', 'that', 'one', 'old', 'the', 'as', 'is', 'was', 'just', 'please', 'only', 'એ', 'જ', 'છે', 'हो', 'है', 'ही', 'रखो', 'રાખો', 'rakho', 'rakh']);
+const KEEP_TOKENS = new Set(['keep', 'same', 'fine', 'ok', 'okay', 'theek', 'thik', 'sahi', 'barabar', 'barobar', 'chalega', 'chalse', 'wahi', 'vahi', 'ચાલશે', 'બરાબર', 'બરોબર', 'ઠીક', 'એજ', 'सही', 'ठीक', 'चलेगा', 'वही']);
+const KEEP_FILLER_TOKENS = new Set(['it', 'that', 'one', 'old', 'the', 'as', 'is', 'was', 'just', 'please', 'only', 'એ', 'જ', 'છે', 'हो', 'है', 'ही', 'रखो', 'રાખો', 'rakho', 'rakh']);
 
 /** A Gujarati or Hindi phrase found at the start of a word, so "રદ" (cancel) is heard in "રદ કરો" but not inside "સરદાર". */
 const startsAWord = (low: string, p: string): boolean => {
@@ -1703,17 +1714,17 @@ const startsAWord = (low: string, p: string): boolean => {
  * detail being changed (`atQuestion`), also "keep it", "it's fine", "same", or a plain yes: none of these is a new value.
  */
 export function keepsAsIs(text: string, atQuestion = false): boolean {
-  const low = text.toLowerCase().normalize('NFC').replace(/[’‘]/g, "'");
+  const low = lower(text).replace(/[’‘]/g, "'");
   const toks = tokenize(low);
   if (!toks.length) return false;
-  if (toks.length <= 6 && CANCEL_PHRASES.some((p) => (/^[a-z' ]+$/.test(p) ? new RegExp(`(?:^|[^a-z'])${p}(?:$|[^a-z'])`).test(low) : startsAWord(low, p)))) return true;
+  if (toks.length <= 6 && CANCEL_TERMS.some((p) => (/^[a-z' ]+$/.test(p) ? new RegExp(`(?:^|[^a-z'])${p}(?:$|[^a-z'])`).test(low) : startsAWord(low, p)))) return true;
   if (!atQuestion || toks.length > 5) return false;
-  if (toks.some((tk) => KEEP_WORDS.has(tk)) && toks.every((tk) => KEEP_WORDS.has(tk) || KEEP_FILLER.has(tk) || YES_NO_FILLER.has(tk) || YES.has(tk) || SOFT_YES.has(tk))) return true;
-  return plainYesNo(text) && !toks.some((tk) => NO.has(tk) || NEG.has(tk) || TURNERS.has(tk) || WRONG_WORDS.includes(tk));
+  if (toks.some((tk) => KEEP_TOKENS.has(tk)) && toks.every((tk) => KEEP_TOKENS.has(tk) || KEEP_FILLER_TOKENS.has(tk) || YES_NO_FILLER_TOKENS.has(tk) || YES_TOKENS.has(tk) || SOFT_YES_TOKENS.has(tk))) return true;
+  return plainYesNo(text) && !toks.some((tk) => NO_TOKENS.has(tk) || NEGATION_TOKENS.has(tk) || TURNER_TOKENS.has(tk) || WRONG_TOKENS.includes(tk));
 }
 
 /** The words of a change request that are never part of the new value: "change", "the", "to", "बदलो", "કરો", "is wrong". */
-const EDIT_WORDS = new Set([
+const EDIT_TOKENS = new Set([
   'change', 'changes', 'changed', 'edit', 'fix', 'correct', 'update', 'modify', 'make', 'replace', 'set', 'put', 'write', 'to', 'into', 'it', 'as', 'should', 'be',
   'is', 'the', 'a', 'an', 'please', 'wrong', 'incorrect', 'not', 'no', 'can', 'could', 'i', 'want', 'would', 'like', 'need', 'my', 'you', 'do', 'with',
   'instead', 'of', 'mistake', 'from', 'actually', 'now', 'new', 'that', 'this', 'one', 'part', 'spelling',
@@ -1731,19 +1742,19 @@ const EDIT_WORDS = new Set([
  * "Ramesh Shah". Type words ("name", "date", "number") go too. Digits and slashes stay as they are.
  */
 export function stripChangeWords(text: string, drop: string[] = []): string {
-  const gone = new Set(drop.map((w) => w.toLowerCase().normalize('NFC')));
-  const typeWords = new Set(Object.values(TYPE_WORDS).flat());
+  const gone = new Set(drop.map((w) => lower(w)));
+  const typeWords = new Set(Object.values(TYPE_TOKENS).flat());
   const words = text.split(/\s+/);
-  const low = words.map((w) => w.toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}']+$/gu, ''));
+  const low = words.map((w) => lower(w).replace(/[’‘]/g, "'").replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}']+$/gu, ''));
   return words
     .filter((_w, k) => {
       const tk = low[k];
       if (!tk) return false;
       // "naam badal do": "badal" and its helper are the verb here, not a name.
-      if (CHANGE_STEMS.has(tk) && CHANGE_HELPERS.has(low[k + 1] ?? '')) return false;
-      if (CHANGE_HELPERS.has(tk) && CHANGE_STEMS.has(low[k - 1] ?? '')) return false;
+      if (CHANGE_VERB_TOKENS.has(tk) && CHANGE_HELPER_TOKENS.has(low[k + 1] ?? '')) return false;
+      if (CHANGE_HELPER_TOKENS.has(tk) && CHANGE_VERB_TOKENS.has(low[k - 1] ?? '')) return false;
       const bare = tk.replace(/'s$/, '');
-      return !gone.has(tk) && !gone.has(bare) && !EDIT_WORDS.has(tk) && !typeWords.has(tk) && !typeWords.has(stemWord(tk));
+      return !gone.has(tk) && !gone.has(bare) && !EDIT_TOKENS.has(tk) && !typeWords.has(tk) && !typeWords.has(stemWord(tk));
     })
     .join(' ')
     .replace(/[,;:]+$/, '')
@@ -1756,8 +1767,8 @@ export function stripChangeWords(text: string, drop: string[] = []): string {
  * is not an answer to "is the birth registered in Ahmedabad?", whatever a model makes of it.
  */
 export function hearsYesNo(text: string): boolean {
-  const low = text.toLowerCase().normalize('NFC');
-  return tokenize(text).some((tk) => YES.has(tk) || TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+  const low = lower(text);
+  return tokenize(text).some((tk) => YES_TOKENS.has(tk) || TURNER_TOKENS.has(tk)) || has(low, IS_NOT_PHRASES);
 }
 
 /**
@@ -1769,7 +1780,7 @@ export function stripPolarity(text: string): string {
     .split(/\s+/)
     .filter((w) => {
       const tk = w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}']/gu, '');
-      return tk && !YES.has(tk) && !NO.has(tk) && !NEG.has(tk);
+      return tk && !YES_TOKENS.has(tk) && !NO_TOKENS.has(tk) && !NEGATION_TOKENS.has(tk);
     })
     .join(' ');
 }
