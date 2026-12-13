@@ -1,5 +1,7 @@
 # Form Mitra: Build Spec
 
+> **Historical.** Written on 28 Nov 2026, before the counter hand-off, the encrypted store and the Claude model were added, and kept as a record of where the project started. For how the app works today, see the [README](../README.md) and the [docs index](README.md).
+
 28 Nov 2026. Describes what is built and the rules it follows. Dummy data and illustrative Ahmedabad rules throughout.
 
 ## What we are building

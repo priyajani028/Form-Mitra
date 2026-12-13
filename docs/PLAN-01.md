@@ -1,5 +1,7 @@
 # Plan 01: a working voice-led form, with no keys
 
+> **Historical.** Written on 28 Nov 2026, before the counter hand-off, the encrypted store and the Claude model were added, and kept as a record of where the project started. For how the app works today, see the [README](../README.md) and the [docs index](README.md).
+
 Written 28 Nov 2026 from the Build Spec. Goal: a clean checkout starts and walks one real form from request to printout, by voice or by tapping, with the repository set up the way a team would run it.
 
 ## Status on 28 Nov
