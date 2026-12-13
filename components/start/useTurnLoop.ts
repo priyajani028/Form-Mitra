@@ -12,7 +12,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import type { useRouter } from 'next/navigation';
-import type { Interp, Mood, Out, Say, Session } from '@/lib/types';
+import type { Interp, Mood, Out, Phase, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
@@ -20,7 +20,6 @@ import { afterHold, asksModel, HOLD_AFTER_MS, interpretTurn, prepareTurn, stepCo
 import { askedAgain, currentField, expectsInput, expectsYesNo, newSession, step } from '@/lib/engine';
 import { clearSpeechCache, getHealth, listen as listenOnce, prefetchSpeech, speakAll, speakHold, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
-import type { Phase } from '@/lib/screen';
 import { afterSpeech, listensNow } from '@/lib/typing';
 import { SESSION_KEY, wipeStored } from '@/lib/tabStorage';
 import { markService } from '@/lib/status';
