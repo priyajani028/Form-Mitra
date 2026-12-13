@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { PACES, voicesFor, type Pace } from '@/lib/voices';
+import { PACES, voicesFor, type Pace } from '@/lib/voiceCatalog';
 import Mitra from './Mitra';
 import {
   browserVoices, getHealth, getVoicePrefs, onBrowserVoicesChanged, previewVoice, setVoicePrefs, stopSpeaking, type BrowserVoiceInfo,
