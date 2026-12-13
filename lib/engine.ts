@@ -11,7 +11,7 @@
  *        → withAlts (which paper's alternatives the screen shows) → withReason (remember a paper's reason was said).
  *
  * Short names: s / s0 Session (s0 is the one passed in, s its clone), i / i0 Interp, sk Skill, f a field, d a paper.
- * mk() builds an Out; sayK() builds one Say from an i18n key.
+ * reply() builds an Out; line() builds one Say from an i18n key.
  */
 import type { Answer, EditReturn, FaqId, Interp, Lang, Mood, NameSpot, Out, Say, Session, Skill, SkillDoc, SkillField } from './types';
 import { t } from './i18n';
@@ -52,7 +52,8 @@ export function newSession(lang: Lang): Session {
 
 const clone = (s: Session): Session => JSON.parse(JSON.stringify(s)) as Session;
 
-const sayK = (lang: Lang, key: string, vars?: Record<string, string | number>, focus?: string): Say => ({
+/** One sentence from i18n/ by key. A line with no values filled in is fixed: its audio can be kept for the next person. */
+const line = (lang: Lang, key: string, vars?: Record<string, string | number>, focus?: string): Say => ({
   key,
   text: t(lang, key, vars),
   fixed: !vars,
@@ -77,7 +78,7 @@ export interface ValueView {
   names?: { local: string; latin: string };
 }
 
-export type ValueLike = Pick<Answer, 'value'> & { latin?: string | null; local?: string | null };
+type ValueLike = Pick<Answer, 'value'> & { latin?: string | null; local?: string | null };
 
 export function describeValue(s: Session, field: SkillField, v: ValueLike): ValueView {
   const lang = s.lang;
@@ -87,34 +88,41 @@ export function describeValue(s: Session, field: SkillField, v: ValueLike): Valu
     const tail = value.replace(/\D/g, '').slice(-4).split('').join(' ');
     return { display: value, spoken: t(lang, 'privacy.ending', { digits: tail }), parts: [value] };
   }
-  if (field.type === 'regno') {
-    const [letter, year, serial] = value.split('/');
-    return { display: value, spoken: `${letter}, ${year}, ${Array.from(serial ?? '').join(' ')}`, parts: [letter, year, serial].filter(Boolean) as string[] };
+  switch (field.type) {
+    case 'regno': {
+      const [letter, year, serial] = value.split('/');
+      return { display: value, spoken: `${letter}, ${year}, ${Array.from(serial ?? '').join(' ')}`, parts: [letter, year, serial].filter(Boolean) as string[] };
+    }
+    case 'date': {
+      const d = formatDate(value, lang);
+      return { display: d, spoken: d, parts: [] };
+    }
+    case 'amount': {
+      const g = groupIndian(value);
+      return { display: `₹ ${g}`, spoken: `${g} ${t(lang, 'unit.rupees')}`, parts: [`₹ ${g}`] };
+    }
+    case 'text': {
+      // A free text typed or heard in lower case ("scholarship", "birth") starts with a capital, as the other values do.
+      const shown = /^[a-z]/.test(value) ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+      return { display: shown, spoken: shown, parts: [shown] };
+    }
+    case 'digits': {
+      // Read in groups of four, digit by digit, so a long number is easy to check by ear and by eye.
+      const groups = value.match(/.{1,4}/g) ?? [value];
+      return { display: groups.join(' '), spoken: groups.map((g) => Array.from(g).join(' ')).join(', '), parts: groups };
+    }
+    case 'person_name':
+    default: {
+      // A name (and any type a pack might add): both spellings, from the stored ones or made from the value.
+      const forms = v.latin && v.local ? { latin: v.latin, local: v.local } : nameForms(value);
+      const same = forms.latin.toLowerCase() === forms.local.toLowerCase();
+      return { display: same ? forms.local : `${forms.local}\n${forms.latin}`, spoken: value, parts: [], names: forms };
+    }
   }
-  if (field.type === 'date') {
-    const d = formatDate(value, lang);
-    return { display: d, spoken: d, parts: [] };
-  }
-  if (field.type === 'amount') {
-    const g = groupIndian(value);
-    return { display: `₹ ${g}`, spoken: `${g} ${t(lang, 'unit.rupees')}`, parts: [`₹ ${g}`] };
-  }
-  if (field.type === 'text') {
-    // A free text typed or heard in lower case ("scholarship", "birth") starts with a capital, as the other values do.
-    const shown = /^[a-z]/.test(value) ? value.charAt(0).toUpperCase() + value.slice(1) : value;
-    return { display: shown, spoken: shown, parts: [shown] };
-  }
-  if (field.type === 'digits') {
-    // Read in groups of four, digit by digit, so a long number is easy to check by ear and by eye.
-    const groups = value.match(/.{1,4}/g) ?? [value];
-    return { display: groups.join(' '), spoken: groups.map((g) => Array.from(g).join(' ')).join(', '), parts: groups };
-  }
-  const forms = v.latin && v.local ? { latin: v.latin, local: v.local } : nameForms(value);
-  const same = forms.latin.toLowerCase() === forms.local.toLowerCase();
-  return { display: same ? forms.local : `${forms.local}\n${forms.latin}`, spoken: value, parts: [], names: forms };
 }
 
-export function rowValue(s: Session, field: SkillField): string {
+/** What Mitra says for a stored value, in the review's rows: empty when the field was skipped or has no value. */
+function spokenValue(s: Session, field: SkillField): string {
   const a = s.answers[field.id];
   if (!a || a.skipped || !a.value) return '';
   return describeValue(s, field, a).spoken;
@@ -192,8 +200,8 @@ export function failedGate(s: Session): Skill['gates'][number] | null {
  */
 function blockedSays(s: Session, first = false): Say[] {
   const p = paperStop(s);
-  if (p) return [sayK(s.lang, p.needKey), ...stopSays(s, p, first)];
-  return [sayK(s.lang, failedGate(s)?.failKey ?? 'gate.fail'), sayK(s.lang, 'gate.handoff'), ...(first ? [sayK(s.lang, 'gate.timer_note')] : [])];
+  if (p) return [line(s.lang, p.needKey), ...stopSays(s, p, first)];
+  return [line(s.lang, failedGate(s)?.failKey ?? 'gate.fail'), line(s.lang, 'gate.handoff'), ...(first ? [line(s.lang, 'gate.timer_note')] : [])];
 }
 
 /**
@@ -217,18 +225,18 @@ export function paperStop(s: Session): SkillDoc | null {
 function stopSays(s: Session, d: SkillDoc, first = false): Say[] {
   return [
     noFormSay(s, d),
-    sayK(s.lang, 'stop.handoff'),
-    ...(first ? [sayK(s.lang, 'gate.timer_note')] : []),
+    line(s.lang, 'stop.handoff'),
+    ...(first ? [line(s.lang, 'gate.timer_note')] : []),
   ];
 }
 
 /** "This form needs {proof}: {doc} (or a paper listed in its place). Without it the form cannot be filled." */
 const noFormSay = (s: Session, d: SkillDoc): Say =>
-  sayK(s.lang, altsOf(d).length ? 'stop.no_form_alt' : 'stop.no_form', { doc: docIn(s, d.id), proof: proofOf(s.lang, d) });
+  line(s.lang, altsOf(d).length ? 'stop.no_form_alt' : 'stop.no_form', { doc: docIn(s, d.id), proof: proofOf(s.lang, d) });
 
 /** "I speak Gujarati, Hindi or English", one line in each language, each spoken in its own voice. */
 function otherLangSays(): Say[] {
-  return (['gu', 'hi', 'en'] as Lang[]).map((l) => ({ ...sayK(l, 'lang.unsupported'), lang: l }));
+  return (['gu', 'hi', 'en'] as Lang[]).map((l) => ({ ...line(l, 'lang.unsupported'), lang: l }));
 }
 
 /** After a side remark (the helper, a restart hint): the current question again, or the services at the start. Nothing while stopped at a rule or reviewing. */
@@ -240,19 +248,19 @@ function askAgain(s: Session): Say[] {
 
 /** Two ready forms as examples; the rest are on the list on screen, so Mitra does not read out every title. */
 const servicesList = (lang: Lang) => READY_SKILLS.slice(0, 2).map((x) => t(lang, x.titleKey)).join(', ');
-const welcomeOptions = (lang: Lang): Say => sayK(lang, 'welcome.options', { list: servicesList(lang) });
+const welcomeOptions = (lang: Lang): Say => line(lang, 'welcome.options', { list: servicesList(lang) });
 const titleOf = (lang: Lang, id: string): string => t(lang, catalogueEntry(id)?.titleKey ?? getSkill(id)?.titleKey ?? id);
-const whichOne = (lang: Lang, ids: string[]): Say => sayK(lang, 'catalogue.which', { list: ids.map((id) => titleOf(lang, id)).join(', ') });
+const whichOne = (lang: Lang, ids: string[]): Say => line(lang, 'catalogue.which', { list: ids.map((id) => titleOf(lang, id)).join(', ') });
 
 function reviewSays(s: Session): Say[] {
   const sk = skillOf(s)!;
   const lang = s.lang;
-  const out: Say[] = [sayK(lang, 'review.intro')];
+  const out: Say[] = [line(lang, 'review.intro')];
   for (const f of sk.fields) {
-    const v = rowValue(s, f);
-    out.push(sayK(lang, 'review.row', { label: t(lang, f.labelKey), value: v || t(lang, 'print.empty') }, f.id));
+    const v = spokenValue(s, f);
+    out.push(line(lang, 'review.row', { label: t(lang, f.labelKey), value: v || t(lang, 'print.empty') }, f.id));
   }
-  out.push(sayK(lang, missingFields(s).length ? 'review.missing' : 'review.done'));
+  out.push(line(lang, missingFields(s).length ? 'review.missing' : 'review.done'));
   return out;
 }
 
@@ -281,7 +289,7 @@ function altList(lang: Lang, d: SkillDoc): string {
  * Not when it was just said (Session.reasonSaid: in the last reply, or before a question that changed nothing), so it is
  * never said twice in a row.
  */
-const reasonSays = (s: Session, d: SkillDoc): Say[] => (s.reasonSaid === d.id ? [] : [sayK(s.lang, d.needKey)]);
+const reasonSays = (s: Session, d: SkillDoc): Say[] => (s.reasonSaid === d.id ? [] : [line(s.lang, d.needKey)]);
 
 /**
  * Why the paper is needed, then what can be brought instead and "Do you have one of these?" (the screen shows them as
@@ -291,28 +299,28 @@ const reasonSays = (s: Session, d: SkillDoc): Say[] => (s.reasonSaid === d.id ? 
  */
 function offerSays(s: Session, d: SkillDoc, long = false): Say[] {
   const hint = s.altAsk?.hint;
-  if (s.altAsk?.which) return [sayK(s.lang, 'alt.which')];
+  if (s.altAsk?.which) return [line(s.lang, 'alt.which')];
   if (hint && s.altAsk?.also) return [alsoSay(s, d, hint)];
   if (hint && altsOf(d).includes(hint)) {
     const alt = kindIn(s.lang, hint);
-    return [sayK(s.lang, 'alt.listed', { alt, doc: docIn(s, d.id) }), sayK(s.lang, 'alt.ask_one', { alt })];
+    return [line(s.lang, 'alt.listed', { alt, doc: docIn(s, d.id) }), line(s.lang, 'alt.ask_one', { alt })];
   }
-  const what = long ? sayK(s.lang, kbKey(d, 'alt')) : sayK(s.lang, 'alt.offer', { alts: altList(s.lang, d) });
-  return [...reasonSays(s, d), what, sayK(s.lang, 'alt.ask')];
+  const what = long ? line(s.lang, kbKey(d, 'alt')) : line(s.lang, 'alt.offer', { alts: altList(s.lang, d) });
+  return [...reasonSays(s, d), what, line(s.lang, 'alt.ask')];
 }
 
 /** The offer's question alone, after a question was answered in between (the tiles are still on screen). */
 function offerAgain(s: Session): Say[] {
   const a = s.altAsk;
   if (!a) return [];
-  if (a.which) return [sayK(s.lang, 'alt.which')];
+  if (a.which) return [line(s.lang, 'alt.which')];
   const d = docOf(skillOf(s), a.doc);
   if (a.hint && a.also && d) return [alsoSay(s, d, a.hint)];
-  return a.hint ? [sayK(s.lang, 'alt.ask_one', { alt: kindIn(s.lang, a.hint) })] : [sayK(s.lang, 'alt.ask')];
+  return a.hint ? [line(s.lang, 'alt.ask_one', { alt: kindIn(s.lang, a.hint) })] : [line(s.lang, 'alt.ask')];
 }
 
 /** "The passport can also be brought instead of the age proof. Note it for that one too?": a kind already brought for another paper. */
-const alsoSay = (s: Session, d: SkillDoc, kind: string): Say => sayK(s.lang, 'alt.also', { alt: kindIn(s.lang, kind), doc: docIn(s, d.id) });
+const alsoSay = (s: Session, d: SkillDoc, kind: string): Say => line(s.lang, 'alt.also', { alt: kindIn(s.lang, kind), doc: docIn(s, d.id) });
 
 /** A kind this paper may be replaced by that the person already brings for another paper (the passport, for the ID). */
 const usedKind = (s: Session, d: SkillDoc): string | undefined => altsOf(d).find((k) => Object.entries(s.alts ?? {}).some(([id, v]) => id !== d.id && v === k));
@@ -330,7 +338,7 @@ function coverWith(s: Session, sk: Skill, d: SkillDoc, kind: string, text: strin
   const next = others.find((x) => s.docs[x.id] === false);
   if (next && (!s.altAsk || s.altAsk.doc === next.id)) {
     s.altAsk = { doc: next.id, hint: kind, also: true };
-    return mk(s, [...said, alsoSay(s, next, kind)], 'speaking', { paper: next.id });
+    return reply(s, [...said, alsoSay(s, next, kind)], 'speaking', { paper: next.id });
   }
   return docsNext(s, sk, said);
 }
@@ -339,7 +347,7 @@ function coverWith(s: Session, sk: Skill, d: SkillDoc, kind: string, text: strin
  * A paper with nothing listed in its place: why it is needed, that nothing else is listed, in one short line (or the paper's
  * own text when asked), and where it is obtained.
  */
-const noneSays = (s: Session, d: SkillDoc, long = false): Say[] => [...reasonSays(s, d), sayK(s.lang, long ? kbKey(d, 'alt') : 'alt.none'), sayK(s.lang, kbKey(d, 'where'))];
+const noneSays = (s: Session, d: SkillDoc, long = false): Say[] => [...reasonSays(s, d), line(s.lang, long ? kbKey(d, 'alt') : 'alt.none'), line(s.lang, kbKey(d, 'where'))];
 
 const markSeen = (s: Session, id: string) => {
   s.altSeen = Array.from(new Set([...(s.altSeen ?? []), id]));
@@ -351,9 +359,9 @@ const markSeen = (s: Session, id: string) => {
  */
 function missingSay(s: Session, d: SkillDoc): Say {
   markSeen(s, d.id);
-  if (s.listSaid) return sayK(s.lang, 'docs.noted', { missing: docIn(s, d.id) });
+  if (s.listSaid) return line(s.lang, 'docs.noted', { missing: docIn(s, d.id) });
   s.listSaid = true;
-  return sayK(s.lang, 'alt.missing', { doc: docIn(s, d.id) });
+  return line(s.lang, 'alt.missing', { doc: docIn(s, d.id) });
 }
 
 /**
@@ -363,19 +371,19 @@ function missingSay(s: Session, d: SkillDoc): Say {
  */
 function offerMissing(s: Session, sk: Skill, d: SkillDoc, lead: Say[]): Out {
   markSeen(s, d.id);
-  if (optionalDoc(d)) return docsNext(s, sk, [...lead, sayK(s.lang, 'docs.optional', { docs: docIn(s, d.id) })]);
+  if (optionalDoc(d)) return docsNext(s, sk, [...lead, line(s.lang, 'docs.optional', { docs: docIn(s, d.id) })]);
   if (altsOf(d).length) {
     // A kind they already bring for another paper: asked once whether it serves this one too, not offered again.
     const used = usedKind(s, d);
     s.altAsk = used ? { doc: d.id, hint: used, also: true } : { doc: d.id };
-    return mk(s, [...lead, ...offerSays(s, d)], 'speaking', { paper: d.id });
+    return reply(s, [...lead, ...offerSays(s, d)], 'speaking', { paper: d.id });
   }
   // Nothing listed in its place for a paper a question reads from: the form cannot be done without it.
   if (mustHave(sk, d)) return stopAt(s, d, lead);
   s.altAsk = null;
   // Nothing listed in its place: why it is needed, then "nothing else is listed, so it goes on your checklist" the first time
   // at this papers step ("Noted: you don't have …" after that). "Where do I get it?" and "what else?" say the rest when asked.
-  const none = s.listSaid ? [sayK(s.lang, 'alt.none'), sayK(s.lang, 'docs.noted', { missing: docIn(s, d.id) })] : [sayK(s.lang, 'alt.none_list')];
+  const none = s.listSaid ? [line(s.lang, 'alt.none'), line(s.lang, 'docs.noted', { missing: docIn(s, d.id) })] : [line(s.lang, 'alt.none_list')];
   s.listSaid = true;
   return docsNext(s, sk, [...lead, ...reasonSays(s, d), ...none]);
 }
@@ -390,7 +398,7 @@ function stopAt(s: Session, d: SkillDoc, lead: Say[]): Out {
   s.altAsk = null;
   s.blocked = true;
   const reason = lead.some((x) => x.key === d.needKey) ? [] : reasonSays(s, d);
-  return mk(s, [...lead, ...reason, ...stopSays(s, d, true)], 'confused');
+  return reply(s, [...lead, ...reason, ...stopSays(s, d, true)], 'confused');
 }
 
 /** The form's paper a "what if I don't have it?" question is about: named by the model, or in its words. */
@@ -403,9 +411,9 @@ function ifLackingDoc(sk: Skill, i: Interp): SkillDoc | null {
  * nothing is listed), and, for a paper the form cannot be done without, that. An optional paper: it is not required.
  */
 function ifLackingSays(s: Session, sk: Skill, d: SkillDoc): Say[] {
-  if (optionalDoc(d)) return [sayK(s.lang, 'docs.optional', { docs: docIn(s, d.id) })];
+  if (optionalDoc(d)) return [line(s.lang, 'docs.optional', { docs: docIn(s, d.id) })];
   const must = mustHave(sk, d) ? [noFormSay(s, d)] : [];
-  return [sayK(s.lang, d.needKey), sayK(s.lang, kbKey(d, 'alt')), ...must];
+  return [line(s.lang, d.needKey), line(s.lang, kbKey(d, 'alt')), ...must];
 }
 
 /** A paper said to be there or not: anything noted in its place is dropped. */
@@ -420,7 +428,7 @@ function cover(s: Session, d: SkillDoc, kind: string): Say {
   s.alts = { ...(s.alts ?? {}), [d.id]: kind };
   markSeen(s, d.id);
   if (s.altAsk?.doc === d.id) s.altAsk = null;
-  return sayK(s.lang, 'alt.noted', { alt: kindIn(s.lang, kind), doc: docIn(s, d.id) });
+  return line(s.lang, 'alt.noted', { alt: kindIn(s.lang, kind), doc: docIn(s, d.id) });
 }
 
 /** The paper the person is being asked about right now at the papers step: the one whose alternatives are offered, or the one asked by name. */
@@ -479,7 +487,7 @@ function altStatement(s: Session, sk: Skill, i: Interp): Instead | null {
 /** "{alt} is not on the list for {doc}", or, with no paper meant, that none of this form's papers takes it. */
 function notListedSay(s: Session, x: Instead): Say {
   const alt = kindLabel(s.lang, x.kind);
-  return x.doc ? sayK(s.lang, 'alt.not_listed', { alt, doc: docIn(s, x.doc.id) }) : sayK(s.lang, 'alt.not_taken', { alt });
+  return x.doc ? line(s.lang, 'alt.not_listed', { alt, doc: docIn(s, x.doc.id) }) : line(s.lang, 'alt.not_taken', { alt });
 }
 
 /**
@@ -491,7 +499,7 @@ function insteadTurn(s: Session, sk: Skill, i: Interp, x: Instead): Out {
   for (const [id, v] of Object.entries(i.docs ?? {})) if (docOf(sk, id) && !x.targets.includes(id)) setDoc(s, id, v);
   if (x.doc && x.listed) return coverWith(s, sk, x.doc, x.kind, i.text);
   const lead = [notListedSay(s, x)];
-  if (!x.doc) return mk(s, [...lead, ...promptFor(s)]);
+  if (!x.doc) return reply(s, [...lead, ...promptFor(s)]);
   for (const id of x.targets) setDoc(s, id, false);
   return offerMissing(s, sk, x.doc, lead);
 }
@@ -599,27 +607,27 @@ function altTurn(s: Session, sk: Skill, a: AltAsked): Out | null {
   if (!d) {
     // A kind none of this form's papers takes ("पासबुक चलेगी?" for the marriage form): said so, and nothing changes.
     if (a.kind) {
-      const said = [sayK(lang, 'alt.not_taken', { alt: kindLabel(lang, a.kind) })];
-      return mk(s, [...said, ...resume(s, said)]);
+      const said = [line(lang, 'alt.not_taken', { alt: kindLabel(lang, a.kind) })];
+      return reply(s, [...said, ...resume(s, said)]);
     }
     if (s.step !== 'DOCS') return null;
     s.altAsk = null;
     s.docMode = 'which';
-    return mk(s, [sayK(lang, 'docs.which')]);
+    return reply(s, [line(lang, 'docs.which')]);
   }
   const alts = altsOf(d);
   const resumed = (said: Say[], shows = false): Out =>
-    mk(s, [...said, ...resume(s, said).filter((r) => !said.some((x) => x.key === r.key))], 'speaking', { paper: s.altAsk?.doc ?? d.id, ...(shows ? { alts: d.id } : {}) });
+    reply(s, [...said, ...resume(s, said).filter((r) => !said.some((x) => x.key === r.key))], 'speaking', { paper: s.altAsk?.doc ?? d.id, ...(shows ? { alts: d.id } : {}) });
   // The paper's own kind is the paper: what it is.
-  if (a.kind && a.kind === ownKind(d) && !alts.includes(a.kind)) return resumed([sayK(lang, kbKey(d, 'what'))]);
+  if (a.kind && a.kind === ownKind(d) && !alts.includes(a.kind)) return resumed([line(lang, kbKey(d, 'what'))]);
   const listed = a.kind && alts.includes(a.kind) ? a.kind : undefined;
-  const notListed = a.kind && !listed ? [sayK(lang, 'alt.not_listed', { alt: kindLabel(lang, a.kind), doc: docIn(s, d.id) })] : [];
+  const notListed = a.kind && !listed ? [line(lang, 'alt.not_listed', { alt: kindLabel(lang, a.kind), doc: docIn(s, d.id) })] : [];
   if (s.step === 'DOCS' && !optionalDoc(d)) {
     if (a.lacking) markSeen(s, d.id);
     // Asked, so always said in full: what the paper's own text says can be brought instead.
     if (alts.length) {
       s.altAsk = { doc: d.id, ...(listed ? { hint: listed } : {}) };
-      return mk(s, [...notListed, ...offerSays(s, d, true)], 'speaking', { paper: d.id });
+      return reply(s, [...notListed, ...offerSays(s, d, true)], 'speaking', { paper: d.id });
     }
     s.altAsk = null;
     // Asked only ("is there an alternative to the Aadhaar?"): the answer, and nothing changes.
@@ -628,9 +636,9 @@ function altTurn(s: Session, sk: Skill, a: AltAsked): Out | null {
     setDoc(s, d.id, false);
     return docsNext(s, sk, [...notListed, ...noneSays(s, d, true), missingSay(s, d)]);
   }
-  if (listed) return resumed([sayK(lang, 'alt.listed', { alt: kindIn(lang, listed), doc: docIn(s, d.id) })], true);
+  if (listed) return resumed([line(lang, 'alt.listed', { alt: kindIn(lang, listed), doc: docIn(s, d.id) })], true);
   // Elsewhere, or an optional paper: why it is needed, then the paper's own text (what may be brought, or that nothing is).
-  return resumed([...notListed, ...(alts.length || optionalDoc(d) ? [...reasonSays(s, d), sayK(lang, kbKey(d, 'alt'))] : noneSays(s, d, true))], alts.length > 0);
+  return resumed([...notListed, ...(alts.length || optionalDoc(d) ? [...reasonSays(s, d), line(lang, kbKey(d, 'alt'))] : noneSays(s, d, true))], alts.length > 0);
 }
 
 /**
@@ -640,14 +648,14 @@ function altTurn(s: Session, sk: Skill, a: AltAsked): Out | null {
 function docsNext(s: Session, sk: Skill, lead: Say[]): Out {
   // An offer still waiting for its answer (a tile tapped for another paper meanwhile): asked again.
   const waiting = s.altAsk ? docOf(sk, s.altAsk.doc) : null;
-  if (waiting && s.docs[waiting.id] !== true) return mk(s, [...lead, ...(lead.length ? offerAgain(s) : offerSays(s, waiting))], 'speaking', { paper: waiting.id });
+  if (waiting && s.docs[waiting.id] !== true) return reply(s, [...lead, ...(lead.length ? offerAgain(s) : offerSays(s, waiting))], 'speaking', { paper: waiting.id });
   s.altAsk = null;
   const left = undecidedDocs(s);
   if (left.length) {
     if (s.docMode === 'each') s.docIdx = sk.documents.findIndex((d) => d.id === left[0]);
     // "And the other papers?" only once some paper has been answered; before that the papers question as it was.
     else if (Object.keys(s.docs).length) s.docMode = 'rest';
-    return mk(s, [...lead, ...promptFor(s)]);
+    return reply(s, [...lead, ...promptFor(s)]);
   }
   return finishDocs(s, sk, lead);
 }
@@ -671,14 +679,14 @@ function finishDocs(s: Session, sk: Skill, said: Say[]): Out {
   const unsaid = missing.filter((d) => !s.altSeen?.includes(d.id));
   const names = (ds: SkillDoc[]) => ds.map((d) => docName(s, d.id)).join(', ');
   let close: Say[];
-  if (!missing.length) close = [spare.length ? sayK(lang, 'docs.optional_ok', { docs: spare.map((d) => docIn(s, d.id)).join(', ') }) : sayK(lang, 'docs.all')];
-  else if (!unsaid.length) close = [sayK(lang, s.listSaid ? 'docs.go_on' : 'docs.on_list')];
-  else if (s.listSaid) close = [sayK(lang, 'docs.noted', { missing: unsaid.map((d) => docIn(s, d.id)).join(', ') }), sayK(lang, 'docs.go_on')];
-  else close = [sayK(lang, 'docs.missing', { missing: names(unsaid) })];
+  if (!missing.length) close = [spare.length ? line(lang, 'docs.optional_ok', { docs: spare.map((d) => docIn(s, d.id)).join(', ') }) : line(lang, 'docs.all')];
+  else if (!unsaid.length) close = [line(lang, s.listSaid ? 'docs.go_on' : 'docs.on_list')];
+  else if (s.listSaid) close = [line(lang, 'docs.noted', { missing: unsaid.map((d) => docIn(s, d.id)).join(', ') }), line(lang, 'docs.go_on')];
+  else close = [line(lang, 'docs.missing', { missing: names(unsaid) })];
   if (missing.length) s.listSaid = true;
   for (const d of missing) markSeen(s, d.id);
   const before = close[0].key === 'docs.optional_ok' ? said.filter((x) => x.key !== 'docs.optional') : said;
-  return mk(s, [...before, ...close, ...startFields(s)], missing.length ? 'speaking' : 'happy');
+  return reply(s, [...before, ...close, ...startFields(s)], missing.length ? 'speaking' : 'happy');
 }
 
 export function promptFor(s: Session): Say[] {
@@ -688,37 +696,37 @@ export function promptFor(s: Session): Say[] {
   if (s.blocked) return blockedSays(s);
   switch (s.step) {
     case 'WELCOME':
-      return s.choices?.length ? [whichOne(lang, s.choices)] : [sayK(lang, 'greet')];
+      return s.choices?.length ? [whichOne(lang, s.choices)] : [line(lang, 'greet')];
     case 'REQUEST':
-      return sk ? [sayK(lang, sk.confirmKey)] : [welcomeOptions(lang)];
+      return sk ? [line(lang, sk.confirmKey)] : [welcomeOptions(lang)];
     case 'GATES':
-      return sk && sk.gates[s.gateIdx] ? [sayK(lang, sk.gates[s.gateIdx].askKey)] : [];
+      return sk && sk.gates[s.gateIdx] ? [line(lang, sk.gates[s.gateIdx].askKey)] : [];
     case 'DOCS': {
       const offered = s.altAsk ? docOf(sk, s.altAsk.doc) : null;
       if (offered) return offerSays(s, offered);
-      if (s.docMode === 'which') return [sayK(lang, 'docs.which')];
-      if (s.docMode === 'rest') return [sayK(lang, 'docs.rest')];
+      if (s.docMode === 'which') return [line(lang, 'docs.which')];
+      if (s.docMode === 'rest') return [line(lang, 'docs.rest')];
       if (s.docMode === 'each') {
         const d = sk?.documents[s.docIdx];
         // A paper the form cannot be done without, with nothing listed in its place, says so when it is asked about.
         if (!d) return [];
         const must = !optionalDoc(d) && !!sk && mustHave(sk, d) && !altsOf(d).length;
         const ask = optionalDoc(d) ? 'doc.one.ask_optional' : must ? 'doc.one.ask_must' : 'doc.one.ask';
-        return [sayK(lang, ask, { doc: docName(s, d.id), ...(must ? { proof: proofOf(lang, d) } : {}) })];
+        return [line(lang, ask, { doc: docName(s, d.id), ...(must ? { proof: proofOf(lang, d) } : {}) })];
       }
-      return [sayK(lang, 'docs.ask')];
+      return [line(lang, 'docs.ask')];
     }
     case 'FIELDS': {
       const f = currentField(s);
       if (!f) return [];
-      if (s.edit && s.edit.field === null) return [sayK(lang, 'change.which')];
+      if (s.edit && s.edit.field === null) return [line(lang, 'change.which')];
       if (s.awaiting === 'confirm' && s.pending) return readback(s, f);
       return [askSay(s, f)];
     }
     case 'REVIEW':
       return reviewSays(s);
     case 'PRINT':
-      return [sayK(lang, 'declaration'), sayK(lang, 'print.ready')];
+      return [line(lang, 'declaration'), line(lang, 'print.ready')];
   }
 }
 
@@ -729,9 +737,9 @@ function readback(s: Session, f: SkillField, plain = false): Say[] {
   const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
   if (f.type === 'person_name') {
     const spelled = plain ? '' : spellWord(d.names?.latin ?? '');
-    return [spelled ? sayK(s.lang, 'readback.person_name', { spelled, value: d.spoken }) : sayK(s.lang, 'readback.person_name.plain', { value: d.spoken })];
+    return [spelled ? line(s.lang, 'readback.person_name', { spelled, value: d.spoken }) : line(s.lang, 'readback.person_name.plain', { value: d.spoken })];
   }
-  return [sayK(s.lang, `readback.${f.type}`, { value: d.spoken })];
+  return [line(s.lang, `readback.${f.type}`, { value: d.spoken })];
 }
 
 const pendingName = (s: Session): NameValue => ({ value: s.pending ?? '', latin: s.pendingLatin ?? toLatin(s.pending ?? ''), local: s.pendingLocal ?? toGujarati(s.pending ?? '') });
@@ -745,13 +753,14 @@ function activeFix(s: Session, f: SkillField): 'which' | NameSpot | null {
 
 /** "Which part is wrong?", or "What should Patel be?" for the part chosen, or "Please say the surname" for a missing one. */
 function fixPrompt(s: Session, part: 'which' | NameSpot): Say[] {
-  if (part === 'which') return [sayK(s.lang, 'fix.which')];
+  if (part === 'which') return [line(s.lang, 'fix.which')];
   const w = nameWords(pendingName(s))[part.at];
-  if (part.insert || !w) return [sayK(s.lang, 'fix.add', { part: t(s.lang, `part.${part.part ?? 'last'}`) })];
-  return [sayK(s.lang, 'fix.part', { word: w.value })];
+  if (part.insert || !w) return [line(s.lang, 'fix.add', { part: t(s.lang, `part.${part.part ?? 'last'}`) })];
+  return [line(s.lang, 'fix.part', { word: w.value })];
 }
 
-function mk(s: Session, say: Say[], mood: Mood = 'speaking', extra: Partial<Out> = {}): Out {
+/** The engine's answer to a turn: the session after it, the lines to say, and Mitra's face. */
+function reply(s: Session, say: Say[], mood: Mood = 'speaking', extra: Partial<Out> = {}): Out {
   return { session: s, say, mood, ...extra };
 }
 
@@ -763,9 +772,9 @@ function mk(s: Session, say: Say[], mood: Mood = 'speaking', extra: Partial<Out>
 function askSay(s: Session, f: SkillField): Say {
   // The person's own choice, which the paper brought instead does not show (the period of tax to pay): asked as such.
   const choice = choiceAsk(skillOf(s), s, f);
-  if (choice) return sayK(s.lang, choice);
+  if (choice) return line(s.lang, choice);
   const src = fieldSource(skillOf(s), s, f);
-  return src?.kind && f.where?.askAltKey ? sayK(s.lang, f.where.askAltKey, { paper: kindIn(s.lang, src.kind) }) : sayK(s.lang, f.askKey);
+  return src?.kind && f.where?.askAltKey ? line(s.lang, f.where.askAltKey, { paper: kindIn(s.lang, src.kind) }) : line(s.lang, f.askKey);
 }
 
 /** Starts asking the field at s.fieldIdx. A value heard earlier is read back instead of asked again. */
@@ -780,7 +789,7 @@ function enterField(s: Session): Say[] {
     s.pending = pre.value;
     s.pendingLatin = pre.latin ?? null;
     s.pendingLocal = pre.local ?? null;
-    return [sayK(s.lang, 'prefill.heard'), ...readback(s, f)];
+    return [line(s.lang, 'prefill.heard'), ...readback(s, f)];
   }
   s.awaiting = 'value';
   s.pending = null;
@@ -849,7 +858,7 @@ function paperAnswer(s: Session, i: Interp): Say[] | null {
     const onScreen = kbMatch(sk, i.text, currentField(s)?.where?.doc);
     if (onScreen && ['lost', 'copy', 'alt'].includes(onScreen.topic)) m = onScreen;
   }
-  return m && KB_EXTRA.includes(m.topic) ? [sayK(s.lang, kbKey(m.doc, m.topic))] : null;
+  return m && KB_EXTRA.includes(m.topic) ? [line(s.lang, kbKey(m.doc, m.topic))] : null;
 }
 
 /**
@@ -866,41 +875,41 @@ function helpFor(s: Session, kind: HelpKind, i: Interp): Say[] {
   // "Where is it?" for a value read from a paper brought instead: on that paper, where its picture marks it. Before the
   // model's words, whose texts name the form's own paper.
   const onAlt = (f: SkillField | null | undefined): Say | null => {
-    if (kind === 'where' && f && choiceAsk(sk, s, f)) return sayK(lang, 'where.no_paper');
+    if (kind === 'where' && f && choiceAsk(sk, s, f)) return line(lang, 'where.no_paper');
     const src = kind === 'where' && f ? fieldSource(sk, s, f) : null;
-    return src?.kind ? sayK(lang, 'where.on_alt', { paper: kindIn(lang, src.kind) }) : null;
+    return src?.kind ? line(lang, 'where.on_alt', { paper: kindIn(lang, src.kind) }) : null;
   };
   const altWhere = paper || (sk && !named && kindAsked(sk, i)) ? null : onAlt(named ?? (s.step === 'FIELDS' ? currentField(s) : null));
   if (altWhere) return [altWhere];
   const written = modelAnswer(i);
   if (written) return written;
-  const forField = (f: SkillField): Say => onAlt(f) ?? sayK(lang, kind === 'why' ? f.whyKey : kind === 'what' ? f.whatKey : f.whereKey ?? f.whatKey);
+  const forField = (f: SkillField): Say => onAlt(f) ?? line(lang, kind === 'why' ? f.whyKey : kind === 'what' ? f.whatKey : f.whereKey ?? f.whatKey);
   // "What if the Aadhaar is lost?", "is a photocopy fine?": the paper's own answer, before the field's or the paper's usual help.
   const kb = aboutKindOnly(i) ? null : paperAnswer(s, i);
   if (kb) return kb;
   if (named) return [forField(named)];
   // "What is it?" about a paper: what it is and where it is obtained.
-  const forPaper = (d: SkillDoc): Say[] => (kind === 'what' ? [sayK(lang, kbKey(d, 'what')), sayK(lang, kbKey(d, 'where'))] : [sayK(lang, kbKey(d, kind))]);
+  const forPaper = (d: SkillDoc): Say[] => (kind === 'what' ? [line(lang, kbKey(d, 'what')), line(lang, kbKey(d, 'where'))] : [line(lang, kbKey(d, kind))]);
   if (paper) return forPaper(paper);
   // "What is a city survey copy?": a kind of paper that may be brought instead of one of the form's papers.
   const kindId = sk ? kindAsked(sk, i) : null;
   const k = kindId ? paperKind(kindId) : null;
   if (sk && k) {
-    if (kind === 'what') return [sayK(lang, k.whatKey), sayK(lang, k.whereKey)];
-    if (kind === 'where') return [sayK(lang, k.whereKey)];
+    if (kind === 'what') return [line(lang, k.whatKey), line(lang, k.whereKey)];
+    if (kind === 'where') return [line(lang, k.whereKey)];
     const instead = papersTaking(sk, k.id)[0];
-    if (instead) return [sayK(lang, kbKey(instead, 'alt'))];
+    if (instead) return [line(lang, kbKey(instead, 'alt'))];
   }
   if (s.step === 'FIELDS') {
     const f = currentField(s);
     if (f) return [forField(f)];
   }
-  if (s.step === 'GATES') return [sayK(lang, kind === 'why' ? 'help.why.gate' : 'help.what.gate')];
+  if (s.step === 'GATES') return [line(lang, kind === 'why' ? 'help.why.gate' : 'help.what.gate')];
   if (s.step === 'DOCS') {
     const here = contextDoc(s);
-    return here ? forPaper(here) : [sayK(lang, `help.${kind}.docs`)];
+    return here ? forPaper(here) : [line(lang, `help.${kind}.docs`)];
   }
-  return [sayK(lang, 'help.default')];
+  return [line(lang, 'help.default')];
 }
 
 /**
@@ -946,7 +955,7 @@ const aboutKindOnly = (i: Interp): boolean => !!i.alt && i.alt !== 'any' && !i.d
 /** Prepared texts named by key and said as written: the offline answer to a question about one paper or field (lib/intents.ts). */
 function preparedSays(lang: Lang, keys: string[] | undefined): Say[] | null {
   const ok = (keys ?? []).filter((k) => /^(?:help|doc|faq)\./.test(k) && t(lang, k) !== k && !t(lang, k).includes('{'));
-  return ok.length ? ok.map((k) => sayK(lang, k)) : null;
+  return ok.length ? ok.map((k) => line(lang, k)) : null;
 }
 
 /**
@@ -959,14 +968,14 @@ function answerQuestion(s: Session, q: Interp): Say[] {
   if (written) return written;
   // "What is this?" at the form question: what that form is, from the catalogue.
   const about = q.intent === 'what' && s.step === 'REQUEST' ? catalogueEntry(s.skillId)?.descriptionKey : undefined;
-  if (about) return [sayK(s.lang, about)];
+  if (about) return [line(s.lang, about)];
   if (q.intent === 'question' || !skillOf(s) || s.step === 'WELCOME' || s.step === 'REQUEST' || s.step === 'PRINT') return faqFor(s, q);
   // Stopped at a failed rule check, "why?" is about that rule: its own text, which ends with "the counter decides".
   // Stopped at a paper, "why?" and "where do I get it?" are about that paper.
   if (s.blocked && !q.field && !q.doc && !Object.keys(q.docs ?? {}).length) {
     const p = paperStop(s);
     if (p) return helpFor(s, q.intent as HelpKind, { ...q, doc: p.id });
-    return [sayK(s.lang, failedGate(s)?.failKey ?? 'gate.fail')];
+    return [line(s.lang, failedGate(s)?.failKey ?? 'gate.fail')];
   }
   return helpFor(s, q.intent as HelpKind, q);
 }
@@ -983,7 +992,7 @@ function resume(s: Session, said: Say[]): Say[] {
   if (s.switchTo) return [switchOffer(s)];
   if (s.step === 'WELCOME') {
     if (ASKS_FORM.has(said.at(-1)?.key ?? '')) return [];
-    return [s.choices?.length ? whichOne(s.lang, s.choices) : sayK(s.lang, 'faq.ask_form')];
+    return [s.choices?.length ? whichOne(s.lang, s.choices) : line(s.lang, 'faq.ask_form')];
   }
   if (s.step === 'REVIEW') return reviewSays(s).slice(-1);
   if (s.step === 'DOCS' && s.altAsk) return offerAgain(s);
@@ -1009,8 +1018,8 @@ export function askedAgain(s: Session): Say[] {
  */
 function checkInTurn(s: Session, i: Interp): Out {
   const said = faqFor(s, i);
-  if (i.faq === 'wait') return mk(s, said, 'happy', { pause: true });
-  return mk(s, [...said, ...resume(s, said)], i.faq === 'cant_hear' ? 'speaking' : 'happy');
+  if (i.faq === 'wait') return reply(s, said, 'happy', { pause: true });
+  return reply(s, [...said, ...resume(s, said)], i.faq === 'cant_hear' ? 'speaking' : 'happy');
 }
 
 /** A question answered, then the waiting question again (a line already said is not said twice). */
@@ -1122,7 +1131,7 @@ function withAck(s0: Session, i: Interp, out: Out): Out {
     n.step !== s0.step || n.skillId !== s0.skillId || n.gateIdx !== s0.gateIdx || n.fieldIdx !== s0.fieldIdx ||
     n.awaiting !== s0.awaiting || n.pending !== s0.pending || JSON.stringify(n.docs) !== JSON.stringify(s0.docs);
   if (!moved || n.blocked) return out;
-  return { ...out, say: [sayK(n.lang, `ack.${i.ack}`), ...out.say] };
+  return { ...out, say: [line(n.lang, `ack.${i.ack}`), ...out.say] };
 }
 
 function turn(s0: Session, i0: Interp): Out {
@@ -1135,10 +1144,10 @@ function turn(s0: Session, i0: Interp): Out {
   // Nothing in that sentence is used. The first time Mitra explains why; after that it says a short line and asks again.
   if (i0.masked && s.step !== 'PRINT') {
     const f = s.step === 'FIELDS' && s.awaiting === 'value' && !s.blocked ? currentField(s) : null;
-    const again = f ? [sayK(lang, 'privacy.masked_field', { field: t(lang, f.labelKey) })] : [sayK(lang, 'privacy.masked_short'), ...promptFor(s)];
-    const say = s.privacyWarned ? again : [sayK(lang, 'privacy.masked'), ...promptFor(s)];
+    const again = f ? [line(lang, 'privacy.masked_field', { field: t(lang, f.labelKey) })] : [line(lang, 'privacy.masked_short'), ...promptFor(s)];
+    const say = s.privacyWarned ? again : [line(lang, 'privacy.masked'), ...promptFor(s)];
     s.privacyWarned = true;
-    return mk(s, say);
+    return reply(s, say);
   }
   let i = groundedAlt(s, i0);
   // Another form asked for part-way through this one ("actually I want a death certificate copy"): Mitra offers to switch.
@@ -1151,10 +1160,10 @@ function turn(s0: Session, i0: Interp): Out {
   // ---- global intents ----
   if (i.intent === 'lang' && i.lang) {
     s.lang = i.lang;
-    return mk(s, [sayK(s.lang, 'lang.switched'), ...promptFor(s)], 'happy');
+    return reply(s, [line(s.lang, 'lang.switched'), ...promptFor(s)], 'happy');
   }
   // A language Mitra does not speak: say which ones it does, in all three. Nothing changes, and the language is never switched silently.
-  if (i.intent === 'unsupported_lang') return mk(s, otherLangSays(), 'confused');
+  if (i.intent === 'unsupported_lang') return reply(s, otherLangSays(), 'confused');
   // The desk helper is called (the screen shows "Helper needed"; nothing is sent anywhere). The conversation carries on.
   // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made ("yes, I said it wrong" does not), and
   // Mitra says the answer can still be changed while the helper comes.
@@ -1167,17 +1176,17 @@ function turn(s0: Session, i0: Interp): Out {
   }
   if (i.intent === 'human_help' || (s.blocked && !s.switchTo && i.intent === 'yes' && !takesBackAnswer(i.text))) {
     s.helper = true;
-    const after = s.blocked && s.step === 'GATES' ? [sayK(lang, 'gate.after_helper')] : stopped ? [sayK(lang, 'stop.after_helper')] : askAgain(s);
-    return mk(s, [sayK(lang, 'helper.calling'), ...after], 'happy');
+    const after = s.blocked && s.step === 'GATES' ? [line(lang, 'gate.after_helper')] : stopped ? [line(lang, 'stop.after_helper')] : askAgain(s);
+    return reply(s, [line(lang, 'helper.calling'), ...after], 'happy');
   }
   // "Start again" by voice points to the button; it never wipes the session by itself.
-  if (i.intent === 'restart') return mk(s, [sayK(lang, 'restart.hint'), ...askAgain(s)]);
+  if (i.intent === 'restart') return reply(s, [line(lang, 'restart.hint'), ...askAgain(s)]);
   // "What if I don't have the Aadhaar?": a question about that paper, whatever label it got (a model has given it the paper as
   // missing). Answered, then the waiting question again; the papers stay as they were.
   const ifLacking = sk && !s.blocked && s.step !== 'WELCOME' && s.step !== 'PRINT' && asksIfLacking(i.text ?? '') ? ifLackingDoc(sk, i) : null;
   if (sk && ifLacking) {
     const said = ifLackingSays(s, sk, ifLacking);
-    return mk(s, [...said, ...resume(s, said)], 'speaking', { paper: ifLacking.id, ...(altsOf(ifLacking).length ? { alts: ifLacking.id } : {}) });
+    return reply(s, [...said, ...resume(s, said)], 'speaking', { paper: ifLacking.id, ...(altsOf(ifLacking).length ? { alts: ifLacking.id } : {}) });
   }
   // "Is there any other option?", "will a ration card do?": what can be brought instead of one of the form's papers.
   // "I don't have the bill, what else?" is that question about the bill, whatever its label; at the papers step the bill is
@@ -1195,60 +1204,60 @@ function turn(s0: Session, i0: Interp): Out {
   // A question is answered wherever the person is, and the question that was waiting is then asked again. Nothing else changes.
   // Before a form is under way (and after printing), "what is a non-availability certificate?" is a question like any other.
   if (i.intent === 'question' && isCheckIn(i.faq) && s.step !== 'PRINT') return checkInTurn(s, i);
-  if (i.intent === 'question' || (ASKING.has(i.intent) && (s.step === 'WELCOME' || s.step === 'REQUEST' || s.step === 'PRINT'))) return mk(s, answered(s, i), 'speaking', paperAbout(s, i));
-  if (s.step === 'PRINT') return mk(s, [], 'idle');
+  if (i.intent === 'question' || (ASKING.has(i.intent) && (s.step === 'WELCOME' || s.step === 'REQUEST' || s.step === 'PRINT'))) return reply(s, answered(s, i), 'speaking', paperAbout(s, i));
+  if (s.step === 'PRINT') return reply(s, [], 'idle');
   if (switchAsk) return offerSwitch(s, switchAsk);
   if (s.switchTo) return switchStep(s, i);
   if (s.blocked) return blockedStep(s, i);
-  if (i.intent === 'repeat') return mk(s, promptFor(s));
-  if (i.intent === 'slow') return mk(s, promptFor(s), 'speaking', { slow: true });
+  if (i.intent === 'repeat') return reply(s, promptFor(s));
+  if (i.intent === 'slow') return reply(s, promptFor(s), 'speaking', { slow: true });
   // "I don't know" ("पता नहीं", "ખબર નથી") where a yes or no is asked decides nothing: the question again, with the
   // desk helper offered. Never a no, which could fail a rule, refuse a value or mark the papers missing.
-  if (i.intent === 'unknown' && expectsYesNo(s) && saysDontKnow(i.text)) return mk(s, [sayK(lang, 'yesno.dont_know'), ...resume(s, [])], 'confused');
+  if (i.intent === 'unknown' && expectsYesNo(s) && saysDontKnow(i.text)) return reply(s, [line(lang, 'yesno.dont_know'), ...resume(s, [])], 'confused');
 
   // ---- welcome and request ----
   if (s.step === 'WELCOME') {
     if (i.intent === 'service') return routeStep(s, i);
-    return mk(s, [s.choices?.length ? whichOne(lang, s.choices) : welcomeOptions(lang)], 'confused');
+    return reply(s, [s.choices?.length ? whichOne(lang, s.choices) : welcomeOptions(lang)], 'confused');
   }
   if (s.step === 'REQUEST') {
     if (i.intent === 'yes') {
       s.step = sk && sk.gates.length ? 'GATES' : 'DOCS';
       s.gateIdx = 0;
-      return mk(s, promptFor(s));
+      return reply(s, promptFor(s));
     }
     if (i.intent === 'no') {
       s.step = 'WELCOME';
       s.skillId = null;
       s.choices = undefined;
-      return mk(s, [welcomeOptions(lang)]);
+      return reply(s, [welcomeOptions(lang)]);
     }
     // Another form named instead of yes or no: route it like a new request.
     if (i.intent === 'service') {
       const r = i.value ? null : routeRequest(i.text);
       if (catalogueEntry(i.value) || r?.pick || r?.choices.length || offeredForms(i).length > 1) return routeStep(s, i);
     }
-    return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+    return reply(s, [line(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
   }
-  if (!sk) return mk(s, [sayK(lang, 'help.default')]);
+  if (!sk) return reply(s, [line(lang, 'help.default')]);
 
   // Values given early are remembered, whatever the current question is.
   if (i.fields || (s.step === 'FIELDS' && s.awaiting === 'value')) absorb(s, sk, i);
 
   // ---- help and navigation that work everywhere ----
-  if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, answered(s, i), 'speaking', paperAbout(s, i));
+  if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return reply(s, answered(s, i), 'speaking', paperAbout(s, i));
   // "I have a ration card instead" during the details or at the review: noted in place of that paper. A kind that paper does
   // not take is said to be not on the list, with what is; nothing changes.
   if (s.step !== 'DOCS' && i.intent === 'doc') {
     const x = altStatement(s, sk, i);
     if (x?.doc && x.listed) {
       const said = [cover(s, x.doc, x.kind)];
-      return mk(s, [...said, ...resume(s, said)], 'speaking', { paper: x.doc.id });
+      return reply(s, [...said, ...resume(s, said)], 'speaking', { paper: x.doc.id });
     }
     if (x) {
       const d = x.doc;
-      const said = [notListedSay(s, x), ...(d ? (altsOf(d).length ? [...reasonSays(s, d), sayK(lang, 'alt.offer', { alts: altList(lang, d) })] : noneSays(s, d)) : [])];
-      return mk(s, [...said, ...resume(s, said)], 'speaking', d ? { paper: d.id, ...(altsOf(d).length ? { alts: d.id } : {}) } : {});
+      const said = [notListedSay(s, x), ...(d ? (altsOf(d).length ? [...reasonSays(s, d), line(lang, 'alt.offer', { alts: altList(lang, d) })] : noneSays(s, d)) : [])];
+      return reply(s, [...said, ...resume(s, said)], 'speaking', d ? { paper: d.id, ...(altsOf(d).length ? { alts: d.id } : {}) } : {});
     }
   }
   // ---- changing a detail: at any time during the fields or at the review ----
@@ -1262,25 +1271,25 @@ function turn(s0: Session, i0: Interp): Out {
       if (s.awaiting === 'confirm') {
         s.awaiting = 'value';
         s.pending = null;
-        return mk(s, promptFor(s));
+        return reply(s, promptFor(s));
       }
       if (s.fieldIdx > 0) {
         s.fieldIdx -= 1;
         s.awaiting = 'value';
-        return mk(s, promptFor(s));
+        return reply(s, promptFor(s));
       }
     }
     if (s.step === 'GATES' && s.gateIdx > 0) {
       s.gateIdx -= 1;
-      return mk(s, promptFor(s));
+      return reply(s, promptFor(s));
     }
     if (s.step === 'REVIEW') {
       s.step = 'FIELDS';
       s.fieldIdx = sk.fields.length - 1;
       s.awaiting = 'value';
-      return mk(s, promptFor(s));
+      return reply(s, promptFor(s));
     }
-    return mk(s, [sayK(lang, 'back.none'), ...promptFor(s)]);
+    return reply(s, [line(lang, 'back.none'), ...promptFor(s)]);
   }
 
   // ---- gates ----
@@ -1290,18 +1299,18 @@ function turn(s0: Session, i0: Interp): Out {
       const ans = i.intent === 'yes';
       if (ans !== gate.pass) {
         s.blocked = true;
-        return mk(s, blockedSays(s, true), 'confused');
+        return reply(s, blockedSays(s, true), 'confused');
       }
       if (s.gateIdx + 1 < sk.gates.length) {
         s.gateIdx += 1;
-        return mk(s, promptFor(s));
+        return reply(s, promptFor(s));
       }
       s.step = 'DOCS';
       s.docMode = 'all';
       s.docIdx = 0;
-      return mk(s, promptFor(s));
+      return reply(s, promptFor(s));
     }
-    return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+    return reply(s, [line(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
   }
 
   // ---- documents ----
@@ -1315,16 +1324,16 @@ function turn(s0: Session, i0: Interp): Out {
     if (s.awaiting === 'confirm' && i.intent === 'dont_have') i = { ...i, intent: 'no' };
     if (i.intent === 'dont_have' || i.intent === 'skip') {
       // A value already confirmed (asked again after "go back") is never wiped by "I don't know": it is kept, and the form goes on.
-      if (s.answers[f.id]?.confirmed && s.answers[f.id].value) return mk(s, [sayK(lang, 'change.kept'), ...afterField(s)]);
+      if (s.answers[f.id]?.confirmed && s.answers[f.id].value) return reply(s, [line(lang, 'change.kept'), ...afterField(s)]);
       s.answers[f.id] = { value: '', confirmed: false, skipped: true };
       const say = afterField(s);
-      return mk(s, [sayK(lang, 'help.dont_have'), ...say]);
+      return reply(s, [line(lang, 'help.dont_have'), ...say]);
     }
 
     if (s.awaiting === 'confirm') {
       // A question at a read-back ("આ શેના માટે જોઈએ?") is answered, never taken as a corrected value, whatever its label.
       const asked = i.intent === 'value' || i.intent === 'unknown' ? questionInValue(f, i) : null;
-      if (asked) return isCheckIn(asked.faq) ? checkInTurn(s, asked) : mk(s, answered(s, asked));
+      if (asked) return isCheckIn(asked.faq) ? checkInTurn(s, asked) : reply(s, answered(s, asked));
       return confirmUnsure(s, f, i);
     }
     s.fixing = null; // a name correction never outlives its read-back
@@ -1332,7 +1341,7 @@ function turn(s0: Session, i0: Interp): Out {
     // awaiting a value
     if (i.intent === 'value' || i.intent === 'unknown' || i.intent === 'yes' || i.intent === 'no' || i.intent === 'set') {
       const asked = questionInValue(f, i);
-      if (asked) return isCheckIn(asked.faq) ? checkInTurn(s, asked) : mk(s, answered(s, asked));
+      if (asked) return isCheckIn(asked.faq) ? checkInTurn(s, asked) : reply(s, answered(s, asked));
       const parsed = parseValue(f, i);
       if (parsed) {
         s.awaiting = 'confirm';
@@ -1340,16 +1349,16 @@ function turn(s0: Session, i0: Interp): Out {
         s.pendingLatin = parsed.latin ?? null;
         s.pendingLocal = parsed.local ?? null;
         s.retries = 0;
-        return mk(s, readbackHeard(s, f, i));
+        return reply(s, readbackHeard(s, f, i));
       }
       s.retries += 1;
       // After "please say it slowly", an unclear value is the second failure too.
       if (s.unsure?.field === f.id && s.unsure.misses >= 1) s.unsure.misses += 1;
-      const say: Say[] = [sayK(lang, `invalid.${f.type}`)];
+      const say: Say[] = [line(lang, `invalid.${f.type}`)];
       if (offersTyping(s)) say.push(retryLine(s, f));
-      return mk(s, say, 'confused');
+      return reply(s, say, 'confused');
     }
-    return mk(s, promptFor(s));
+    return reply(s, promptFor(s));
   }
 
   // ---- review ----
@@ -1363,14 +1372,14 @@ function turn(s0: Session, i0: Interp): Out {
   if (s.step === 'REVIEW') {
     if (i.intent === 'yes' || i.intent === 'print') {
       s.step = 'PRINT';
-      return mk(s, [], 'happy', { navigate: missingFields(s).length ? 'print' : 'submit' });
+      return reply(s, [], 'happy', { navigate: missingFields(s).length ? 'print' : 'submit' });
     }
     // Neither a send nor a change ("send me a copy", "let me check first", "done?"): how to send, or what to change.
-    if (i.intent === 'unknown') return mk(s, [sayK(lang, 'review.confirm')]);
-    return mk(s, [sayK(lang, 'review.change')]);
+    if (i.intent === 'unknown') return reply(s, [line(lang, 'review.confirm')]);
+    return reply(s, [line(lang, 'review.change')]);
   }
 
-  return mk(s, promptFor(s));
+  return reply(s, promptFor(s));
 }
 
 /**
@@ -1383,12 +1392,12 @@ function turn(s0: Session, i0: Interp): Out {
 function blockedStep(s: Session, i: Interp): Out {
   if (i.intent === 'back' || i.intent === 'change' || saysWrong(i.text) || takesBackAnswer(i.text)) {
     s.blocked = false;
-    return mk(s, [sayK(s.lang, 'gate.again'), ...promptFor(s)]);
+    return reply(s, [line(s.lang, 'gate.again'), ...promptFor(s)]);
   }
-  if (i.intent === 'slow') return mk(s, blockedSays(s), 'speaking', { slow: true });
-  if (i.intent === 'repeat') return mk(s, blockedSays(s));
-  if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return mk(s, answered(s, i));
-  return mk(s, [sayK(s.lang, paperStop(s) ? 'stop.options' : 'gate.options')], 'confused');
+  if (i.intent === 'slow') return reply(s, blockedSays(s), 'speaking', { slow: true });
+  if (i.intent === 'repeat') return reply(s, blockedSays(s));
+  if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return reply(s, answered(s, i));
+  return reply(s, [line(s.lang, paperStop(s) ? 'stop.options' : 'gate.options')], 'confused');
 }
 
 /**
@@ -1420,7 +1429,7 @@ function stopTurn(s: Session, sk: Skill, d: SkillDoc, i: Interp): Out | null {
     resumeDocs();
     setDoc(s, d.id, true);
     s.altSeen = s.altSeen?.filter((x) => x !== d.id);
-    return docsNext(s, sk, [sayK(lang, 'stop.found', { doc: docIn(s, d.id) })]);
+    return docsNext(s, sk, [line(lang, 'stop.found', { doc: docIn(s, d.id) })]);
   }
   if (i.intent === 'back' || i.intent === 'change' || saysWrong(text) || takesBackAnswer(text)) {
     s.blocked = false;
@@ -1428,17 +1437,17 @@ function stopTurn(s: Session, sk: Skill, d: SkillDoc, i: Interp): Out | null {
     s.altSeen = s.altSeen?.filter((x) => x !== d.id);
     s.docMode = 'each';
     s.docIdx = sk.documents.findIndex((x) => x.id === d.id);
-    return mk(s, [sayK(lang, 'gate.again'), ...promptFor(s)]);
+    return reply(s, [line(lang, 'gate.again'), ...promptFor(s)]);
   }
   // "Is there anything else I can bring?": the paper's own text on what is listed in its place, and the options.
-  if ((i.alt === 'any' || asksForOther(text)) && !others.length) return mk(s, [sayK(lang, kbKey(d, 'alt')), sayK(lang, 'stop.options')]);
+  if ((i.alt === 'any' || asksForOther(text)) && !others.length) return reply(s, [line(lang, kbKey(d, 'alt')), line(lang, 'stop.options')]);
   // A paper brought in place of another one, or other papers named: noted, and the stop stays.
   const x = altStatement(s, sk, i);
-  if (x?.doc && x.listed && x.doc.id !== d.id) return mk(s, [cover(s, x.doc, x.kind), sayK(lang, 'stop.options')]);
-  if (x && !x.listed) return mk(s, [notListedSay(s, x), sayK(lang, 'stop.options')], 'confused');
+  if (x?.doc && x.listed && x.doc.id !== d.id) return reply(s, [cover(s, x.doc, x.kind), line(lang, 'stop.options')]);
+  if (x && !x.listed) return reply(s, [notListedSay(s, x), line(lang, 'stop.options')], 'confused');
   if (others.length && (i.intent === 'doc' || i.intent === 'dont_have')) {
     for (const [id, v] of others) setDoc(s, id, v);
-    return mk(s, [sayK(lang, 'stop.options')]);
+    return reply(s, [line(lang, 'stop.options')]);
   }
   return null;
 }
@@ -1458,7 +1467,7 @@ function readbackHeard(s: Session, f: SkillField, i: Interp): Say[] {
 }
 
 /** The second failure: offer the input this field has (the keypad for a registration number, else typing) and the desk helper. */
-const retryLine = (s: Session, f: SkillField): Say => sayK(s.lang, f.type === 'regno' ? 'retry.keypad' : 'retry.type');
+const retryLine = (s: Session, f: SkillField): Say => line(s.lang, f.type === 'regno' ? 'retry.keypad' : 'retry.type');
 
 /** "Did you say …?" for the value waiting for a yes. A name still spells its first word; a name correction asks its own question. */
 function doubtReadback(s: Session, f: SkillField): Say[] {
@@ -1466,7 +1475,7 @@ function doubtReadback(s: Session, f: SkillField): Say[] {
   if (fix) return fixPrompt(s, fix);
   const d = describeValue(s, f, { value: s.pending ?? '', latin: s.pendingLatin, local: s.pendingLocal });
   const spelled = f.type === 'person_name' ? spellWord(d.names?.latin ?? '') : '';
-  return [spelled ? sayK(s.lang, 'readback.unsure.person_name', { spelled, value: d.spoken }) : sayK(s.lang, 'readback.unsure', { value: d.spoken })];
+  return [spelled ? line(s.lang, 'readback.unsure.person_name', { spelled, value: d.spoken }) : line(s.lang, 'readback.unsure', { value: d.spoken })];
 }
 
 /** The same turn with its read-back asked as "Did you say …?", for a value heard unsurely. "Got it" is dropped: it was not sure. */
@@ -1499,7 +1508,7 @@ function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
   const plainNo = plainNoTo(s, f, i);
   // A yes or no heard too unsurely to act on (below ASK_BELOW) is asked again; the value keeps waiting.
   if ((i.intent === 'yes' || plainNo) && i.confidence !== undefined && i.confidence < ASK_BELOW) {
-    return mk(s, [sayK(s.lang, 'confirm.unsure'), ...(doubt?.pending ? doubtReadback(s, f) : readback(s, f))], 'confused');
+    return reply(s, [line(s.lang, 'confirm.unsure'), ...(doubt?.pending ? doubtReadback(s, f) : readback(s, f))], 'confused');
   }
   if (doubt?.pending && plainNo) {
     s.awaiting = 'value';
@@ -1507,8 +1516,8 @@ function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
     s.pendingLatin = null;
     s.pendingLocal = null;
     s.unsure = { field: f.id, pending: false, misses: doubt.misses + 1 };
-    if (s.unsure.misses < 2) return mk(s, [sayK(s.lang, 'unsure.slow'), askSay(s, f)], 'speaking', { slow: true });
-    return mk(s, [retryLine(s, f)], 'confused');
+    if (s.unsure.misses < 2) return reply(s, [line(s.lang, 'unsure.slow'), askSay(s, f)], 'speaking', { slow: true });
+    return reply(s, [retryLine(s, f)], 'confused');
   }
   // A plain "no" to a sure read-back goes on to confirmStep: for a name of two or more words it asks which part is wrong.
   const beforeIdx = s.fieldIdx;
@@ -1543,7 +1552,7 @@ function routeStep(s: Session, i: Interp): Out {
     s.skillId = null;
     s.step = 'WELCOME';
     s.choices = offered;
-    return mk(s, [whichOne(lang, offered)]);
+    return reply(s, [whichOne(lang, offered)]);
   }
   if (!id && s.choices?.length) id = pickFromChoices(s.choices, i.text);
   const r = id || !i.text ? null : routeRequest(i.text);
@@ -1552,21 +1561,21 @@ function routeStep(s: Session, i: Interp): Out {
     s.choices = undefined;
     const entry = catalogueEntry(id);
     const sk = getSkill(id);
-    const office = entry && entry.office !== 'civic_centre' ? [sayK(lang, 'catalogue.office_note', { office: t(lang, officeKey(entry.office)) })] : [];
+    const office = entry && entry.office !== 'civic_centre' ? [line(lang, 'catalogue.office_note', { office: t(lang, officeKey(entry.office)) })] : [];
     if (sk && sk.status === 'ready') {
       s.skillId = sk.id;
       s.step = 'REQUEST';
-      return mk(s, [...office, sayK(lang, sk.confirmKey)]);
+      return reply(s, [...office, line(lang, sk.confirmKey)]);
     }
     s.skillId = null;
     s.step = 'WELCOME';
-    return mk(s, [sayK(lang, 'catalogue.planned', { service: titleOf(lang, id) }), ...office]);
+    return reply(s, [line(lang, 'catalogue.planned', { service: titleOf(lang, id) }), ...office]);
   }
   s.skillId = null;
   s.step = 'WELCOME';
   if (r && r.choices.length > 1) s.choices = r.choices;
-  if (s.choices?.length) return mk(s, [whichOne(lang, s.choices)], r && r.choices.length > 1 ? 'speaking' : 'confused');
-  return mk(s, [welcomeOptions(lang)], 'confused');
+  if (s.choices?.length) return reply(s, [whichOne(lang, s.choices)], r && r.choices.length > 1 ? 'speaking' : 'confused');
+  return reply(s, [welcomeOptions(lang)], 'confused');
 }
 
 /** The forms the model offered for an unclear request: known catalogue ids only, at most three. */
@@ -1588,7 +1597,7 @@ function switchTarget(i: Interp): string[] {
 
 /** The offer to switch, while it waits for its yes or no: to the one form named, or out of this one to choose another. */
 const switchOffer = (s: Session): Say =>
-  s.switchTo?.length === 1 ? sayK(s.lang, 'switch.offer', { form: titleOf(s.lang, s.switchTo[0]) }) : sayK(s.lang, 'switch.offer_other');
+  s.switchTo?.length === 1 ? line(s.lang, 'switch.offer', { form: titleOf(s.lang, s.switchTo[0]) }) : line(s.lang, 'switch.offer_other');
 
 /**
  * Another form asked for part-way through this one. The form already being filled says so; a form Mitra cannot fill yet
@@ -1600,17 +1609,17 @@ function offerSwitch(s: Session, ids: string[]): Out {
   const others = ids.filter((id) => id !== s.skillId);
   if (ids.length && !others.length && s.skillId) {
     s.switchTo = null;
-    const said = [sayK(lang, 'switch.same', { form: titleOf(lang, s.skillId) })];
-    return mk(s, [...said, ...resume(s, said)]);
+    const said = [line(lang, 'switch.same', { form: titleOf(lang, s.skillId) })];
+    return reply(s, [...said, ...resume(s, said)]);
   }
   if (others.length === 1 && getSkill(others[0])?.status !== 'ready') {
     s.switchTo = null;
     const entry = catalogueEntry(others[0]);
-    const said = [sayK(lang, 'catalogue.planned', { service: titleOf(lang, others[0]) }), ...(entry && entry.office !== 'civic_centre' ? [sayK(lang, 'catalogue.office_note', { office: t(lang, officeKey(entry.office)) })] : [])];
-    return mk(s, [...said, ...resume(s, said)]);
+    const said = [line(lang, 'catalogue.planned', { service: titleOf(lang, others[0]) }), ...(entry && entry.office !== 'civic_centre' ? [line(lang, 'catalogue.office_note', { office: t(lang, officeKey(entry.office)) })] : [])];
+    return reply(s, [...said, ...resume(s, said)]);
   }
   s.switchTo = others;
-  return mk(s, [switchOffer(s)]);
+  return reply(s, [switchOffer(s)]);
 }
 
 /**
@@ -1628,21 +1637,21 @@ function switchStep(s: Session, i: Interp): Out {
     const sk = ids.length === 1 ? getSkill(ids[0]) : null;
     if (!sk) {
       if (ids.length) n.choices = ids;
-      return mk(n, [ids.length ? whichOne(lang, ids) : welcomeOptions(lang)]);
+      return reply(n, [ids.length ? whichOne(lang, ids) : welcomeOptions(lang)]);
     }
     const entry = catalogueEntry(sk.id);
     n.skillId = sk.id;
     n.step = sk.gates.length ? 'GATES' : 'DOCS';
-    const office = entry && entry.office !== 'civic_centre' ? [sayK(lang, 'catalogue.office_note', { office: t(lang, officeKey(entry.office)) })] : [];
-    return mk(n, [sayK(lang, 'switch.started', { form: titleOf(lang, sk.id) }), ...office, ...promptFor(n)], 'happy');
+    const office = entry && entry.office !== 'civic_centre' ? [line(lang, 'catalogue.office_note', { office: t(lang, officeKey(entry.office)) })] : [];
+    return reply(n, [line(lang, 'switch.started', { form: titleOf(lang, sk.id) }), ...office, ...promptFor(n)], 'happy');
   }
   if (i.intent === 'no' || i.intent === 'back') {
     s.switchTo = null;
-    return mk(s, [sayK(lang, 'switch.stay'), ...resume(s, [])]);
+    return reply(s, [line(lang, 'switch.stay'), ...resume(s, [])]);
   }
-  if (i.intent === 'repeat' || i.intent === 'slow') return mk(s, [switchOffer(s)], 'speaking', i.intent === 'slow' ? { slow: true } : {});
+  if (i.intent === 'repeat' || i.intent === 'slow') return reply(s, [switchOffer(s)], 'speaking', i.intent === 'slow' ? { slow: true } : {});
   // "पता नहीं" decides nothing here either: the desk helper is offered, and the offer is made again.
-  return mk(s, [sayK(lang, i.intent === 'unknown' && saysDontKnow(i.text) ? 'yesno.dont_know' : 'yesno.unclear'), switchOffer(s)], 'confused');
+  return reply(s, [line(lang, i.intent === 'unknown' && saysDontKnow(i.text) ? 'yesno.dont_know' : 'yesno.unclear'), switchOffer(s)], 'confused');
 }
 
 /** A value for this field from what came in: a field the model tagged, then its value, then the whole sentence. */
@@ -1669,7 +1678,7 @@ function confirmStep(s: Session, f: SkillField, i0: Interp): Out {
   if (i.intent === 'spell' && f.type === 'person_name') {
     const latin = s.pendingLatin ?? toLatin(s.pending ?? '');
     const spelled = latin.split(/\s+/).map((w) => spellLetters(w).join(', ')).join(' . ');
-    return mk(s, [sayK(lang, 'name.spell', { spelled }), ...readback(s, f)]);
+    return reply(s, [line(lang, 'name.spell', { spelled }), ...readback(s, f)]);
   }
   // Names: "no, Rudra with two As", "the surname is Shah". The words decide, whatever label the sentence got.
   const named = f.type === 'person_name' && i.intent !== 'set' ? nameStep(s, f, i) : null;
@@ -1677,7 +1686,7 @@ function confirmStep(s: Session, f: SkillField, i0: Interp): Out {
   if (i.intent === 'yes') {
     s.answers[f.id] = { value: s.pending ?? '', confirmed: true, latin: s.pendingLatin ?? undefined, local: s.pendingLocal ?? undefined };
     const say = afterField(s);
-    return mk(s, say, (s.step as string) === 'REVIEW' ? 'happy' : 'speaking');
+    return reply(s, say, (s.step as string) === 'REVIEW' ? 'happy' : 'speaking');
   }
   // "no, it is B 2019 04821", a bare new value, or two typed spellings: all count as a correction, never as a dead end.
   let candidate: Interp = i;
@@ -1689,7 +1698,7 @@ function confirmStep(s: Session, f: SkillField, i0: Interp): Out {
   }
   const valueLike = candidate.intent === 'value' || candidate.intent === 'unknown' || candidate.intent === 'set';
   // Yes and no words that decided nothing ("ચાલશે?", "theek hai?", "haan nahi") are never a new value.
-  if (candidate.intent === 'unknown' && plainYesNo(candidate.text)) return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+  if (candidate.intent === 'unknown' && plainYesNo(candidate.text)) return reply(s, [line(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
   if (valueLike && (f.type !== 'person_name' || candidate.intent === 'set')) {
     const parsed = parseValue(f, candidate);
     if (parsed) {
@@ -1697,18 +1706,18 @@ function confirmStep(s: Session, f: SkillField, i0: Interp): Out {
       s.pendingLatin = parsed.latin ?? null;
       s.pendingLocal = parsed.local ?? null;
       s.fixing = null;
-      return mk(s, readback(s, f));
+      return reply(s, readback(s, f));
     }
     // "No, the 16th", "No, September" or "no, sixteenth": only that part of the date changes.
     const date = f.type === 'date' && s.pending ? correctDate(s.pending, candidate.text) : null;
     if (date) {
       s.pending = date;
-      return mk(s, readback(s, f));
+      return reply(s, readback(s, f));
     }
   }
   // A no with nothing usable after it ("no, wrong number", "change the date") is a plain no: ask for the value again.
   if (i.intent === 'no') return plainNo(s, f);
-  return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+  return reply(s, [line(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
 }
 
 /**
@@ -1723,8 +1732,8 @@ function plainNo(s: Session, f: SkillField): Out {
   s.fixing = null;
   const misses = (s.unsure?.field === f.id ? s.unsure.misses : 0) + 1;
   s.unsure = { field: f.id, pending: false, misses };
-  if (misses >= 2) return mk(s, [retryLine(s, f)], 'confused');
-  return mk(s, [askSay(s, f)]);
+  if (misses >= 2) return reply(s, [retryLine(s, f)], 'confused');
+  return reply(s, [askSay(s, f)]);
 }
 
 /**
@@ -1752,7 +1761,7 @@ function nameStep(s: Session, f: SkillField, i: Interp): Out | null {
       if (!fix) return null;
       // A yes to "which part is wrong?" is not a yes to the name: read it back again.
       s.fixing = null;
-      return mk(s, readback(s, f));
+      return reply(s, readback(s, f));
     }
   } else if (i.intent === 'no' || i.intent === 'value' || i.intent === 'unknown') {
     // "The whole name", "both", "આખું", "पूरा": every word is wrong, so the whole name is asked for again.
@@ -1765,7 +1774,7 @@ function nameStep(s: Session, f: SkillField, i: Interp): Out | null {
       // A bare no: ask which part is wrong, so the rest of the name is not lost. A second bare no asks for the whole name.
       if (fix || words.length < 2) return null;
       s.retries = 0;
-      return mk(s, ask('which'));
+      return reply(s, ask('which'));
     }
     const opts = { focus, choosing: fix === 'which' };
     r = correctName(cur, text, opts);
@@ -1781,16 +1790,16 @@ function nameStep(s: Session, f: SkillField, i: Interp): Out | null {
     // Spell what changed. A change only in the Gujarati or Hindi spelling has no new letters to spell, so it is said as is.
     const old = new Set(words.map((w) => w.latin));
     const spelled = r.changed.map((w) => (old.has(w.latin) ? w.value : spellWord(w.latin) || w.value)).join(', ');
-    return mk(s, [sayK(lang, 'fix.got', { spelled }), ...readback(s, f, true)]);
+    return reply(s, [line(lang, 'fix.got', { spelled }), ...readback(s, f, true)]);
   }
   // A reply that says nothing about the name ("next", "go ahead") is not a correction: ask for a yes or no, as at any read-back.
-  if (r.kind === 'unclear' && r.nothing && !fix && i.intent !== 'no') return mk(s, [sayK(lang, 'yesno.unclear'), ...readback(s, f)], 'confused');
+  if (r.kind === 'unclear' && r.nothing && !fix && i.intent !== 'no') return reply(s, [line(lang, 'yesno.unclear'), ...readback(s, f)], 'confused');
   s.retries = r.kind === 'point' ? 0 : s.retries + 1;
-  if (r.kind === 'point') return mk(s, ask(r.spot));
-  if (words.length < 2) return mk(s, [sayK(lang, 'invalid.person_name')], 'confused');
+  if (r.kind === 'point') return reply(s, ask(r.spot));
+  if (words.length < 2) return reply(s, [line(lang, 'invalid.person_name')], 'confused');
   const say = ask(focus ?? 'which');
-  if (s.retries >= 2) say.push(sayK(lang, 'noheard2'));
-  return mk(s, say, 'confused');
+  if (s.retries >= 2) say.push(line(lang, 'noheard2'));
+  return reply(s, say, 'confused');
 }
 
 /** While a name is being corrected: its words as tap targets, and the one being asked about. Null otherwise. */
@@ -1805,10 +1814,10 @@ export function nameFix(s: Session): { words: { local: string; latin: string }[]
 export function pickNamePart(s0: Session, idx: number): Out {
   const s = clone(s0);
   const f = currentField(s);
-  if (!f || f.type !== 'person_name' || s.step !== 'FIELDS' || s.awaiting !== 'confirm' || !s.pending || !nameWords(pendingName(s))[idx]) return mk(s, promptFor(s));
+  if (!f || f.type !== 'person_name' || s.step !== 'FIELDS' || s.awaiting !== 'confirm' || !s.pending || !nameWords(pendingName(s))[idx]) return reply(s, promptFor(s));
   s.fixing = { field: f.id, pending: s.pending, part: { at: idx } };
   s.retries = 0;
-  return mk(s, fixPrompt(s, { at: idx }));
+  return reply(s, fixPrompt(s, { at: idx }));
 }
 
 /* ------------------------------ changing a detail ------------------------------ */
@@ -1884,7 +1893,7 @@ function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Inte
     const atQuestion = choosing || (s.awaiting === 'value' && cur?.id === edit.field);
     // A plain "no" there is "no, don't change it", not a value.
     const keep = i.intent === 'yes' || i.intent === 'no' || i.intent === 'dont_have' || i.intent === 'skip' || saysOnlyNo(i.text) || keepsAsIs(i.text, true);
-    if (i.intent === 'back' || i.intent === 'skip' || keepsAsIs(i.text) || (atQuestion && keep)) return { out: mk(s, endEdit(s, 'kept')) };
+    if (i.intent === 'back' || i.intent === 'skip' || keepsAsIs(i.text) || (atQuestion && keep)) return { out: reply(s, endEdit(s, 'kept')) };
   }
   const target = changeTarget(s, sk, i);
   // A free-text answer ("for my name change at school", "the income on my old certificate was wrong, I need it for a loan")
@@ -1902,11 +1911,11 @@ function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Inte
     if (cur?.type === 'person_name' && s.awaiting === 'value' && !choosing && loose && isFilled(s, cur.id)) {
       const old = s.answers[cur.id];
       const r = correctName({ value: old.value, latin: old.latin ?? toLatin(old.value), local: old.local ?? toGujarati(old.value) }, i.text);
-      if (r.kind === 'changed' || r.kind === 'point') return { out: mk(s, applyChange(s, sk, cur, i, [])) };
+      if (r.kind === 'changed' || r.kind === 'point') return { out: reply(s, applyChange(s, sk, cur, i, [])) };
     }
     if (choosing) {
       // Not an answer to "Which detail?": a plain no calls it off; anything else is read as usual.
-      if (i.intent === 'no' || saysOnlyNo(i.text)) return { out: mk(s, endEdit(s, 'kept')) };
+      if (i.intent === 'no' || saysOnlyNo(i.text)) return { out: reply(s, endEdit(s, 'kept')) };
       s.edit = edit.from ? { field: edit.from, back: edit.back } : null;
     }
     return null;
@@ -1914,13 +1923,13 @@ function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Inte
   if (!target.id) {
     // "Change it" while a value is read back corrects that value.
     if (cur && s.awaiting === 'confirm' && !choosing && (!target.candidates.length || target.candidates.includes(cur.id))) return null;
-    if (s.step === 'REVIEW') return { out: mk(s, [sayK(lang, 'review.change')]) };
+    if (s.step === 'REVIEW') return { out: reply(s, [line(lang, 'review.change')]) };
     const filled = sk.fields.filter((f) => isFilled(s, f.id)).map((f) => f.id);
     const offer = target.candidates.filter((id) => filled.includes(id));
-    if (!filled.length) return { out: mk(s, [sayK(lang, 'change.none'), ...promptFor({ ...s, edit: null })]) };
+    if (!filled.length) return { out: reply(s, [line(lang, 'change.none'), ...promptFor({ ...s, edit: null })]) };
     s.edit = { field: null, back: edit?.back ?? snapshot(s), offer: offer.length ? offer : filled, ...(edit?.field ? { from: edit.field } : edit?.from ? { from: edit.from } : {}) };
     s.editing = false;
-    return { out: mk(s, [sayK(lang, 'change.which')]) };
+    return { out: reply(s, [line(lang, 'change.which')]) };
   }
   const idx = sk.fields.findIndex((f) => f.id === target.id);
   const f = sk.fields[idx];
@@ -1928,18 +1937,18 @@ function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Inte
     if (choosing) {
       // "Which detail?" answered with the one already on screen: carry on with it.
       s.edit = edit.from ? { field: edit.from, back: edit.back } : null;
-      return { out: mk(s, promptFor(s)) };
+      return { out: reply(s, promptFor(s)) };
     }
     // The value read back now: a correction of it (confirmStep reads "change" as "no, ...").
     if (s.awaiting === 'confirm') return null;
     // The question on screen: a confirmed value is changed in place ("change the surname to Shah" after "go back"); otherwise
     // the words are the answer ("the correct name is Aarav Patel", "change it to 16 August 2019").
-    if (isFilled(s, f.id) || edit?.field === f.id) return { out: mk(s, applyChange(s, sk, f, i, target.used)) };
+    if (isFilled(s, f.id) || edit?.field === f.id) return { out: reply(s, applyChange(s, sk, f, i, target.used)) };
     const said = stripChangeWords(i.text, target.used);
-    if (!said && !modelChangeValue(sk, f, i)) return { out: mk(s, promptFor(s)) };
+    if (!said && !modelChangeValue(sk, f, i)) return { out: reply(s, promptFor(s)) };
     return { as: { ...i, intent: 'value', text: said, field: undefined } };
   }
-  return { out: mk(s, startEdit(s, sk, idx, i, target.used)) };
+  return { out: reply(s, startEdit(s, sk, idx, i, target.used)) };
 }
 
 /** Four or more words left once the change words and the detail's words are gone: a sentence of its own, not a change. */
@@ -1962,7 +1971,7 @@ function startEdit(s: Session, sk: Skill, idx: number, i: Interp, used: string[]
   s.retries = 0;
   if (s.unsure && s.unsure.field !== f.id) delete s.unsure;
   delete s.prefill[f.id];
-  return [sayK(s.lang, 'change.start', { field: t(s.lang, f.labelKey).replace(/[.।]+$/u, '') }), ...applyChange(s, sk, f, i, used)];
+  return [line(s.lang, 'change.start', { field: t(s.lang, f.labelKey).replace(/[.।]+$/u, '') }), ...applyChange(s, sk, f, i, used)];
 }
 
 /**
@@ -2007,7 +2016,7 @@ function applyChange(s: Session, sk: Skill, f: SkillField, i: Interp, used: stri
         const spelled = r.changed.map((w) => (before.has(w.latin) ? w.value : spellWord(w.latin) || w.value)).join(', ');
         // Heard unsurely, the new name is asked as "Did you say …?", with no "Got it".
         const heard = readbackHeard(s, f, i);
-        return s.unsure?.field === f.id && s.unsure.pending ? heard : [sayK(lang, 'fix.got', { spelled }), ...readback(s, f, true)];
+        return s.unsure?.field === f.id && s.unsure.pending ? heard : [line(lang, 'fix.got', { spelled }), ...readback(s, f, true)];
       }
       if (r.kind === 'point' || (r.kind === 'unclear' && !r.nothing)) {
         // "Change the surname": the confirmed name is read back part by part. "What should Patel be?"
@@ -2057,7 +2066,7 @@ function endEdit(s: Session, how: 'saved' | 'kept'): Say[] {
     s.pendingLatin = null;
     s.pendingLocal = null;
     if (how === 'saved') return reviewSays(s);
-    return [sayK(s.lang, 'change.kept'), sayK(s.lang, missingFields(s).length ? 'review.missing' : 'review.done')];
+    return [line(s.lang, 'change.kept'), line(s.lang, missingFields(s).length ? 'review.missing' : 'review.done')];
   }
   s.step = 'FIELDS';
   s.fieldIdx = back.fieldIdx;
@@ -2068,7 +2077,7 @@ function endEdit(s: Session, how: 'saved' | 'kept'): Say[] {
   s.fixing = back.fixing ?? null;
   if (back.unsure) s.unsure = back.unsure;
   else if (s.unsure && s.unsure.field !== currentField(s)?.id) delete s.unsure;
-  const lead = sayK(s.lang, how === 'kept' ? 'change.kept' : 'change.back');
+  const lead = line(s.lang, how === 'kept' ? 'change.kept' : 'change.back');
   const f = currentField(s);
   // The question they were on has been answered meanwhile: go on from it.
   if (f && s.awaiting === 'value' && s.answers[f.id]?.confirmed) return [lead, ...nextField(s)];
@@ -2094,7 +2103,7 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
     if (!u.length) return docsNext(s, sk, []);
     s.docMode = 'each';
     s.docIdx = sk.documents.findIndex((d) => d.id === u[0]);
-    return mk(s, promptFor(s));
+    return reply(s, promptFor(s));
   };
   const setUndecided = (v: boolean) => {
     for (const id of undecidedDocs(s)) s.docs[id] = v;
@@ -2112,7 +2121,7 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   // said so, and the papers asked again, with nothing changed.
   const named = Object.keys(i.docs ?? {}).length > 0;
   if (!named && (i.intent === 'unknown' || i.intent === 'yes' || i.intent === 'partial' || i.intent === 'doc') && saysOtherPaper(i.text, sk)) {
-    return mk(s, [sayK(lang, 'docs.not_listed'), ...promptFor(s)], 'confused');
+    return reply(s, [line(lang, 'docs.not_listed'), ...promptFor(s)], 'confused');
   }
   if (i.intent === 'doc' && i.docs) {
     let said = i.docs;
@@ -2122,7 +2131,7 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
     for (const [id, v] of Object.entries(said)) if (docOf(sk, id)) setDoc(s, id, v);
     // An optional paper said to be missing just now: "that's fine, it is not required".
     const spare = lacking(true, Object.keys(said));
-    const lead = spare ? [sayK(lang, 'docs.optional', { docs: spare })] : [];
+    const lead = spare ? [line(lang, 'docs.optional', { docs: spare })] : [];
     const now = sk.documents.filter((d) => said[d.id] === false && before[d.id] !== false && !optionalDoc(d));
     // A paper the form cannot be done without, with nothing listed in its place: the form stops there, at once.
     const stop = now.find((d) => mustHave(sk, d) && !altsOf(d).length);
@@ -2132,7 +2141,7 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
     if (now.length === 1) return offerMissing(s, sk, now[0], lead);
     const noted = (ds: SkillDoc[]): Say[] => {
       for (const d of ds) markSeen(s, d.id);
-      return ds.length ? [sayK(lang, 'docs.noted', { missing: ds.map((d) => docIn(s, d.id)).join(', ') })] : [];
+      return ds.length ? [line(lang, 'docs.noted', { missing: ds.map((d) => docIn(s, d.id)).join(', ') })] : [];
     };
     const must = now.find((d) => mustHave(sk, d));
     if (must) return offerMissing(s, sk, must, [...noted(now.filter((d) => !mustHave(sk, d))), ...lead]);
@@ -2148,7 +2157,7 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   // "Only two" is never "I have them all", whatever label the sentence got: ask which ones are missing.
   if (i.intent === 'partial' || onlySome(i.text, sk.documents.length)) {
     s.docMode = 'which';
-    return mk(s, promptFor(s));
+    return reply(s, promptFor(s));
   }
   // Asked "which of these papers do you not have?", before any paper is named or tapped: "all", "બધા", "सब", "all of them"
   // mean every needed paper is missing, never "you have everything" ("I have all of them" still means none is). A bare
@@ -2161,7 +2170,7 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
       const docs = Object.fromEntries(undecidedDocs(s).filter((id) => !optionalDoc(docOf(sk, id)!)).map((id) => [id, false]));
       if (Object.keys(docs).length) return docsStep(s, sk, { ...i, intent: 'doc', docs });
     }
-    if (fresh && (done || !saysAll(i.text))) return mk(s, promptFor(s));
+    if (fresh && (done || !saysAll(i.text))) return reply(s, promptFor(s));
     if (done) {
       setUndecided(true);
       return docsNext(s, sk, []);
@@ -2169,7 +2178,7 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   }
   const yes = i.intent === 'yes';
   const no = i.intent === 'no' || i.intent === 'dont_have';
-  if (!yes && !no) return mk(s, [sayK(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+  if (!yes && !no) return reply(s, [line(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
 
   if (s.docMode === 'each') {
     const d = sk.documents[s.docIdx];
@@ -2185,7 +2194,7 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   // "No" to all, to "which are missing" or to "the rest": go through what is still open, one by one.
   if (s.docMode === 'all' && Object.keys(s.docs).length === 0) {
     s.docMode = 'which';
-    return mk(s, promptFor(s));
+    return reply(s, promptFor(s));
   }
   return askEach();
 }
@@ -2221,25 +2230,25 @@ function offerAnswer(s: Session, sk: Skill, i: Interp): Out | null {
   // A kind that is not on the list ("I have a PAN card"): said so, and the offer asked again.
   const other = i.alt && i.alt !== 'any' && paperKind(i.alt) ? i.alt : no ? undefined : kindsHeard(i.text, allKinds()).find((h) => ownKind(d) !== h.kind.id)?.kind.id;
   if (other && !alts.includes(other) && !ASKING.has(i.intent)) {
-    return mk(s, [sayK(lang, 'alt.not_listed', { alt: kindLabel(lang, other), doc: docIn(s, d.id) }), ...offerAgain(s)], 'speaking', { paper: d.id });
+    return reply(s, [line(lang, 'alt.not_listed', { alt: kindLabel(lang, other), doc: docIn(s, d.id) }), ...offerAgain(s)], 'speaking', { paper: d.id });
   }
   // "Yes, I have all the papers" while this offer waits: the other papers are noted as there, and the offer stays open.
   if ((i.intent === 'yes' || i.intent === 'doc') && !no && saysAll(i.text)) {
     const rest = undecidedDocs(s).filter((id) => id !== d.id);
     for (const id of rest) setDoc(s, id, true);
-    return mk(s, rest.length ? [sayK(lang, 'alt.rest_noted'), ...offerAgain(s)] : offerSays(s, d), 'speaking', { paper: d.id });
+    return reply(s, rest.length ? [line(lang, 'alt.rest_noted'), ...offerAgain(s)] : offerSays(s, d), 'speaking', { paper: d.id });
   }
   if (i.intent === 'yes') {
     const one = ask.hint && alts.includes(ask.hint) ? ask.hint : alts.length === 1 ? alts[0] : null;
     if (one) return coverWith(s, sk, d, one, i.text);
     s.altAsk = { doc: d.id, which: true };
-    return mk(s, [sayK(lang, 'alt.which')], 'speaking', { paper: d.id });
+    return reply(s, [line(lang, 'alt.which')], 'speaking', { paper: d.id });
   }
   if (no) {
     // "No" to the one kind asked about: the others, if there are any.
     if (ask.hint && !ask.which && alts.some((a) => a !== ask.hint)) {
       s.altAsk = { doc: d.id };
-      return mk(s, offerSays(s, d), 'speaking', { paper: d.id });
+      return reply(s, offerSays(s, d), 'speaking', { paper: d.id });
     }
     s.altAsk = null;
     for (const [id, v] of Object.entries(i.docs ?? {})) if (id !== d.id && docOf(sk, id)) setDoc(s, id, v);
@@ -2248,16 +2257,16 @@ function offerAnswer(s: Session, sk: Skill, i: Interp): Out | null {
     setDoc(s, d.id, false);
     // None of what is listed either, for a paper a question reads from: the form cannot be done without it.
     if (mustHave(sk, d)) return stopAt(s, d, []);
-    return docsNext(s, sk, [missingSay(s, d), sayK(lang, kbKey(d, 'where'))]);
+    return docsNext(s, sk, [missingSay(s, d), line(lang, kbKey(d, 'where'))]);
   }
   // Other papers named in the meantime ("and I have the PAN"): kept, and the offer asked again.
   if (i.intent === 'doc' && i.docs) {
     const instead = altStatement(s, sk, i);
     for (const [id, v] of Object.entries(i.docs)) if (id !== d.id && docOf(sk, id)) setDoc(s, id, v);
     const said = instead?.doc && instead.listed && instead.doc.id !== d.id ? [cover(s, instead.doc, instead.kind)] : [];
-    return mk(s, [...said, ...offerAgain(s)], 'speaking', { paper: d.id });
+    return reply(s, [...said, ...offerAgain(s)], 'speaking', { paper: d.id });
   }
-  return mk(s, [sayK(lang, 'yesno.unclear'), ...offerSays(s, d)], 'confused', { paper: d.id });
+  return reply(s, [line(lang, 'yesno.unclear'), ...offerSays(s, d)], 'confused', { paper: d.id });
 }
 
 /**
@@ -2296,17 +2305,17 @@ function pickAltTurn(s0: Session, docId: string, kind: string): Out {
   const s = clone(s0);
   const sk = skillOf(s);
   const d = docOf(sk, docId);
-  if (!sk || !d || !altsOf(d).includes(kind) || !['GATES', 'DOCS', 'FIELDS', 'REVIEW'].includes(s.step)) return mk(s, [], 'idle');
+  if (!sk || !d || !altsOf(d).includes(kind) || !['GATES', 'DOCS', 'FIELDS', 'REVIEW'].includes(s.step)) return reply(s, [], 'idle');
   if (s.step === 'DOCS') {
     // Stopped at this paper: what is brought in its place ends the stop, and the papers step goes on.
     const stopped = paperStop(s);
-    if (stopped && stopped.id !== d.id) return mk(s, [cover(s, d, kind), sayK(s.lang, 'stop.options')], 'speaking');
+    if (stopped && stopped.id !== d.id) return reply(s, [cover(s, d, kind), line(s.lang, 'stop.options')], 'speaking');
     s.blocked = false;
     return coverWith(s, sk, d, kind, '');
   }
   const said = [cover(s, d, kind)];
-  if (s.blocked) return mk(s, said, 'speaking', { paper: d.id });
-  return mk(s, [...said, ...resume(s, said)], 'speaking', { paper: d.id });
+  if (s.blocked) return reply(s, said, 'speaking', { paper: d.id });
+  return reply(s, [...said, ...resume(s, said)], 'speaking', { paper: d.id });
 }
 
 /**
@@ -2363,9 +2372,9 @@ export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {
  */
 export function reopenReview(s0: Session): Out {
   const s = clone(s0);
-  if (s.step !== 'PRINT' || !skillOf(s)) return mk(s, [], 'idle');
+  if (s.step !== 'PRINT' || !skillOf(s)) return reply(s, [], 'idle');
   s.step = 'REVIEW';
   s.editing = false;
   delete (s as Session & { edit?: unknown }).edit;
-  return mk(s, [sayK(s.lang, 'review.change')]);
+  return reply(s, [line(s.lang, 'review.change')]);
 }
