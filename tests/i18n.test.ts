@@ -119,7 +119,7 @@ describe('desk translations', () => {
     for (const k of Object.keys(desk.en)) expect(used.has(k), `unused ${k}`).toBe(true);
   });
 
-  it('is imported only under the desk route', () => {
+  it('is imported only under the desk route and by components/desk/text.ts', () => {
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
