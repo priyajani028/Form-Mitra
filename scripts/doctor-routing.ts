@@ -2,7 +2,7 @@
  * `npm run doctor -- --routing`: which turns the app answers in code (the fast path) and which it sends to the model, and why.
  * Offline: no API call and no key. Replays a fixed set of made-up utterances (Gujarati, Hindi, English, mixed and Hinglish)
  * at every step of a form through the app's own prepareTurn (lib/turn/route.ts), and prints the path each takes, the reason code
- * and a summary by step. Loaded by scripts/doctor.mjs; tests/routing.test.ts pins every expected path.
+ * and a summary by step. Loaded by scripts/doctor.mjs; tests/eval/routing.test.ts pins every expected path.
  *
  * The path assumes a model is set and answers usably: "llm" means "sent to the model". With no key those turns are answered
  * by the offline rules ("local, no_model" in the app's turn log).

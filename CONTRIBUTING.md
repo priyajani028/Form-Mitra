@@ -33,7 +33,7 @@ Rules that keep `main` working, keep keys out of the repository, and keep every 
 | If you changed | Also do |
 |---|---|
 | Dependencies, `next.config.mjs` or `lib/env.ts` | `npm run build`, with no `.env` present |
-| `lib/intents/`, `lib/parsers.ts`, `lib/speller.ts`, `lib/checkin.ts` or a skill | `npm run eval`: it must stay at 90% or better. Add phrases to `tests/phrases.json` for what you fixed |
+| `lib/intents/`, `lib/parsers.ts`, `lib/speller.ts`, `lib/checkin.ts` or a skill | `npm run eval`: it must stay at 90% or better. Add phrases to `tests/eval/phrases.json` for what you fixed |
 | Text on a screen | Add it to all three files in `i18n/`. `npm test` fails if one is missing |
 | The voice flow | Say three requests through to the token or print page, on a phone |
 | The Dockerfile or compose file | `docker compose up --build` and open http://localhost:3000 |
@@ -41,7 +41,7 @@ Rules that keep `main` working, keep keys out of the repository, and keep every 
 
 ## Translations
 
-Gujarati and Hindi text is machine-drafted until a native speaker has reviewed it. Still waiting for review: the landing page's `landing.*` texts in `i18n/gu.json` and `i18n/hi.json`. Keep numbers in the same order as in English (`tests/landing-text.test.ts` checks the facts' digits).
+Gujarati and Hindi text is machine-drafted until a native speaker has reviewed it. Still waiting for review: the landing page's `landing.*` texts in `i18n/gu.json` and `i18n/hi.json`. Keep numbers in the same order as in English (`tests/landing/text.test.ts` checks the facts' digits).
 
 ## If a secret is committed
 

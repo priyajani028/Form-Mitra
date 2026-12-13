@@ -235,7 +235,7 @@ async function checkAnthropic() {
   }
 }
 
-// Keep in step with FORM_DATA_KEY_RE and formDataKeyBytes in lib/env.ts (tests/seal.test.ts compares them).
+// Keep in step with FORM_DATA_KEY_RE and formDataKeyBytes in lib/env.ts (tests/counter/seal.test.ts compares them).
 const FORM_DATA_KEY_RE = /^[A-Za-z0-9+/_-]{42}[AEIMQUYcgkosw048]=?$/;
 const MAKE_KEY = 'node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'base64\'))"';
 
