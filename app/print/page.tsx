@@ -8,7 +8,8 @@ import { qrPayload, skillOf } from '@/lib/engine';
 import { clearSpeechCache, loadHealth, speakAll, stopSpeaking } from '@/lib/voice';
 import ServiceNotes from '@/components/ServiceNotes';
 import { PRINT_RETURN_MS } from '@/lib/thresholds';
-import { countdownUp, crossedMark, loadCountdown, markResume, printDoneLine, printTimerLine, REMIND_AT, restoreCountdown, SESSION_KEY, wipeStored } from '@/lib/printpage';
+import { countdownUp, crossedMark, printDoneLine, printTimerLine, REMIND_AT, restoreCountdown } from '@/lib/countdown';
+import { loadCountdown, markResume, SESSION_KEY, wipeStored } from '@/lib/tabStorage';
 import Mitra from '@/components/Mitra';
 import PrintSheet from '@/components/PrintSheet';
 import PrintCountdown from '@/components/PrintCountdown';
@@ -24,7 +25,7 @@ const BYE_AT = 10;
  * The last screen: the filled SAMPLE sheet, with Mitra (thumbs up, then goodbye) and a two-minute countdown back
  * to the welcome screen. The session is read, never changed, here. It is wiped by "Start now" or when the time is up;
  * "Go back to edit" keeps it for the review. The countdown pauses while the print dialog is open and starts again from
- * the full two minutes when it closes (lib/printpage.ts says why). Only the sheet prints.
+ * the full two minutes when it closes (lib/countdown.ts says why). Only the sheet prints.
  */
 export default function PrintPage() {
   const router = useRouter();
@@ -91,7 +92,7 @@ export default function PrintPage() {
     router.replace('/start');
   }, [router]);
 
-  // Back to the review with the same answers: the welcome screen honours this flag once (lib/printpage.ts).
+  // Back to the review with the same answers: the welcome screen honours this flag once (lib/tabStorage.ts).
   const edit = () => {
     stopSpeaking();
     markResume();

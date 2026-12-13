@@ -8,6 +8,7 @@ import { kindLabel } from '../papers';
  * The form's papers as the counter keeps them. Shared by the browser and the server.
  * - papersForRecord: every paper of the form with what the person said about it.
  * - paperLabel: a paper's name in a language. paperCounts: how many are missing or come as another paper.
+ * - paperNoteKey: the note after a paper on the printed checklist (components/PrintSheet.tsx).
  */
 
 export type PaperStatus = 'have' | 'alt' | 'missing' | 'unknown';
@@ -58,4 +59,13 @@ export function paperCounts(papers: readonly PaperRecord[]): { missing: number; 
     alt: papers.filter((p) => p.status === 'alt').length,
     total: papers.length,
   };
+}
+
+/**
+ * The note after a paper on the printed checklist: none when the person has it, "(if you have it)" for a paper the form
+ * marks optional, else "(missing)". Reads `optional` defensively, so it works before and after the engine sets it.
+ */
+export function paperNoteKey(p: { have: boolean; optional?: boolean }): string | null {
+  if (p.have) return null;
+  return p.optional === true ? 'print.optional' : 'print.missing';
 }

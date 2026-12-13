@@ -4,7 +4,7 @@ import { expectsYesNo, failedGate, newSession, skillOf, step } from '../lib/engi
 import { t } from '../lib/i18n';
 import { getSkill, SKILLS } from '../lib/skills';
 import { prepareTurn } from '../lib/turn';
-import { SESSION_KEY } from '../lib/printpage';
+import { SESSION_KEY } from '../lib/tabStorage';
 import { clearGateCountdown, GATE_COUNTDOWN_KEY, GATE_RETURN_MS, loadGateCountdown, resumeFromGate, saveGateCountdown } from '../lib/gatestop';
 import type { Interp, Lang, Out, Session, Skill } from '../lib/types';
 

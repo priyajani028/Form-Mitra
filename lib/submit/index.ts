@@ -11,6 +11,7 @@ export { buildPayload, newSubmissionId, type CleanSubmission, type StoredAnswer,
 export { checkSubmission, MAX_BODY_BYTES, type Rejection } from './check';
 export { spacedToken, spokenToken, TOKEN_MAX, TOKEN_MIN, TOKEN_RE } from './token';
 export {
-  EDIT_WINDOW_SECS, editOpen, loadSubmitState, payloadSig, saveSubmitState, sendForm, sendSession, SUBMIT_KEY,
+  EDIT_WINDOW_SECS, editOpen, loadSubmitState, payloadSig, saveSubmitState, sendForm, sendSession,
   type SendFailure, type SendResult, type SessionSend, type SubmitState,
 } from './send';
+export { SUBMIT_KEY } from '../tabStorage';

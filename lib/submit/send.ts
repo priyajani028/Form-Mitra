@@ -1,4 +1,5 @@
 import type { Session } from '../types';
+import { SUBMIT_KEY } from '../tabStorage';
 import { buildPayload, newSubmissionId, SUBMISSION_ID, type SubmitPayload } from './payload';
 import { TOKEN_RE } from './token';
 
@@ -59,8 +60,7 @@ export async function sendForm(
   }
 }
 
-/** Kept in sessionStorage next to the session: the submission id, and the token and payload signature of the last save. */
-export const SUBMIT_KEY = 'formmitra.submit';
+/** Kept in sessionStorage under SUBMIT_KEY: the submission id, and the token and payload signature of the last save. */
 export interface SubmitState {
   id: string;
   token?: string;

@@ -4,10 +4,12 @@ import { reopenReview, step } from '../lib/engine';
 import { t } from '../lib/i18n';
 import { PRINT_RETURN_MS } from '../lib/thresholds';
 import {
-  clockText, COUNTDOWN_KEY, countdownUp, crossedMark, loadCountdown, markResume, nextCountdown, paperNoteKey, remainingMs,
-  restoreCountdown, RESUME_KEY, resumeFromPrint, saveCountdown, secondsLeft, SESSION_KEY, startCountdown, takeResume,
-  wipeStored, type Countdown,
-} from '../lib/printpage';
+  clockText, countdownUp, crossedMark, nextCountdown, remainingMs, restoreCountdown, secondsLeft, startCountdown, type Countdown,
+} from '../lib/countdown';
+import {
+  COUNTDOWN_KEY, loadCountdown, markResume, RESUME_KEY, resumeFromPrint, saveCountdown, SESSION_KEY, takeResume, wipeStored,
+} from '../lib/tabStorage';
+import { paperNoteKey } from '../lib/submit/papers';
 
 const opts = { totalMs: PRINT_RETURN_MS, maxPauseMs: PRINT_RETURN_MS };
 

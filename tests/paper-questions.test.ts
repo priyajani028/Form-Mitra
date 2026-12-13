@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { currentField, expectsYesNo, newSession, paperStop, pickAlt, skillOf, step, toggleDoc } from '../lib/engine';
 import { altsOf, fieldSource, fieldsReading, inline, kindLabel, mustHave, mustTag, ownKind, proofOf } from '../lib/papers';
 import { resumeFromGate, GATE_COUNTDOWN_KEY } from '../lib/gatestop';
-import { SESSION_KEY } from '../lib/printpage';
+import { SESSION_KEY } from '../lib/tabStorage';
 import type { Lang, Out, Session, Skill, SkillDoc, SkillField } from '../lib/types';
 
 /**
