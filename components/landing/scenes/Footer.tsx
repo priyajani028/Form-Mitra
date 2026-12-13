@@ -10,8 +10,8 @@ import { ArtImg, Frame } from '../Frame';
 /** Where the footer's links go. The pitch deck is not served by the app, so it opens from the repository. */
 const LINKS = [
   { key: 'landing.footer_video', href: 'https://youtu.be/jXG3mmYQz1Q' },
-  { key: 'landing.footer_deck', href: 'https://github.com/priyajani028/Form-Mitra-2/blob/main/docs/Form-Mitra-Pitch-Deck.pdf' },
-  { key: 'landing.footer_code', href: 'https://github.com/priyajani028/Form-Mitra-2' },
+  { key: 'landing.footer_deck', href: 'https://github.com/priyajani028/Form-Mitra/blob/main/docs/Form-Mitra-Pitch-Deck.pdf' },
+  { key: 'landing.footer_code', href: 'https://github.com/priyajani028/Form-Mitra' },
 ] as const;
 
 const POP_ID = 'lp-flipbook-pop';
