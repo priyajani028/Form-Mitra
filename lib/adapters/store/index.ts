@@ -12,10 +12,6 @@ import type { SubmissionStore } from './types';
  * - memory.ts: the no-key fallback, a Map in this server process. mock.ts: a test double whose every call fails.
  * - types.ts: what every store offers; rules.ts: what both stores do the same way; sealing.ts: encryption at rest.
  *
- * Rows live until `expires_at` (SUBMISSION_TTL_HOURS after the last send, or DONE_KEEP_MS after the counter marks one done).
- * Every query skips expired rows. Expired rows are deleted when the counter lists or opens forms (at most once a minute per
- * process), and by the database's own pg_cron job where it is on (supabase/migrations). Saving a form never waits for that.
- *
  * Encrypted at rest (lib/seal.ts). Everything about the person (the form's id, the language, the answers and the papers) is
  * sealed into one AES-256-GCM envelope, bound to the row's submit key, before it leaves the store; both stores keep only
  * that envelope, its content MAC and what the store needs to work (the token, the status, the times, the clerk's name). It is

@@ -7,11 +7,6 @@ import type { Env } from '../env';
  * Sign-in for the counter staff. Server only. counterUsers reads the staff list, verifyLogin checks a name and password,
  * makeSession and readSession write and read the cookie's value, and sessionCookie and clearCookie its Set-Cookie header.
  *
- * COUNTER_USERS="desk1:scrypt:<salt>:<hash>,desk2:<a password of 12 or more characters>": a name, then a scrypt hash of a
- * password (`npm run hash-password` makes it; scrypt N=16384, r=8, p=1, 32 bytes, base64url) or the password itself. A
- * name is letters, digits, dot, dash or underscore; a password may hold anything but a comma, and a written-out one shorter
- * than MIN_PASSWORD is refused. Unset or with no valid entry, the counter does not exist.
- *
  * A signed-in clerk holds one httpOnly, SameSite=Strict cookie (Secure over https), sent only to the desk's own address
  * (Path=/<COUNTER_PATH>): their name, when it was made and when it ends (12 hours), signed with HMAC-SHA256. The key is
  * COUNTER_SESSION_SECRET, or else derived from COUNTER_USERS, so every server instance agrees on it and changing a
@@ -46,7 +41,13 @@ const sha = (v: string | Buffer) => createHash('sha256').update(v).digest();
 const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64url');
 const fromB64url = (s: string): Buffer | null => (/^[A-Za-z0-9_-]+$/.test(s) ? Buffer.from(s, 'base64url') : null);
 
-/** The staff list from COUNTER_USERS. A bad entry is skipped and reported (without its password). */
+/**
+ * The staff list from COUNTER_USERS. A bad entry is skipped and reported (without its password).
+ * COUNTER_USERS="desk1:scrypt:<salt>:<hash>,desk2:<a password of 12 or more characters>": a name, then a scrypt hash of a
+ * password (`npm run hash-password` makes it; scrypt N=16384, r=8, p=1, 32 bytes, base64url) or the password itself. A
+ * name is letters, digits, dot, dash or underscore; a password may hold anything but a comma, and a written-out one shorter
+ * than MIN_PASSWORD is refused. Unset or with no valid entry, the counter does not exist.
+ */
 export function parseUsers(raw: string): { users: CounterUser[]; problems: string[] } {
   const users: CounterUser[] = [];
   const problems: string[] = [];

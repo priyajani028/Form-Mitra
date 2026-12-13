@@ -7,6 +7,12 @@ import { formDataKeyBytes, type Env } from './env';
  * Encryption at rest for the forms sent to the counter, used only by lib/adapters/store/sealing.ts. Server only: never
  * imported by a page or a Client Component (scripts/check-chunks.mjs checks the build).
  *
+ * Errors are SealError with a code only: never a value, a plaintext or key material. The derived keys are held in a
+ * WeakMap of this module, so neither JSON nor a console print of a keyring shows them.
+ */
+
+/**
+ * The envelope and its keys:
  * - AES-256-GCM with a random 12-byte IV for every write and a 16-byte tag.
  * - The master key is FORM_DATA_KEY (32 random bytes). HKDF-SHA256 derives three separate values from it: the encryption
  *   key, the key of the content MAC, and the key id (`kid`), a 6-byte fingerprint that names the key without revealing it.
@@ -16,11 +22,7 @@ import { formDataKeyBytes, type Env } from './env';
  *   into another row, or given another kid, does not decrypt.
  * - contentMac is an HMAC-SHA256 of the canonical JSON (sorted keys) of what was sealed, with the same context. The
  *   database compares MACs to tell "the same form again" without seeing the form (a random IV makes ciphertexts differ).
- *
- * Errors are SealError with a code only: never a value, a plaintext or key material. The derived keys are held in a
- * WeakMap of this module, so neither JSON nor a console print of a keyring shows them.
  */
-
 const ALG = 'aes-256-gcm';
 const VERSION = 'v1';
 const IV_BYTES = 12;

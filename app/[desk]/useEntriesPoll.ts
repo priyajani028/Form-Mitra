@@ -94,7 +94,7 @@ export function useEntriesPoll(base: string, events: PollEvents) {
   }, [apply, base]);
 
   /**
-   * An opened form is no longer fresh, and its line shows what was opened. A form the list does not hold yet is left
+   * An opened form stops being fresh, and its line shows what was opened. A form the list does not hold yet is left
    * for the next poll to add.
    */
   const keepInStep = useCallback((e: EntryDetail) => {
