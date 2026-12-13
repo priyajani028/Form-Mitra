@@ -435,7 +435,7 @@ function papersAnswer(heard: Heard, ctx: IntentCtx): Interp | null {
 const FIELD_SAFE_TOPICS = new Set(['privacy', 'official', 'capability', 'fees', 'time', 'hours', 'status', 'online', 'proxy', 'how', 'eligibility']);
 
 /** "I don't have it", "નથી", "नहीं है", "no idea": where a value is asked, it is not known or not had. */
-const DONT_HAVE_PHRASES = ['નથી', 'નહીં હોય', 'नहीं है', 'नही है', "don't have", 'dont have', 'do not have', 'not have', 'no idea', "don't know", 'khabar nahi'];
+const DONT_HAVE_PHRASES = ["don't have", 'dont have', 'do not have', 'not have', 'no idea', "don't know", 'khabar nahi', 'नहीं है', 'नही है', 'નથી', 'નહીં હોય'];
 
 /**
  * Everything else, at a rule, a detail, a read-back or the review: a command, a question (never taken as the yes or no it

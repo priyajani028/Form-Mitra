@@ -26,9 +26,9 @@ const ASK_TOKENS: Record<AskKind, string[]> = {
 };
 /** The same in Gujarati and Devanagari, and "shu mate": found anywhere in the sentence. */
 const ASK_PHRASES: Record<AskKind, string[]> = {
-  where: ['કયાં', 'ક્યાં', 'ક્યાંથી', 'મળશે', 'મળે', 'દેખાશે', 'જોવા', 'कहाँ', 'कहां', 'मिलेगा', 'मिलेगी', 'मिलता', 'मिलती', 'दिखेगा', 'दिखता', 'देखूं', 'देखूँ'],
-  why: ['shu mate', 'કેમ', 'શા માટે', 'શું કામ', 'શાના માટે', 'क्यों', 'क्यूँ', 'क्यूं', 'किसलिए', 'किस लिए', 'क्यों चाहिए'],
-  what: ['શું છે', 'શું હોય', 'શું હોય છે', 'આ શું', 'એટલે શું', 'મતલબ', 'क्या है', 'क्या होता', 'क्या होती', 'यह क्या', 'ये क्या', 'मतलब', 'किसे कहते'],
+  where: ['कहाँ', 'कहां', 'मिलेगा', 'मिलेगी', 'मिलता', 'मिलती', 'दिखेगा', 'दिखता', 'देखूं', 'देखूँ', 'કયાં', 'ક્યાં', 'ક્યાંથી', 'મળશે', 'મળે', 'દેખાશે', 'જોવા'],
+  why: ['shu mate', 'क्यों', 'क्यूँ', 'क्यूं', 'किसलिए', 'किस लिए', 'क्यों चाहिए', 'કેમ', 'શા માટે', 'શું કામ', 'શાના માટે'],
+  what: ['क्या है', 'क्या होता', 'क्या होती', 'यह क्या', 'ये क्या', 'मतलब', 'किसे कहते', 'શું છે', 'શું હોય', 'શું હોય છે', 'આ શું', 'એટલે શું', 'મતલબ'],
 };
 /** English and Latin-letter phrases that ask, as patterns. */
 const ASK_PATTERNS: Record<AskKind, RegExp> = {
@@ -56,7 +56,7 @@ export function askKind(low: string, toks: string[]): AskKind | null {
 export const askKindOf = (text: string): AskKind | null => askKind(lower(text), tokenize(text));
 
 /** Question tags that end a spoken question with no "?": "ચાલશે કે નહીં", "चलेगा या नहीं", "or not". */
-const QUESTION_TAG_PHRASES = ['કે નહીં', 'કે નહિ', 'કે ના', 'या नहीं', 'कि नहीं', 'or not', 'ke nahi', 'ki nahi', 'ya nahi'];
+const QUESTION_TAG_PHRASES = ['or not', 'ke nahi', 'ki nahi', 'ya nahi', 'या नहीं', 'कि नहीं', 'કે નહીં', 'કે નહિ', 'કે ના'];
 
 /** A question, by its words or its tag. */
 export function asksQuestion(text: string): boolean {
@@ -65,8 +65,8 @@ export function asksQuestion(text: string): boolean {
 }
 
 /** "Why" and "what is" in the three languages, found anywhere in the sentence. */
-export const WHY_PHRASES = ['કેમ', 'શા માટે', 'શું કામ', 'क्यों', 'क्यूँ', 'क्यूं', 'why'];
-export const WHAT_PHRASES = ['શું છે', 'આ શું', 'એટલે શું', 'क्या है', 'यह क्या', 'क्या होता', 'what is', 'what does', 'what'];
+export const WHY_PHRASES = ['why', 'क्यों', 'क्यूँ', 'क्यूं', 'કેમ', 'શા માટે', 'શું કામ'];
+export const WHAT_PHRASES = ['what is', 'what does', 'what', 'क्या है', 'यह क्या', 'क्या होता', 'શું છે', 'આ શું', 'એટલે શું'];
 
 /**
  * Words a "what is …?" may hold about the question on screen itself, in the three languages and typed in Latin letters:

@@ -15,15 +15,15 @@ import { CHANGE_PHRASES, CHANGE_TOKENS } from './fields';
  * धीरेंद्र and ફરીદા are names, not "slowly" or "again", and "Backer" is not "back". commandWords and takesBackAnswer
  * find them anywhere in the sentence.
  */
-const REPEAT_PHRASES = ['ફરી', 'ફરીથી', 'ફરીવાર', 'दोबारा', 'दुबारा', 'फिर से', 'फ़िर से', 'फिरसे', 'repeat', 'again', 'once more', 'phir se', 'fir se', 'phirse', 'firse', 'dobara', 'dubara', 'fari', 'farithi'];
-const SLOW_PHRASES = ['ધીમે', 'ધીમેથી', 'ધીરે', 'ધીરેથી', 'धीरे', 'slow', 'slowly', 'slower', 'dheere', 'dhire', 'dheeme', 'dhime'];
-const BACK_PHRASES = ['પાછળ', 'પાછા', 'पीछे', 'वापस', 'go back', 'previous', 'back', 'peeche', 'piche', 'pichhe', 'peechhe', 'wapas', 'vapas', 'pachal', 'pachhal', 'paachal'];
+const REPEAT_PHRASES = ['repeat', 'again', 'once more', 'phir se', 'fir se', 'phirse', 'firse', 'dobara', 'dubara', 'fari', 'farithi', 'दोबारा', 'दुबारा', 'फिर से', 'फ़िर से', 'फिरसे', 'ફરી', 'ફરીથી', 'ફરીવાર'];
+const SLOW_PHRASES = ['slow', 'slowly', 'slower', 'dheere', 'dhire', 'dheeme', 'dhime', 'धीरे', 'ધીમે', 'ધીમેથી', 'ધીરે', 'ધીરેથી'];
+const BACK_PHRASES = ['go back', 'previous', 'back', 'peeche', 'piche', 'pichhe', 'peechhe', 'wapas', 'vapas', 'pachal', 'pachhal', 'paachal', 'पीछे', 'वापस', 'પાછળ', 'પાછા'];
 /** Words that go with a command without adding anything to it: "please say it again", "થોડું ધીમે બોલો", "पीछे जाओ". */
 const COMMAND_COMPANION_TOKENS = new Set([
   'please', 'pls', 'say', 'speak', 'tell', 'it', 'that', 'the', 'question', 'once', 'more', 'go', 'one', 'step', 'can', 'could', 'you', 'a', 'bit', 'little', 'sir', 'madam', 'ji',
   'bolo', 'boliye', 'bolie', 'kaho', 'kahiye', 'batao', 'bataiye', 'jao', 'jaiye', 'chalo', 'thoda', 'zara', 'jara', 'karo', 'kijiye', 'se', 'ek', 'baar', 'bar', 'vaar', 'var',
-  'બોલો', 'બોલશો', 'બોલજો', 'કહો', 'કહેશો', 'કહેજો', 'જાઓ', 'જાવ', 'ચાલો', 'થોડું', 'થોડા', 'જરા', 'પ્લીઝ', 'જી', 'સવાલ', 'પ્રશ્ન', 'કરો', 'એક', 'વાર', 'વખત',
   'बोलो', 'बोलिए', 'बोलिये', 'बोलें', 'कहो', 'कहिए', 'कहिये', 'बताओ', 'बताइए', 'जाओ', 'जाइए', 'चलो', 'थोड़ा', 'ज़रा', 'जरा', 'प्लीज', 'जी', 'सवाल', 'से', 'करो', 'कीजिए', 'एक', 'बार',
+  'બોલો', 'બોલશો', 'બોલજો', 'કહો', 'કહેશો', 'કહેજો', 'જાઓ', 'જાવ', 'ચાલો', 'થોડું', 'થોડા', 'જરા', 'પ્લીઝ', 'જી', 'સવાલ', 'પ્રશ્ન', 'કરો', 'એક', 'વાર', 'વખત',
 ]);
 
 /** Each command, its words as runs of whole words, and the most words a sentence giving it may have. */
@@ -60,12 +60,12 @@ export function pureCommand(text: string): 'repeat' | 'slow' | 'back' | null {
 }
 
 /** "Skip", found anywhere in the sentence. */
-export const SKIP_PHRASES = ['છોડો', 'છોડી દો', 'skip', 'छोड़', 'छोड़ो'];
+export const SKIP_PHRASES = ['skip', 'छोड़', 'छोड़ो', 'છોડો', 'છોડી દો'];
 
 /** "Spell", "letters": spelling a value out, found anywhere in the sentence. */
-export const SPELL_PHRASES = ['spell', 'spelling', 'letters', 'સ્પેલ', 'સ્પેલિંગ', 'અક્ષર', 'स्पेल', 'स्पेलिंग', 'अक्षर'];
+export const SPELL_PHRASES = ['spell', 'spelling', 'letters', 'स्पेल', 'स्पेलिंग', 'अक्षर', 'સ્પેલ', 'સ્પેલિંગ', 'અક્ષર'];
 /** "Print", found anywhere in the sentence. */
-const PRINT_PHRASES = ['છાપો', 'છાપ', 'प्रिंट', 'print', 'पिंट'];
+const PRINT_PHRASES = ['print', 'प्रिंट', 'पिंट', 'છાપો', 'છાપ'];
 
 /** "Start again": never a "repeat", though both say "again" (फिर से, ફરી). */
 export const RESTART_PHRASES = [
@@ -80,9 +80,9 @@ export function commandWords(low: string, toks: string[]): boolean {
 
 /** Each language's name in all three scripts and as typed in Latin letters ("गुजराती में बोलो", "અંગ્રેજીમાં", "Gujarati mein"). */
 const LANG_NAME_PHRASES: Record<Lang, string[]> = {
-  gu: ['ગુજરાતી', 'ગુજરાતિ', 'गुजराती', 'गुजराथी', 'गुजरती', 'gujarati', 'gujrati', 'gujarathi', 'gujraati'],
-  hi: ['હિન્દી', 'હિંદી', 'हिन्दी', 'हिंदी', 'hindi', 'hindee'],
-  en: ['અંગ્રેજી', 'ઇંગ્લિશ', 'ઈંગ્લિશ', 'ઇંગ્લીશ', 'अंग्रेजी', 'अंग्रेज़ी', 'इंग्लिश', 'इंगलिश', 'english', 'inglish', 'angrezi', 'angreji', 'angrezee'],
+  gu: ['gujarati', 'gujrati', 'gujarathi', 'gujraati', 'गुजराती', 'गुजराथी', 'गुजरती', 'ગુજરાતી', 'ગુજરાતિ'],
+  hi: ['hindi', 'hindee', 'हिन्दी', 'हिंदी', 'હિન્દી', 'હિંદી'],
+  en: ['english', 'inglish', 'angrezi', 'angreji', 'angrezee', 'अंग्रेजी', 'अंग्रेज़ी', 'इंग्लिश', 'इंगलिश', 'અંગ્રેજી', 'ઇંગ્લિશ', 'ઈંગ્લિશ', 'ઇંગ્લીશ'],
 };
 /** Words asking to be spoken to in a language: a longer sentence with one of them and a language's name asks for it. */
 const LANG_TALK_TERMS = [
@@ -105,24 +105,25 @@ export function langAsked(low: string, toks: string[]): Lang | null {
 /** Words for a person (helper, employee): asking for one is always a request for the desk helper. */
 const HELPER_TERMS = {
   latin: ['helper', 'employee', 'clerk', 'human', 'karmachari', 'sahayak'],
-  indic: ['સહાયક', 'કર્મચારી', 'હેલ્પર', 'सहायक', 'कर्मचारी', 'हेल्पर'],
+  indic: ['सहायक', 'कर्मचारी', 'हेल्पर', 'સહાયક', 'કર્મચારી', 'હેલ્પર'],
 };
 /** Plain "help": a request for the desk helper unless the sentence is a question about the form ("help, what is this?"). */
 export const HELP_TERMS = {
   latin: ['help', 'madad', 'madat', 'assist', 'assistance'],
-  indic: ['મદદ', 'સહાય', 'मदद', 'सहायता'],
+  indic: ['मदद', 'सहायता', 'મદદ', 'સહાય'],
 };
 /** Explicit requests for a person, found anywhere in the sentence. */
 const HELP_PHRASES = ['talk to someone', 'call someone', 'real person', 'koi aao', 'koi bulao'];
 /** "Call" words: with a helper word they make an explicit request, even where an answer is expected. */
-export const CALL_TERMS = { latin: ['call', 'bulao', 'bulaiye', 'bulana', 'bolavo', 'bolavi', 'bolao'], indic: ['બોલાવ', 'बुला'] };
+export const CALL_TERMS = { latin: ['call', 'bulao', 'bulaiye', 'bulana', 'bolavo', 'bolavi', 'bolao'], indic: ['बुला', 'બોલાવ'] };
 /** Help words, as whole words. */
-const HELP_TOKENS = new Set(['help', 'madad', 'madat', 'assist', 'assistance', 'helper', 'મદદ', 'સહાય', 'હેલ્પર', 'मदद', 'सहायता', 'हेल्पर']);
+const HELP_TOKENS = new Set(['help', 'madad', 'madat', 'assist', 'assistance', 'helper', 'मदद', 'सहायता', 'हेल्पर', 'મદદ', 'સહાય', 'હેલ્પર']);
 /** Words that carry no answer beside a help word: "please", "I need", "karo", "chahiye". */
 const HELP_FILLER_TOKENS = new Set([
   'please', 'pls', 'plz', 'i', 'need', 'want', 'me', 'some', 'now', 'sir', 'madam', 'ji', 'mujhe', 'muje', 'mane', 'karo', 'kariye', 'kijiye',
-  'chahiye', 'chaiye', 'joie', 'joiye', 'koi', 'karjo', 'jarur', 'zarurat', 'મને', 'કરો', 'કરજો', 'જોઈએ', 'છે', 'કોઈ', 'જરૂર', 'પ્લીઝ',
+  'chahiye', 'chaiye', 'joie', 'joiye', 'koi', 'karjo', 'jarur', 'zarurat',
   'मुझे', 'करो', 'कीजिए', 'करें', 'चाहिए', 'कोई', 'है', 'जी', 'ज़रूरत', 'जरूरत', 'प्लीज',
+  'મને', 'કરો', 'કરજો', 'જોઈએ', 'છે', 'કોઈ', 'જરૂર', 'પ્લીઝ',
 ]);
 
 /**
@@ -142,7 +143,8 @@ export function wantsHelper(low: string, toks: string[], where: 'answer' | 'star
 /** "I said it wrong" at a rule question: go back to that question. A bare "wrong" stays a "no". */
 const SAID_WRONG_PHRASES = [
   'said it wrong', 'said wrong', 'wrong answer', 'mistake', 'galat bola', 'galat bol', 'galat kaha', 'galti', 'khotu bolyo', 'khotu kahyu',
-  'ખોટું બોલ', 'ખોટુ બોલ', 'ખોટું કહ', 'ખોટુ કહ', 'ભૂલ', 'गलत बोल', 'गलत कहा', 'गलती', 'भूल से',
+  'गलत बोल', 'गलत कहा', 'गलती', 'भूल से',
+  'ખોટું બોલ', 'ખોટુ બોલ', 'ખોટું કહ', 'ખોટુ કહ', 'ભૂલ',
 ];
 
 /** "Change my answer" at a rule question: the words on the button of a failed rule check, and the way back it names. */

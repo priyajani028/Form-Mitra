@@ -67,8 +67,10 @@ const RECIPIENT_TOKENS = nfcSet([
 ]);
 /** "Don't send it yet", "abhi mat bhejo", "હમણાં ના મોકલો", "I haven't": not now. */
 const NOT_NOW_TOKENS = nfcSet([
-  'mat', 'मत', 'yet', 'wait', 'hold', 'later', 'ruko', 'ruk', 'रुको', 'रुकिए', 'રોકો', 'થોભો',
+  'mat', 'yet', 'wait', 'hold', 'later', 'ruko', 'ruk',
   "haven't", 'havent', "didn't", 'didnt', "isn't", 'isnt', "can't", 'cant', 'never',
+  'मत', 'रुको', 'रुकिए',
+  'રોકો', 'થોભો',
 ]);
 /**
  * "No changes", "nothing to change", "no, everything is correct", "कुछ नहीं बदलना", "કંઈ બદલવું નથી": nothing to change.

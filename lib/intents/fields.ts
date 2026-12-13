@@ -14,7 +14,7 @@ import { YES_TOKENS, SOFT_YES_TOKENS, NEGATION_TOKENS, NO_TOKENS, TURNED_BY_NO_T
  */
 
 /** Asking to change something: Gujarati and Hindi stems match inside a word ("બદલો", "बदलना"), Latin words whole. */
-export const CHANGE_PHRASES = ['બદલ', 'સુધાર', 'बदल', 'सुधार'];
+export const CHANGE_PHRASES = ['बदल', 'सुधार', 'બદલ', 'સુધાર'];
 export const CHANGE_TOKENS = ['change', 'edit', 'fix', 'correct', 'update', 'modify', 'badlo', 'badliye', 'badalna', 'badalni', 'badlna', 'sudharo', 'sudharna', 'badlavu', 'badalvu', 'sudharvu'];
 /** Words after which "correct" is a verb ("correct the name", "correct it"); "the correct name is X" is a value, not a change. */
 const CORRECT_OBJECT_TOKENS = new Set(['the', 'my', 'it', 'this', 'that', 'his', 'her', 'its', 'their', 'our', 'a']);
@@ -44,25 +44,25 @@ export function changeCue(text: string, named = false): boolean {
 }
 
 /** Words for a number, in every language: the regno and digits fields share them. */
-const NUMBER_TOKENS = ['નંબર', 'नंबर', 'number', 'numbar', 'nambar', 'સંખ્યા', 'संख्या', 'ક્રમાંક', 'क्रमांक'];
+const NUMBER_TOKENS = ['number', 'numbar', 'nambar', 'नंबर', 'संख्या', 'क्रमांक', 'નંબર', 'સંખ્યા', 'ક્રમાંક'];
 /**
  * Words for a kind of field, in every language: "change the name", "the date is wrong", "the number". Matched as whole words
  * (Gujarati endings such as "નામમાં" dropped), so "surname" is not "name" and "No." is not a number.
  */
 const TYPE_TOKENS: Record<FieldType, string[]> = {
-  person_name: ['નામ', 'नाम', 'name', 'naam', 'spelling', 'સ્પેલિંગ', 'स्पेलिंग'],
-  date: ['તારીખ', 'तारीख', 'तिथि', 'date', 'dob', 'tarikh', 'tareekh', 'taarikh'],
+  person_name: ['name', 'naam', 'spelling', 'नाम', 'स्पेलिंग', 'નામ', 'સ્પેલિંગ'],
+  date: ['date', 'dob', 'tarikh', 'tareekh', 'taarikh', 'तारीख', 'तिथि', 'તારીખ'],
   regno: NUMBER_TOKENS,
   digits: NUMBER_TOKENS,
-  amount: ['આવક', 'आय', 'income', 'amount', 'રકમ', 'रकम', 'salary', 'પગાર', 'पगार', 'कमाई', 'आमदनी', 'aavak', 'kamai', 'aamdani'],
-  text: ['હેતુ', 'उद्देश्य', 'purpose', 'reason', 'કારણ', 'कारण'],
+  amount: ['income', 'amount', 'salary', 'aavak', 'kamai', 'aamdani', 'आय', 'रकम', 'पगार', 'कमाई', 'आमदनी', 'આવક', 'રકમ', 'પગાર'],
+  text: ['purpose', 'reason', 'उद्देश्य', 'कारण', 'હેતુ', 'કારણ'],
 };
 
 /** Label words that never tell one field from another: little words, and adjectives a value can have ("new", "correct"). */
 const LABEL_STOP_TOKENS = new Set([
   'of', 'the', 'on', 'or', 'now', 'a', 'an', 'and', 'to', 'in', 'for', 'my', 'is', 'at', 'by', 'no', 'new', 'correct', 'right', 'current',
-  'ની', 'નું', 'ના', 'નો', 'ને', 'પર', 'અથવા', 'હાલ', 'અને', 'નવા', 'નવો', 'નવી', 'સાચું', 'સાચુ', 'સાચી',
   'का', 'की', 'के', 'पर', 'या', 'अभी', 'और', 'में', 'से', 'नए', 'नया', 'नई', 'सही', 'कर',
+  'ની', 'નું', 'ના', 'નો', 'ને', 'પર', 'અથવા', 'હાલ', 'અને', 'નવા', 'નવો', 'નવી', 'સાચું', 'સાચુ', 'સાચી',
 ]);
 /**
  * Gujarati endings glued to a word ("નામમાં" = in the name). The first that fits is cut, so a longer ending comes before
@@ -186,13 +186,13 @@ const CANCEL_TERMS = [
   'as before', 'keep the old', 'keep it as it is', 'keep it as it was', 'keep it same', 'keep the same', 'nothing to change', 'nothing',
   'rehne do', 'rahne do', 'rehene do', 'jaisa tha', 'pehle jaisa', 'pahle jaisa', 'mat badlo', 'mat badliye', 'nahi badalna', 'nahin badalna', 'kuch nahi',
   'rehva do', 'rahva do', 'reva do', 'jem hatu', 'pehla jevu', 'pahela jevu', 'nathi badalvu', 'kai nahi', 'kain nahi', 'kashu nahi',
-  'રહેવા દો', 'રેવા દો', 'જેમ હતું', 'જેમ હતુ', 'પહેલાં જેવું', 'પહેલા જેવું', 'નથી બદલવું', 'ન બદલો', 'બદલવું નથી', 'બદલવાનું નથી', 'કંઈ નહીં', 'કશું નહીં', 'કંઈ નથી', 'રદ',
   'रहने दो', 'रहने दीजिए', 'रहने दें', 'जैसा था', 'पहले जैसा', 'मत बदलो', 'मत बदलिए', 'नहीं बदलना', 'बदलना नहीं', 'कुछ नहीं', 'रद्द',
+  'રહેવા દો', 'રેવા દો', 'જેમ હતું', 'જેમ હતુ', 'પહેલાં જેવું', 'પહેલા જેવું', 'નથી બદલવું', 'ન બદલો', 'બદલવું નથી', 'બદલવાનું નથી', 'કંઈ નહીં', 'કશું નહીં', 'કંઈ નથી', 'રદ',
 ];
 /** "Keep it", "it's fine", "same", "ચાલશે", "ठीक है": in answer to the question of a detail being changed, it stays as it was. */
-const KEEP_TOKENS = new Set(['keep', 'same', 'fine', 'ok', 'okay', 'theek', 'thik', 'sahi', 'barabar', 'barobar', 'chalega', 'chalse', 'wahi', 'vahi', 'ચાલશે', 'બરાબર', 'બરોબર', 'ઠીક', 'એજ', 'सही', 'ठीक', 'चलेगा', 'वही']);
+const KEEP_TOKENS = new Set(['keep', 'same', 'fine', 'ok', 'okay', 'theek', 'thik', 'sahi', 'barabar', 'barobar', 'chalega', 'chalse', 'wahi', 'vahi', 'सही', 'ठीक', 'चलेगा', 'वही', 'ચાલશે', 'બરાબર', 'બરોબર', 'ઠીક', 'એજ']);
 /** Words that may stand with a keep word: "keep it", "the old one is fine", "એ જ રાખો", "वही रखो". */
-const KEEP_FILLER_TOKENS = new Set(['it', 'that', 'one', 'old', 'the', 'as', 'is', 'was', 'just', 'please', 'only', 'એ', 'જ', 'છે', 'हो', 'है', 'ही', 'रखो', 'રાખો', 'rakho', 'rakh']);
+const KEEP_FILLER_TOKENS = new Set(['it', 'that', 'one', 'old', 'the', 'as', 'is', 'was', 'just', 'please', 'only', 'rakho', 'rakh', 'हो', 'है', 'ही', 'रखो', 'એ', 'જ', 'છે', 'રાખો']);
 
 /**
  * True when the person calls off a change: "leave it", "never mind", "no change", "રહેવા દો", "रहने दो". At the question of the
@@ -215,10 +215,10 @@ const EDIT_TOKENS = new Set([
   'instead', 'of', 'mistake', 'from', 'actually', 'now', 'new', 'that', 'this', 'one', 'part', 'spelling',
   'badlo', 'badalna', 'badalni', 'sudharo', 'karo', 'kar', 'kardo', 'dijiye', 'kijiye', 'hai', 'galat', 'galt', 'khotu', 'che', 'chhe', 'nathi', 'nahi',
   'ko', 'me', 'mein', 'mane', 'mare', 'mujhe', 'likho', 'lakho',
-  'બદલો', 'બદલ', 'બદલવું', 'બદલવી', 'બદલવો', 'બદલી', 'સુધારો', 'સુધાર', 'સુધારવું', 'કરો', 'કરી', 'દો', 'કરજો', 'છે', 'ખોટું', 'ખોટુ', 'ખોટી', 'ખોટો', 'નથી',
-  'ના', 'નહીં', 'મારે', 'મારું', 'ને', 'માં', 'સાચું', 'હોવું', 'જોઈએ', 'કરવું', 'કરવી', 'કરવો', 'લખો', 'નવું', 'નવી', 'નવો',
   'बदलो', 'बदल', 'बदलना', 'बदलनी', 'बदलें', 'बदलिए', 'सुधारो', 'सुधार', 'सुधारना', 'करो', 'कर', 'दो', 'दीजिए', 'करें', 'कीजिए', 'है', 'गलत', 'ग़लत', 'नहीं',
   'मुझे', 'मेरा', 'को', 'में', 'सही', 'होना', 'चाहिए', 'करना', 'लिखो', 'लिखिए', 'नया', 'नई',
+  'બદલો', 'બદલ', 'બદલવું', 'બદલવી', 'બદલવો', 'બદલી', 'સુધારો', 'સુધાર', 'સુધારવું', 'કરો', 'કરી', 'દો', 'કરજો', 'છે', 'ખોટું', 'ખોટુ', 'ખોટી', 'ખોટો', 'નથી',
+  'ના', 'નહીં', 'મારે', 'મારું', 'ને', 'માં', 'સાચું', 'હોવું', 'જોઈએ', 'કરવું', 'કરવી', 'કરવો', 'લખો', 'નવું', 'નવી', 'નવો',
 ]);
 
 /**

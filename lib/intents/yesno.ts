@@ -12,9 +12,9 @@ import { asksQuestion } from './questions';
 
 /** Yes words: "હા", "हाँ", "yes", "haan", "ok". */
 export const YES_TOKENS = new Set([
-  'હા', 'હાં', 'હાજી', 'જી', 'બરાબર', 'સાચું', 'સાચુ', 'ઠીક', 'ચાલો', 'ઓકે',
-  'हाँ', 'हां', 'हा', 'जी', 'हाँजी', 'सही', 'ठीक', 'बिल्कुल', 'ओके',
   'yes', 'yeah', 'yep', 'ok', 'okay', 'correct', 'right', 'sure', 'haan', 'ha', 'haa',
+  'हाँ', 'हां', 'हा', 'जी', 'हाँजी', 'सही', 'ठीक', 'बिल्कुल', 'ओके',
+  'હા', 'હાં', 'હાજી', 'જી', 'બરાબર', 'સાચું', 'સાચુ', 'ઠીક', 'ચાલો', 'ઓકે',
 ]);
 /**
  * Softer ways of saying yes: "theek hai", "હો", "બરોબર", "yup". They count only in a short reply with no no-word,
@@ -22,28 +22,29 @@ export const YES_TOKENS = new Set([
  */
 export const SOFT_YES_TOKENS = new Set([
   'theek', 'thik', 'thek', 'barobar', 'barabar', 'yup', 'sahi', 'bilkul', 'sachu', 'saachu', 'perfect', 'alright', 'fine', 'chalega', 'chalse',
-  'હો', 'બરોબર', 'ચાલશે', 'चलेगा',
+  'चलेगा',
+  'હો', 'બરોબર', 'ચાલશે',
 ]);
 /** Words that say the papers are had: "છે", "है", "have", "all", "sab". */
-export const DOC_YES_TOKENS = new Set(['છે', 'ચે', 'है', 'hai', 'chhe', 'che', 'have', 'got', 'બધા', 'બધું', 'બધાં', 'सब', 'सभी', 'sab', 'badha', 'all', 'everything']);
+export const DOC_YES_TOKENS = new Set(['hai', 'chhe', 'che', 'have', 'got', 'sab', 'badha', 'all', 'everything', 'है', 'सब', 'सभी', 'છે', 'ચે', 'બધા', 'બધું', 'બધાં']);
 /** A "not" of any kind: "nahi", "નથી", "नहीं", "without", "missing", "lost", "खो". */
-export const NEGATION_TOKENS = new Set(['no', 'not', 'without', 'missing', 'lost', 'dont', "don't", 'nahi', 'nahin', 'nathi', 'ના', 'નથી', 'નહીં', 'નહિ', 'नहीं', 'नही', 'ना', 'ખોવાઈ', 'ખોવાય', 'खो', 'खोया', 'खोई']);
+export const NEGATION_TOKENS = new Set(['no', 'not', 'without', 'missing', 'lost', 'dont', "don't", 'nahi', 'nahin', 'nathi', 'नहीं', 'नही', 'ना', 'खो', 'खोया', 'खोई', 'ના', 'નથી', 'નહીં', 'નહિ', 'ખોવાઈ', 'ખોવાય']);
 /** No words: "ના", "नहीं", "no", "wrong", "nahi". */
 export const NO_TOKENS = new Set([
-  'ના', 'નહીં', 'નહિ', 'ખોટું', 'ખોટુ', 'નથી',
-  'ना', 'नहीं', 'नही', 'गलत', 'नहीं है',
   'no', 'nope', 'wrong', 'nahi', 'nahin', 'na',
+  'ना', 'नहीं', 'नही', 'गलत', 'नहीं है',
+  'ના', 'નહીં', 'નહિ', 'ખોટું', 'ખોટુ', 'નથી',
 ]);
 /**
  * Yes words that a no-word turns around: "ठीक नहीं", "ઠીક નથી", "सही नहीं है", "not correct" are a no. "जी" and "જી" beside a
  * no are polite, not a yes: "नहीं जी, बिल्कुल नहीं", "जी नहीं", "ના જી" are a no.
  */
-export const TURNED_BY_NO_TOKENS = new Set(['ठीक', 'ઠીક', 'सही', 'સાચું', 'સાચુ', 'બરાબર', 'बिल्कुल', 'correct', 'right', 'जी', 'જી']);
+export const TURNED_BY_NO_TOKENS = new Set(['correct', 'right', 'ठीक', 'सही', 'बिल्कुल', 'जी', 'ઠીક', 'સાચું', 'સાચુ', 'બરાબર', 'જી']);
 /** The words that turn them: the no-words, and "not", "isn't", "don't", "nathi", "never". */
 export const TURNER_TOKENS = new Set([...Array.from(NO_TOKENS), 'not', "isn't", 'isnt', "don't", 'dont', 'nathi', 'never']);
 
 /** "Is not" in two words, which no single word holds: "નહીં હોય", "नहीं है". */
-export const IS_NOT_PHRASES = ['નહીં હોય', 'नहीं है'];
+export const IS_NOT_PHRASES = ['नहीं है', 'નહીં હોય'];
 
 /** Sounds of a bare yes or no ("ji", "hmm", "nai", "હાજી"): no yes or no word by themselves, and nothing more beside one. */
 export const BARE_YES_NO_TOKENS = new Set(['ji', 'jee', 'haanji', 'hanji', 'han', 'hmm', 'nai', 'nahi', 'nahin', 'हाँजी', 'હાજી']);
@@ -54,8 +55,8 @@ export const YES_NO_FILLER_TOKENS = new Set([
   'hai', 'he', 'che', 'chhe', 'ekdum', 'sab',
   // "yes, thank you", "ના, આભાર": courtesy with the answer (lib/checkin.ts)
   'thank', 'thanks', 'you', 'dhanyavad', 'dhanyavaad', 'dhanyawad', 'shukriya', 'aabhar', 'abhar', 'धन्यवाद', 'शुक्रिया', 'आभार', 'આભાર', 'ધન્યવાદ',
-  'જી', 'છે', 'એકદમ', 'બરાબર', 'સાહેબ', 'મેડમ',
   'जी', 'है', 'हैं', 'एकदम', 'सर', 'मैडम', 'साहब',
+  'જી', 'છે', 'એકદમ', 'બરાબર', 'સાહેબ', 'મેડમ',
 ]);
 
 /** "Wrong" on its own. While stopped at a failed rule check it means "I said it wrong"; at an ordinary question it stays a "no". */
@@ -65,9 +66,9 @@ export const WRONG_TOKENS = ['galat', 'galt', 'wrong', 'khotu', 'गलत', '�
 export const VALUE_WRONG_TOKENS = new Set(['wrong', 'incorrect', 'mistake', 'galat', 'galt', 'ghalat', 'khotu', 'khoti', 'khoto', 'गलत', 'ग़लत', 'गलती', 'ગલત', 'ખોટું', 'ખોટુ', 'ખોટી', 'ખોટો', 'ભૂલ']);
 
 /** Nouns that only name the value being read back: "no, wrong number", "गलत नाम है", "ખોટી તારીખ છે". */
-const VALUE_NOUN_TOKENS = new Set(['number', 'name', 'date', 'value', 'answer', 'amount', 'one', 'spelling', 'naam', 'numbar', 'tarikh', 'નંબર', 'નામ', 'તારીખ', 'રકમ', 'नंबर', 'नाम', 'तारीख', 'रकम']);
+const VALUE_NOUN_TOKENS = new Set(['number', 'name', 'date', 'value', 'answer', 'amount', 'one', 'spelling', 'naam', 'numbar', 'tarikh', 'नंबर', 'नाम', 'तारीख', 'रकम', 'નંબર', 'નામ', 'તારીખ', 'રકમ']);
 /** More ways to say "that's wrong" around a no: "you got it wrong", "the whole thing is incorrect". */
-const NO_CHATTER_TOKENS = new Set(['the', 'a', 'was', 'you', 'got', 'heard', 'have', 'written', 'wrote', 'said', 'all', 'totally', 'completely', 'hua', 'gaya', 'thayu', 'થયું', 'हुआ', 'गया', 'લખ્યું', 'लिखा']);
+const NO_CHATTER_TOKENS = new Set(['the', 'a', 'was', 'you', 'got', 'heard', 'have', 'written', 'wrote', 'said', 'all', 'totally', 'completely', 'hua', 'gaya', 'thayu', 'हुआ', 'गया', 'लिखा', 'થયું', 'લખ્યું']);
 
 /**
  * True when the sentence is only a yes or a no (with polite filler), and carries nothing else: no new value, no question,
@@ -137,7 +138,7 @@ export function stripPolarity(text: string): string {
 }
 
 /** The soft yes words that say "it will do": with anything else named ("ઝેરોક્ષ ચાલશે", "photocopy chalega") they ask whether that will do. */
-const WILL_DO_SOFT_TOKENS = new Set(['chalega', 'chalegi', 'chalse', 'chalshe', 'ચાલશે', 'चलेगा', 'चलेगी']);
+const WILL_DO_SOFT_TOKENS = new Set(['chalega', 'chalegi', 'chalse', 'chalshe', 'चलेगा', 'चलेगी', 'ચાલશે']);
 /** Words that may stand with a "will do" and still leave it a soft yes: "ye chalega", "aa chalse", "sab chalega", "હા, ચાલશે". */
 const WILL_DO_BARE_TOKENS = new Set(['ye', 'yeh', 'yah', 'woh', 'wo', 'vo', 'aa', 'e', 'this', 'that', 'it', 'one', 'bhi', 'pan', 'to', 'toh', 'यह', 'ये', 'वो', 'वह', 'भी', 'तो', 'આ', 'એ', 'પણ', 'તો']);
 /** The Gujarati tag that asks "won't it?" at the end: "ચાલશે ને", "chalse ne". */

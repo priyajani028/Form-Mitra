@@ -20,7 +20,7 @@ import type { IntentCtx } from './index';
 const CLAUSE_SPLIT_PATTERN = /[,;.]|\b(?:but|and|also|while|except)\b|(?:પણ|અને|સિવાય|બાકી|લેકિન|लेकिन|और|सिवाय|बाकी|मगर)/giu;
 
 /** Words that point back to the paper just named: "it", "that one", "એ", "તે", "वो", "वह". */
-const BACK_REF_TOKENS = new Set(['it', 'that', 'this', 'one', 'them', 'those', 'e', 'te', 'ae', 'એ', 'તે', 'એય', 'woh', 'vo', 'wo', 'वो', 'वह', 'यह', 'ये', 'वे']);
+const BACK_REF_TOKENS = new Set(['it', 'that', 'this', 'one', 'them', 'those', 'e', 'te', 'ae', 'woh', 'vo', 'wo', 'वो', 'वह', 'यह', 'ये', 'वे', 'એ', 'તે', 'એય']);
 
 /**
  * Which papers the sentence says the person has (true) or lacks (false). Each clause is judged on its own:
@@ -52,10 +52,10 @@ export function docsFromText(skill: Skill, text: string): Record<string, boolean
 }
 
 /** "Is it needed?": with a paper's name and no "have" or "not", the sentence asks about the paper. */
-export const NEED_PHRASES = ['જોઈએ', 'જોઇએ', 'જરૂરી', 'चाहिए', 'ज़रूरी', 'जरूरी', 'need', 'required', 'chahiye', 'chaiye', 'joie', 'joiye', 'jaruri', 'zaroori'];
+export const NEED_PHRASES = ['need', 'required', 'chahiye', 'chaiye', 'joie', 'joiye', 'jaruri', 'zaroori', 'चाहिए', 'ज़रूरी', 'जरूरी', 'જોઈએ', 'જોઇએ', 'જરૂરી'];
 
 /** Words that say the person has something: "I have", "got", "છે", "है", "mere paas", "મારી પાસે". */
-const HAVE_TOKENS = new Set(['have', 'got', 'having', 'ive', "i've", 'છે', 'ચે', 'chhe', 'che', 'है', 'हैं', 'hai', 'hain', 'પાસે', 'पास', 'paas', 'pase']);
+const HAVE_TOKENS = new Set(['have', 'got', 'having', 'ive', "i've", 'chhe', 'che', 'hai', 'hain', 'paas', 'pase', 'है', 'हैं', 'पास', 'છે', 'ચે', 'પાસે']);
 
 /**
  * True when the sentence holds a have word. Beside "all" it makes "all" said as had ("I have all of them", "બધા છે", "सब
@@ -97,9 +97,9 @@ export function saysBoth(text: string): boolean {
  * One to three as words, for "only two". Sibling number tables: COUNTS in lib/corrections.ts, WORD_DIGITS in
  * lib/parsers.ts, the tables of lib/numwords.ts, and PAPER_COUNT_TOKENS below.
  */
-const COUNT_TOKENS: Record<string, number> = { one: 1, two: 2, three: 3, ek: 1, do: 2, teen: 3, be: 2, 'એક': 1, 'બે': 2, 'ત્રણ': 3, 'एक': 1, 'दो': 2, 'तीन': 3 };
+const COUNT_TOKENS: Record<string, number> = { one: 1, two: 2, three: 3, ek: 1, do: 2, teen: 3, be: 2, 'एक': 1, 'दो': 2, 'तीन': 3, 'એક': 1, 'બે': 2, 'ત્રણ': 3 };
 /** "Only", "just", "bas", "ફક્ત", "सिर्फ". */
-const ONLY_TOKENS = new Set(['only', 'just', 'hi', 'j', 'bas', 'sirf', 'fakt', 'જ', 'ફક્ત', 'માત્ર', 'ही', 'बस', 'सिर्फ', 'सिर्फ़', 'केवल']);
+const ONLY_TOKENS = new Set(['only', 'just', 'hi', 'j', 'bas', 'sirf', 'fakt', 'ही', 'बस', 'सिर्फ', 'सिर्फ़', 'केवल', 'જ', 'ફક્ત', 'માત્ર']);
 
 /**
  * "બે જ છે", "दो ही हैं", "only two": a short count of papers with "only", fewer than the form lists. It means some are
@@ -133,7 +133,7 @@ export function saysHaveAll(text: string, papers = Infinity): boolean {
 /* ---- "yes, I have them all", or something had that is not one of the papers ---- */
 
 /** Words that say something is had, not only that it is (है, છે): "I have", "got", "मेरे पास", "મારી પાસે". */
-const POSSESS_TOKENS = new Set(['have', 'got', 'having', 'ive', "i've", 'has', 'પાસે', 'पास', 'paas', 'pase']);
+const POSSESS_TOKENS = new Set(['have', 'got', 'having', 'ive', "i've", 'has', 'paas', 'pase', 'पास', 'પાસે']);
 /** Numbers that count the papers: "all three are there", "ત્રણેય છે", "तीनों हैं". */
 const PAPER_COUNT_TOKENS = new Set([
   'two', 'three', 'four', 'five', 'both', 'teen', 'teeno', 'teenon', 'tino', 'char', 'charo', 'dono', 'donon', 'tran', 'trane', 'traney', 'bane', 'banne',
@@ -237,14 +237,14 @@ export function saysDone(text: string): boolean {
 
 /** Words that say "if … not" on their own: "न हो तो", "ન હોય તો", "nahi hai to". */
 const IF_NOT_TERMS = [
+  'na ho to', 'nahi ho to', 'nahi hai to', 'nahin hai to', 'nai hai to', 'na hoy to', 'nathi to', 'nahi hoy to',
   'न हो तो', 'ना हो तो', 'नहीं हो तो', 'नहीं है तो', 'न हुआ तो', 'नहीं हुआ तो', 'न हों तो', 'नहीं हैं तो',
   'ન હોય તો', 'ના હોય તો', 'નહીં હોય તો', 'નહિ હોય તો', 'નથી તો',
-  'na ho to', 'nahi ho to', 'nahi hai to', 'nahin hai to', 'nai hai to', 'na hoy to', 'nathi to', 'nahi hoy to',
 ];
 /** "If": with a "not", a question about lacking a paper. */
 const IF_TERMS = ['what if', 'if i', 'if we', 'if there', 'if no', 'in case', 'suppose', 'agar', 'yadi', 'अगर', 'यदि'];
 /** "Lost", "missing": "what if I lost it?" asks what to do about a lost paper (its own answer), not what can be brought instead. */
-const LOST_TOKENS = new Set(['lost', 'missing', 'ખોવાઈ', 'ખોવાય', 'खो', 'खोया', 'खोई']);
+const LOST_TOKENS = new Set(['lost', 'missing', 'खो', 'खोया', 'खोई', 'ખોવાઈ', 'ખોવાય']);
 
 /**
  * "What if I don't have the Aadhaar?", "अगर आधार नहीं है तो?", "આધાર ન હોય તો?": a question about lacking a paper, never a
