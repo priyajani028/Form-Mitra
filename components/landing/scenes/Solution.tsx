@@ -1,5 +1,5 @@
-import { t, tl } from '../../../lib/i18n';
-import type { Lang } from '../../../lib/types';
+import { t, tl } from '@/lib/i18n';
+import type { Lang } from '@/lib/types';
 import { ART, place } from '../art';
 import Caption from '../Caption';
 import { ArtImg, Frame } from '../Frame';

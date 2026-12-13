@@ -1,6 +1,6 @@
-import { t } from '../../lib/i18n';
-import { SAMPLE_NAME, SAMPLE_TOKEN, type StoryStep } from '../../lib/landing';
-import type { Lang } from '../../lib/types';
+import { t } from '@/lib/i18n';
+import { SAMPLE_NAME, SAMPLE_TOKEN, type StoryStep } from '@/lib/landing';
+import type { Lang } from '@/lib/types';
 
 /**
  * A mock-up of one app screen on the tablet in her hands (sample data, landing palette; it does not run the engine).

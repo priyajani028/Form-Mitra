@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { Lang } from '../../lib/types';
+import type { Lang } from '@/lib/types';
 import { useInView } from './useInView';
 
 const DURATION = 600;

@@ -1,6 +1,6 @@
-import { LANGS, t } from '../../lib/i18n';
-import { NAV_KEY, NAV_SECTIONS, NAV_TARGET, startHref, type NavSection } from '../../lib/landing';
-import type { Lang } from '../../lib/types';
+import { LANGS, t } from '@/lib/i18n';
+import { NAV_KEY, NAV_SECTIONS, NAV_TARGET, startHref, type NavSection } from '@/lib/landing';
+import type { Lang } from '@/lib/types';
 
 /**
  * The fixed bar: name, language switch and the two doors. Clear over the hero, frosted (`solid`) after it. `onNav`

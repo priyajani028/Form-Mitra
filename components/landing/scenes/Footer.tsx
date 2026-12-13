@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { t } from '../../../lib/i18n';
-import { startHref } from '../../../lib/landing';
-import type { Lang } from '../../../lib/types';
+import { t } from '@/lib/i18n';
+import { startHref } from '@/lib/landing';
+import type { Lang } from '@/lib/types';
 import { ART, place } from '../art';
 import { ArtImg, Frame } from '../Frame';
 

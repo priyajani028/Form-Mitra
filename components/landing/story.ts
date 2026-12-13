@@ -5,7 +5,7 @@
  *
  * GSAP is loaded here and only here, by dynamic import, so it stays out of every other page (scripts/check-chunks.mjs).
  */
-import { FULL_MQ, SAMPLE_TOKEN, STORY_STEPS, activeStepAt, stepScrollY, type StoryStep } from '../../lib/landing';
+import { FULL_MQ, SAMPLE_TOKEN, STORY_STEPS, activeStepAt, stepScrollY, type StoryStep } from '@/lib/landing';
 import { ART, type Box } from './art';
 
 type Gsap = typeof import('gsap').gsap;

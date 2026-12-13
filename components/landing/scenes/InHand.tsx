@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { t } from '../../../lib/i18n';
-import { STEP_CARD, STORY_STEPS, nextStep, startHref, type StoryStep } from '../../../lib/landing';
-import type { Lang } from '../../../lib/types';
+import { t } from '@/lib/i18n';
+import { STEP_CARD, STORY_STEPS, nextStep, startHref, type StoryStep } from '@/lib/landing';
+import type { Lang } from '@/lib/types';
 import { ART, place } from '../art';
 import { ArtImg } from '../Frame';
 import ResultCard from '../ResultCard';

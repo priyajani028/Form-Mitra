@@ -1,6 +1,6 @@
-import { t, tl } from '../../../lib/i18n';
-import { SAMPLE_TOKEN } from '../../../lib/landing';
-import type { Lang } from '../../../lib/types';
+import { t, tl } from '@/lib/i18n';
+import { SAMPLE_TOKEN } from '@/lib/landing';
+import type { Lang } from '@/lib/types';
 import { ART, place } from '../art';
 import DeskWindow from '../DeskWindow';
 import { ArtImg, Frame } from '../Frame';

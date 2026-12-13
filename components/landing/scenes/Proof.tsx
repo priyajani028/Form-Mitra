@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { t, tl } from '../../../lib/i18n';
-import { SERVICES_PLANNED, SERVICES_WORKING, type StoryStep } from '../../../lib/landing';
-import type { Lang } from '../../../lib/types';
+import { t, tl } from '@/lib/i18n';
+import { SERVICES_PLANNED, SERVICES_WORKING, type StoryStep } from '@/lib/landing';
+import type { Lang } from '@/lib/types';
 import DeskWindow from '../DeskWindow';
 import TabletScreen from '../TabletScreen';
 import { useInView } from '../useInView';

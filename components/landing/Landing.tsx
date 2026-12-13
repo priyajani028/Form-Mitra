@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { LANG_KEY, NAV_SECTIONS, NAV_TARGET, SCENES, STORY_STEPS, pickLang, type NavSection, type SceneId, type StoryStep } from '../../lib/landing';
-import type { Lang } from '../../lib/types';
+import { LANG_KEY, NAV_SECTIONS, NAV_TARGET, SCENES, STORY_STEPS, pickLang, type NavSection, type SceneId, type StoryStep } from '@/lib/landing';
+import type { Lang } from '@/lib/types';
 import TopBar from './TopBar';
 import Assisted from './scenes/Assisted';
 import Counter from './scenes/Counter';

@@ -1,6 +1,6 @@
-import { t } from '../../lib/i18n';
-import { SAMPLE_TOKEN } from '../../lib/landing';
-import type { Lang } from '../../lib/types';
+import { t } from '@/lib/i18n';
+import { SAMPLE_TOKEN } from '@/lib/landing';
+import type { Lang } from '@/lib/types';
 
 /** The waiting list: the sample token on top, then two that came before it (made up). */
 const WAITING = [SAMPLE_TOKEN, '4817', '4809'] as const;

@@ -1,5 +1,5 @@
-import { t, tl } from '../../../lib/i18n';
-import type { Lang } from '../../../lib/types';
+import { t, tl } from '@/lib/i18n';
+import type { Lang } from '@/lib/types';
 import RailwayClip from '../RailwayClip';
 
 /** WION's report of the clip (6 July 2022), which the clipping links to. */

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
-import { t, tl } from '../../../lib/i18n';
-import { startHref } from '../../../lib/landing';
-import type { Lang } from '../../../lib/types';
+import { t, tl } from '@/lib/i18n';
+import { startHref } from '@/lib/landing';
+import type { Lang } from '@/lib/types';
 import { ART, place } from '../art';
 import { ArtImg, Frame } from '../Frame';
 import ResultCard from '../ResultCard';
