@@ -4,6 +4,8 @@ import { startHref } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
 import { ArtImg, Frame } from '../Frame';
+import HeroInk from '../ink/HeroInk';
+import { InkSlot } from '../ink/kit';
 
 /** Where the footer's links go. The pitch deck is not served by the app, so it opens from the repository. */
 const LINKS = [
@@ -109,6 +111,7 @@ export default function Footer({ lang }: { lang: Lang }) {
       </div>
       <Frame
         bg="bg-footer" sizes="(min-width: 900px) 118vw, 170vw" className="lp-art"
+        backdrop={<InkSlot className="lp-bg" fallback={<ArtImg name="bg-footer" sizes="(min-width: 900px) 118vw, 170vw" className="lp-bg" />}><HeroInk variant="footer" /></InkSlot>}
         label={t(lang, 'landing.art_alt_footer')}
         layers={<ArtImg name={ART['footer-mitra'].src} sizes="(min-width: 900px) 24vw, 60vw" className="lp-layer lp-bob" style={place(ART['footer-mitra'].box)} />}
       />

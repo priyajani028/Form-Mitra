@@ -4,6 +4,7 @@ import { startHref } from '../../../lib/landing';
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
 import { ArtImg, Frame } from '../Frame';
+import HeroInk from '../ink/HeroInk';
 import ResultCard from '../ResultCard';
 
 /**
@@ -33,7 +34,10 @@ function HeroTablet({ lang }: { lang: Lang }) {
   );
 }
 
-/** 1 · Hero: the promise and both doors; Mitra, palm open toward a big tablet showing a short demo conversation. */
+/**
+ * 1 · Hero: the promise and both doors; Mitra, palm open toward a big tablet showing a short demo conversation. She stays
+ * the full-colour cut-out; the place behind her is a pen-and-ink etching drawn in code (ink/HeroInk.tsx).
+ */
 export default function Hero({ lang }: { lang: Lang }) {
   return (
     <>
@@ -49,11 +53,11 @@ export default function Hero({ lang }: { lang: Lang }) {
         </div>
       </div>
       <Frame
-        bg="bg-hero" eager sizes="(min-width: 900px) 118vw, 170vw" className="lp-art"
+        bg="bg-hero" backdrop={<HeroInk />} eager sizes="(min-width: 900px) 118vw, 170vw" className="lp-art"
         label={t(lang, 'landing.art_alt_hero')}
-        layers={<ArtImg name={ART['hero-mitra'].src} eager sizes="(min-width: 900px) 30vw, 70vw" className="lp-layer lp-bob" style={place(ART['hero-mitra'].box)} />}
+        layers={<ArtImg name={ART['hero-mitra'].src} eager sizes="(min-width: 900px) 30vw, 70vw" className="lp-layer lp-bob lp-enter" style={place(ART['hero-mitra'].box)} />}
       >
-        <div className="lp-layer lp-hero-tablet" style={place(ART['hero-tablet'].box)}>
+        <div className="lp-layer lp-hero-tablet lp-enter" style={place(ART['hero-tablet'].box)}>
           <div className="lp-device-wrap">
             <div className="lp-device">
               <HeroTablet lang={lang} />

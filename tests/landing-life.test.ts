@@ -79,10 +79,16 @@ describe('reduced motion', () => {
     const blocks = css.split('@media (prefers-reduced-motion: reduce)').slice(1);
     expect(blocks.length).toBeGreaterThan(0);
     const block = blocks.join('\n');
-    for (const sel of ['.lp-bob', '.lp-marquee-track', '.lp-loop-', '.lp-hero-cards', '.lp-btn']) expect(block, sel).toContain(sel);
+    for (const sel of ['.lp-bob', '.lp-marquee-track', '.lp-loop-', '.lp-hero-cards', '.lp-btn', '.ink *', '.lp-enter']) expect(block, sel).toContain(sel);
     expect(block).toMatch(/animation: none/);
-    // every keyframe the page defines belongs to a piece this block stops
+    // every keyframe the page defines belongs to a piece this block stops (the hero's ink scene: all of `.ink *`)
     const frames = Array.from(css.matchAll(/@keyframes ([\w-]+)/g)).map((m) => m[1]).sort();
-    expect(frames).toEqual(['lp-bob', 'lp-card-a', 'lp-card-b', 'lp-loop-a', 'lp-loop-heard', 'lp-loop-reply', 'lp-loop-ring', 'lp-loop-word', 'lp-marquee']);
+    const lp = frames.filter((f) => !f.startsWith('ink-'));
+    expect(lp).toEqual(['lp-bob', 'lp-card-a', 'lp-card-b', 'lp-enter', 'lp-loop-a', 'lp-loop-heard', 'lp-loop-reply', 'lp-loop-ring', 'lp-loop-word', 'lp-marquee']);
+    expect(frames.filter((f) => f.startsWith('ink-'))).toEqual([
+      'ink-beam', 'ink-beep', 'ink-bob', 'ink-draw', 'ink-fall', 'ink-flag', 'ink-flap', 'ink-flicker', 'ink-flock', 'ink-fly',
+      'ink-hop', 'ink-idle', 'ink-in', 'ink-kite', 'ink-lift', 'ink-puff', 'ink-ride', 'ink-roll', 'ink-rustle', 'ink-sheet',
+      'ink-shudder', 'ink-spin', 'ink-step', 'ink-sway', 'ink-walk-l', 'ink-walk-r', 'ink-wash',
+    ]);
   });
 });

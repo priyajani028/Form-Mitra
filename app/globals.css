@@ -11,17 +11,17 @@
    white on cobalt 7.5:1, on terracotta 6.5:1. Peach, sepia and mustard are fills and lines, not text colours
    (ink on mustard 7.9:1). */
 :root {
-  --lp-cream: #fcecd0;      /* page and panels: hero sky highlight #fae4b8, lifted */
-  --lp-peach: #edc298;      /* hero sky, the most common colour in bg-hero */
-  --lp-sepia: #a77863;      /* hero shadows: borders and rules */
-  --lp-ink: #3b2318;        /* deep brown in place of black: counter room shadows */
-  --lp-ink-soft: #77452b;   /* secondary text: counter room wall in shade */
-  --lp-cobalt: #2d5686;     /* primary actions: booth canopy */
-  --lp-cobalt-d: #253b59;   /* cobalt hover and pressed: canopy in shade */
+  --lp-cream: #f7f5f0;      /* page and panels: the etchings' paper */
+  --lp-peach: #efebe3;      /* paper in shade: frames and soft panels */
+  --lp-sepia: #8a847a;      /* pencil grey: borders and rules */
+  --lp-ink: #262626;        /* charcoal in place of black: the pen */
+  --lp-ink-soft: #55524c;   /* secondary text: warm grey, 7:1 on the paper */
+  --lp-cobalt: #2f62a0;     /* primary actions: the icon's blue */
+  --lp-cobalt-d: #2d5686;   /* cobalt hover and pressed */
   --lp-terracotta: #99452c; /* hero awnings */
   --lp-mustard: #e8b853;    /* highlights: desk lamp and canopy trim */
   --lp-crimson: #a3312a;    /* sparingly, e.g. a missing paper: counter red, deepened for text */
-  --lp-shadow: 0 10px 30px rgba(87, 53, 43, .14);
+  --lp-shadow: 0 10px 30px rgba(38, 36, 32, .12);
   --lp-radius: 18px;
   --lp-font: 'Anek Latin Variable', 'Anek Gujarati Variable', 'Anek Devanagari Variable', system-ui, sans-serif;
 }

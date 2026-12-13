@@ -4,6 +4,8 @@ import { STEP_CARD, STORY_STEPS, nextStep, startHref, type StoryStep } from '../
 import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
 import { ArtImg } from '../Frame';
+import { InHandInk } from '../ink/BoothInk';
+import { InkSlot } from '../ink/kit';
 import ResultCard from '../ResultCard';
 import TabletScreen from '../TabletScreen';
 
@@ -63,7 +65,7 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
   return (
     <>
       <div className="lp-inhand-bg" aria-hidden="true">
-        <ArtImg name="bg-inhand" sizes="100vw" className="lp-bg" />
+        <InkSlot className="lp-bg" fallback={<ArtImg name="bg-inhand" sizes="100vw" className="lp-bg" />}><InHandInk /></InkSlot>
       </div>
       <div className="lp-how">
         <div className="lp-how-text lp-panel">
