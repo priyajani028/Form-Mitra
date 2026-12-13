@@ -28,7 +28,7 @@ export function fieldsReading(skill: Skill, docId: string): SkillField[] {
 
 /**
  * A paper the form cannot be done without: its questions read from it (a field's `where`), and it is not optional. In its
- * place only a paper listed as an alternative will do, and every alternative shows those values (tests/where.test.ts).
+ * place only a paper listed as an alternative will do, and every alternative shows those values (tests/content/where.test.ts).
  * Without it or one of them, the form stops at the papers step (lib/engine). An optional paper is never a must: its
  * values are said without it.
  */

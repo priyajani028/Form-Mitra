@@ -16,7 +16,7 @@ const SCREENSHOTS: Screenshot[] = [
  *   layout from 900px. Without one, the device and the person's own rotation setting decide.
  * - The colours are the palette's page (#ecf0f9, the splash behind the icon) and navy (#292e7f, the title bar).
  * - Shortcuts (a long press on the icon) open the app in each language, named in that language.
- * - The maskable icon keeps its picture inside the middle 80% circle (tests/pwa-manifest.test.ts checks the pixels).
+ * - The maskable icon keeps its picture inside the middle 80% circle (tests/app/pwa-manifest.test.ts checks the pixels).
  * - Screenshots (Chrome's fuller install dialog) are the app's own first screen as people see it, keys set: Gujarati
  *   on a phone, English on a laptop. Take them again when that screen changes (public/screenshots/).
  */

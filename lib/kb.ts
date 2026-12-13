@@ -10,7 +10,7 @@
  *
  * The texts are what the model may reword for an answer (kbSources, via lib/adapters/citableTexts.ts), and what the app says
  * itself when there is no model or its answer fails the guards (kbMatch / kbAnswer: a paper and a topic heard in the words).
- * tests/kb.test.ts checks that every paper of every ready form has every topic in all three languages.
+ * tests/content/kb.test.ts checks that every paper of every ready form has every topic in all three languages.
  * Which paper a sentence names is in lib/heard.ts.
  */
 import type { KbTopic, Lang, Skill, SkillDoc } from './types';

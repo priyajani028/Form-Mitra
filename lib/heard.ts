@@ -57,7 +57,7 @@ export interface PaperHeard {
  * "my Aadhaar" (મારું આધાર, मेरा आधार) names the parent's photo ID, not the child's Aadhaar, when the form lists that phrase
  * for the parent's ID. So is a paper heard only inside the name of a paper listed in its place: "water bill" is the water
  * bill brought instead of the address proof, not the electricity bill ("bill"); "post office passbook" is not the bank
- * passbook; "voter ID" is not "your ID" (tests/papers-data.test.ts).
+ * passbook; "voter ID" is not "your ID" (tests/content/papers-data.test.ts).
  */
 export function papersHeard(skill: Skill, text: string): PaperHeard[] {
   return namesHeard(skill.documents, text)

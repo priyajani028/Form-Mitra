@@ -274,5 +274,5 @@ export function isAmbiguousNumber(token: string): boolean {
   return AMBIGUOUS.has(k) || (/^[a-z]+$/.test(k) && k.length <= 3);
 }
 
-/** The number tables, for the tests that read every word of them (tests/amounts.test.ts). */
+/** The number tables, for the tests that read every word of them (tests/understanding/amounts.test.ts). */
 export const NUMBER_TABLES = { hi: HI, gu: GU, hiLatin: HI_LATIN, guLatin: GU_LATIN, enOnes: EN_ONES, enTens: EN_TENS };

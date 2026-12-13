@@ -1,7 +1,7 @@
 /*
  * Installing the app on a phone, tablet or laptop: when the service worker may be registered, and what the install
  * button offers. Pure functions of what the browser reports, so they are tested without a browser
- * (tests/install-app.test.ts). The worker is public/sw.js; the button is components/InstallApp.tsx.
+ * (tests/app/install-app.test.ts). The worker is public/sw.js; the button is components/InstallApp.tsx.
  */
 
 /** What the install button offers: nothing, the browser's own install prompt, or the steps for iPhone and iPad. */

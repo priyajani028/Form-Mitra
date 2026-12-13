@@ -107,7 +107,7 @@ const cacheControl = (ttl: AnthropicCacheTtl): Anthropic.CacheControlEphemeral =
 
 /**
  * The instruction as two cached system blocks: the rules and catalogue, then the chosen form. Nothing per turn is in them
- * (tests/llm-prompt.test.ts).
+ * (tests/voice-model/llm-prompt.test.ts).
  */
 export function systemBlocks(ctx: Pick<InterpretContext, 'lang' | 'skillId'>, ttl: AnthropicCacheTtl): Anthropic.TextBlockParam[] {
   const cache_control = cacheControl(ttl);

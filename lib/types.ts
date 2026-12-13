@@ -51,7 +51,7 @@ export type WhereBox = [number, number, number, number];
  * that reads from a paper needs that paper, or one brought in its place that shows the same value: `alts` gives the spot
  * on each kind of paper the document lists as an alternative (a box in percent of that kind's picture), and `askAltKey` the
  * question asked when the value is read from such a paper ({paper} is its name). Every alternative of the document has a
- * box here (tests/where.test.ts): a kind that does not show the value is not offered for that form. The one exception is a
+ * box here (tests/content/where.test.ts): a kind that does not show the value is not offered for that form. The one exception is a
  * value that is the person's own choice rather than a fact the paper proves (which period of tax to pay): `choice` is then
  * the question asked, with no picture, when that kind is brought. Each such entry is listed in docs/papers-sources.md.
  */
@@ -74,7 +74,7 @@ export interface SkillDoc {
   /**
    * What the paper proves, as a phrase inside a sentence ("proof of the marriage"): for a paper the form cannot be done
    * without (lib/papers.ts mustHave), said when the form stops for want of it ("This form needs proof of the marriage: ...")
-   * and on its tag in the papers list. Every such paper has one (tests/proof-alternatives.test.ts).
+   * and on its tag in the papers list. Every such paper has one (tests/papers/proof-alternatives.test.ts).
    */
   proveKey?: string;
   required: boolean;
