@@ -1,6 +1,7 @@
 import type { Step } from '../types';
 import { routeRequest } from '../catalogue';
-import { asksFor, asksInWords, LIKING_SAID, looksLikeQuestion, OFF_TOPIC_NAMES, offTopicHits } from '../faq';
+import { asksInWords, looksLikeQuestion } from '../asking';
+import { asksFor, LIKING_SAID, OFF_TOPIC_NAMES, offTopicHits } from '../offtopic';
 import { allKinds, kindsHeard } from '../papers';
 import { lower, tokenize, saysAny, withoutWords } from './text';
 import { asksChange, changeCue } from './fields';

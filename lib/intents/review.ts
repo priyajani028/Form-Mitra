@@ -1,4 +1,4 @@
-import { asksInWords } from '../faq';
+import { asksInWords } from '../asking';
 import { tokenize, nfcSet, wordHit } from './text';
 import { NEGATION_TOKENS, saysWrong } from './yesno';
 import { changeCue } from './fields';

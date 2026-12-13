@@ -1,6 +1,7 @@
 import type { Interp, Lang, Skill } from '../types';
 import { paperKind } from '../skills';
-import { asksInWords, looksLikeQuestion, offTopicHits } from '../faq';
+import { asksInWords, looksLikeQuestion } from '../asking';
+import { offTopicHits } from '../offtopic';
 import { t } from '../i18n';
 import { lower, tokenize, has } from './text';
 import type { IntentCtx } from './index';

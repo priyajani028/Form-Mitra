@@ -1,5 +1,5 @@
 import type { Lang } from '../types';
-import { asksInWords } from '../faq';
+import { asksInWords } from '../asking';
 import { lower, tokenize, has, wordHit, saysAny, phraseToks, holdsPhrase } from './text';
 import { askKind } from './questions';
 import { CHANGE_PHRASES, CHANGE_TOKENS } from './fields';

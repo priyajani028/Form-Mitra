@@ -1,4 +1,4 @@
-import { asksInWords } from '../faq';
+import { asksInWords } from '../asking';
 import { lower, tokenize, has } from './text';
 import { asksQuestion } from './questions';
 

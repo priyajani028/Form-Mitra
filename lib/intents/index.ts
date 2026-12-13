@@ -13,7 +13,8 @@
 
 import type { Interp, Skill, Step } from '../types';
 import { routeRequest } from '../catalogue';
-import { askingParts, asksInWords, COUNTER_FAQ, faqTopic, isCheckIn, looksLikeQuestion, matchFaq, sentenceParts } from '../faq';
+import { askingParts, asksInWords, looksLikeQuestion, sentenceParts } from '../asking';
+import { COUNTER_FAQ, faqTopic, isCheckIn, matchFaq } from '../faq';
 import { KB_EXTRA, kbMatch } from '../kb';
 import { allKinds, kindsHeard } from '../papers';
 import { mentionsNamePart } from '../corrections';
