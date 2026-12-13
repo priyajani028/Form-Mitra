@@ -1,4 +1,5 @@
 import type { CheckInId } from './types';
+import { nfcSet } from './intents/text';
 
 /**
  * Check-ins: things said to Mitra herself rather than about the form, at any moment. "Can you hear me?", "are you there?",
@@ -16,10 +17,9 @@ import type { CheckInId } from './types';
  * check-in is answered and the same question asked again, so the yes can be said once more. Thanks and greetings are
  * courtesy, not a question: with a yes or no ("yes, thank you", "no thanks", "hello, yes") the answer wins and they are
  * ignored.
+ *
+ * The word lists below are written in lower case; nfcSet puts them in NFC, the form checkInTokens gives a sentence's words.
  */
-
-/** A set of words as checkInTokens gives them: lower case, NFC. */
-const wordSet = (words: string[]): Set<string> => new Set(words.map((w) => w.toLowerCase().normalize('NFC')));
 
 /** Words, lower case, in NFC (so आवाज़ written with or without a precomposed nukta is the same word). */
 export function checkInTokens(text: string): string[] {
@@ -35,9 +35,9 @@ export function checkInTokens(text: string): string[] {
 /* ---- the words ---- */
 
 /** Voice, sound. */
-const VOICE = wordSet(['awaaz', 'awaz', 'aawaz', 'aawaaz', 'awaj', 'avaj', 'avaaj', 'aavaj', 'aavaaj', 'avaz', 'voice', 'sound', 'audio', 'आवाज़', 'आवाज', 'અવાજ', 'આવાજ']);
+const VOICE = nfcSet(['awaaz', 'awaz', 'aawaz', 'aawaaz', 'awaj', 'avaj', 'avaaj', 'aavaj', 'aavaaj', 'avaz', 'voice', 'sound', 'audio', 'आवाज़', 'आवाज', 'અવાજ', 'આવાજ']);
 /** Hearing and listening. */
-const HEAR = wordSet([
+const HEAR = nfcSet([
   'hear', 'hearing', 'heard', 'audible', 'listen', 'listening',
   'sun', 'sunn', 'suno', 'suna', 'suni', 'sune', 'sunai', 'sunayi', 'sunaai', 'sunte', 'sunti', 'sunta', 'suniye', 'sunie', 'sunijiye',
   'sambhlo', 'sambhalo', 'sambhdo', 'saambhlo', 'saambhalo', 'sambhli', 'sambhdi', 'sambhlyu', 'sambhdyu', 'sambhlay', 'sambhlai', 'sambhalay',
@@ -46,9 +46,9 @@ const HEAR = wordSet([
   'સાંભળો', 'સાંભળ', 'સાંભળી', 'સાંભળ્યું', 'સાંભળતા', 'સાંભળો', 'સંભળાય', 'સંભળાયું', 'સંભળાતું', 'સંભળાતો', 'સંભળાતી',
 ]);
 /** "Listen!" on its own is a call for attention ("are you there?"), not a question about hearing. */
-const ATTENTION = wordSet(['sun', 'suno', 'suniye', 'sunie', 'sunijiye', 'listen', 'sambhlo', 'sambhalo', 'sambhdo', 'saambhlo', 'saambhalo', 'सुनो', 'सुनिए', 'सुनिये', 'સાંભળો']);
+const ATTENTION = nfcSet(['sun', 'suno', 'suniye', 'sunie', 'sunijiye', 'listen', 'sambhlo', 'sambhalo', 'sambhdo', 'saambhlo', 'saambhalo', 'सुनो', 'सुनिए', 'सुनिये', 'સાંભળો']);
 /** Coming through, reaching, and the verb parts that go with them ("aa rahi hai", "aave che", "de raha hai"). */
-const COMING = wordSet([
+const COMING = nfcSet([
   'aa', 'aati', 'aata', 'aate', 'aaya', 'aya', 'aayi', 'aave', 'ave', 'aavi', 'avi', 'aavto', 'aavti', 'aavtu', 'avto', 'avti', 'aavyu', 'aavyo',
   'coming', 'come', 'comes', 'reaching', 'through', 'getting', 'de', 'di', 'deta', 'deti', 'raha', 'rahi', 'rahe', 'rha', 'rhi', 'rhe', 'pahunch', 'pahuch', 'pahunchi', 'pahuchi', 'pahunchti', 'pahonch', 'pahonchi', 'pahonche', 'pahonchyo', 'pohchi', 'pohnchi',
   'gaye', 'gaya', 'gayi', 'gai', 'gya', 'gyi', 'gone', 'liya', 'lia', 'lo', 'lijiye',
@@ -59,50 +59,50 @@ const COMING = wordSet([
   'पा', 'पाते', 'पाती', 'पाता', 'सकते', 'सकता', 'सकती', 'શકો', 'શકે', 'શકતા', 'શકતી',
 ]);
 /** "My": with "voice" the question is about the person's own voice ("meri awaaz nahi aa rahi kya?"). */
-const MY = wordSet(['my', 'mine', 'mera', 'meri', 'mere', 'mari', 'maro', 'maru', 'mara', 'मेरा', 'मेरी', 'मेरे', 'મારો', 'મારી', 'મારું', 'મારા']);
+const MY = nfcSet(['my', 'mine', 'mera', 'meri', 'mere', 'mari', 'maro', 'maru', 'mara', 'मेरा', 'मेरी', 'मेरे', 'મારો', 'મારી', 'મારું', 'મારા']);
 /** "Me", heard by the other ("can you hear me?", "aap mujhe sun rahe ho?", "tame mane sambhlo cho?"). */
-const ME = wordSet(['me', 'mujhe', 'mujhko', 'muje', 'mane', 'मुझे', 'मुझको', 'મને']);
+const ME = nfcSet(['me', 'mujhe', 'mujhko', 'muje', 'mane', 'मुझे', 'मुझको', 'મને']);
 /** The mic: "mic chal raha hai?", "is the mic working?", "માઇક ચાલે છે?". */
-const MIC = wordSet(['mic', 'mike', 'mics', 'microphone', 'माइक', 'मइक', 'માઇક', 'માઈક']);
+const MIC = nfcSet(['mic', 'mike', 'mics', 'microphone', 'माइक', 'मइक', 'માઇક', 'માઈક']);
 /** Working, with the mic ("mic kaam kar raha hai?"). Alone only the English "working?" ("is this working?"). */
-const WORKING = wordSet([
+const WORKING = nfcSet([
   'working', 'work', 'works', 'chal', 'chalu', 'chaalu', 'chalta', 'chalti', 'chale', 'chaale', 'kaam', 'kar', 'karta', 'karti', 'kare',
   'चल', 'चालू', 'चलता', 'काम', 'कर', 'करता', 'ચાલે', 'ચાલુ', 'કામ', 'કરે', 'કરતું',
 ]);
 /** "Is this working?" with no mic named: the words it may hold. */
-const WORKING_ASKED = wordSet(['working', 'works', 'is', 'it', 'this', 'that', 'still', 'now', 'everything']);
+const WORKING_ASKED = nfcSet(['working', 'works', 'is', 'it', 'this', 'that', 'still', 'now', 'everything']);
 /** "Testing, testing", "mic testing", "hello testing 1 2 3": checking that Mitra hears. */
-const TESTING = wordSet(['testing', 'test', 'टेस्टिंग', 'टेस्ट', 'ટેસ્ટિંગ', 'ટેસ્ટ']);
+const TESTING = nfcSet(['testing', 'test', 'टेस्टिंग', 'टेस्ट', 'ટેસ્ટિંગ', 'ટેસ્ટ']);
 /** "I". */
-const I = wordSet(['i', "i'm", 'im', 'main', 'mai', 'hu', 'मैं', 'हूँ', 'हूं', 'હું', 'છું']);
+const I = nfcSet(['i', "i'm", 'im', 'main', 'mai', 'hu', 'मैं', 'हूँ', 'हूं', 'હું', 'છું']);
 /** "You". */
-const YOU = wordSet([
+const YOU = nfcSet([
   'you', 'u', 'ya', 'aap', 'ap', 'aapko', 'apko', 'aapne', 'apne', 'tum', 'tu', 'tumhe', 'tumko', 'tumne', 'tame', 'tamne', 'tme',
   'आप', 'आपको', 'आपने', 'तुम', 'तू', 'तुम्हें', 'तुमको', 'तुमने', 'તમે', 'તમને', 'તું', 'આપ',
 ]);
 /** "Your". */
-const YOUR = wordSet([
+const YOUR = nfcSet([
   'your', 'yours', 'aapki', 'aapka', 'aapke', 'apki', 'apka', 'tumhari', 'tumhara', 'tumhare', 'teri', 'tera', 'tamaro', 'tamari', 'tamaru', 'tamara', 'taro', 'tari', 'taru',
   'आपकी', 'आपका', 'आपके', 'तुम्हारी', 'तुम्हारा', 'तुम्हारे', 'तेरी', 'तेरा', 'તમારો', 'તમારી', 'તમારું', 'તમારા', 'તારું', 'તારો', 'તારી', 'આપનું', 'આપનો',
 ]);
 /** Not. Sibling lists: NEGATION_TOKENS and NO_TOKENS in lib/intents/yesno.ts. */
-const NEG = wordSet([
+const NEG = nfcSet([
   'not', 'no', "can't", 'cant', 'cannot', "couldn't", 'couldnt', "don't", 'dont', "didn't", 'didnt', "isn't", 'isnt', "aren't", 'nahi', 'nahin', 'nai', 'nhi', 'na', 'nathi', 'nahi',
   'नहीं', 'नही', 'ना', 'न', 'નથી', 'નહીં', 'નહિ', 'ના',
 ]);
 /** Low, faint. */
-const LOW = wordSet(['low', 'soft', 'quiet', 'faint', 'kam', 'dhimi', 'dheemi', 'dhima', 'dheema', 'dhimo', 'dhimu', 'ochho', 'ocho', 'ochhi', 'ochi', 'ochhu', 'ochu', 'कम', 'धीमी', 'धीमा', 'ઓછો', 'ઓછી', 'ઓછું', 'ધીમો', 'ધીમી', 'ધીમું']);
+const LOW = nfcSet(['low', 'soft', 'quiet', 'faint', 'kam', 'dhimi', 'dheemi', 'dhima', 'dheema', 'dhimo', 'dhimu', 'ochho', 'ocho', 'ochhi', 'ochi', 'ochhu', 'ochu', 'कम', 'धीमी', 'धीमा', 'ઓછો', 'ઓછી', 'ઓછું', 'ધીમો', 'ધીમી', 'ધીમું']);
 /** Louder. */
-const LOUD = wordSet(['louder', 'loud', 'loudly', 'up', 'volume', 'zor', 'jor', 'zorse', 'jorse', 'jorthi', 'zorthi', 'motethi', 'oonchi', 'unchi', 'badhao', 'badhaiye', 'vadharo', 'ज़ोर', 'जोर', 'ऊँची', 'ऊंची', 'बढ़ाओ', 'બઢાવો', 'જોરથી', 'જોર', 'મોટેથી', 'ઊંચા', 'વધારો']);
+const LOUD = nfcSet(['louder', 'loud', 'loudly', 'up', 'volume', 'zor', 'jor', 'zorse', 'jorse', 'jorthi', 'zorthi', 'motethi', 'oonchi', 'unchi', 'badhao', 'badhaiye', 'vadharo', 'ज़ोर', 'जोर', 'ऊँची', 'ऊंची', 'बढ़ाओ', 'બઢાવો', 'જોરથી', 'જોર', 'મોટેથી', 'ઊંચા', 'વધારો']);
 /** Speak, say: they go with "louder" ("zor se bolo") and with a repeat. */
-const SPEAK = wordSet([
+const SPEAK = nfcSet([
   'speak', 'say', 'talk', 'tell', 'bolo', 'boliye', 'bolie', 'bol', 'bolna', 'bolte', 'bolti', 'kaho', 'kahiye', 'repeat', 'again', 'phir', 'fir', 'dobara', 'fari', 'farithi',
   'बोलो', 'बोलिए', 'बोलिये', 'बोल', 'बोलें', 'कहो', 'कहिए', 'दोबारा', 'फिर', 'બોલો', 'બોલ', 'બોલજો', 'બોલશો', 'કહો', 'ફરી', 'ફરીથી',
 ]);
 /** Words that make "samjha" a question ("kya samjha?", "did you get that?"), not "I understood". */
-const UNDERSTOOD_ASKED = wordSet(['kya', 'did', 'do', 'does', 'have', 'shu', 'su', 'क्या', 'શું']);
+const UNDERSTOOD_ASKED = nfcSet(['kya', 'did', 'do', 'does', 'have', 'shu', 'su', 'क्या', 'શું']);
 /** Understanding. */
-const UNDERSTAND = wordSet([
+const UNDERSTAND = nfcSet([
   'understand', 'understood', 'understanding', 'follow', 'following', 'get', 'got', 'samjha', 'samjhe', 'samjhi', 'samjh', 'samajh', 'samaj', 'samjhaa', 'samjho',
   'samjya', 'samjyu', 'samjay', 'samjaay', 'samjayu', 'samjanu', 'samjaayu', 'samjhayu', 'samjhyu',
   'समझा', 'समझे', 'समझी', 'समझ', 'समझें', 'સમજ્યા', 'સમજાયું', 'સમજાય', 'સમજ્યું', 'સમજ્યો', 'સમજ્યાં', 'સમજ', 'સમજી',
@@ -111,66 +111,66 @@ const UNDERSTAND = wordSet([
  * Thanks. Sibling thank-you lists: YES_NO_FILLER_TOKENS in lib/intents/yesno.ts, DONE_TAIL_PATTERN in
  * lib/intents/papers-said.ts, NAME_FILLERS and THANKS_TAIL in lib/parsers.ts.
  */
-const THANKS = wordSet([
+const THANKS = nfcSet([
   'thank', 'thanks', 'thankyou', 'thanku', 'thnx', 'thx', 'dhanyavad', 'dhanyavaad', 'dhanyawad', 'dhanyawaad', 'dhanyvad', 'shukriya', 'sukriya', 'shukria',
   'aabhar', 'abhar', 'aabhaar', 'meharbani', 'mehrbani',
   'धन्यवाद', 'शुक्रिया', 'आभार', 'मेहरबानी', 'थैंक', 'थैंक्स', 'थैंक्यू', 'આભાર', 'ધન્યવાદ', 'થેંક', 'થેંક્સ', 'થેન્ક્યુ', 'થેંક્યુ', 'થેન્ક', 'થેન્કયુ',
 ]);
 /** Greetings that are also "is anyone there?". "Hi" counts only first: "do hi hain" is "only two". */
-const HELLO_THERE = wordSet(['hello', 'hi', 'hey', 'hii', 'helo', 'hallo', 'hellow', 'हेलो', 'हैलो', 'हलो', 'हेल्लो', 'હેલો', 'હલો', 'હેલ્લો']);
+const HELLO_THERE = nfcSet(['hello', 'hi', 'hey', 'hii', 'helo', 'hallo', 'hellow', 'हेलो', 'हैलो', 'हलो', 'हेल्लो', 'હેલો', 'હલો', 'હેલ્લો']);
 /** Greetings. */
-const GREET = wordSet(['namaste', 'namastey', 'namaskar', 'namaskaar', 'pranam', 'morning', 'evening', 'afternoon', 'नमस्ते', 'नमस्कार', 'प्रणाम', 'નમસ્તે', 'નમસ્કાર', 'પ્રણામ']);
+const GREET = nfcSet(['namaste', 'namastey', 'namaskar', 'namaskaar', 'pranam', 'morning', 'evening', 'afternoon', 'नमस्ते', 'नमस्कार', 'प्रणाम', 'નમસ્તે', 'નમસ્કાર', 'પ્રણામ']);
 /** There, here, gone: "are you there?", "kya aap wahan ho?", "tame tya cho?", "kahan gaye?". */
-const THERE = wordSet([
+const THERE = nfcSet([
   'there', 'wahan', 'vahan', 'waha', 'vaha', 'wahaan', 'vahaan', 'tya', 'tyaa', 'tyan',
   'वहाँ', 'वहां', 'ત્યાં', 'ત્યા',
 ]);
 /** Where, and gone: "kahan gaye?", "where did you go?", "ક્યાં ગયા?". Not "where do I go?" (the office). */
-const WHERE = wordSet(['where', 'kahan', 'kahaan', 'kaha', 'kidhar', 'kyan', 'kya', 'कहाँ', 'कहां', 'किधर', 'ક્યાં']);
-const WENT = wordSet(['go', 'went']);
-const GONE = wordSet(['gone', 'gaye', 'gaya', 'gayi', 'gai', 'gya', 'gyi', 'गए', 'गये', 'गया', 'गई', 'ગયા', 'ગયું', 'ગયાં']);
+const WHERE = nfcSet(['where', 'kahan', 'kahaan', 'kaha', 'kidhar', 'kyan', 'kya', 'कहाँ', 'कहां', 'किधर', 'ક્યાં']);
+const WENT = nfcSet(['go', 'went']);
+const GONE = nfcSet(['gone', 'gaye', 'gaya', 'gayi', 'gai', 'gya', 'gyi', 'गए', 'गये', 'गया', 'गई', 'ગયા', 'ગયું', 'ગયાં']);
 /** Mitra called by name: "Mitra?", "Form Mitra". */
-const MITRA = wordSet(['mitra', 'mitraji', 'मित्र', 'મિત્ર']);
+const MITRA = nfcSet(['mitra', 'mitraji', 'मित्र', 'મિત્ર']);
 /** "Is anyone there?" in Hindi and Gujarati: "koi hai?", "koi che?". */
-const SOMEONE = wordSet(['koi', 'कोई', 'કોઈ']);
+const SOMEONE = nfcSet(['koi', 'कोई', 'કોઈ']);
 /** Name. */
-const NAME = wordSet(['name', 'naam', 'nam', 'naav', 'नाम', 'નામ']);
+const NAME = nfcSet(['name', 'naam', 'nam', 'naav', 'नाम', 'નામ']);
 /** How. "Kem" is also "why", so it asks after the person only with "you" or "cho" ("kem cho"). */
-const HOW = wordSet(['how', 'kaise', 'kaisi', 'kaisa', 'kem', 'kevu', 'kevi', 'कैसे', 'कैसी', 'कैसा', 'કેમ', 'કેવું', 'કેવી']);
+const HOW = nfcSet(['how', 'kaise', 'kaisi', 'kaisa', 'kem', 'kevu', 'kevi', 'कैसे', 'कैसी', 'कैसा', 'કેમ', 'કેવું', 'કેવી']);
 /** "Kya haal hai", "majama?": how are you. */
-const WELL = wordSet(['haal', 'hal', 'haalchaal', 'majama', 'majamaa', 'maja', 'majame', 'हाल', 'हालचाल', 'મજામાં', 'મજા']);
+const WELL = nfcSet(['haal', 'hal', 'haalchaal', 'majama', 'majamaa', 'maja', 'majame', 'हाल', 'हालचाल', 'મજામાં', 'મજા']);
 /** "Is": "koi hai?" asks whether anyone is there; "kaise hai" is not "how are you". */
-const IS = wordSet(['hai', 'che', 'chhe', 'है', 'છે']);
+const IS = nfcSet(['hai', 'che', 'chhe', 'है', 'છે']);
 /** The verb "to be" for "you": "kaise ho", "kem cho", "how are you". */
-const BE_YOU = wordSet(['are', 'r', 'ho', 'hain', 'hai', 'cho', 'chho', 'chhe', 'che', 'हो', 'हैं', 'छो', 'છો', 'છે']);
+const BE_YOU = nfcSet(['are', 'r', 'ho', 'hain', 'hai', 'cho', 'chho', 'chhe', 'che', 'हो', 'हैं', 'छो', 'છો', 'છે']);
 /** Wait words. */
-const WAIT = wordSet([
+const WAIT = nfcSet([
   'wait', 'waiting', 'hold', 'hang', 'ruko', 'rukiye', 'rukie', 'ruk', 'rukna', 'rukjao', 'rukho', 'thehro', 'thehriye', 'thobho', 'thobo', 'thobhjo', 'thobhjo', 'thobhi',
   'ubha', 'ubho', 'raah', 'rah', 'intezaar', 'intezar', 'intjar',
   'रुको', 'रुकिए', 'रुकिये', 'रुक', 'ठहरो', 'ठहरिए', 'इंतज़ार', 'इंतजार', 'થોભો', 'થોભજો', 'થોભી', 'રોકો', 'રોકાઓ', 'ઊભા', 'ઉભા', 'રાહ',
 ]);
 /** A stretch of time: a wait only with a count before it ("one second", "ek minute"), never "second" alone (the second word). */
-const SPAN = wordSet(['minute', 'minutes', 'min', 'mins', 'minit', 'second', 'seconds', 'sec', 'secs', 'moment', 'pal', 'मिनट', 'सेकंड', 'सेकेंड', 'पल', 'મિનિટ', 'સેકન્ડ', 'પળ']);
+const SPAN = nfcSet(['minute', 'minutes', 'min', 'mins', 'minit', 'second', 'seconds', 'sec', 'secs', 'moment', 'pal', 'मिनट', 'सेकंड', 'सेकेंड', 'पल', 'મિનિટ', 'સેકન્ડ', 'પળ']);
 /** "A while": a wait only after "a little" ("thodi der", "thodi vaar"). "Ek vaar" is "once" ("ek vaar fari bolo"). */
-const WHILE = wordSet(['der', 'vaar', 'var', 'देर', 'વાર']);
-const LITTLE = wordSet(['thoda', 'thodi', 'thodu', 'thodo', 'zara', 'jara', 'थोड़ा', 'थोड़ी', 'ज़रा', 'जरा', 'થોડી', 'થોડું', 'થોડો', 'થોડા', 'જરા']);
+const WHILE = nfcSet(['der', 'vaar', 'var', 'देर', 'વાર']);
+const LITTLE = nfcSet(['thoda', 'thodi', 'thodu', 'thodo', 'zara', 'jara', 'थोड़ा', 'थोड़ी', 'ज़रा', 'जरा', 'થોડી', 'થોડું', 'થોડો', 'થોડા', 'જરા']);
 /** A count before a span of time: "one second", "ek minute", "two minutes", "just a moment". */
-const SPAN_COUNT = wordSet([
+const SPAN_COUNT = nfcSet([
   'one', 'a', 'an', 'just', 'two', 'three', 'few', 'ek', 'do', 'teen', 'be', 'thoda', 'thodi', 'thodu', 'thodo', 'zara', 'jara', '1', '2', '3', 'एक', 'दो', 'थोड़ा', 'थोड़ी', 'ज़रा', 'जरा', 'એક', 'બે', 'થોડી', 'થોડું', 'થોડો', 'થોડા', 'જરા',
 ]);
 /** Words that tie a span of time or a wait to what follows ("one minute walk", "ek minute ka kaam", "be minute nu", "wait list"). */
-const TIED = wordSet([
+const TIED = nfcSet([
   'walk', 'walking', 'drive', 'driving', 'ride', 'away', 'from', 'to', 'of', 'for', 'ago', 'late', 'early', 'before', 'after', 'later', 'distance', 'far', 'list',
   'ka', 'ki', 'ke', 'ni', 'nu', 'no', 'ma', 'maa', 'mein', 'me', 'se', 'thi', 'par', 'pe', 'pehle', 'baad', 'door', 'dur', 'pachhi', 'pahela',
   'का', 'की', 'के', 'में', 'से', 'पर', 'पहले', 'बाद', 'दूर', 'નું', 'ની', 'નો', 'માં', 'થી', 'પર', 'પહેલાં', 'પછી', 'દૂર',
 ]);
 /** A yes or a no, as people open a sentence. */
-const YES_NO = wordSet([
+const YES_NO = nfcSet([
   'yes', 'yeah', 'yep', 'yup', 'ok', 'okay', 'haan', 'han', 'ha', 'haa', 'hanji', 'haanji', 'achha', 'accha', 'acha', 'theek', 'thik', 'no', 'nope', 'nahi', 'nahin', 'na',
   'हाँ', 'हां', 'हा', 'ठीक', 'अच्छा', 'ओके', 'नहीं', 'नही', 'ना', 'હા', 'હાં', 'હાજી', 'ઠીક', 'ઓકે', 'ના', 'નહીં', 'અચ્છા',
 ]);
 /** Words that say nothing by themselves: question words, "is", "it", "clearly", "please", "sir", "ji", "arre". */
-const FILLER = wordSet([
+const FILLER = nfcSet([
   'is', 'am', 'was', 'can', 'could', 'do', 'does', 'did', 'will', 'would', 'have', 'has', 'it', "it's", 'its', 'that', 'this', 'the', 'what', "what's", 'whats', 'to', 'of',
   'properly', 'clearly', 'clear', 'well', 'fine', 'good', 'doing', 'everything', 'anything', 'nothing', 'anyone', 'anybody', 'right', 'now', 'on', 'still', 'very', 'much', 'lot', 'so', 'and', 'also', 'from', 'side', 'for', 'with', 'out',
   'please', 'pls', 'plz', 'sir', 'madam', 'maam', "ma'am", 'ji', 'jee', 'yaar', 'yar', 'bhai', 'bhaiya', 'ben', 'behen', 'bahen', 'didi', 'saheb', 'sahab', 'arre', 'arey', 'oh', 'o', 'umm', 'um', 'uh', 'hmm', 'hm', 'sorry', 'form', 'mam', 'me',
@@ -187,15 +187,15 @@ const FILLER = wordSet([
  * A tag at the end that asks "right?" rather than saying "not": "awaaz aa rahi hai na?", "aap ho na?", "avaj aave che ne?",
  * "aa rahi hai ki nahi?", "aave che ke nahi?". Dropped before the words are read, so it is neither a no nor "can't hear".
  */
-const TAG = wordSet(['na', 'naa', 'ne', 'ना', 'ને', 'ના']);
+const TAG = nfcSet(['na', 'naa', 'ne', 'ना', 'ને', 'ના']);
 /** The "na" that softens a wait ("ruko na", "ek minute na bhai"): it belongs to the opener, not to what follows. */
-const SOFT_TAG = wordSet(['na', 'naa', 'ना', 'ના']);
+const SOFT_TAG = nfcSet(['na', 'naa', 'ना', 'ના']);
 /** "Bilkul na", "एकदम ना": not at all. The "na" after these is the no itself. */
-const NOT_AT_ALL = wordSet(['bilkul', 'ekdam', 'ekdum', 'kabhi', 'बिल्कुल', 'बिलकुल', 'एकदम', 'कभी', 'બિલકુલ', 'એકદમ', 'ક્યારેય']);
-const OR = wordSet(['ke', 'ki', 'ya', 'or', 'कि', 'की', 'के', 'या', 'કે']);
-const OR_NOT = wordSet(['nahi', 'nahin', 'nai', 'nhi', 'not', 'nathi', 'na', 'नहीं', 'नही', 'ना', 'નથી', 'નહીં', 'નહિ', 'ના']);
+const NOT_AT_ALL = nfcSet(['bilkul', 'ekdam', 'ekdum', 'kabhi', 'बिल्कुल', 'बिलकुल', 'एकदम', 'कभी', 'બિલકુલ', 'એકદમ', 'ક્યારેય']);
+const OR = nfcSet(['ke', 'ki', 'ya', 'or', 'कि', 'की', 'के', 'या', 'કે']);
+const OR_NOT = nfcSet(['nahi', 'nahin', 'nai', 'nhi', 'not', 'nathi', 'na', 'नहीं', 'नही', 'ना', 'નથી', 'નહીં', 'નહિ', 'ના']);
 /** Words of address that may follow the tag: "aap ho na ji?", "awaaz aa rahi hai na bhai?". */
-const ADDRESS = wordSet(['ji', 'jee', 'yaar', 'yar', 'bhai', 'bhaiya', 'ben', 'behen', 'bahen', 'didi', 'sir', 'madam', 'maam', 'saheb', 'sahab', 'जी', 'भाई', 'बहन', 'दीदी', 'सर', 'मैडम', 'જી', 'ભાઈ', 'બેન', 'સર', 'મેડમ', 'સાહેબ']);
+const ADDRESS = nfcSet(['ji', 'jee', 'yaar', 'yar', 'bhai', 'bhaiya', 'ben', 'behen', 'bahen', 'didi', 'sir', 'madam', 'maam', 'saheb', 'sahab', 'जी', 'भाई', 'बहन', 'दीदी', 'सर', 'मैडम', 'જી', 'ભાઈ', 'બેન', 'સર', 'મેડમ', 'સાહેબ']);
 /**
  * "એક મિનિટ, ના", "ruko, na": a "na" after a pause (a comma or a stop), with no "?" after it, is the no itself, not the
  * "right?" tag ("ना" and "ના" both).
@@ -323,7 +323,7 @@ export function notUnderstood(text: string): boolean {
 }
 
 /** Words of hearing, the voice or the mic that also say other things: "sun" (a word and a name), "Mike", "a court hearing". */
-const NOT_ONLY_HEARING = wordSet(['sun', 'sunn', 'suna', 'suni', 'sune', 'mike', 'voice', 'hearing', 'heard', 'sound', 'audio']);
+const NOT_ONLY_HEARING = nfcSet(['sun', 'sunn', 'suna', 'suni', 'sune', 'mike', 'voice', 'hearing', 'heard', 'sound', 'audio']);
 /**
  * Words that only ever speak of hearing, the voice or the mic: "awaaz", "avaj", "hear", "sunai", "sambhlay", "mic". Not
  * "sun", "suna" (a word and a name), "Mike" (a name), "voice" ("voice training course"), "hearing" ("a court hearing"),
@@ -341,7 +341,7 @@ export function aboutHearing(text: string): boolean {
 }
 
 /** No words that may be said with a check-in ("no wait", "nahi ruko"). */
-const NO_WORDS = wordSet(['no', 'nope', 'nahi', 'nahin', 'nai', 'nhi', 'na', 'nathi', 'नहीं', 'नही', 'ना', 'ના', 'નહીં', 'નહિ', 'નથી']);
+const NO_WORDS = nfcSet(['no', 'nope', 'nahi', 'nahin', 'nai', 'nhi', 'na', 'nathi', 'नहीं', 'नही', 'ना', 'ના', 'નહીં', 'નહિ', 'નથી']);
 /** The no word said with a check-in, or null: "no wait", "nahi ruko" at a read-back or the review is that no (lib/intents/). */
 export function noWord(text: string): string | null {
   // "Ruko na", "ek minute na bhai, ek second", "થોભો ના": a "na" at the end, or straight after a wait word, softens the wait
@@ -354,7 +354,7 @@ export function noWord(text: string): string | null {
 }
 
 /** Wait words that also say other things: "waiting for admission", "I hold a ration card", "main rah raha hoon". */
-const WAITS_WITH_MORE = wordSet(['waiting', 'hold', 'hang', 'rah', 'raah']);
+const WAITS_WITH_MORE = nfcSet(['waiting', 'hold', 'hang', 'rah', 'raah']);
 /**
  * Where a wait or a call to Mitra that opens a sentence ends: on its own word ("wait", "hold on", "ek minute", "Mitra ji").
  * Not on words that also say other things: "waiting for admission", "I hold a ration card", "hold my aadhaar", "main rah
