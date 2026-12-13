@@ -26,7 +26,7 @@ describe('corrections: letter counts', () => {
     const gu = fix('રુદ્ર મહેન્દ્રભાઈ પટેલ', 'ના, રુદ્રમાં બે A');
     expect(gu).toMatchObject({ kind: 'changed', name: { value: 'રુદ્રા મહેન્દ્રભાઈ પટેલ', local: 'રુદ્રા મહેન્દ્રભાઈ પટેલ' } });
     const hi = fix('रुद्र महेंद्रभाई पटेल', 'नहीं, रुद्र में दो ए');
-    expect(hi).toMatchObject({ kind: 'changed', name: { value: 'रुद्रा महेंद्रभाई पटेल', local: 'રુદ્રા મહેંદ્રભાઈ પટેલ' } });
+    expect(hi).toMatchObject({ kind: 'changed', name: { value: 'रुद्रा महेंद्रभाई पटेल', local: 'રુદ્રા મહેન્દ્રભાઈ પટેલ' } });
     const en = fix(RMP, 'No, Rudra with two As');
     expect(en).toMatchObject({ kind: 'changed', name: { value: 'Rudraa Mahendrabhai Patel' }, changed: [{ latin: 'RUDRAA', local: 'રુદ્રા' }] });
     // The words that did not change keep their spelling exactly.

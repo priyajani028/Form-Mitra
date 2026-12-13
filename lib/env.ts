@@ -104,6 +104,14 @@ export interface Env {
   /** How long a sent form is kept for the counter, in hours: 1 to SUBMISSION_TTL_MAX_HOURS (the privacy answer promises that). */
   submissionTtlHours: number;
   /**
+   * FORM_DATA_KEY: 32 random bytes in base64, the key every stored form is encrypted with (lib/seal.ts). Needed with Supabase:
+   * without it nothing is saved, so nothing is ever stored unencrypted. Without Supabase, the in-memory store uses a random
+   * key made when the server starts (its forms are lost on restart anyway). Kept as given (trimmed); lib/seal.ts parses it.
+   */
+  formDataKey: string;
+  /** FORM_DATA_KEY_PREVIOUS: the key before the last rotation, only to read forms written with it. Empty: none. */
+  formDataKeyPrevious: string;
+  /**
    * How many proxies in front of the app add themselves to X-Forwarded-For (TRUST_PROXY, 0 to 5). The rate limits take the
    * address that many hops from the right (lib/server.ts clientIp), never the left one a client can write. 0: the app is
    * reached directly and only the connection's own address counts. Default 1 on Vercel (its edge sets the header), else 0.
@@ -197,20 +205,58 @@ function counterPathFrom(v: string | undefined, problems: string[]): string {
   return '';
 }
 
+/**
+ * FORM_DATA_KEY and FORM_DATA_KEY_PREVIOUS: standard or URL-safe base64 of exactly 32 bytes, with or without the one "=".
+ * The last character holds 2 bits of the key and 4 zero bits, so only canonical encodings pass. scripts/check-keys.mjs
+ * keeps a copy of this check (tests/seal.test.ts compares the two).
+ */
+export const FORM_DATA_KEY_RE = /^[A-Za-z0-9+/_-]{42}[AEIMQUYcgkosw048]=?$/;
+/** Fewer distinct bytes than this is a placeholder or a pattern, never 32 random bytes (those have about 30). */
+export const FORM_DATA_KEY_MIN_DISTINCT = 16;
+
+/** The 32 bytes of a FORM_DATA_KEY value, or why it cannot be one. Never says the value. */
+export function formDataKeyBytes(raw: string | undefined): Uint8Array | 'missing' | 'format' | 'weak' {
+  const v = (raw ?? '').trim();
+  if (!v) return 'missing';
+  if (!FORM_DATA_KEY_RE.test(v)) return 'format';
+  const bin = atob(v.replace(/-/g, '+').replace(/_/g, '/').replace(/=$/, ''));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  if (bytes.length !== 32) return 'format';
+  return new Set(bytes).size < FORM_DATA_KEY_MIN_DISTINCT ? 'weak' : bytes;
+}
+
+const KEY_HOWTO = 'make one with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'base64\'))"';
+
+/** The form data keys, reported (never printed) when they cannot be used. With Supabase, no usable key means nothing is saved. */
+function formDataKeys(src: Source, supabase: boolean, problems: string[]): Pick<Env, 'formDataKey' | 'formDataKeyPrevious'> {
+  const formDataKey = (src.FORM_DATA_KEY ?? '').trim();
+  const formDataKeyPrevious = (src.FORM_DATA_KEY_PREVIOUS ?? '').trim();
+  const cur = formDataKeyBytes(formDataKey);
+  if (cur === 'missing' && supabase) problems.push(`FORM_DATA_KEY is empty: with Supabase set, no form can be saved until it is (forms are never stored unencrypted); ${KEY_HOWTO}`);
+  else if (typeof cur === 'string' && cur !== 'missing') {
+    problems.push(`FORM_DATA_KEY must be 32 random bytes in base64${supabase ? ': no form can be saved until it is' : ': the in-memory store uses a random key instead'}; ${KEY_HOWTO}`);
+  }
+  const prev = formDataKeyBytes(formDataKeyPrevious);
+  if (typeof prev === 'string' && prev !== 'missing') problems.push('FORM_DATA_KEY_PREVIOUS must be 32 random bytes in base64: forms written with the old key cannot be opened until it is');
+  return { formDataKey, formDataKeyPrevious };
+}
+
 /** The store and the counter staff's sign-in. A half-set Supabase pair is reported: the app then keeps forms in memory. */
-function storeAndCounter(src: Source, problems: string[]): Pick<Env, 'supabaseUrl' | 'supabaseServiceKey' | 'counterUsers' | 'counterPath' | 'counterSessionSecret' | 'submissionTtlHours'> {
+function storeAndCounter(src: Source, problems: string[]): Pick<Env, 'supabaseUrl' | 'supabaseServiceKey' | 'counterUsers' | 'counterPath' | 'counterSessionSecret' | 'submissionTtlHours' | 'formDataKey' | 'formDataKeyPrevious'> {
   const supabaseUrl = supabaseUrlFrom(src.SUPABASE_URL, problems);
   const supabaseServiceKey = (src.SUPABASE_SERVICE_ROLE_KEY ?? '').trim();
   if (!!src.SUPABASE_URL !== !!supabaseServiceKey) problems.push('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set together; forms are kept in memory until both are');
   const counterSessionSecret = (src.COUNTER_SESSION_SECRET ?? '').trim();
   if (counterSessionSecret && counterSessionSecret.length < 32) problems.push('COUNTER_SESSION_SECRET must be at least 32 characters; one is derived from COUNTER_USERS instead');
+  const supabase = !!(supabaseUrl && supabaseServiceKey);
   return {
-    supabaseUrl: supabaseUrl && supabaseServiceKey ? supabaseUrl : '',
-    supabaseServiceKey: supabaseUrl && supabaseServiceKey ? supabaseServiceKey : '',
+    supabaseUrl: supabase ? supabaseUrl : '',
+    supabaseServiceKey: supabase ? supabaseServiceKey : '',
     counterUsers: (src.COUNTER_USERS ?? '').trim(),
     counterPath: counterPathFrom(src.COUNTER_PATH, problems),
     counterSessionSecret: counterSessionSecret.length >= 32 ? counterSessionSecret : '',
     submissionTtlHours: ttlHours(src.SUBMISSION_TTL_HOURS, problems),
+    ...formDataKeys(src, supabase, problems),
   };
 }
 

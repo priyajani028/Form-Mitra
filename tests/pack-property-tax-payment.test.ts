@@ -44,7 +44,9 @@ describe('property tax payment: the pack', () => {
   it('reads the tenement number like the transfer form: digits, long numbers allowed, its box on the tax bill', () => {
     const mine = sk.fields[0];
     const transfer = getSkill('property-name-transfer')!.fields.find((f) => f.id === 'tenement_no')!;
-    expect(mine).toMatchObject({ type: 'digits', allowLongNumbers: true, labelKey: transfer.labelKey, askKey: transfer.askKey, where: transfer.where });
+    expect(mine).toMatchObject({ type: 'digits', allowLongNumbers: true, labelKey: transfer.labelKey, askKey: transfer.askKey, where: { doc: transfer.where!.doc, box: transfer.where!.box } });
+    // Both forms also read it from the last paid receipt brought in place of the bill, at the same spot.
+    expect(mine.where!.alts).toEqual({ tax_receipt: transfer.where!.alts!.tax_receipt });
     expect(longNumbersAllowed(ID, 'tenement_no')).toBe(true);
     expect(longNumbersAllowed(ID, 'taxpay_owner')).toBe(false);
     // A 12-digit tenement number stays; a mobile number said at the same question is still hidden.
@@ -156,11 +158,42 @@ describe('property tax payment, end to end', () => {
   });
 });
 
+describe('property tax payment: the bill and the last receipt are two papers (QA-09)', () => {
+  const atPapers = (lang: Lang) => run(tap(lang).session, lang === 'en' ? 'yes' : lang === 'hi' ? 'हाँ' : 'હા', ...getSkill(ID)!.gates.map(() => (lang === 'en' ? 'yes' : lang === 'hi' ? 'हाँ' : 'હા')));
+  it('naming the receipt never marks the bill, in each language', () => {
+    for (const [lang, said] of [
+      ['en', 'I have the property tax receipt'], ['en', 'I have the tax receipt'],
+      ['hi', 'प्रॉपर्टी टैक्स की रसीद है'], ['hi', 'टैक्स रसीद है'],
+      ['gu', 'મિલકત વેરાની પાવતી છે'], ['gu', 'વેરાની પાવતી છે'],
+    ] as [Lang, string][]) {
+      const s = atPapers(lang);
+      expect(s.step, said).toBe('DOCS');
+      const o = say(s, said);
+      expect(o.session.docs, said).toEqual({ taxpay_receipt: true });
+      expect(o.session.alts ?? {}, said).toEqual({});
+    }
+  });
+  it('without the bill, the last paid receipt stands in for it (and is the receipt too); without either, the form stops', () => {
+    const offer = say(atPapers('en'), "I don't have the property tax bill");
+    expect(offer.session.blocked).toBe(false);
+    expect(offer.session.altAsk).toEqual({ doc: 'property_tax_bill' });
+    const o = say(offer.session, 'I have the property tax receipt');
+    expect(o.session.blocked).toBe(false);
+    expect(o.session.docs).toEqual({ property_tax_bill: true, taxpay_receipt: true });
+    expect(o.session.alts).toEqual({ property_tax_bill: 'tax_receipt' });
+    expect(checklist(o.session).map((c) => [c.id, c.have, c.alt])).toEqual([['property_tax_bill', true, 'tax_receipt'], ['taxpay_receipt', true, undefined]]);
+    const stop = say(offer.session, 'no');
+    expect(stop.session.blocked).toBe(true);
+    expect(keys(stop)).toContain('stop.no_form_alt');
+    expect(texts(stop)).toContain(t('en', 'prove.tax_record'));
+  });
+});
+
 describe('property tax payment: questions about the papers', () => {
   it('answers from its own texts where the transfer form\'s would not fit', () => {
     const bill = sk.documents[0];
-    for (const topic of ['why', 'where', 'lost', 'copy', 'match'] as const) expect(kbKey(bill, topic)).toBe(`kb.taxpay_bill.${topic}`);
-    expect(kbKey(bill, 'alt')).toBe('kb.property_tax_bill.alt');
+    // "What else can I bring?" too: the transfer form takes a paid receipt, but a receipt does not show the period to be paid.
+    for (const topic of ['why', 'where', 'lost', 'copy', 'match', 'alt'] as const) expect(kbKey(bill, topic)).toBe(`kb.taxpay_bill.${topic}`);
     expect(kbAnswer(ID, 'en', 'I lost the receipt')).toBe('kb.taxpay_receipt.lost');
     expect(kbAnswer(ID, 'hi', 'रसीद की फोटोकॉपी चलेगी?')).toBe('kb.taxpay_receipt.copy');
     expect(t('en', 'kb.taxpay_bill.match')).toMatch(/separate form/);

@@ -465,7 +465,7 @@ describe('a short acknowledgement before the next question (contract C3: an id, 
     expect(keys(r.out)).toEqual(['ack.got_it', 'readback.person_name']);
   });
   it('is said after papers are noted, and before a chosen form\'s question, in the session language', async () => {
-    const docs = await turn(atDocs('gu'), 'આધાર છે પણ જૂનો દાખલો નથી', server({ intent: 'doc', docs: { child_aadhaar: true, old_certificate: false }, ack: 'noted', confidence: 0.9 }));
+    const docs = await turn(atDocs('gu'), 'જૂનો દાખલો છે પણ આધાર નથી', server({ intent: 'doc', docs: { old_certificate: true, child_aadhaar: false }, ack: 'noted', confidence: 0.9 }));
     expect(docs.out.say[0]).toMatchObject({ key: 'ack.noted', text: t('gu', 'ack.noted') });
     const form = await turn(newSession('en'), 'income certificate please', server({ intent: 'service', service: 'income-certificate', ack: 'good', confidence: 0.9 }));
     expect(keys(form.out)[0]).toBe('ack.good');

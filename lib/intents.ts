@@ -1,10 +1,11 @@
 import type { FieldType, Interp, Lang, Skill, Step } from './types';
 import { paperKind, routeRequest } from './skills';
-import { askingParts, asksInWords, COUNTER_FAQ, faqTopic, looksLikeQuestion, matchFaq } from './faq';
+import { askingParts, asksFor, asksInWords, COUNTER_FAQ, faqTopic, isCheckIn, LIKING_SAID, looksLikeQuestion, matchFaq, OFF_TOPIC_NAMES, offTopicHits, sentenceParts } from './faq';
 import { KB_EXTRA, kbMatch, papersHeard } from './kb';
 import { allKinds, formAlts, kindsHeard } from './papers';
 import { t } from './i18n';
 import { mentionsNamePart } from './corrections';
+import { aboutHearing, checkIn, checkInOf, noWord, notUnderstood, untagged, waitOpener } from './checkin';
 
 export interface IntentCtx {
   step: Step;
@@ -30,8 +31,11 @@ const NO = new Set([
   'ना', 'नहीं', 'नही', 'गलत', 'नहीं है',
   'no', 'nope', 'wrong', 'nahi', 'nahin', 'na',
 ]);
-/** Yes words that a no-word turns around: "ठीक नहीं", "ઠીક નથી", "सही नहीं है", "not correct" are a no. */
-const TURNED_BY_NO = new Set(['ठीक', 'ઠીક', 'सही', 'સાચું', 'સાચુ', 'બરાબર', 'बिल्कुल', 'correct', 'right']);
+/**
+ * Yes words that a no-word turns around: "ठीक नहीं", "ઠીક નથી", "सही नहीं है", "not correct" are a no. "जी" and "જી" beside a
+ * no are polite, not a yes: "नहीं जी, बिल्कुल नहीं", "जी नहीं", "ના જી" are a no (QA-15).
+ */
+const TURNED_BY_NO = new Set(['ठीक', 'ઠીક', 'सही', 'સાચું', 'સાચુ', 'બરાબર', 'बिल्कुल', 'correct', 'right', 'जी', 'જી']);
 /** The words that turn them: the no-words, and "not", "isn't", "don't", "nathi", "never". */
 const TURNERS = new Set([...Array.from(NO), 'not', "isn't", 'isnt', "don't", 'dont', 'nathi', 'never']);
 
@@ -43,6 +47,53 @@ const SOFT_YES = new Set([
   'theek', 'thik', 'thek', 'barobar', 'barabar', 'yup', 'sahi', 'bilkul', 'sachu', 'saachu', 'perfect', 'alright', 'fine', 'chalega', 'chalse',
   'હો', 'બરોબર', 'ચાલશે', 'चलेगा',
 ]);
+/** The soft yes words that say "it will do": with anything else named ("ઝેરોક્ષ ચાલશે", "photocopy chalega") they ask whether that will do. */
+const WILL_DO_SOFT = new Set(['chalega', 'chalegi', 'chalse', 'chalshe', 'ચાલશે', 'चलेगा', 'चलेगी']);
+/** Words that may stand with a "will do" and still leave it a soft yes: "ye chalega", "aa chalse", "sab chalega", "હા, ચાલશે". */
+const WILL_DO_BARE = new Set(['ye', 'yeh', 'yah', 'woh', 'wo', 'vo', 'aa', 'e', 'this', 'that', 'it', 'one', 'bhi', 'pan', 'to', 'toh', 'यह', 'ये', 'वो', 'वह', 'भी', 'तो', 'આ', 'એ', 'પણ', 'તો']);
+/** The Gujarati tag that asks "won't it?" at the end: "ચાલશે ને", "chalse ne". */
+const ASK_TAG = new Set(['ne', 'ને']);
+/** "Right?" tags said with a soft yes ("chalega na?"): nothing named. */
+const TAG_WORDS = new Set(['na', 'naa', 'ना', 'ના']);
+
+/**
+ * A sentence that asks something, by a question word, a "?", a tag ("ke nahi", "ya nahi") or the Gujarati "ને" at the end.
+ * A soft yes said so ("ઝેરોક્ષ ચાલશે?", "theek hai?", "chalse ne") is a question, never a yes (QA-04).
+ */
+function asksSoftly(text: string): boolean {
+  const toks = tokenize(text);
+  return asksQuestion(text) || ASK_TAG.has(toks[toks.length - 1] ?? '');
+}
+
+/**
+ * A soft yes ("chalega", "ચાલશે", "theek hai") that asks instead of answering: said as a question ("ઝેરોક્ષ ચાલશે?",
+ * "theek hai?", "chalse ne"), or a "will it do" about something named ("photocopy chalega", "xerox chalse"). "Will X do?"
+ * is a question about X. Never with a plain yes word ("haan, chalega"), and never a part that only answers.
+ * `bare`: nothing but yes words and filler, so there is nothing to answer ("ચાલશે?", "theek hai?").
+ */
+/**
+ * A sentence that asks, by its words, and holds no yes word at all ("will a photocopy do?", "is it free?"): never a yes,
+ * whatever a model calls it. A plain yes said with a rising tone ("correct?", "ok?") holds its yes word.
+ */
+export function asksWithoutYes(text: string): boolean {
+  return asksInWords(text) && !tokenize(text).some((tk) => YES.has(tk) || SOFT_YES.has(tk) || DOC_YES.has(tk));
+}
+
+export function softYesAsked(text: string): { asked: boolean; bare: boolean } {
+  const toks = tokenize(text);
+  const none = { asked: false, bare: false };
+  if (!toks.some((tk) => SOFT_YES.has(tk) || WILL_DO_SOFT.has(tk)) || toks.some((tk) => YES.has(tk) && !TURNED_BY_NO.has(tk))) return none;
+  const filler = (tk: string) => YES.has(tk) || SOFT_YES.has(tk) || WILL_DO_SOFT.has(tk) || YES_NO_FILLER.has(tk) || ASK_TAG.has(tk) || BARE_YES_NO.has(tk) || TAG_WORDS.has(tk);
+  const bare = toks.every((tk) => filler(tk) || WILL_DO_BARE.has(tk));
+  const named = toks.some((tk) => WILL_DO_SOFT.has(tk)) && !bare;
+  return asksSoftly(text) || named ? { asked: true, bare: toks.every(filler) } : none;
+}
+
+/** A part that asks whether something will do ("ઝેરોક્ષ ચાલશે?", "photocopy chalega"), not a bare "ચાલશે?". */
+function willDoAsks(part: string): boolean {
+  const w = softYesAsked(part);
+  return w.asked && !w.bare;
+}
 
 const has = (low: string, words: string[]) => words.some((w) => low.includes(w));
 
@@ -103,6 +154,41 @@ const WHY = ['કેમ', 'શા માટે', 'શું કામ', 'क्�
 const WHAT = ['શું છે', 'આ શું', 'એટલે શું', 'क्या है', 'यह क्या', 'क्या होता', 'what is', 'what does', 'what'];
 const DONT_HAVE = ['નથી', 'નહીં હોય', 'नहीं है', 'नही है', "don't have", 'dont have', 'do not have', 'not have', 'no idea', "don't know", 'khabar nahi'];
 const SKIP = ['છોડો', 'છોડી દો', 'skip', 'छोड़', 'छोड़ो'];
+/**
+ * "I don't know", "पता नहीं", "मालूम नहीं", "ખબર નથી", "not sure", "shayad": the person does not know. Where a yes or no is asked
+ * it decides nothing (QA-05): never the "no" its "नहीं" or "નથી" sounds like (that failed or passed a rule, or marked the papers
+ * missing). Where a value is asked it is "I don't know it" (left for the employee), as before.
+ */
+const DONT_KNOW: RegExp[] = [
+  /\b(?:do\s*n'?t|do\s+not|did\s*n'?t|did\s+not)\s+(?:really\s+)?know\b/u, /\bdunno\b/u, /\bno\s+(?:idea|clue)\b/u, /\bnot\s+(?:really\s+|quite\s+|very\s+|so\s+|too\s+)?(?:sure|certain)\b/u, /\bwho\s+knows\b/u,
+  /\b(?:do\s*n'?t|do\s+not|can'?t|cannot|can\s+not)\s+(?:remember|recall|say)\b/u,
+  /\b(?:pata|pta|maloom|malum|maaloom|maalum|yaad|yad|pakka|pakki|khabar|khabr|khyal|khyaal|khatri)\s+(?:nahi|nahin|nai|nhi|nathi)\b/u,
+  /\b(?:nahi|nahin|nai|nhi)\s+(?:pata|pta|maloom|malum|maaloom|maalum|yaad)\b/u, /\b(?:kya|kia)\s+pata\b/u, /\b(?:shu|su)\s+khabar\b/u,
+  /(?:पता|मालूम|याद|पक्का|खबर|ख़बर|ज्ञात)\s*(?:नहीं|नही)/u, /(?:नहीं|नही)\s*(?:पता|मालूम|याद)/u, /क्या\s+पता/u,
+  /(?:ખબર|ખ્યાલ|યાદ|ખાતરી|જાણ)\s*(?:નથી|નહીં|નહિ)/u, /શું\s+ખબર/u,
+];
+/** "Maybe", "शायद", "કદાચ": no yes or no either, but not "I don't know it" where a value is asked. */
+const MAYBE: RegExp[] = [/\b(?:maybe|perhaps|shayad|shaayad|kadach|kadaach)\b/u, /शायद/u, /કદાચ/u];
+/** Words that may stand with "I don't know" without saying anything more: "mujhe pata nahi", "ना, मुझे नहीं पता", "sorry, no idea". */
+const DONT_KNOW_FILLER = new Set([
+  'i', "i'm", 'im', 'am', 'me', 'really', 'exactly', 'actually', 'sorry', 'sir', 'madam', 'maam', 'ji', 'jee', 'bhai', 'ben', 'it', 'that', 'for', 'sure', 'to', 'be', 'honest', 'about',
+  'mujhe', 'muje', 'mujhko', 'hame', 'hamen', 'humein', 'mane', 'amne', 'abhi', 'hamna', 'to', 'toh', 'hai', 'he', 'che', 'chhe', 'ki', 'ke', 'kuch', 'koi', 'bilkul',
+  'मुझे', 'मुझको', 'हमें', 'अभी', 'तो', 'है', 'कि', 'कुछ', 'कोई', 'बिल्कुल', 'जी', 'भाई', 'साहब', 'सर', 'मैडम', 'સાહેબ', 'મને', 'અમને', 'હમણાં', 'તો', 'છે', 'કે', 'કંઈ', 'કાંઈ', 'બિલકુલ', 'જી', 'ભાઈ', 'બેન',
+]);
+
+/**
+ * True when the sentence only says "I don't know" (perhaps with a yes or no word, or "sorry"): "पता नहीं", "मुझे नहीं पता",
+ * "ખબર નથી", "I don't know", "no idea", "not sure", "maybe". "I don't know the date" or "पता नहीं आधार कहाँ है" say more, and
+ * are read as usual.
+ */
+export function saysDontKnow(text: string, maybe = true): boolean {
+  let low = text.toLowerCase().normalize('NFC').replace(/[’‘]/g, "'");
+  const res = maybe ? [...DONT_KNOW, ...MAYBE] : DONT_KNOW;
+  if (!res.some((re) => re.test(low))) return false;
+  for (const re of res) low = low.replace(new RegExp(re.source, 'gu'), ' ');
+  return tokenize(low).every((tk) => DONT_KNOW_FILLER.has(tk) || YES.has(tk) || NO.has(tk) || NEG.has(tk) || BARE_YES_NO.has(tk) || TURNERS.has(tk));
+}
+
 /** Asking to change something: Gujarati and Hindi stems match inside a word ("બદલો", "बदलना"), Latin words whole. */
 const CHANGE = ['બદલ', 'સુધાર', 'बदल', 'सुधार'];
 const CHANGE_EN = ['change', 'edit', 'fix', 'correct', 'update', 'modify', 'badlo', 'badliye', 'badalna', 'badalni', 'badlna', 'sudharo', 'sudharna', 'badlavu', 'badalvu', 'sudharvu'];
@@ -418,11 +504,212 @@ export function changeCue(text: string, named = false): boolean {
   return named && SET_CUES.some((w) => (w.includes(' ') || !/^[a-z]+$/.test(w) ? low.includes(w) : toks.includes(w)));
 }
 
+/* ---- another form asked for part-way through one ---- */
+
+/**
+ * Words that ask for a form: "I want", "I need", "instead", "चाहिए", "જોઈએ". "Actually" ("असल में", "ખરેખર") alone does not:
+ * "actually I have the proof of the birth" is about a paper. Latin words match whole words, Gujarati and Devanagari anywhere.
+ */
+const SWITCH_CUES = [
+  'want', 'wanted', 'wanna', 'need', 'needed', 'apply', 'applying', 'instead', 'rather', 'switch', 'fill', 'came for', 'here for', 'looking for',
+  'chahiye', 'chaiye', 'chahie', 'chahta', 'chahti', 'chahte', 'balki', 'bajay', 'bharna', 'banwana', 'banvana', 'nikalwana', 'nikalvana',
+  'joie', 'joiye', 'joiee', 'bharvu', 'bharvanu', 'kadhavvu', 'kadhavvo', 'kadhavvanu', 'levu', 'levo',
+  'चाहिए', 'चाहिये', 'चाहता', 'चाहती', 'चाहते', 'बल्कि', 'बजाय', 'भरना', 'बनवाना', 'निकलवाना', 'आवेदन', 'अप्लाई',
+  'જોઈએ', 'જોઇએ', 'ભરવું', 'ભરવાનું', 'ભરવો', 'કઢાવવું', 'કઢાવવો', 'કઢાવવાનો', 'કઢાવવાનું', 'લેવું', 'લેવો', 'અરજી',
+];
+/** "For …" (the purpose after it), and "… के लिए", "… ke liye", "… માટે", "… mate" (the purpose before it). */
+const FOR_AFTER = /(?:^|[^a-z])for\s+(.+)$/u;
+const FOR_BEFORE = /^(.*?)(?:(?:^|[^a-z])(?:ke\s*liye|ke\s*lie|maa?te)(?=$|[^a-z])|के\s*लि(?:ए|ये)|માટે)/u;
+const FORM_STEPS = new Set<Step>(['GATES', 'DOCS', 'FIELDS', 'REVIEW']);
+
+/** The forms a sentence names: the one it fits best, or those it fits equally. */
+export function formsNamed(text: string): string[] {
+  const r = routeRequest(text);
+  return r.pick ? [r.pick] : r.choices;
+}
+
+/**
+ * The forms named only as what something is for: "मुझे पेंशन के लिए चाहिए", "I need it for the pension" (a few words after
+ * "for", before "के लिए" or "માટે"). "I want a death certificate copy for my mother" names none that way.
+ */
+function formsAsPurpose(text: string): string[] {
+  const low = text.toLowerCase().normalize('NFC');
+  const after = FOR_AFTER.exec(low)?.[1];
+  const before = FOR_BEFORE.exec(low)?.[1];
+  const near = [after && tokenize(after).slice(0, 4).join(' '), before && tokenize(before).slice(-3).join(' ')].filter((x): x is string => !!x);
+  return near.flatMap(formsNamed);
+}
+
+/**
+ * Whether a sentence asks for a form ("I want", "चाहिए", "જોઈએ", "actually"): not a question, and not a form named only as
+ * what something is for ("मुझे पेंशन के लिए चाहिए"). Only such a sentence can ask for another form part-way through one.
+ */
+export function asksForForm(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC');
+  if (!saysAny(low, tokenize(text), SWITCH_CUES) || asksInWords(text)) return false;
+  const ids = formsNamed(text);
+  const purpose = formsAsPurpose(text);
+  return ids.length ? ids.some((id) => !purpose.includes(id)) : !FOR_AFTER.test(low) && !FOR_BEFORE.test(low);
+}
+
+/** The sentence without these words: Latin ones as whole words or phrases, Gujarati and Devanagari ones anywhere. */
+function withoutWords(text: string, words: string[]): string {
+  let low = text.toLowerCase().normalize('NFC');
+  for (const w of [...words].map((x) => x.toLowerCase().normalize('NFC')).sort((a, b) => b.length - a.length)) {
+    low = /^[a-z' -]+$/.test(w) ? low.replace(new RegExp(`(^|[^a-z])${w.replace(/[-]/g, '\\-')}(?=$|[^a-z])`, 'g'), '$1 ') : low.split(w).join(' ');
+  }
+  return low;
+}
+
+/**
+ * Another form asked for while one is being filled: "actually I want a death certificate copy", "असल में मुझे मृत्यु
+ * प्रमाणपत्र की कॉपी चाहिए", "ખરેખર મારે મરણ દાખલાની નકલ જોઈએ છે". It must ask for it ("want", "चाहिए", "જોઈએ") and name the
+ * form by its own words, not by the words of a kind of paper, nor at the papers step by the words of one of this form's
+ * papers ("I want to bring the birth certificate" there is about a paper), nor only as what something is for. The one form, or the forms it fits equally; null for
+ * anything else. The engine offers the switch (QA-03).
+ */
+export function formAsked(text: string, ctx: IntentCtx): { pick: string | null; choices: string[] } | null {
+  const sk = ctx.skill;
+  if (!sk || !FORM_STEPS.has(ctx.step) || !asksForForm(text)) return null;
+  const purpose = formsAsPurpose(text);
+  const ids = formsNamed(text).filter((id) => !purpose.includes(id));
+  if (!ids.length) return null;
+  const papers = ctx.step === 'DOCS' ? sk.documents.flatMap((d) => d.aliases) : [];
+  const rest = formsNamed(withoutWords(text, [...papers, ...kindsHeard(text, allKinds()).map((h) => h.alias)]));
+  const kept = ids.filter((id) => rest.includes(id));
+  // Words that fit this form as well as others ("the income on my old certificate was wrong") are about this one.
+  if (!kept.length || (kept.length > 1 && kept.includes(sk.id))) return null;
+  return kept.length === 1 ? { pick: kept[0], choices: [] } : { pick: null, choices: kept };
+}
+
+/* ---- something other than the forms ---- */
+
+/** Steps where nothing said can be a value or a change: words about something else are off the forms by themselves. */
+const NO_VALUE_STEPS = new Set<Step>(['WELCOME', 'REQUEST', 'GATES', 'DOCS']);
+
+/**
+ * A sentence about something other than the forms here: "what is the weather today?", "tell me a joke", "I like mangoes",
+ * "एक चुटकुला सुनाओ", "આજે હવામાન કેવું છે?", "ક્રિકેટનો સ્કોર શું છે?" (lib/faq.ts offTopicHits). Mitra says she helps only
+ * with this civic centre's forms and asks the waiting question again; it is never an answer. Not when it names a form, one of
+ * the form's papers or a kind of paper. Where a value may be said (a detail, a read-back, the review) it must also ask, ask
+ * for something ("tell", "book", "सुनाओ") or say a liking: "near Hotel Taj" may be an address, "for cricket coaching" a
+ * purpose. A word that is also a name ("Mausam") counts only that way anywhere. At the papers step, "I have the hotel bill"
+ * says a paper is had: not off the forms, but not on the list (see saysOtherPaper).
+ */
+export function offTopic(raw: string, ctx: IntentCtx): boolean {
+  const hits = offTopicHits(raw);
+  if (!hits.length) return false;
+  if (formsNamed(raw).length) return false;
+  if (kindsHeard(raw, allKinds()).length || (ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length)) return false;
+  const valueHere = !NO_VALUE_STEPS.has(ctx.step);
+  // "Can you change the business to cricket goods?": a change, whatever it names.
+  if (valueHere && (asksChange(raw.toLowerCase().normalize('NFC'), tokenize(raw)) || changeCue(raw))) return false;
+  const asks = hits.includes(LIKING_SAID) || asksFor(raw) || (valueHere ? asksInWords(raw) : looksLikeQuestion(raw));
+  if (asks) return true;
+  const strong = hits.some((h) => h !== LIKING_SAID && !OFF_TOPIC_NAMES.has(h));
+  return strong && !valueHere && !(ctx.step === 'DOCS' && saysHave(raw));
+}
+
+/**
+ * Words a "what is …?" may hold about the question on screen itself, in the three languages and typed in Latin letters:
+ * "what is this?", "what does it mean?", "what should I write here?", "isme kya likhu?", "આમાં શું લખવાનું?".
+ */
+const ABOUT_THIS = new Set([
+  'what', "what's", 'whats', 'where', "where's", 'how', 'which', 'who', 'is', 'are', 'was', 'were', 'be', 'do', 'does', 'did', 'done', 'can', 'could', 'should',
+  'shall', 'will', 'would', 'must', 'have', 'has', 'this', 'that', 'it', 'its', "it's", 'these', 'those', 'here', 'there', 'the', 'a', 'an', 'my', 'your', 'his',
+  'her', 'their', 'our', 'of', 'for', 'in', 'on', 'to', 'at', 'by', 'from', 'with', 'about', 'me', 'you', 'i', 'we', 'they', 'he', 'she', 'them', 'mean', 'means',
+  'meaning', 'write', 'written', 'fill', 'filled', 'enter', 'type', 'say', 'said', 'put', 'give', 'tell', 'answer', 'question', 'box', 'field', 'column', 'space',
+  'blank', 'line', 'form', 'page', 'screen', 'option', 'options', 'required', 'needed', 'need', 'asked', 'ask', 'asking', 'supposed', 'correct', 'right',
+  'exactly', 'actually', 'now', 'then', 'so', 'ok', 'okay', 'please', 'sir', 'madam', 'ji', 'and', 'or', 'but', 'again', 'just', 'one', 'thing', 'word',
+  'find', 'found', 'get', 'got', 'see', 'look', 'check', 'bring', 'take', 'know', 'help', 'happen', 'happens', 'next', 'go', 'come', 'use', 'used', 'why', 'when',
+  'dhundhu', 'dhundu', 'pata', 'lana', 'lau', 'laun', 'jovu', 'jou', 'shodhu', 'lavvu', 'lavu', 'madad',
+  'kya', 'kyaa', 'hai', 'hain', 'ho', 'hota', 'hoti', 'hote', 'ye', 'yeh', 'yah', 'woh', 'wo', 'vo', 'isme', 'ismein', 'iska', 'iski', 'iske', 'yahan',
+  'yaha', 'matlab', 'arth', 'ka', 'ki', 'ke', 'ko', 'mein', 'main', 'mai', 'likhna', 'likhu', 'likhoon', 'likhe', 'bharna', 'bharu', 'bolna', 'bolu', 'jawab',
+  'sawal', 'khana', 'jagah', 'zaroori', 'jaruri', 'chahiye', 'mera', 'meri', 'mere', 'aapka', 'apna', 'apni', 'shu', 'su', 'che', 'chhe', 'aa', 'e', 'te', 'ama',
+  'aama', 'aano', 'aanu', 'ahiya', 'ahi', 'etle', 'nu', 'no', 'ni', 'na', 'ma', 'lakhvu', 'lakhu', 'lakhvanu', 'bharvu', 'bharvanu', 'javab', 'saval', 'khanu',
+  'jagya', 'joie', 'joiye', 'maru', 'mari', 'maro', 'tamaru',
+  'क्या', 'है', 'हैं', 'हो', 'होता', 'होती', 'होते', 'यह', 'ये', 'वह', 'वो', 'इस', 'इसमें', 'इसका', 'इसकी', 'इसके', 'उस', 'यहाँ', 'यहां', 'मतलब', 'अर्थ', 'का', 'की',
+  'के', 'को', 'में', 'लिखना', 'लिखूँ', 'लिखूं', 'लिखें', 'भरना', 'भरूँ', 'भरूं', 'भरें', 'बोलना', 'बोलूँ', 'जवाब', 'सवाल', 'फॉर्म', 'फ़ॉर्म', 'खाना', 'जगह', 'जरूरी',
+  'ज़रूरी', 'चाहिए', 'मेरा', 'मेरी', 'मेरे', 'आपका', 'अपना', 'अपनी', 'तो', 'कौन', 'कहाँ', 'कहां', 'किसे', 'कहते', 'ढूँढूँ', 'ढूंढूं', 'पता', 'लाना', 'लाऊँ',
+  'लाऊं', 'मदद', 'लिए', 'तक', 'वाला', 'वाली',
+  'શું', 'છે', 'છો', 'હોય', 'આ', 'એ', 'તે', 'આમાં', 'આનો', 'આની', 'આનું', 'અહીં', 'અહિયાં', 'મતલબ', 'અર્થ', 'એટલે', 'નો', 'ની', 'નું', 'ના', 'માં', 'લખવું', 'લખું',
+  'લખવાનું', 'ભરવું', 'ભરું', 'ભરવાનું', 'બોલવું', 'જવાબ', 'સવાલ', 'પ્રશ્ન', 'ફોર્મ', 'ખાનું', 'જગ્યા', 'જરૂરી', 'જોઈએ', 'મારે', 'મારું', 'મારી', 'મારો', 'તમારું',
+  'તો', 'કોણ', 'ક્યાં', 'કયું', 'કઈ', 'જોવું', 'જોઉં', 'શોધું', 'લાવવું', 'લાવું', 'મદદ', 'માટે', 'સુધી', 'વાળું', 'વાળી',
+]);
+
+/** Every word of a form's own texts, in the three languages: its title, details, rule questions, papers and their names. */
+const vocabCache = new Map<string, Set<string>>();
+function formVocab(skill: Skill): Set<string> {
+  const hit = vocabCache.get(skill.id);
+  if (hit) return hit;
+  const keys = [
+    skill.titleKey, skill.confirmKey, 'help.what.gate', 'help.why.gate', 'help.what.docs', 'help.why.docs',
+    ...skill.fields.flatMap((f) => [f.labelKey, f.askKey, f.whyKey, f.whatKey, f.whereKey, f.exampleKey]),
+    ...skill.gates.flatMap((g) => [g.askKey, g.failKey]),
+    ...skill.documents.flatMap((d) => [d.labelKey, d.needKey, ...(d.alternatives ?? []).map((k) => paperKind(k)?.labelKey)]),
+  ].filter((k): k is string => !!k);
+  const words = [
+    ...(['en', 'hi', 'gu'] as Lang[]).flatMap((lang) => keys.map((k) => t(lang, k))),
+    ...skill.fields.flatMap((f) => f.aliases ?? []),
+    ...skill.documents.flatMap((d) => [...d.aliases, ...(d.alternatives ?? []).flatMap((k) => paperKind(k)?.aliases ?? [])]),
+    ...skill.gates.map((g) => g.id.replace(/_/g, ' ')),
+  ];
+  const out = new Set(words.flatMap(tokenize).filter((w) => w.length >= 3 && !ABOUT_THIS.has(w)));
+  vocabCache.set(skill.id, out);
+  return out;
+}
+
+/** One word heard is one of the form's words, or the same word with an ending ("આવકનો", "incomes"). */
+function formWord(vocab: Set<string>, tk: string): boolean {
+  if (vocab.has(tk)) return true;
+  if (tk.length < 4) return false;
+  for (const v of Array.from(vocab)) if (v.length >= 4 && (tk.startsWith(v) || v.startsWith(tk))) return true;
+  return false;
+}
+
+/** The words of ASK_WORDS ("kahan", "milega", "ક્યાંથી"), one by one: made on first use, as ASK_WORDS comes later in the file. */
+let asking: Set<string> | null = null;
+
+/**
+ * A "what is …?" or "where is …?" that asks about something the form and the question on screen never mention: "what is the
+ * capital of France?", "is there parking here?", "where is the nearest ATM?". It is not about the question on screen, so the
+ * help for that question does not answer it: a question for the counter ("unknown"), or off the forms. Never for "what is
+ * this?", "what does it mean?", "what should I write?" or a question naming any word of the form ("what is the annual
+ * limit?"), which the help answers.
+ */
+function asksAboutElse(raw: string, ctx: IntentCtx): boolean {
+  if (!ctx.skill) return false;
+  const vocab = formVocab(ctx.skill);
+  const askWords = (asking ??= new Set(Object.values(ASK_WORDS).flatMap((w) => [...w.latin, ...w.indic].flatMap(tokenize))));
+  // Short words are endings and particles ("से", "થી", "to"): never what a question is about.
+  const rest = tokenize(raw).filter((tk) => tk.length > 2 && !ABOUT_THIS.has(tk) && !askWords.has(tk) && !/^\d+$/.test(tk));
+  return rest.length > 0 && !rest.some((tk) => formWord(vocab, tk));
+}
+
+/** The question for a "what is …?" about something else: off the forms when its words say so, else for the counter. */
+const elseAsked = (raw: string): Interp => ({ text: raw, intent: 'question', faq: offTopicHits(raw).length ? 'off_topic' : 'unknown' });
+
+/** Each language's name in all three scripts and as typed in Latin letters ("गुजराती में बोलो", "અંગ્રેજીમાં", "Gujarati mein"). */
 const LANG_WORDS: Record<Lang, string[]> = {
-  gu: ['ગુજરાતી', 'gujarati'],
-  hi: ['હિન્દી', 'હિંદી', 'हिन्दी', 'हिंदी', 'hindi'],
-  en: ['અંગ્રેજી', 'अंग्रेजी', 'अंग्रेज़ी', 'english', 'inglish'],
+  gu: ['ગુજરાતી', 'ગુજરાતિ', 'गुजराती', 'गुजराथी', 'गुजरती', 'gujarati', 'gujrati', 'gujarathi', 'gujraati'],
+  hi: ['હિન્દી', 'હિંદી', 'हिन्दी', 'हिंदी', 'hindi', 'hindee'],
+  en: ['અંગ્રેજી', 'ઇંગ્લિશ', 'ઈંગ્લિશ', 'ઇંગ્લીશ', 'अंग्रेजी', 'अंग्रेज़ी', 'इंग्लिश', 'इंगलिश', 'english', 'inglish', 'angrezi', 'angreji', 'angrezee'],
 };
+/** Words asking to be spoken to in a language: a longer sentence with one of them and a language's name asks for it. */
+const LANG_TALK = [
+  'speak', 'talk', 'language', 'switch', 'change', 'bolo', 'boliye', 'bolie', 'bolna', 'boliyo', 'baat', 'bhasha', 'bolsho', 'bolo ne', 'vaat',
+  'बोलो', 'बोलिए', 'बोलिये', 'बोलना', 'बोल', 'बात', 'भाषा', 'બોલો', 'બોલજો', 'બોલશો', 'બોલવાનું', 'વાત', 'ભાષા',
+];
+
+/**
+ * A language asked for: a short sentence with its name ("हिंदी में", "in Gujarati", "ગુજરાતીમાં"), or a longer one that asks
+ * to be spoken to in it ("क्या आप गुजराती में बात कर सकते हैं"). The first of gu, hi, en named; null for none.
+ */
+function langAsked(low: string, toks: string[]): Lang | null {
+  const l = (['gu', 'hi', 'en'] as Lang[]).find((x) => LANG_WORDS[x].some((w) => low.includes(w)));
+  if (!l) return null;
+  return toks.length <= 4 || (toks.length <= 9 && saysAny(low, toks, LANG_TALK)) ? l : null;
+}
 
 function tokenize(text: string): string[] {
   return text.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
@@ -544,6 +831,30 @@ export function asksForOther(text: string): boolean {
   return saysAny(low, toks, INSTEAD_WORDS) || saysAny(low, toks, OTHER_WORDS);
 }
 
+/**
+ * "What if I don't have the Aadhaar?", "अगर आधार नहीं है तो?", "આધાર ન હોય તો?": a question about lacking a paper, never a
+ * statement that it is missing. Words that say "if … not" on their own ("न हो तो", "ન હોય તો"), or "if" with a "not".
+ */
+const IF_NOT = [
+  'न हो तो', 'ना हो तो', 'नहीं हो तो', 'नहीं है तो', 'न हुआ तो', 'नहीं हुआ तो', 'न हों तो', 'नहीं हैं तो',
+  'ન હોય તો', 'ના હોય તો', 'નહીં હોય તો', 'નહિ હોય તો', 'નથી તો', 'ન હોય તો?',
+  'na ho to', 'nahi ho to', 'nahi hai to', 'nahin hai to', 'nai hai to', 'na hoy to', 'nathi to', 'nahi hoy to',
+];
+const IF_WORDS = ['what if', 'if i', 'if we', 'if there', 'if no', 'in case', 'suppose', 'agar', 'yadi', 'अगर', 'यदि'];
+export function asksIfLacking(text: string): boolean {
+  const low = text.toLowerCase().normalize('NFC').replace(/[?.!,।]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (IF_NOT.some((w) => (/^[a-z ]+$/.test(w) ? new RegExp(`(^|[^a-z])${w}($|[^a-z])`).test(low) : low.includes(w.replace('?', '').trim())))) return true;
+  // "What if I lost it?" asks what to do about a lost paper (its own answer), not what can be brought instead.
+  const LOST = new Set(['lost', 'missing', 'ખોવાઈ', 'ખોવાય', 'खो', 'खोया', 'खोई']);
+  return saysAny(low, tokenize(low), IF_WORDS) && saysNot(tokenize(low).filter((tk) => !LOST.has(tk)).join(' '));
+}
+
+/** The form's paper a "what if I don't have it?" question is about, by its words; null when it is not one. */
+export function lackingAsked(text: string, skill: Skill | null | undefined): string | null {
+  if (!skill || !asksIfLacking(text)) return null;
+  return Object.keys(docsFromText(skill, text))[0] ?? null;
+}
+
 /** "All", "બધા", "सब": every paper ("yes, I have all the papers"). */
 const ALL_WORDS = ['all', 'everything', 'all of them', 'sab', 'sabhi', 'saare', 'sare', 'badha', 'badhu', 'badhaj', 'सब', 'सभी', 'सारे', 'બધા', 'બધું', 'બધાં', 'બધાય'];
 /** "Both", "બંને", "दोनों": a kind of paper for two papers at once ("the passport, for both"). */
@@ -562,6 +873,94 @@ const HAVE_SAID = new Set(['have', 'got', 'having', 'ive', "i've", 'છે', '�
 /** "I have all of them", "બધા છે", "सब है": "all" said as had, not "all of them" as an answer to "which are missing?". */
 export function saysHave(text: string): boolean {
   return tokenize(text).some((tk) => HAVE_SAID.has(tk));
+}
+
+/** Words that say something is had, not only that it is (है, છે): "I have", "got", "मेरे पास", "મારી પાસે". */
+const POSSESS = new Set(['have', 'got', 'having', 'ive', "i've", 'has', 'પાસે', 'पास', 'paas', 'pase']);
+/** Numbers that count the papers: "all three are there", "ત્રણેય છે", "तीनों हैं". */
+const PAPER_COUNTS = new Set([
+  'two', 'three', 'four', 'five', 'both', 'teen', 'teeno', 'teenon', 'tino', 'char', 'charo', 'dono', 'donon', 'tran', 'trane', 'traney', 'bane', 'banne',
+  'दो', 'तीन', 'चार', 'पांच', 'दोनों', 'दोनो', 'तीनों', 'चारों', 'બે', 'ત્રણ', 'ચાર', 'પાંચ', 'બંને', 'બન્ને', 'ત્રણેય', 'ત્રણે', 'ચારેય',
+]);
+/**
+ * Words that may stand in "yes, I have them all" besides the yes, have, all and paper words: "with me", "ready", "here",
+ * "मेरे पास", "મારી પાસે", "ही", "જ".
+ */
+const PAPERS_YES_FILLER = new Set([
+  'i', 'we', 'my', 'me', 'with', 'of', 'them', 'they', 'these', 'those', 'it', 'all', 'here', 'there', 'ready', 'already', 'are', 'am', 'the', 'and', 'also',
+  'everything', 'everyone', 'every', 'one', 'brought', 'along', 'right', 'now', 'today', 'sir', 'madam', 'ji', 'yes', 'got',
+  'mere', 'mera', 'meri', 'hamare', 'humare', 'paas', 'pass', 'pas', 'mari', 'mara', 'maari', 'pase', 'paase', 'j', 'ja', 'bhi', 'hi', 'to', 'toh', 'ke', 'ka', 'ki',
+  'saath', 'sathe', 'taiyar', 'tayyar', 'taiyaar', 'haajar', 'hajar', 'laya', 'laye', 'lai', 'lavyo', 'lavya', 'lavi', 'sare', 'saare', 'sabhi', 'badhaj', 'badhay',
+  'मेरे', 'मेरा', 'मेरी', 'हमारे', 'हम', 'मैं', 'पास', 'ही', 'भी', 'तो', 'के', 'का', 'की', 'साथ', 'तैयार', 'हाजिर', 'लाया', 'लाई', 'लाए', 'लाये', 'सारे', 'सारी',
+  'મારી', 'મારા', 'મારે', 'અમારી', 'અમારા', 'હું', 'પાસે', 'જ', 'પણ', 'તો', 'સાથે', 'તૈયાર', 'હાજર', 'લાવ્યો', 'લાવ્યા', 'લાવી', 'બધાય', 'બધાંય', 'બધુંય',
+]);
+
+/**
+ * "Yes, I have them all", "हाँ, सब हैं", "હા, બધા જ છે", "मेरे पास सारे कागज़ात हैं": only yes, have, all, count and paper words,
+ * with nothing else in it. "मुझे आम पसंद है", "આજ મૌસમ કૈસા હૈ?" or "I have the wedding photo" hold a "है", "છે" or "have" too,
+ * but say something else.
+ */
+export function papersYesOnly(text: string): boolean {
+  const toks = tokenize(text);
+  const paperTok = (tk: string) => PAPER_WORDS.some((w) => !w.includes(' ') && (tk === w || (tk.startsWith(w) && w.length >= 4)));
+  const allTok = (tk: string) => ALL_WORDS.some((w) => !w.includes(' ') && tk === w);
+  return toks.length > 0 && toks.every((tk) => YES.has(tk) || SOFT_YES.has(tk) || DOC_YES.has(tk) || HAVE_SAID.has(tk) || YES_NO_FILLER.has(tk) ||
+    PAPERS_YES_FILLER.has(tk) || PAPER_COUNTS.has(tk) || /^\d+$/.test(tk) || allTok(tk) || paperTok(tk));
+}
+
+/** "Some", "a few", "most", "none": how many papers, not which. */
+const SOME_WORDS = new Set(['some', 'few', 'most', 'none', 'any', 'half', 'kuch', 'thoda', 'thode', 'amuk', 'kai', 'कुछ', 'थोड़े', 'थोड़ा', 'કેટલાક', 'થોડા', 'અમુક']);
+
+/** "I have them, let's go": the papers asked about, by a word that can mean only them. */
+const THE_PAPERS = new Set(['them', 'these', 'those']);
+
+/** "I have a question", "I have a doubt": had, but not a paper. */
+const NOT_PAPERS = new Set(['question', 'questions', 'doubt', 'doubts', 'query', 'problem', 'issue', 'confusion', 'sawal', 'saval', 'prashn', 'samasya', 'sawaal',
+  'सवाल', 'प्रश्न', 'समस्या', 'दिक्कत', 'સવાલ', 'પ્રશ્ન', 'સમસ્યા', 'તકલીફ']);
+
+/**
+ * At the papers step, "I have the wedding photo", "मेरे पास शादी की फोटो है", "મારી પાસે લગ્નનો ફોટો છે": something is had that
+ * is not one of the form's papers, nor a kind of paper, nor all of them. Not a yes to every paper: the engine says it is not
+ * on the list and asks again (and a model's yes is not taken). Never with a "not", a question, or "I have to …".
+ */
+export function saysOtherPaper(text: string, skill: Skill | null | undefined): boolean {
+  if (!skill) return false;
+  const toks = tokenize(text);
+  const possess = toks.some((tk, i) => POSSESS.has(tk) && toks[i + 1] !== 'to');
+  if (!possess || saysNot(text) || papersYesOnly(text) || saysHaveAll(text, skill.documents.length) || asksQuestion(text)) return false;
+  if (toks.some((tk) => NOT_PAPERS.has(tk) || THE_PAPERS.has(tk))) return false;
+  // "I have only two of them", "some of them", "2": how many, not what.
+  if (toks.some((tk) => PAPER_COUNTS.has(tk) || COUNT_WORDS[tk] !== undefined || ONLY_WORDS.has(tk) || SOME_WORDS.has(tk) || /^\d+$/.test(tk))) return false;
+  return !Object.keys(docsFromText(skill, text)).length && !kindsHeard(text, allKinds()).length;
+}
+
+/**
+ * At the papers step, words that cannot be "yes, I have them all", whatever label they got: something not on the list said
+ * to be had (saysOtherPaper), a question with no yes in it ("અહીં પાર્કિંગ છે?"), or "I have a question".
+ */
+export function notAllPapers(text: string, skill: Skill | null | undefined): boolean {
+  if (saysOtherPaper(text, skill)) return true;
+  if (hearsYesNo(text) || papersYesOnly(text) || saysAll(text)) return false;
+  return asksQuestion(text) || tokenize(text).some((tk) => NOT_PAPERS.has(tk));
+}
+
+/** "Found it", "मिल गया", "મળી ગયું": a paper said to be missing turned up. */
+const FOUND_SAID = ['found', 'mil gaya', 'mil gayi', 'mil gai', 'mali gayu', 'mali gyu', 'मिल गया', 'मिल गई', 'मिल गयी', 'મળી ગયું', 'મળી ગયો', 'મળી ગઈ', 'મળ્યું'];
+
+/** "I have it", "found it", "मेरे पास है", "મળી ગયું": the paper is there after all. Never with a "not". */
+export function saysHaveIt(text: string): boolean {
+  return (saysHave(text) || has(text.toLowerCase().normalize('NFC'), FOUND_SAID)) && !saysNot(text);
+}
+
+/** "Except", "but", "સિવાય", "बाकी", "अलावा": the sentence leaves some paper out. */
+const SAVE_FOR = /\b(?:except|but|besides|apart from|other than|siway|sivay|siva|sivaay|chhodke|chodke|chhod ke|baki|baaki)\b|સિવાય|બાકી|છોડીને|सिवाय|सिवा|अलावा|छोड़कर|छोड़ के|बाकी/iu;
+
+/**
+ * "Yes, I have all of them", "I have all the papers", "હા, બધા છે", "सब हैं": every paper is there. Never with a "not"
+ * ("I don't have any of them"), an "only" with a count ("only two of them") or a paper left out ("all except Aadhaar").
+ */
+export function saysHaveAll(text: string, papers = Infinity): boolean {
+  return saysAll(text) && saysHave(text) && !saysNot(text) && !onlySome(text, papers) && !SAVE_FOR.test(text.normalize('NFC'));
 }
 
 /** "That's all", "all done", "bas", "બસ આટલું", "बस इतना": done naming papers, never "all of them". */
@@ -789,8 +1188,70 @@ const PARTIAL = /(out of|માંથી|में से|mathi|\bonly\b|ફક�
 /** Fast, offline interpretation. Works with no keys at all. */
 export function localInterpret(text: string, ctx: IntentCtx): Interp {
   const raw = text.trim();
-  return answerAndQuestion(raw, ctx) ?? interpretOne(raw, ctx);
+  // A check-in and nothing else ("can you hear me?", "haan, sun rahe ho?", "ek minute"), at any step: answered, never kept
+  // as an answer. Checked on the whole sentence first, so a yes said with it is not split off and taken (lib/checkin.ts).
+  const check = checkInSaid(raw, ctx);
+  if (check) return check;
+  // "Wait, change the name", "ek minute, aadhaar nahi hai", "Mitra, naam Rudra Patel hai": how a sentence begins. The
+  // rest is read as it is, with no "take your time" and no pause.
+  const rest = ctx.step === 'PRINT' ? null : waitOpener(raw, { nameField: ctx.nameField });
+  if (rest) return localInterpret(rest, ctx);
+  // "What if I don't have the Aadhaar?": a question about that paper at any step of a form, never a no, a paper said missing
+  // or a value (lib/engine.ts answers it and changes nothing).
+  const ifLacking = ctx.step === 'WELCOME' || ctx.step === 'PRINT' ? null : lackingAsked(raw, ctx.skill);
+  if (ifLacking) return { text: raw, intent: 'question', faq: 'docs', doc: ifLacking };
+  const said = answerAndQuestion(raw, ctx) ?? interpretOne(raw, ctx);
+  return hearingTakenAsAnswer(said, raw) || tagTakenAsNo(said, raw, ctx) ? { text: raw, intent: 'unknown' } : said;
 }
+
+/**
+ * A "no" that is only the "right?" tag at the end: "theek hai na?", "sahi hai na?", "hai na?", "theek hai ki nahi?". The
+ * "na" asks; it does not say no, so a rule is not failed nor a value refused on it. Not a yes either: the model, or
+ * offline "I didn't catch that". A sentence that says no without its tag ("nahi na", "galat hai na?") keeps its no.
+ */
+function tagTakenAsNo(i: Interp, raw: string, ctx: IntentCtx): boolean {
+  if (i.intent !== 'no' || i.extra) return false;
+  const toks = tokenize(raw);
+  const rest = untagged(toks, raw);
+  return rest.length < toks.length && interpretOne(rest.join(' '), ctx).intent !== 'no';
+}
+
+/** Readings that answer a yes or no, the papers, a skip or the send: what a word like "hai" or "che" can wrongly give. */
+const PLAIN_ANSWERS = new Set(['yes', 'no', 'doc', 'partial', 'dont_have', 'skip', 'print']);
+
+/**
+ * A sentence about hearing, the voice or the mic that is not a whole check-in ("mic mein kuch problem hai?", "network ki
+ * wajah se awaaz kat rahi hai") read as a yes, a no or "I have the papers" by its "hai", "che" or "na". It is none of
+ * them: it goes to the model, or offline to "I didn't catch that", with nothing changed. A bare yes or no said with one
+ * ("haan, meri awaaz phone se aa rahi hai?") is not taken either, as with a check-in; an answer with words of its own
+ * said with one ("sab hai, awaaz aa rahi hai?") is kept. Names and free texts: questionInValue in lib/engine.ts.
+ */
+function hearingTakenAsAnswer(i: Interp, raw: string): boolean {
+  if (!PLAIN_ANSWERS.has(i.intent) || !aboutHearing(raw)) return false;
+  if (!i.extra || aboutHearing(i.text)) return true;
+  return (i.intent === 'yes' || i.intent === 'no') && tokenize(i.text).every((tk) => YES.has(tk) || NO.has(tk) || BARE_YES_NO.has(tk));
+}
+const BARE_YES_NO = new Set(['ji', 'jee', 'haanji', 'hanji', 'han', 'hmm', 'nai', 'nahi', 'nahin', 'हाँजी', 'હાજી']);
+
+/**
+ * The sentence as a check-in (a question with its prepared answer), or null. "I didn't understand" is the repeat command:
+ * the question again, never a "no". Not after printing, where nothing is asked.
+ */
+function checkInSaid(raw: string, ctx: IntentCtx): Interp | null {
+  if (ctx.step === 'PRINT') return null;
+  if (notUnderstood(raw)) return { text: raw, intent: 'repeat' };
+  const id = checkIn(raw, { nameField: ctx.nameField });
+  const no = id === 'wait' && noWaitIsNo(ctx) ? noWord(raw) : null;
+  if (no) return { text: no, intent: 'no' };
+  return id ? { text: raw, intent: 'question', faq: id } : null;
+}
+
+/**
+ * "No wait", "wait no", "nahi ruko", "no, wait" where a value is read back or at the review: the no ("which part is
+ * wrong?", "what should change?"), which only asks, with no pause. Elsewhere a no may fail a rule or mark a paper missing:
+ * there it is the wait.
+ */
+const noWaitIsNo = (ctx: IntentCtx): boolean => ctx.step === 'REVIEW' || (ctx.step === 'FIELDS' && !ctx.inField && ctx.expectYesNo);
 
 /* ---- an answer and a question in one sentence ---- */
 
@@ -802,6 +1263,9 @@ const NO_VALUE = new Set([
 ]);
 /** Words that say whether the person has a paper. A paper named with none of them ("આધાર પણ જોઈએ?") is not an answer. */
 const HAVE_WORDS = (toks: string[]) => toks.some((tk) => DOC_YES.has(tk) || NEG.has(tk) || YES.has(tk) || NO.has(tk));
+
+/** A part that says nothing where the person is: no reading at all, or a yes or no where a value is asked for. */
+const saysNothingHere = (a: Interp, ctx: IntentCtx): boolean => a.intent === 'unknown' || (ctx.inField && (a.intent === 'yes' || a.intent === 'no'));
 
 /** Whether this part is an answer to what is being asked now. */
 function answersNow(a: Interp, text: string, ctx: IntentCtx): boolean {
@@ -848,7 +1312,14 @@ function extraOf(q: Interp, a: Interp, skill: Skill | null | undefined): NonNull
  */
 function answerAndQuestion(raw: string, ctx: IntentCtx): Interp | null {
   if (ctx.step === 'PRINT') return null;
-  let parts = askingParts(raw);
+  // A part that is a check-in asks too: "Rudra Patel, can you hear me?", "B 2019 04821, ek minute". Not thanks or a greeting,
+  // which go with the answer and need no reply of their own ("Rudra Patel, thank you").
+  const checks = (part: string) => {
+    const c = checkInOf(part, { nameField: ctx.nameField });
+    return !!c && !c.courtesy;
+  };
+  // A soft yes that asks about something ("હા, પણ ઝેરોક્ષ ચાલશે?") asks too.
+  let parts = askingParts(raw).map((p) => (p.asks || !(checks(p.part) || willDoAsks(p.part)) ? p : { ...p, asks: true }));
   // Said with no pause or comma: "haan kitne din lagenge", "ના આ કેમ જોઈએ".
   if (parts.length === 1) {
     const [first, ...rest] = raw.split(/\s+/);
@@ -880,7 +1351,11 @@ function answerAndQuestion(raw: string, ctx: IntentCtx): Interp | null {
   const kb = ctx.skill ? kbMatch(ctx.skill, answer) : null;
   if (kb?.sure && KB_EXTRA.includes(kb.topic)) return null;
   const a = interpretOne(answer, ctx);
-  if (!answersNow(a, answer, ctx)) return null;
+  // "This is Pooja, can you hear me?" at a rule question: the check-in is answered, and the rest, which says nothing here,
+  // is not kept (nor is a bare yes or no where a value is asked, which answers nothing there). Anything
+  // the rest does say ("ek minute, naam galat hai", "wait, I don't have the aadhaar"): the whole sentence is read as usual.
+  if (!answersNow(a, answer, ctx)) return isCheckIn(q.faq) && saysNothingHere(a, ctx) ? { ...q, text: raw } : null;
+  if (q.faq === 'wait' && a.intent === 'no' && noWaitIsNo(ctx)) return a;
   return { ...a, extra: extraOf(q, a, ctx.skill) };
 }
 
@@ -892,21 +1367,34 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
   if (!toks.length) return { ...base, intent: 'unknown' };
   // A language Mitra does not speak: never guess, never switch silently.
   if (otherScript(raw)) return { ...base, intent: 'unsupported_lang' };
+  // The question part of a sentence that also answers ("Rudra Patel, can you hear me?"): a check-in like any other.
+  const said = checkInSaid(raw, ctx);
+  if (said) return said;
 
-  // Language switch: short utterances naming a language
-  if (toks.length <= 4) {
-    for (const l of ['gu', 'hi', 'en'] as Lang[]) {
-      if (LANG_WORDS[l].some((w) => low.includes(w))) return { ...base, intent: 'lang', lang: l };
-    }
-  }
+  // "I don't know", "पता नहीं", "ખબર નથી": where a yes or no is asked it decides nothing, and the engine asks again with the desk
+  // helper offered; where a value is asked it is left for the employee (QA-05).
+  if (ctx.inField ? saysDontKnow(raw, false) : ctx.expectYesNo && saysDontKnow(raw)) return { ...base, intent: ctx.inField ? 'dont_have' : 'unknown' };
+
+  // Language switch: a language's name in any script, alone or asked for (QA-06).
+  const asked = langAsked(low, toks);
+  if (asked) return { ...base, intent: 'lang', lang: asked };
+
+  // "Actually I want a death certificate copy" part-way through a form: a request for that form, never an answer (QA-03).
+  const other = formAsked(raw, ctx);
+  if (other) return { ...base, intent: 'service', value: other.pick ?? '', ...(other.choices.length ? { choices: other.choices } : {}) };
+
+  // "What is the weather today?", "tell me a joke", "I like mangoes": about something else, never an answer.
+  if (offTopic(raw, ctx)) return { ...base, intent: 'question', faq: 'off_topic' };
 
   const negated = toks.some((tk) => TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
   // "ठीक नहीं" is a no. A plain yes word with a no-word ("haan, nahi") stays undecided, as before.
   const plainYes = toks.some((tk) => YES.has(tk) && !TURNED_BY_NO.has(tk));
   const turned = negated && !plainYes && toks.some((tk) => TURNED_BY_NO.has(tk) || SOFT_YES.has(tk));
   const tokNo = toks.some((tk) => NO.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']) || turned;
-  // Not at a rule check: a factual question ("is the child under 15?") takes only a plain yes or no.
-  const softYes = ctx.step !== 'GATES' && toks.length <= 4 && toks.some((tk) => SOFT_YES.has(tk)) && !toks.some((tk) => NO.has(tk) || NEG.has(tk));
+  // Not at a rule check: a factual question ("is the child under 15?") takes only a plain yes or no. Never when it asks:
+  // "ઝેરોક્ષ ચાલશે?", "photocopy chalega", "theek hai?" ask whether something will do (QA-04).
+  const softAsk = softYesAsked(raw);
+  const softYes = ctx.step !== 'GATES' && !softAsk.asked && toks.length <= 4 && toks.some((tk) => SOFT_YES.has(tk)) && !toks.some((tk) => NO.has(tk) || NEG.has(tk));
   const tokYes = !turned && (toks.some((tk) => YES.has(tk)) || softYes);
   // "Kahaan" is also a name: "Kahaan Patel" at a name question is a name, not "where".
   const nameOnly = ctx.inField && /^kahaa?n$/.test(toks[0] ?? '') && toks.length <= 3 && !asksInWords(toks.slice(1).join(' ')) && !askKindOf(toks.slice(1).join(' '));
@@ -989,6 +1477,8 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
       const doc = extra?.doc.id ?? (aboutKind ? undefined : docHits[0]);
       // Not about one paper or field, but about a prepared answer ("what if I make a mistake?", "what are the rules?"): that answer.
       if (!field && !doc && !aboutKind && topic && topic !== 'docs' && topic !== 'services') return { ...base, intent: 'question', faq: topic };
+      // "What is the capital of France?": nothing of the form in it, so not the help for the question on screen.
+      if (!field && !doc && !aboutKind && !topic && kind !== 'why' && asksAboutElse(raw, ctx)) return elseAsked(raw);
       return { ...base, intent: kind, ...(field ? { field } : {}), ...(doc ? { doc } : {}), ...(aboutKind && !doc ? { alt: kindHit.kind.id } : {}) };
     }
   }
@@ -1003,11 +1493,26 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
     if ((COUNT.test(low) && PARTIAL.test(low)) || onlySome(raw, ctx.skill.documents.length)) return { ...base, intent: 'partial' };
     // "છે" and "है" say "I have them", but not in "ફી કેટલી છે?", "ડેટા સુરક્ષિત છે?" or "फीस कितनी है?".
     const topic = faqTopic(raw);
-    if (!negated && !asksInWords(raw) && (!topic || topic === 'docs') && toks.some((tk) => DOC_YES.has(tk))) return { ...base, intent: 'yes' };
+    // Only with nothing else said ("मेरे पास तीनों हैं"), or with "all" ("badha document lai ne aavyo chu"): "मुझे आम पसंद है",
+    // "અહીં પાર્કિંગ છે?" or "I have the wedding photo" hold a "है", "છે" or "have" too, but are not "I have them".
+    if (!negated && !asksInWords(raw) && !softAsk.asked && (!topic || topic === 'docs') && toks.some((tk) => DOC_YES.has(tk) || tk === 'हैं' || tk === 'hain')) {
+      const them = toks.some((tk) => THE_PAPERS.has(tk)) && saysHave(raw);
+      if (papersYesOnly(raw) || them || (saysAll(raw) && !onlySome(raw, ctx.skill.documents.length) && !SAVE_FOR.test(raw.normalize('NFC')))) return { ...base, intent: 'yes' };
+    }
   }
 
   const cmd = commandIn(toks, ctx.nameField);
   if (cmd === 'repeat' || cmd === 'slow') return { ...base, intent: cmd };
+
+  // "ઝેરોક્ષ ચાલશે?", "photocopy chalega", "xerox chalse?": whether something will do, a question, never the yes it sounds
+  // like (it used to send the form at the review). With nothing else in it ("ચાલશે?", "theek hai?") it answers nothing:
+  // no yes or no was heard, and where a value is asked it is about the question on screen.
+  if (softAsk.asked && !tokNo) {
+    if (softAsk.bare) return { ...base, intent: ctx.inField ? 'what' : 'unknown' };
+    return { ...base, intent: 'question', faq: matchFaq(raw) ?? 'unknown' };
+  }
+  // Where a value is asked, a part that asks so ("હા, પણ ઝેરોક્ષ ચાલશે?") makes the sentence a question, never the value.
+  if (ctx.inField && sentenceParts(raw).some(willDoAsks)) return { ...base, intent: 'question', faq: matchFaq(raw) ?? 'unknown' };
 
   // Where a yes or no is expected, a question that holds one ("can I apply if the name is wrong?", "what if I say no?") is
   // a question, not an answer. Requests put as questions ("can I change the name?", "can you go back?") stay requests.
@@ -1024,7 +1529,9 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
 
   if (ctx.expectYesNo) {
     if (tokNo && !tokYes) return { ...base, intent: 'no' };
-    if (tokYes && !tokNo && !review?.holdsYes && !review?.held) return { ...base, intent: 'yes' };
+    // "Yes, I have the wedding photo" at the papers: not a yes to every paper (see saysOtherPaper).
+    const other = ctx.step === 'DOCS' && saysOtherPaper(raw, ctx.skill);
+    if (tokYes && !tokNo && !review?.holdsYes && !review?.held && !other) return { ...base, intent: 'yes' };
   }
 
   if (has(low, SPELL) && toks.length <= 4) return { ...base, intent: 'spell' };
@@ -1039,8 +1546,14 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
     return named.id ? { ...base, intent: 'change', field: named.id } : { ...base, intent: 'change' };
   }
 
+  // "What is the fee?", "why does it take so long?": what the counter answers (the fee, the time, the hours, …), not help
+  // with the field or the rule on screen (QA-13).
+  const counter = faqTopic(raw);
+  if (counter && counter !== 'place' && counter !== 'unknown' && COUNTER_FAQ.includes(counter) && (asksInWords(raw) || looksLikeQuestion(raw))) {
+    return { ...base, intent: 'question', faq: counter };
+  }
   if (has(low, WHY)) return { ...base, intent: 'why' };
-  if (has(low, WHAT)) return { ...base, intent: 'what' };
+  if (has(low, WHAT)) return asksAboutElse(raw, ctx) ? elseAsked(raw) : { ...base, intent: 'what' };
   // Where an answer is expected the words decide, not a "?" (speech recognisers add one to a rising tone: "Aarav Patel?").
   // A "?" counts there only with words about a prepared answer that no name or purpose would hold ("મારો ડેટા સુરક્ષિત છે?").
   const topicAsked = ctx.step === 'FIELDS' && /[?？]/.test(raw) && FIELD_SAFE_TOPICS.has(faqTopic(raw) ?? '');
@@ -1048,7 +1561,7 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
     const topic = faqTopic(raw);
     if (topic) return { ...base, intent: 'question', faq: topic };
     // "isme kya likhu?", "kya?": about the question on screen, so its help answers it. Never kept as the value.
-    if (ctx.inField && toks.length <= 4) return { ...base, intent: 'what' };
+    if (ctx.inField && toks.length <= 4) return asksAboutElse(raw, ctx) ? elseAsked(raw) : { ...base, intent: 'what' };
     return { ...base, intent: 'question', faq: 'unknown' };
   }
   if (ctx.inField && has(low, SKIP)) return { ...base, intent: 'skip' };
@@ -1065,6 +1578,8 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
 const YES_NO_FILLER = new Set([
   'ji', 'sir', 'madam', 'please', 'it', 'is', "it's", 'its', 'that', "that's", 'thats', 'this', 'very', 'good', 'true', 'not', "isn't", 'isnt',
   'hai', 'he', 'che', 'chhe', 'ekdum', 'sab',
+  // "yes, thank you", "ના, આભાર": courtesy with the answer (lib/checkin.ts)
+  'thank', 'thanks', 'you', 'dhanyavad', 'dhanyavaad', 'dhanyawad', 'shukriya', 'aabhar', 'abhar', 'धन्यवाद', 'शुक्रिया', 'आभार', 'આભાર', 'ધન્યવાદ',
   'જી', 'છે', 'એકદમ', 'બરાબર', 'સાહેબ', 'મેડમ',
   'जी', 'है', 'हैं', 'एकदम', 'सर', 'मैडम', 'साहब',
 ]);

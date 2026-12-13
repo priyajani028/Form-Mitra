@@ -1,14 +1,16 @@
 import type { FaqId, Interp, Say, Session } from './types';
 import { currentField, expectsYesNo, skillOf } from './engine';
-import { hearsYesNo, localInterpret, plainYesNo, pureCommand, sendCheck } from './intents';
+import { asksForForm, asksWithoutYes, docsFromText, formsNamed, hearsYesNo, localInterpret, notAllPapers, plainYesNo, pureCommand, saysDontKnow, saysHaveAll, saysOtherPaper, sendCheck, softYesAsked } from './intents';
 import { monthFromToken, normalizeDigits, parseByType, WORD_DIGITS } from './parsers';
 import { keypadOnly, maskPrivateNumbers } from './privacy';
 import { ASK_BELOW, isLlmIntent } from './thresholds';
-import { isFaqId } from './faq';
+import { COUNTER_FAQ, isCheckIn, isFaqId, OFF_TOPIC } from './faq';
 import { groundedIn } from './grounding';
 import { isNumberWord } from './numwords';
 import type { TurnVia } from './turnlog';
 import { readExtra } from './llm';
+import { notUnderstood, waitOpener } from './checkin';
+import type { Breaker } from './breaker';
 
 /**
  * One turn, from the words that came in to the label the engine acts on (design §2, D1; debate log 29 Nov "LLM-first").
@@ -45,11 +47,11 @@ export interface PreparedTurn {
  * - llm: why the model was asked (its label was used)
  * - local: why the offline rules decided a turn the model was needed for
  */
-export type FastReason = 'tap' | 'keypad' | 'yes_no' | 'lang' | 'other_lang' | 'helper' | 'repeat' | 'slow' | 'back' | 'restart' | 'print' | 'value' | 'paper_list';
+export type FastReason = 'tap' | 'keypad' | 'yes_no' | 'lang' | 'other_lang' | 'helper' | 'repeat' | 'slow' | 'back' | 'restart' | 'print' | 'value' | 'paper_list' | 'checkin';
 export type ModelReason =
   | 'request' | 'name' | 'free_text' | 'amount' | 'value_plus' | 'yes_no_plus' | 'not_yes_no' | 'question' | 'papers'
   | 'change' | 'dont_have' | 'command_plus' | 'lang_plus' | 'print_plus' | 'unclear';
-export type FallbackReason = 'no_model' | 'masked' | 'timeout' | 'error' | 'http' | 'bad_reply' | 'unknown' | 'unsure' | 'unfit';
+export type FallbackReason = 'no_model' | 'masked' | 'timeout' | 'error' | 'http' | 'bad_reply' | 'unknown' | 'unsure' | 'unfit' | 'skipped';
 export type TurnReason = FastReason | ModelReason | FallbackReason;
 
 export interface Route {
@@ -181,11 +183,13 @@ function valueReason(s: Session): ModelReason {
  * - keypad entries and taps (yes/no buttons, date picker, print button); the name boxes, chips and tiles call the engine directly
  * - a plain yes or no where one is expected ("haan ji", "ના", "no, that's wrong"; not "no, it is Aarav")
  * - a bare language name ("Hindi", "ગુજરાતીમાં"), a language Mitra does not speak, a request for the desk helper
- * - a command and nothing else: repeat, slowly, back ("please say it again", "ધીમે બોલો"; not "ધીરેન પટેલ"), start again
+ * - a command and nothing else: repeat, slowly, back ("please say it again", "ધીમે બોલો"; not "ધીરેન પટેલ"), start again;
+ *   "I didn't understand" ("samajh nahi aaya", "સમજાયું નહીં") is a repeat
  * - send (or print) at the review, said plainly and nothing else ("send it", "done", "no changes, submit"; not "done?",
  *   "don't send it yet" or "send me a copy")
  * - a registration number, digit string, date or amount in digits that the field's parser accepts, with nothing else said
  * - typed only: paper names and nothing else, asked which papers are missing (see barePapers)
+ * - a check-in and nothing else, at any step: "can you hear me?", "are you there?", "thank you", "ek minute" (lib/checkin.ts)
  */
 export function routeTurn(s: Session, text: string, local: Interp, source: TurnSource): Route {
   const fast = (reason: FastReason): Route => ({ fast: true, reason });
@@ -202,7 +206,8 @@ export function routeTurn(s: Session, text: string, local: Interp, source: TurnS
     case 'repeat':
     case 'slow':
     case 'back':
-      return pureCommand(text) === local.intent ? fast(local.intent) : model('command_plus');
+      // "Samajh nahi aaya" ("I didn't understand") is a repeat too (lib/checkin.ts).
+      return pureCommand(text) === local.intent || (local.intent === 'repeat' && notUnderstood(text)) ? fast(local.intent) : model('command_plus');
     case 'restart':
       return tokensOf(text).length <= 6 ? fast('restart') : model('command_plus');
     case 'print':
@@ -216,10 +221,12 @@ export function routeTurn(s: Session, text: string, local: Interp, source: TurnS
       return bareValue(s, text) ? fast('value') : model(valueReason(s));
     case 'service':
       return model('request');
+    case 'question':
+      // A check-in and nothing else ("can you hear me?", "ek minute"): its prepared line, at once.
+      return isCheckIn(local.faq) && !local.extra ? fast('checkin') : model('question');
     case 'why':
     case 'what':
     case 'where':
-    case 'question':
       return model('question');
     case 'doc':
       return source === 'typed' && barePapers(s, text, local) ? fast('paper_list') : model('papers');
@@ -255,6 +262,7 @@ export const asksModel = (p: PreparedTurn, enabled: boolean): boolean => enabled
  * rb_<type> at its read-back, which_part and fix_word while a name is corrected, review. Never a value.
  */
 export function stepCode(s: Session): string {
+  if (s.switchTo) return 'switch';
   if (s.blocked) return 'blocked';
   switch (s.step) {
     case 'WELCOME':
@@ -288,9 +296,9 @@ export function prepareTurn(s: Session, raw: string, opts: { source: TurnSource;
   let local: Interp = localInterpret(hidden.text, {
     step: s.step,
     expectYesNo: expectsYesNo(s),
-    inField: s.step === 'FIELDS' && s.awaiting === 'value',
+    inField: s.step === 'FIELDS' && s.awaiting === 'value' && !s.switchTo,
     skill: skillOf(s),
-    nameField: s.step === 'FIELDS' && field?.type === 'person_name',
+    nameField: s.step === 'FIELDS' && field?.type === 'person_name' && !s.switchTo,
   });
   if (hidden.masked) local = { ...local, masked: true };
   // How sure the recogniser was (unknown for typed text and server speech). The engine decides what it means.
@@ -392,10 +400,34 @@ const AT_START: Record<string, Set<string>> = {
  * form is under way, and at a rule question a yes or no only if the sentence holds a yes or no word (the offline rules then
  * say "I didn't catch a yes or no" and ask again). The rule's outcome itself is always decided by the pack.
  */
-export function labelFits(s: Session, p: PreparedTurn, intent: string, confidence: number): boolean {
+export function labelFits(s: Session, p: PreparedTurn, intent: string, confidence: number, faq = ''): boolean {
   if (confidence < ASK_BELOW) return false;
+  // "Off the forms" never replaces what the offline rules found the sentence says about the form: a paper, a form, a
+  // change, a command, a prepared answer, a yes or no said plainly.
+  if (intent === 'question' && faq === OFF_TOPIC && !offTopicFits(s, p)) return false;
   if (AT_START[s.step] && !AT_START[s.step].has(intent)) return false;
   if (s.step === 'GATES' && (intent === 'yes' || intent === 'no') && !hearsYesNo(p.text)) return false;
+  // "ઝેરોક્ષ ચાલશે?", "photocopy chalega", "theek hai?", "will a photocopy do?": a sentence that asks is never a yes unless
+  // it says one, whatever the model says (QA-04).
+  if (intent === 'yes' && (softYesAsked(p.text).asked || asksWithoutYes(p.text))) return false;
+  // "पता नहीं", "ખબર નથી", "I don't know" where a yes or no is asked decides nothing, whatever the model makes of its "no" (QA-05).
+  if (expectsYesNo(s) && !s.blocked && saysDontKnow(p.text) && !DONT_KNOW_LABELS.has(intent)) return false;
+  // "What is the fee?", "where do I submit it?": the counter's prepared answer, never help with the field on screen (QA-13).
+  if (p.local.intent === 'question' && COUNTER_TOPICS.has(p.local.faq ?? '') && (intent === 'what' || intent === 'where' || intent === 'why')) return false;
+  // "मुझे आम पसंद है", "I like mangoes", "एक चुटकुला सुनाओ": off the forms by their words, never a yes, a no, papers or a value.
+  if (p.local.intent === 'question' && p.local.faq === OFF_TOPIC && ANSWER_LABELS.has(intent)) return false;
+  // "I have the wedding photo" at the papers: something not on the list is had, never a yes to every paper.
+  if (s.step === 'DOCS' && (intent === 'doc' ? saysOtherPaper(p.text, skillOf(s)) : (intent === 'yes' || intent === 'partial') && notAllPapers(p.text, skillOf(s)))) return false;
+  // "What is the weather today?", "ક્રિકેટનો સ્કોર શું છે?": about something else by its words, never help with the question on
+  // screen, whatever the model says.
+  if (p.local.intent === 'question' && p.local.faq === OFF_TOPIC && (intent === 'what' || intent === 'where' || intent === 'why')) return false;
+  // Part-way through a form, another form is asked for only in words that ask for one ("I want", "चाहिए", "જોઈએ"), and only
+  // where the offline rules found one too, or no form in the words at all (they may miss one the model knows): "I want to
+  // bring the birth certificate" at the papers is about a paper. The offline rules' request is not taken as an answer (QA-03).
+  if (FORM_STEPS.has(s.step)) {
+    if (intent === 'service' && p.local.intent !== 'service' && !(asksForForm(p.text) && !formsNamed(p.text).length)) return false;
+    if (p.local.intent === 'service' && !SWITCH_LABELS.has(intent)) return false;
+  }
   // At the review a yes sends the form, which cannot be taken back: not when the words hold it back ("ok, read it again
   // first", "let me check, then send", "done?", "send me a copy"), whatever the model says.
   if (s.step === 'REVIEW' && (intent === 'yes' || intent === 'print')) {
@@ -404,6 +436,34 @@ export function labelFits(s: Session, p: PreparedTurn, intent: string, confidenc
   }
   return true;
 }
+
+const FORM_STEPS = new Set<Session['step']>(['GATES', 'DOCS', 'FIELDS', 'REVIEW']);
+/** Labels that answer the question asked: a sentence off the forms by its words is never one. */
+const ANSWER_LABELS = new Set(['yes', 'no', 'doc', 'partial', 'value', 'set', 'dont_have', 'skip']);
+/** Offline labels a model's "off the forms" may replace: none of them found anything about the form in the words. */
+const OFF_TOPIC_OVER = new Set(['question', 'what', 'why', 'where', 'value', 'unknown', 'yes', 'no']);
+
+/**
+ * Whether a model's "off the forms" may stand: only where the offline rules found nothing about the form in the sentence. Not
+ * over a form named, a paper or a kind of paper, a field or a change, a command, a check-in or a prepared answer named by its
+ * words, or a yes or no said plainly ("yes, I have all of them").
+ */
+function offTopicFits(s: Session, p: PreparedTurn): boolean {
+  const l = p.local;
+  if (!OFF_TOPIC_OVER.has(l.intent)) return false;
+  if (l.intent === 'question' && l.faq && l.faq !== 'unknown' && l.faq !== OFF_TOPIC) return false;
+  if (l.field || l.doc || l.alt || Object.keys(l.docs ?? {}).length || l.extra) return false;
+  if ((l.intent === 'yes' || l.intent === 'no') && (plainYesNo(p.text, s.step === 'DOCS') || hearsYesNo(p.text) || saysHaveAll(p.text))) return false;
+  const sk = skillOf(s);
+  return !formsNamed(p.text).length && !(sk && Object.keys(docsFromText(sk, p.text)).length);
+}
+/** The counter's prepared answers that a question can name by its words ("unknown" names none). */
+const COUNTER_TOPICS = new Set<string>(COUNTER_FAQ.filter((x) => x !== 'unknown'));
+/** Labels a model may give a sentence the offline rules found asks for another form. */
+const SWITCH_LABELS = new Set(['service', 'question', 'why', 'what', 'where', 'human_help', 'repeat', 'slow', 'lang']);
+
+/** Labels that decide nothing, which a model may give "I don't know" where a yes or no is asked. */
+const DONT_KNOW_LABELS = new Set(['unknown', 'question', 'why', 'what', 'where', 'human_help', 'repeat', 'slow', 'lang']);
 
 /** Turns where the words are a value for the current field, or a correction of the one read back. */
 const VALUE_TURNS = new Set(['value', 'unknown', 'no', 'change']);
@@ -438,9 +498,10 @@ function groundedValues(s: Session, p: PreparedTurn, j: ModelReply): { value: st
  * recogniser confidence, the model's confidence on a value turn stands in for it. A garbled transcript then gets
  * "Did you say …?" (FLAG_BELOW) instead of a plain read-back. Typed text and taps carry no confidence and count as sure.
  */
-export function mergeReply(s: Session, p: PreparedTurn, j: ModelReply | null): Interp {
+export function mergeReply(s: Session, p: PreparedTurn, j0: ModelReply | null): Interp {
   let i = p.local;
-  if (j && isLlmIntent(j.intent) && labelFits(s, p, j.intent, j.confidence)) {
+  const j = j0 && notAWait(s, p, j0);
+  if (j && isLlmIntent(j.intent) && labelFits(s, p, j.intent, j.confidence, j.faq)) {
     const fieldIds = (skillOf(s)?.fields ?? []).map((f) => f.id);
     const ask = TARGETED.has(j.intent);
     // For change / why / what / where the model names its target: a field id in "value", or a paper in "docs".
@@ -471,12 +532,28 @@ export function mergeReply(s: Session, p: PreparedTurn, j: ModelReply | null): I
   return i;
 }
 
+/**
+ * A model's "wait" where the sentence is not one (lib/checkin.ts): a wait or a call to Mitra that opens a longer sentence
+ * ("wait, change the name") is how it begins, so a wait label or a wait beside the answer is dropped and the offline
+ * reading of the rest stands; "no wait" where a value is read back, or at the review, is the no the offline rules found.
+ */
+function notAWait(s: Session, p: PreparedTurn, j: ModelReply): ModelReply | null {
+  const nameField = s.step === 'FIELDS' && currentField(s)?.type === 'person_name';
+  const opener = !!waitOpener(p.text, { nameField });
+  const noHere = s.step === 'REVIEW' || (s.step === 'FIELDS' && s.awaiting === 'confirm');
+  const waits = (intent: string, faq?: string) => intent === 'question' && (faq === 'wait' || (opener && faq === 'are_you_there'));
+  if (waits(j.intent, j.faq) && (opener || (noHere && p.local.intent === 'no'))) return null;
+  return j.extra && waits(j.extra.intent, j.extra.faq) && (opener || (noHere && j.intent === 'no')) ? { ...j, extra: undefined } : j;
+}
+
 export interface ModelDeps {
   /** A model is set on the server (/api/health). */
   enabled: boolean;
   /** How long to wait for /api/interpret before using the offline label. */
   timeoutMs: number;
   fetch: (url: string, init: RequestInit) => Promise<Response>;
+  /** Skips the model for a while after it hung or failed twice in a row (lib/breaker.ts): the turn reports 'skipped'. */
+  breaker?: Breaker;
 }
 
 export interface TurnResult {
@@ -491,7 +568,7 @@ export interface TurnResult {
 function unused(s: Session, p: PreparedTurn, j: ModelReply): FallbackReason | null {
   if (!isLlmIntent(j.intent)) return j.intent === 'unknown' ? 'unknown' : 'bad_reply';
   if (j.confidence < ASK_BELOW) return 'unsure';
-  return labelFits(s, p, j.intent, j.confidence) ? null : 'unfit';
+  return labelFits(s, p, j.intent, j.confidence, j.faq) ? null : 'unfit';
 }
 
 /**
@@ -505,8 +582,10 @@ export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps
   if (p.fast) return { interp: p.local, via: 'fast', reason: p.reason };
   if (p.privateEntry) return { interp: p.local, via: 'local', reason: 'masked' };
   if (!deps.enabled) return { interp: p.local, via: 'local', reason: 'no_model' };
+  if (deps.breaker && !deps.breaker.allow()) return { interp: p.local, via: 'local', reason: 'skipped' };
   let reply: ModelReply | null = null;
   let fail: FallbackReason | null = null;
+  let status = 0;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), deps.timeoutMs);
   try {
@@ -516,6 +595,7 @@ export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: p.text, ctx: modelContext(s) }),
     });
+    status = r.status;
     if (r.ok) reply = readReply(await r.json());
     else fail = 'http';
     if (!reply && !fail) fail = 'bad_reply';
@@ -525,6 +605,8 @@ export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps
   } finally {
     clearTimeout(timer);
   }
+  // No answer in time, no connection or a server error counts against the model; any reply, used or not, is an answer.
+  deps.breaker?.report(!(fail === 'timeout' || status === 0 || status >= 500));
   fail ??= reply ? unused(s, p, reply) : 'bad_reply';
   return { interp: mergeReply(s, p, reply), via: fail ? 'local' : 'llm', reason: fail ?? p.reason };
 }

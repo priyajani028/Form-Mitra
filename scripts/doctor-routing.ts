@@ -164,6 +164,47 @@ export const CORPUS: RoutingCase[] = [
   c('review', 'en', 'done?', 'llm', { note: 'was a fast send' }),
   c('review', 'en', 'read it again before you send it', 'llm', { note: 'was a send' }),
   c('review', 'hi', 'मुझे एक कॉपी भेज दो', 'llm', { note: 'was a send' }),
+  // Check-ins at any step (lib/checkin.ts): answered at once, never a value or an answer
+  c('welcome', 'hi', 'meri awaaz aa rahi hai kya?', 'fast', { note: 'check-in' }),
+  c('gate', 'hi', 'haan, sun rahe ho?', 'fast', { note: 'check-in; the yes is not taken' }),
+  c('gate', 'hi', 'समझ नहीं आया', 'fast', { note: 'was a "no" that failed the rule' }),
+  c('docs', 'gu', 'મારો અવાજ આવે છે?', 'fast', { note: 'was a yes to the papers' }),
+  c('docs_alt', 'en', 'one second', 'fast', { note: 'check-in: wait' }),
+  c('field:correct_name', 'hi', 'मेरी आवाज़ आ रही है क्या?', 'fast', { note: 'was kept as a name' }),
+  c('field:correct_name', 'gu', 'tame mane sambhlo cho?', 'fast', { note: 'was kept as a name' }),
+  c('field:purpose', 'en', 'hello?', 'fast', { skill: INCOME, note: 'was kept as the purpose' }),
+  c('rb:correct_name', 'en', 'thank you', 'fast', { note: 'check-in' }),
+  c('review', 'en', 'wait', 'fast', { note: 'check-in: never a send' }),
+  c('blocked', 'gu', 'આભાર', 'fast', { note: 'check-in' }),
+  c('docs', 'hi', 'meri awaaz aa rahi hai?', 'fast', { note: 'check-in; was "I have them all"' }),
+  c('docs', 'hi', 'mic chal raha hai?', 'fast', { note: 'check-in; was "I have them all"' }),
+  c('gate', 'hi', 'aap ho na?', 'fast', { note: 'check-in; was a no' }),
+  c('docs', 'hi', 'mic mein kuch problem hai?', 'llm', { note: 'about the mic: was "I have them all"' }),
+  c('gate', 'hi', 'theek hai na?', 'llm', { note: '"right?", was a no' }),
+  // A wait or "Mitra" that opens a longer sentence: the rest is read, never "take your time" and a pause
+  c('field:purpose', 'en', 'wait, change the name', 'llm', { skill: INCOME, note: 'was a wait that dropped the change' }),
+  c('field:correct_name', 'hi', 'ek minute, naam galat hai', 'llm', { note: 'was a wait that dropped the change' }),
+  c('field:reg_no', 'en', 'hold on, the spelling is wrong', 'llm', { note: 'was a wait' }),
+  c('field:dob', 'en', 'hold on, the spelling is wrong', 'llm', { note: 'was a wait' }),
+  c('rb:correct_name', 'en', 'one second, it is Rudra', 'llm', { note: 'was a wait' }),
+  c('docs', 'hi', 'ek minute, aadhaar nahi hai', 'llm', { note: 'was the offer, then a wait that did not listen' }),
+  c('docs', 'en', "wait, I don't have the aadhaar", 'llm', { note: 'was the offer, then a wait that did not listen' }),
+  c('review', 'en', 'wait, change the name', 'llm', { note: 'was the change, then a wait' }),
+  c('field:correct_name', 'hi', 'Rudra Patel, ek minute', 'llm', { note: 'a wait after an answer: the read-back, then a wait' }),
+  c('field:correct_name', 'hi', 'ek minute', 'fast', { note: 'check-in: a wait' }),
+  // "No wait" at a read-back or the review is the no
+  c('rb:correct_name', 'en', 'no wait', 'llm', { note: 'the no, with no pause' }),
+  c('review', 'hi', 'nahi ruko', 'llm', { note: 'the no, with no pause' }),
+  c('gate', 'en', 'no wait', 'fast', { note: 'check-in: a wait, never a failed rule' }),
+  // A "na" that softens a wait is no no; words that only sometimes open a sentence; "listen, no" is a no
+  c('rb:correct_name', 'hi', 'ruko na', 'fast', { note: 'check-in: a wait, was a no' }),
+  c('review', 'hi', 'ek minute na', 'fast', { note: 'check-in: a wait, was a no' }),
+  c('field:purpose', 'en', 'waiting for admission', 'llm', { skill: INCOME, note: 'was cut to "admission"' }),
+  c('field:purpose', 'en', 'one minute walk from station', 'llm', { skill: INCOME, note: 'was cut to "walk from station"' }),
+  c('gate', 'en', 'listen, no', 'llm', { note: 'was "turn up the volume"' }),
+  // Names and texts that sound like the mic or the voice
+  c('field:correct_name', 'en', 'Mike Patel', 'llm', { note: 'was "yes, I can hear you"' }),
+  c('field:purpose', 'en', 'voice training course', 'llm', { skill: INCOME, note: 'was "yes, I can hear you"' }),
 ];
 
 const SAMPLE: Record<FieldType, Record<Lang, string>> = {

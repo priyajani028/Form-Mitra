@@ -1,0 +1,54 @@
+/* ---- the welcome screen's forms, by category (components/Catalogue.tsx) ----
+   First one card per category: on a phone a list of wide rows (icon, name, one line, a chevron); wherever the list is
+   wide enough, tiles in rows of two to four, the last row centred. A tap opens the category: a way back, its name as
+   the heading, and its forms as the same cards a search shows. Sizes grow with the screen as the rest of the welcome does. */
+.cat-views { container-type: inline-size; }
+.cat-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cat-cats, .cat-forms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cat-cats > li, .cat-forms > li { display: flex; min-width: 0; }
+
+.cat-card { flex: 1; min-width: 0; min-height: 80px; position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 14px; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 20px; box-shadow: 0 3px 12px rgba(41, 46, 127, .06); transition: border-color .2s, transform .15s var(--ease-out); }
+.cat-ic { flex: none; width: 52px; height: 52px; border-radius: 16px; background: #eef1fa; color: var(--brand); display: grid; place-items: center; transition: background-color .2s; }
+.cat-ic svg { width: 30px; height: 30px; }
+.cat-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cat-cname { font-size: 18px; font-weight: 800; line-height: 1.25; color: var(--ink); }
+.cat-cdesc { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--muted); }
+.cat-go { flex: none; display: grid; place-items: center; color: var(--brand); opacity: .45; transition: opacity .2s, transform .2s var(--ease-out); }
+.cat-card:focus-visible, .cat-back:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.cat-card:active, .cat-back:active { transform: scale(.98); }
+@media (hover: hover) {
+  .cat-card:hover { border-color: var(--brand); }
+  .cat-card:hover .cat-ic { background: var(--cream); }
+  .cat-card:hover .cat-go { opacity: 1; transform: translateX(3px); }
+  .cat-back:hover { background: #eef1fa; }
+}
+
+/* one category open */
+.cat-open-head { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; scroll-margin: 12px; }
+.cat-back { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 18px 6px 12px; border-radius: 99px; background: var(--card); color: var(--brand); font-size: 16px; font-weight: 800; line-height: 1.2; text-align: left; box-shadow: 0 2px 8px rgba(41, 46, 127, .08); transition: background-color .2s, transform .15s var(--ease-out); }
+.cat-back svg { flex: none; }
+.cat-open-title { margin: 2px 2px 0; display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 800; line-height: 1.25; color: var(--ink); }
+.cat-open-title:focus { outline: none; } /* it takes focus only so a screen reader reads where the person now is */
+.cat-open-title .cat-ic { width: 46px; height: 46px; border-radius: 14px; background: var(--card); box-shadow: 0 2px 8px rgba(41, 46, 127, .08); }
+.cat-open-title .cat-ic svg { width: 28px; height: 28px; }
+.cat-forms .cat-item { flex: 1; margin: 0; }
+
+@container (min-width: 560px) {
+  .cat-cats { --n: 2; --gap: 16px; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: var(--gap); }
+  .cat-cats > li { flex: 0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); }
+  .cat-card { flex-direction: column; align-items: flex-start; gap: 14px; min-height: 0; padding: 20px 48px 22px 20px; border-radius: 22px; }
+  .cat-ic { width: 60px; height: 60px; border-radius: 18px; }
+  .cat-ic svg { width: 36px; height: 36px; }
+  .cat-text { gap: 6px; }
+  .cat-cname { font-size: clamp(19px, .4vw + 15px, 23px); }
+  .cat-cdesc { font-size: clamp(15px, .2vw + 13px, 17px); }
+  .cat-go { position: absolute; top: 22px; right: 16px; }
+  .cat-open-head { gap: 14px; }
+  .cat-back { min-height: 48px; font-size: clamp(16px, .3vw + 13px, 19px); }
+  .cat-open-title { font-size: clamp(22px, 1.1vw + 12px, 30px); }
+  .cat-open-title .cat-ic { width: 56px; height: 56px; border-radius: 16px; }
+  .cat-open-title .cat-ic svg { width: 32px; height: 32px; }
+  .cat-forms { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+}
+@container (min-width: 780px) { .cat-cats { --n: 3; } }
+@container (min-width: 1000px) { .cat-cats { --n: 4; --gap: 20px; } .cat-forms { gap: 16px 20px; } }

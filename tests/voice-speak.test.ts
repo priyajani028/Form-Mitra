@@ -1,6 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAY_TIMEOUT_MAX_MS, clearSpeechCache, combineConfidence, getVoicePrefs, isSpeaking, loadHealth, prefetchSpeech, previewVoice, setVoicePrefs, speakAll, speakHold, sayTimeoutMs, speechLevel, stopSpeaking } from '../lib/voice';
 import { turnLog } from '../lib/turnlog';
+import { BREAKER_PAUSE_MS, breakers } from '../lib/breaker';
+import { markService, servicesDown } from '../lib/status';
 import type { Say } from '../lib/types';
 
 /** A shared event log, so order across the fake network, the fake player and callbacks can be checked. */
@@ -71,6 +73,8 @@ beforeEach(() => {
   log = [];
   sayBodies = [];
   maxInFlight = 0;
+  // Lines that hang or fail (502) in one test must not leave the voice service skipped for the next.
+  breakers.tts.reset();
 });
 
 const lines = (...texts: string[]): Say[] => texts.map((text, i) => ({ key: `k${i}`, text, fixed: false }));
@@ -427,5 +431,67 @@ describe('recogniser confidence', () => {
     expect(combineConfidence([0, undefined])).toBeUndefined();
     expect(combineConfidence([])).toBeUndefined();
     expect(combineConfidence([Number.NaN, 7])).toBeUndefined();
+  });
+});
+
+describe('a voice service that hangs (lib/breaker.ts)', () => {
+  it('is waited for on two replies, then skipped so the browser voice says the line at once, and tried again after the pause', async () => {
+    const g = globalThis as Record<string, unknown>;
+    const spoken: string[] = [];
+    g.SpeechSynthesisUtterance = class {
+      onstart: (() => void) | null = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      lang = '';
+      rate = 1;
+      constructor(public text: string) {}
+      addEventListener() {}
+    };
+    g.speechSynthesis = {
+      speak: (u: { text: string; onstart?: () => void; onend?: () => void }) => {
+        spoken.push(u.text);
+        setTimeout(() => (u.onstart?.(), u.onend?.()), 5);
+      },
+      cancel() {},
+      getVoices: () => [],
+    };
+    markService('tts', true);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    const reply = async (text: string) => {
+      const t0 = Date.now();
+      let done = false;
+      void speakAll(lines(text), 'en').then(() => (done = true));
+      while (!done) await vi.advanceTimersByTimeAsync(10);
+      return Date.now() - t0;
+    };
+    try {
+      expect(await reply('hang one')).toBeGreaterThanOrEqual(sayTimeoutMs('hang one'));
+      // One line cut short by the wait is not a broken service: no note yet.
+      expect(servicesDown().has('tts')).toBe(false);
+      expect(await reply('hang two')).toBeGreaterThanOrEqual(sayTimeoutMs('hang two'));
+      expect(servicesDown().has('tts')).toBe(true);
+      // Third reply: nothing is asked for and the browser voice says it at once; prefetches are not sent either.
+      expect(await reply('hang three')).toBeLessThan(100);
+      prefetchSpeech([{ say: lines('hang later'), lang: 'en' }]);
+      await vi.advanceTimersByTimeAsync(50);
+      expect(asked()).toEqual(['hang one', 'hang two']);
+      expect(spoken).toEqual(['hang one', 'hang two', 'hang three']);
+      // After the pause it is tried once: still hanging, it is skipped again at once.
+      vi.setSystemTime(Date.now() + BREAKER_PAUSE_MS);
+      expect(await reply('hang four')).toBeGreaterThanOrEqual(sayTimeoutMs('hang four'));
+      expect(await reply('hang five')).toBeLessThan(100);
+      expect(asked()).toEqual(['hang one', 'hang two', 'hang four']);
+      // After another pause it answers: the server voice is back, and the note goes.
+      vi.setSystemTime(Date.now() + BREAKER_PAUSE_MS);
+      await reply('fine again');
+      expect(log).toContain('play:fine again@1');
+      expect(servicesDown().has('tts')).toBe(false);
+      expect(spoken).toEqual(['hang one', 'hang two', 'hang three', 'hang four', 'hang five']);
+    } finally {
+      stopSpeaking();
+      vi.useRealTimers();
+      delete g.speechSynthesis;
+      delete g.SpeechSynthesisUtterance;
+    }
   });
 });

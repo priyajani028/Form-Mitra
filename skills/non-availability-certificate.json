@@ -53,6 +53,7 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
+      "needKey": "need.aadhaar",
       "kb": {"why": "kb.nac.why_aadhaar", "match": "kb.nac.match_aadhaar"},
       "required": true,
       "alternatives": ["voter_id", "driving_licence", "passport"],
@@ -69,8 +70,9 @@
     {
       "id": "nac_proof",
       "labelKey": "doc.nac_proof",
+      "needKey": "need.nac_proof",
+      "proveKey": "prove.birth_or_death",
       "required": true,
-      "alternatives": ["hospital_birth_record"],
       "picture": "school_leaving_certificate",
       "aliases": [
         "proof",
@@ -96,12 +98,27 @@
         "लीविंग",
         "टीसी",
         "अस्पताल का कागज",
-        "अस्पताल का रिकॉर्ड"
+        "अस्पताल का रिकॉर्ड",
+        "cremation",
+        "cremation receipt",
+        "cremation paper",
+        "smashan",
+        "સ્મશાન",
+        "સ્મશાનની પાવતી",
+        "સ્મશાનનો કાગળ",
+        "श्मशान",
+        "श्मशान की रसीद",
+        "श्मशान का कागज",
+        "प्रमाण",
+        "जन्म या मृत्यु का प्रमाण",
+        "जन्म का प्रमाण",
+        "मृत्यु का प्रमाण"
       ]
     },
     {
       "id": "nac_affidavit",
       "labelKey": "doc.nac_affidavit",
+      "needKey": "need.nac_affidavit",
       "required": true,
       "picture": "affidavit",
       "aliases": [

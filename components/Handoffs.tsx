@@ -1,13 +1,17 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
-import type { Lang, Say, Session } from '@/lib/types';
+import type { Lang, Say, Session, SkillDoc } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
-import { currentField, failedGate, helperDone, offersTyping } from '@/lib/engine';
+import { currentField, failedGate, helperDone, offersTyping, paperStop } from '@/lib/engine';
 import { GATE_RETURN_MS } from '@/lib/gatestop';
+import { getPicture } from '@/lib/pictures';
+import { inline, ownKind, proofOf } from '@/lib/papers';
 import { Card } from './ui';
 import Mitra from './Mitra';
 import GateTimer from './GateTimer';
 import { reducedMotion } from './Motion';
+import { DocPicture } from './Widgets';
+import './paper-need.css';
 
 /**
  * Handoffs: the desk helper, a failed rule check, typing after repeated misses, and languages Mitra does not speak.
@@ -56,12 +60,15 @@ interface Props {
   onSession: (s: Session) => void;
   /** Stopped at a failed rule check: the seconds left before the screen goes back to the start, or null before it starts. */
   gateSecs?: number | null;
+  /** Stopped at a paper: "I have it after all", tapped (the same as saying it). */
+  onHave?: (docId: string) => void;
 }
 
 /** What the conversation screen shows for a handoff, in this order: "Helper needed", other language, failed rule, typing. */
-export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang, onSession, gateSecs }: Props) {
+export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang, onSession, gateSecs, onHave }: Props) {
   const lang = s.lang;
   const gate = failedGate(s);
+  const paper = paperStop(s);
   const otherLang = say.some((x) => x.key === 'lang.unsupported');
   return (
     <>
@@ -87,6 +94,7 @@ export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang,
       )}
 
       {gate && <GateCard lang={lang} failKey={gate.failKey} helper={!!s.helper} secs={gateSecs ?? null} onAct={onAct} onBack={onBack} onRestart={onRestart} />}
+      {paper && <PaperStopCard lang={lang} doc={paper} helper={!!s.helper} secs={gateSecs ?? null} onAct={onAct} onHave={() => onHave?.(paper.id)} onRestart={onRestart} />}
 
       {offersTyping(s) && (
         <div className="hbtns row2">
@@ -125,6 +133,44 @@ function GateCard({ lang, failKey, helper, secs, onAct, onBack, onRestart }: {
         {!helper && <button className="btn hprimary" onClick={() => onAct('human_help')}><HandIcon size={22} /> {t(lang, 'helper.call')}</button>}
         <div className="hbtns row2">
           <button className="btn" onClick={onBack}><BackArrow size={20} /> {t(lang, 'gate.change')}</button>
+          <button className="btn" onClick={onRestart}><Restart size={20} /> {t(lang, 'ui.restart')}</button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Stopped at a paper the form cannot be done without (lib/engine.ts paperStop): the paper's picture and name, why it is needed,
+ * that the form cannot be filled without it, the countdown back to the start, and every way on: call the helper, "I have it
+ * after all" (the paper back, and the papers step goes on), start again. Laid out like the failed rule check's card.
+ */
+function PaperStopCard({ lang, doc, helper, secs, onAct, onHave, onRestart }: {
+  lang: Lang; doc: SkillDoc; helper: boolean; secs: number | null; onAct: (a: HandoffAct) => void; onHave: () => void; onRestart: () => void;
+}) {
+  const btns = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    btns.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, [helper]);
+  const name = t(lang, doc.labelKey);
+  const key = doc.alternatives?.length ? 'stop.no_form_alt' : 'stop.no_form';
+  return (
+    <Card className="hcard gatefail gstop paperstop">
+      <div className="gfhead">
+        <div className="ps-pic" aria-hidden="true">
+          <DocPicture pic={getPicture(ownKind(doc))} />
+        </div>
+        <div>
+          <h3>{t(lang, 'stop.title')}: {name}</h3>
+          <p>{t(lang, doc.needKey)}</p>
+          <p className="ps-no">{t(lang, key, { doc: inline(lang, name), proof: proofOf(lang, doc) })}</p>
+        </div>
+      </div>
+      <GateTimer lang={lang} secs={secs} totalSecs={Math.round(GATE_RETURN_MS / 1000)} />
+      <div className="hbtns" ref={btns}>
+        {!helper && <button className="btn hprimary" onClick={() => onAct('human_help')}><HandIcon size={22} /> {t(lang, 'helper.call')}</button>}
+        <div className="hbtns row2">
+          <button className="btn" onClick={onHave}><BackArrow size={20} /> {t(lang, 'stop.have')}</button>
           <button className="btn" onClick={onRestart}><Restart size={20} /> {t(lang, 'ui.restart')}</button>
         </div>
       </div>

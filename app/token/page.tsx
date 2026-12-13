@@ -8,6 +8,7 @@ import { clearSpeechCache, loadHealth, speakAll, stopSpeaking } from '@/lib/voic
 import { TOKEN_RETURN_MS } from '@/lib/thresholds';
 import { COUNTDOWN_KEY, countdownUp, crossedMark, loadCountdown, markResume, printTimerLine, REMIND_AT, restoreCountdown, SESSION_KEY, wipeStored } from '@/lib/printpage';
 import { editOpen, paperLabel, papersForRecord, sendSession, spacedToken, spokenToken, type SendFailure } from '@/lib/submission';
+import { inline } from '@/lib/papers';
 import ServiceNotes from '@/components/ServiceNotes';
 import Mitra from '@/components/Mitra';
 import PrintCountdown from '@/components/PrintCountdown';
@@ -232,12 +233,14 @@ export default function TokenPage() {
           <ul>
             {papers.map((p) => {
               const missing = p.status === 'missing';
-              const note = p.status === 'alt' && p.alt ? t(lang, 'token.alt', { paper: paperLabel(lang, p.alt) }) : missing ? t(lang, p.optional ? 'print.optional' : 'print.missing') : '';
+              // A paper covered by another: the one to bring, "instead of {paper}" under it, as on the papers step's tiles.
+              const alt = p.status === 'alt' && p.alt ? p.alt : null;
+              const note = alt ? t(lang, 'ui.doc_instead', { doc: inline(lang, paperLabel(lang, p.id)) }) : missing ? t(lang, p.optional ? 'print.optional' : 'print.missing') : '';
               return (
-                <li key={p.id} className={missing && !p.optional ? 'miss' : p.status === 'have' ? 'have' : ''}>
+                <li key={p.id} className={missing && !p.optional ? 'miss' : p.status === 'have' || alt ? 'have' : ''}>
                   <span className="tk-pic" aria-hidden="true">{p.status === 'have' || p.status === 'alt' ? <CheckIcon size={16} /> : missing ? <XIcon size={14} /> : null}</span>
                   <span>
-                    {paperLabel(lang, p.id)}
+                    {paperLabel(lang, alt ?? p.id)}
                     {note && <small>{note}</small>}
                   </span>
                 </li>

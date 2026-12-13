@@ -52,6 +52,7 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
+      "needKey": "need.aadhaar",
       "kb": {"why": "kb.death_copy.why_aadhaar", "match": "kb.death_copy.match_aadhaar"},
       "required": true,
       "alternatives": ["voter_id", "driving_licence", "passport"],
@@ -68,6 +69,7 @@
     {
       "id": "death_old_copy",
       "labelKey": "doc.death_old_copy",
+      "needKey": "need.old_copy",
       "required": false,
       "picture": "death_certificate",
       "aliases": [
@@ -102,6 +104,7 @@
     {
       "id": "death_cremation",
       "labelKey": "doc.death_cremation",
+      "needKey": "need.death_cremation",
       "required": false,
       "picture": "cremation_receipt",
       "aliases": [

@@ -1,4 +1,4 @@
-import type { Lang, PaperKind, Session, Skill, SkillDoc } from './types';
+import type { Lang, PaperKind, Session, Skill, SkillDoc, SkillField, WhereBox } from './types';
 import { t } from './i18n';
 import { PAPER_KINDS, paperKind } from './skills';
 import { namesHeard } from './kb';
@@ -21,6 +21,65 @@ export function formAlts(skill: Skill): string[] {
   return Array.from(new Set(skill.documents.flatMap(altsOf)));
 }
 
+/** The form's questions whose value is read from this paper (their `where`), in the form's order. */
+export function fieldsReading(skill: Skill, docId: string): SkillField[] {
+  return skill.fields.filter((f) => f.where?.doc === docId);
+}
+
+/**
+ * A paper the form cannot be done without: its questions read from it (a field's `where`), and it is not optional. In its
+ * place only a paper listed as an alternative will do, and every alternative shows those values (tests/where.test.ts).
+ * Without it or one of them, the form stops at the papers step (lib/engine.ts). An optional paper is never a must: its
+ * values are said without it.
+ */
+export function mustHave(skill: Skill, d: SkillDoc): boolean {
+  return d.required !== false && fieldsReading(skill, d.id).length > 0;
+}
+
+/** Where a question's value is read now: the form's own paper, or the paper the person brings in its place. */
+export interface FieldSource {
+  /** The form's paper the question reads from (its `where.doc`). */
+  doc: string;
+  /** The kind brought in its place, when one is noted; absent for the paper itself. */
+  kind?: string;
+  /** The picture to show (public/docs/<picture>.svg) and the spot on it, in percent. */
+  picture: string;
+  box: WhereBox;
+}
+
+/**
+ * The paper a question is read from for this person: the alternative they noted in place of the paper (its own box in
+ * `where.alts`), or the paper itself. Null when the question reads from no paper, or the person said they lack the paper
+ * and bring nothing in its place (an optional paper: its value is said without it, and no picture is shown).
+ */
+export function fieldSource(skill: Skill | null | undefined, s: Pick<Session, 'docs' | 'alts'>, f: SkillField): FieldSource | null {
+  const w = f.where;
+  const d = w ? skill?.documents.find((x) => x.id === w.doc) : undefined;
+  if (!w || !d) return null;
+  const alt = s.alts?.[d.id];
+  if (s.docs[d.id] === true && alt && altsOf(d).includes(alt)) {
+    // A choice (`choice`): asked with no picture, as the kind does not show it (choiceAsk).
+    const box = w.alts?.[alt]?.box;
+    const k = paperKind(alt);
+    return box && k ? { doc: d.id, kind: alt, picture: k.picture, box } : null;
+  }
+  if (s.docs[d.id] === false) return null;
+  return { doc: d.id, picture: ownKind(d), box: w.box };
+}
+
+/**
+ * The question asked, with no picture, for a value that is the person's own choice when they bring this kind of paper in
+ * place of the form's own (`choice` in `where.alts`: the period of tax to pay, with a receipt instead of the bill). Null
+ * otherwise.
+ */
+export function choiceAsk(skill: Skill | null | undefined, s: Pick<Session, 'docs' | 'alts'>, f: SkillField): string | null {
+  const w = f.where;
+  const alt = w ? s.alts?.[w.doc] : undefined;
+  const d = w ? skill?.documents.find((x) => x.id === w.doc) : undefined;
+  if (!w || !d || !alt || s.docs[d.id] !== true || !altsOf(d).includes(alt)) return null;
+  return w.alts?.[alt]?.choice ?? null;
+}
+
 /** The form's papers that may be replaced by this kind of paper ("passport" can stand in for an ID and for an age proof). */
 export function papersTaking(skill: Skill, kind: string): SkillDoc[] {
   return skill.documents.filter((d) => altsOf(d).includes(kind));
@@ -40,6 +99,12 @@ export function inline(lang: Lang, name: string): string {
   if (lang !== 'en' || /^(?:Aadhaar|[A-Z]{2,})\b/.test(name)) return name;
   return name.charAt(0).toLowerCase() + name.slice(1);
 }
+
+/** What a paper the form cannot be done without proves, inside a sentence ("proof of the marriage"); its name when none is set. */
+export const proofOf = (lang: Lang, d: SkillDoc): string => (d.proveKey ? t(lang, d.proveKey) : inline(lang, t(lang, d.labelKey)));
+
+/** The tag on a paper the form cannot be done without, in the papers list and on its panel: "Needed as proof of the marriage". */
+export const mustTag = (lang: Lang, d: SkillDoc): string => t(lang, altsOf(d).length ? 'ui.doc_must_alt' : 'ui.doc_must', { proof: proofOf(lang, d) });
 
 /** "Ration card (instead of address proof)": a paper covered by something else, on the review card and the printed checklist. */
 export function insteadLabel(lang: Lang, docLabelKey: string, alt?: string | null): string {

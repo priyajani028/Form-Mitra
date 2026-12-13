@@ -3,7 +3,8 @@
  * "પંદર ઓગસ્ટ બે હજાર ઓગણીસ", "पंद्रह अगस्त दो हज़ार उन्नीस", "nineteen ninety five". Cardinals 1 to 99 in English,
  * Hindi and Gujarati (the full irregular tables), the common Latin spellings of the Hindi and Gujarati words, a few day
  * forms ("fifteenth", "पहली"), and the multipliers hundred / sau / સો and thousand / hazaar / હજાર.
- * Used by parseDate (lib/parsers.ts). Plain code, no model.
+ * Used by parseDate (lib/parsers.ts). For amounts (parseAmount), every number 1 to 99 in Latin letters too, in Hindi and in
+ * Gujarati. Plain code, no model.
  */
 
 const HI = [
@@ -186,3 +187,78 @@ export function wordsToDigits(text: string, isMonth: (token: string) => boolean 
   end();
   return out.join(' ');
 }
+
+/* ---- amounts: every number word 1 to 99, fractions and multipliers (parseAmount in lib/parsers.ts) ---- */
+
+/** Hindi numbers 1 to 99 in Latin letters, as typed or written by speech recognition; spellings of one number split by "|". */
+const HI_LATIN = [
+  '', 'ek', 'do', 'teen|tin', 'char|chaar', 'paanch|panch', 'chhah|chhe|chheh|chah|chhai', 'saat|sat', 'aath|ath', 'nau', 'das|dus',
+  'gyarah|gyaarah|giyarah|gyara', 'barah|baarah|bara', 'terah|tera', 'chaudah|chaudha|chauda', 'pandrah|pandra|pandhra', 'solah|sola', 'satrah|satra|sattrah', 'atharah|athara|attharah|athaarah', 'unnis|unnees|unees|unis', 'bees|bis',
+  'ikkis|ikkees', 'bais|baees|baais', 'teis|teees|teyis', 'chaubis|chaubees|chobis', 'pachchis|pachis|pacchis|pachees|pachchees', 'chhabbis|chabbis|chhabbees', 'sattais|sattaees|sattaais', 'atthais|athais|atthaees|athaees', 'untis|untees|unatees', 'tees|tis',
+  'ikattis|iktis|ikatees|iktees|ikattees', 'battis|battees', 'taintis|taintees|tetis|tentis', 'chauntis|chauntees|chautis|chautees', 'paintis|paintees|pentis|pentees', 'chhattis|chhattees|chattis|chattees', 'saintis|saintees|sentis', 'adtis|adtees|artis|artees|adatis', 'untalis|untaalees|untalees|unchalis', 'chalis|chaalis|chalees|chaalees',
+  'iktalis|iktaalees|iktalees|ektalis', 'bayalis|byalis|bayaalees|bayalees|beyalis', 'taintalis|taintaalees|tetalis|tentalis', 'chavalis|chauvalis|chawalis|chawaalees|chaualis', 'paintalis|paintaalees|pentalis|pentalees', 'chhiyalis|chhiyaalees|chiyalis', 'saintalis|saintaalees|sentalis', 'adtalis|adtaalees|artalis|artalees', 'unchas|unchaas', 'pachas|pachaas',
+  'ikyavan|ikyaavan|ekyavan|ikkyavan', 'bavan|baavan', 'tirpan|tirepan|tirapan', 'chauvan|chauwan|chauvvan|chawan', 'pachpan', 'chhappan|chappan', 'sattavan|sattaavan', 'atthavan|athavan|athaavan|atthaavan', 'unsath|unsaath', 'saath|sath',
+  'iksath|iksaath|eksath', 'basath|baasath', 'tirsath|tirasath|tiresath', 'chaunsath|chausath|chausaath', 'painsath|pensath|painsaath', 'chhiyasath|chhiyaasath|chiyasath', 'sadsath|sarsath|sadasath', 'adsath|arsath|adasath', 'unhattar|unahattar', 'sattar',
+  'ikhattar|ikahattar|ekhattar', 'bahattar|behattar', 'tihattar|tehattar', 'chauhattar|chohattar', 'pachhattar|pachattar|pachahattar', 'chhihattar|chihattar|chhiyattar', 'sathattar|satattar|satahattar', 'athhattar|athattar|athahattar', 'unasi|unyasi|unaasi', 'assi|assee|asi',
+  'ikyasi|ikyaasi|ekyasi', 'bayasi|byasi|bayaasi', 'tirasi|tiraasi', 'chaurasi|chauraasi', 'pachasi|pachaasi', 'chhiyasi|chhiyaasi|chiyasi', 'sattasi|sattaasi', 'atthasi|athasi|atthaasi', 'navasi|navaasi', 'nabbe|nabbey',
+  'ikyanve|ikyaanve|ekyanve', 'banve|baanve', 'tiranve|tiraanve', 'chauranve|chauraanve', 'pachanve|pachaanve', 'chhiyanve|chhiyaanve|chiyanve', 'sattanve|sattaanve', 'atthanve|athanve|atthaanve', 'ninyanve|ninyaanve|ninnyanve',
+];
+
+/** Gujarati numbers 1 to 99 in Latin letters. */
+const GU_LATIN = [
+  '', 'ek', 'be|bey', 'tran|tren', 'char|chaar', 'panch|paanch', 'chha|chh|chhah', 'saat|sat', 'aath|ath', 'nav', 'das|dash',
+  'agiyar|agiyaar|agyar', 'bar|baar', 'ter|tair', 'chaud', 'pandar|pandara|pandra', 'sol|sod|sodh', 'sattar', 'adhar|adhaar', 'ognis|oganis|oganees|ogannis|ognees', 'vis|vees|vish',
+  'ekvis|ekvees', 'bavis|bavees', 'tevis|tevees', 'chovis|chovees', 'pachis|pachchis|pachees', 'chhavvis|chhavis|chavvis', 'sattavis|sattavees', 'athavis|aththavis|atthavis|athavees', 'ogantris|ogantrees', 'tris|trees|trish',
+  'ekatris|ektris|ekatrees', 'batris|batrees', 'tetris|tetrees', 'chotris|chotrees', 'pantris|paantris|pantrees', 'chhatris|chatris|chhatrees', 'sadatris|sadtris|saadatris', 'adatris|aadtris|adtris|aadatris', 'oganchalis|oganchaalis', 'chalis|chaalis|chaalees',
+  'ektalis|ektaalis', 'betalis|betaalis', 'tetalis|tetaalis', 'chumalis|chummalis|chumaalis', 'pistalis|pistaalis', 'chhetalis|chhetaalis', 'sudtalis|sudtaalis', 'adtalis|adtaalis', 'oganpachas|oganpachaas', 'pachas|pachaas',
+  'ekavan|ekaavan', 'bavan|baavan', 'trepan', 'chopan', 'panchavan|panchaavan', 'chhappan|chappan', 'sattavan|sattaavan', 'athavan|aththavan|atthavan', 'ogansath|ogansaath', 'sath|saath',
+  'eksath|eksaath', 'basath|baasath', 'tresath|tresaath', 'chosath|chosaath', 'pansath|paansath', 'chhasath|chhaasath', 'sadsath|sadasath', 'adsath|adasath', 'ogansittar|ogansitter', 'sittar|sitter',
+  'ekoter|ekotter|ikoter', 'boter|botter', 'toter|totter', 'chumoter|chumotter', 'panchoter|panchotter', 'chhoter|chhotter', 'sityoter|sittyoter|sityotter', 'ithyoter|iththoter|athhoter|ithoter', 'oganensi|ogananshi', 'ensi|ainsi|enshi',
+  'ekyasi|ekyaasi', 'byasi|byaasi', 'tyasi|tyaasi', 'choryasi|choryaasi', 'panchasi|panchaasi', 'chhyasi|chhyaasi', 'sityasi|sityaasi', 'ithyasi|ithyaasi|athyasi', 'nevyasi|nevyaasi', 'nevu|nevun|nevum',
+  'ekanu|ekaanu', 'banu|baanu', 'tranu|traanu', 'choranu|choraanu', 'panchanu|panchaanu', 'chhannu|channu', 'sattanu|sattaanu', 'aththanu|athanu|atthanu', 'navvanu|navaanu|navvaanu',
+];
+
+/** Other spellings in the Gujarati and Devanagari scripts ("ચાળીસ", "પચીસ", "पचीस", "छः"), by value. */
+const SCRIPT_VARIANTS: [string, number][] = [
+  ['पांच', 5], ['छः', 6], ['छे', 6], ['छै', 6], ['अट्ठारह', 18], ['पन्द्रह', 15], ['पचीस', 25], ['अठाईस', 28], ['इकत्तीस', 31], ['तेंतीस', 33], ['चौतीस', 34], ['उन्तालीस', 39],
+  ['तेतालीस', 43], ['चौवालीस', 44], ['तिरेपन', 53], ['चव्वन', 54], ['तिरेसठ', 63], ['चौसठ', 64], ['सरसठ', 67], ['उनासी', 79],
+  ['દશ', 10], ['અગિઆર', 11], ['ઓગણીશ', 19], ['વીશ', 20], ['પચીસ', 25], ['છવીસ', 26], ['અઠાવીસ', 28], ['ત્રીશ', 30], ['અડત્રીસ', 38], ['ઓગણચાળીસ', 39], ['ચાળીસ', 40],
+  ['ચુમ્માલીસ', 44], ['ચુંમાળીસ', 44], ['પિસ્તાળીસ', 45], ['છેંતાલીસ', 46], ['છેતાળીસ', 46], ['સુડતાળીસ', 47], ['અડતાળીસ', 48], ['અઠાવન', 58], ['ચોંસઠ', 64], ['ઇકોતેર', 71],
+  ['સીત્યોતેર', 77], ['અઠ્ઠોતેર', 78], ['ઇઠ્યાસી', 88], ['અઠ્યાસી', 88], ['છન્નુ', 96],
+];
+
+const AMOUNT_NUMBERS = new Map<string, number>();
+/** Latin words that are one number in Hindi and another in Gujarati ("sattar": 70 or 17): no amount is read from them. */
+const AMOUNT_CLASH = new Set<string>();
+const addAmount = (w: string, n: number) => {
+  const k = w.normalize('NFC').toLowerCase();
+  const was = AMOUNT_NUMBERS.get(k);
+  if (was !== undefined && was !== n) AMOUNT_CLASH.add(k);
+  else AMOUNT_NUMBERS.set(k, n);
+};
+HI.forEach((w, n) => w && addAmount(w, n));
+GU.forEach((w, n) => w && addAmount(w, n));
+EN_ONES.forEach((w, n) => n && addAmount(w, n));
+EN_TENS.forEach((w, n) => w && addAmount(w, n * 10));
+for (const table of [HI_LATIN, GU_LATIN]) table.forEach((ws, n) => ws && ws.split('|').forEach((w) => addAmount(w, n)));
+for (const [w, n] of SCRIPT_VARIANTS) addAmount(w, n);
+for (const [w, n] of Object.entries(LATIN)) if (!/^p[ae]h/.test(w)) addAmount(w, n);
+
+/** A number word of an amount, 1 to 99 in any of the three languages and scripts; 'clash' for a word that is two numbers. */
+export function amountNumber(token: string): number | 'clash' | null {
+  const k = token.normalize('NFC').toLowerCase();
+  if (AMOUNT_CLASH.has(k)) return 'clash';
+  return AMOUNT_NUMBERS.get(k) ?? null;
+}
+
+/**
+ * Number words that mean something else too ("do", "be", "one", "so", "sat", "bar"): part of an amount only next to another
+ * part of one. Every Latin word of three letters or fewer is one of them.
+ */
+export function isAmbiguousNumber(token: string): boolean {
+  const k = token.normalize('NFC').toLowerCase();
+  return AMBIGUOUS.has(k) || (/^[a-z]+$/.test(k) && k.length <= 3);
+}
+
+/** The number tables, for the tests that read every word of them (tests/amounts.test.ts). */
+export const NUMBER_TABLES = { hi: HI, gu: GU, hiLatin: HI_LATIN, guLatin: GU_LATIN, enOnes: EN_ONES, enTens: EN_TENS };

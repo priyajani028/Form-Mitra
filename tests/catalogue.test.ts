@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import gu from '../i18n/gu.json';
 import hi from '../i18n/hi.json';
 import en from '../i18n/en.json';
 import { CATALOGUE, CATEGORIES, OFFICES, SKILLS, getSkill, matchSkill, officeKey, pickFromChoices, routeRequest } from '../lib/skills';
-import { groupCatalogue, searchCatalogue } from '../lib/catalogue';
+import { HISTORY_KEY, catalogueView, categoryInHistory, groupCatalogue, isSearch, searchCatalogue, withCategory } from '../lib/catalogue';
+import Catalogue, { CATEGORY_ICONS } from '../components/Catalogue';
 import { localInterpret } from '../lib/intents';
 import { buildSystemPrompt, sanitize } from '../lib/adapters/prompt';
 import { expectsYesNo, newSession, promptFor, skillOf, step } from '../lib/engine';
@@ -65,10 +68,10 @@ describe('catalogue (skills/index.json)', () => {
   it('has every text it shows or says in all three languages', () => {
     const keys = [
       ...CATALOGUE.flatMap((e) => [e.titleKey, e.descriptionKey]),
-      ...CATEGORIES.map((c) => c.titleKey),
+      ...CATEGORIES.flatMap((c) => [c.titleKey, c.descriptionKey]),
       ...OFFICES.map(officeKey),
       'catalogue.title', 'catalogue.search', 'catalogue.none', 'catalogue.ready', 'catalogue.not_ready',
-      'catalogue.pick_one', 'catalogue.which', 'catalogue.planned', 'catalogue.office_note',
+      'catalogue.pick_one', 'catalogue.which', 'catalogue.planned', 'catalogue.office_note', 'catalogue.all_categories', 'catalogue.found',
     ];
     for (const k of keys) for (const l of LANGS) expect(dicts[l][k], `${l}:${k}`).toBeTypeOf('string');
   });
@@ -263,5 +266,81 @@ describe('typed search on the welcome screen', () => {
   it('falls back to the voice routing for a whole sentence, and finds nothing for nonsense', () => {
     expect(searchCatalogue('I lost my birth certificate').map((e) => e.id)).toEqual(['birth-certificate-copy']);
     expect(searchCatalogue('zzqx')).toEqual([]);
+  });
+});
+
+describe('the welcome screen: categories first, then a category\'s forms', () => {
+  const ids = (entries: CatalogueEntry[]) => entries.map((e) => e.id);
+
+  it('gives every category an icon the screen draws, and a line on what it covers', () => {
+    for (const c of CATEGORIES) {
+      expect(Object.keys(CATEGORY_ICONS), c.id).toContain(c.icon);
+      expect(c.descriptionKey, c.id).toBe(`${c.titleKey}.desc`);
+    }
+  });
+
+  it('shows one card per category when nothing is typed and none is open, every form in one of them', () => {
+    const v = catalogueView('', null);
+    expect(v.kind).toBe('categories');
+    if (v.kind !== 'categories') return;
+    expect(v.groups.map((g) => g.id)).toEqual(CATEGORIES.map((c) => c.id));
+    expect(v.groups.flatMap((g) => ids(g.entries)).sort()).toEqual(ids(CATALOGUE).sort());
+  });
+
+  it('opens a category on its forms, in catalogue order, also when it has only one', () => {
+    const v = catalogueView('', 'birth_death');
+    expect(v.kind).toBe('category');
+    if (v.kind === 'category') expect(ids(v.group.entries)).toEqual(ids(CATALOGUE.filter((e) => e.category === 'birth_death')));
+    const one = catalogueView('', 'state');
+    expect(one.kind).toBe('category');
+    if (one.kind === 'category') expect(ids(one.group.entries)).toEqual(['income-certificate']);
+    expect(catalogueView('', 'no-such-category').kind).toBe('categories');
+  });
+
+  it('searches every form whatever is open, and clearing the box returns to the open category', () => {
+    for (const open of [null, 'property', 'birth_death']) {
+      const v = catalogueView('copy', open);
+      expect(v.kind, String(open)).toBe('search');
+      if (v.kind === 'search') {
+        expect(v.groups.flatMap((g) => ids(g.entries))).toEqual(['birth-certificate-copy', 'death-certificate-copy']);
+        expect(v.count).toBe(2);
+      }
+    }
+    expect(catalogueView('', 'property').kind).toBe('category');
+    // Spaces or punctuation alone are not a search; nonsense is, and finds nothing.
+    expect(isSearch('  , ')).toBe(false);
+    expect(catalogueView('  ', 'property').kind).toBe('category');
+    const none = catalogueView('zzqx', 'property');
+    expect(none.kind === 'search' && none.count).toBe(0);
+  });
+
+  it('keeps the open category in the history entry, next to the router\'s own state, and reads back only a real one', () => {
+    const router = { __NA: true, tree: ['x'] };
+    const pushed = withCategory(router, 'water');
+    expect(pushed).toEqual({ __NA: true, tree: ['x'], [HISTORY_KEY]: 'water' });
+    expect(router).toEqual({ __NA: true, tree: ['x'] });
+    expect(categoryInHistory(pushed)).toBe('water');
+    expect(withCategory(pushed, null)).toEqual(router);
+    for (const st of [null, undefined, 'water', {}, { [HISTORY_KEY]: 'nope' }, { [HISTORY_KEY]: 3 }]) expect(categoryInHistory(st)).toBeNull();
+    expect(withCategory(null, 'state')).toEqual({ [HISTORY_KEY]: 'state' });
+  });
+
+  it('renders the categories, not the forms, with their names and lines in the chosen language', () => {
+    for (const lang of LANGS) {
+      const html = renderToStaticMarkup(createElement(Catalogue, { id: 'forms', lang, onChoose: () => {} })).replace(/&#x27;/g, "'");
+      expect(html).toContain('id="forms"');
+      expect(html.match(/class="cat-card"/g)?.length, lang).toBe(CATEGORIES.length);
+      expect(html, lang).not.toContain('class="cat-item"');
+      for (const c of CATEGORIES) {
+        expect(html, `${lang}:${c.id}`).toContain(t(lang, c.titleKey));
+        expect(html, `${lang}:${c.id}`).toContain(t(lang, c.descriptionKey));
+      }
+    }
+  });
+
+  it('keeps the chips of a request that fitted several forms above the categories', () => {
+    const html = renderToStaticMarkup(createElement(Catalogue, { lang: 'en', choices: BIRTH, onChoose: () => {} }));
+    expect(html.match(/class="cat-chip"/g)?.length).toBe(3);
+    expect(html.indexOf('cat-pick')).toBeLessThan(html.indexOf('cat-card'));
   });
 });

@@ -248,8 +248,11 @@ export function spokenToken(lang: Lang, token: string): string {
 export type SendFailure = 'offline' | 'server' | 'busy' | 'overloaded' | 'invalid' | 'unsure';
 export type SendResult = { ok: true; token: string; updated: boolean } | { ok: false; reason: SendFailure };
 
-/** Store failures the server reports before anything was written (lib/adapters/store.ts StoreError codes). */
-const NOT_SAVED = new Set(['key', 'schema', 'full']);
+/**
+ * Store failures the server reports before anything was written (lib/adapters/store.ts StoreError codes). 'seal_key': the
+ * server has no key to encrypt the form with, so it refused to store it at all.
+ */
+const NOT_SAVED = new Set(['key', 'schema', 'full', 'seal_key']);
 
 /** POST /api/submit once. Every failure is named, so the token screen can say honestly what happened. */
 export async function sendForm(

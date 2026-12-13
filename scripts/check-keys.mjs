@@ -234,6 +234,42 @@ async function checkAnthropic() {
   }
 }
 
+// Keep in step with FORM_DATA_KEY_RE and formDataKeyBytes in lib/env.ts (tests/seal.test.ts compares them).
+const FORM_DATA_KEY_RE = /^[A-Za-z0-9+/_-]{42}[AEIMQUYcgkosw048]=?$/;
+const MAKE_KEY = 'node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'base64\'))"';
+
+/** Why a FORM_DATA_KEY value cannot be used ('missing', 'format', 'weak'), or '' when it can. Never prints the value. */
+function formDataKeyProblem(raw) {
+  const v = (raw || '').trim();
+  if (!v) return 'missing';
+  if (!FORM_DATA_KEY_RE.test(v)) return 'format';
+  const bytes = Buffer.from(v, 'base64');
+  if (bytes.length !== 32) return 'format';
+  return new Set(bytes).size < 16 ? 'weak' : '';
+}
+
+/**
+ * The key that encrypts every stored form (lib/seal.ts). With Supabase it is required: without a usable one the app saves
+ * nothing at all (it never stores a form unencrypted). Without Supabase the in-memory store uses a random key of its own.
+ */
+function checkFormDataKey(supabase) {
+  const why = formDataKeyProblem(env.FORM_DATA_KEY);
+  const prev = (env.FORM_DATA_KEY_PREVIOUS || '').trim();
+  const prevWhy = prev ? formDataKeyProblem(prev) : '';
+  if (why === 'missing') {
+    if (supabase) {
+      bad('FORM_DATA_KEY is empty: with Supabase set, every form send fails ("could not be saved") and the desk cannot open forms. Nothing is ever stored unencrypted.');
+      note(`Make a key once and set it in .env and in the host's environment: ${MAKE_KEY}`);
+    } else note('FORM_DATA_KEY is empty: the in-memory store encrypts forms with a random key made at start (they are lost on restart anyway). Set one before using Supabase.');
+  } else if (why) {
+    bad(`FORM_DATA_KEY is not 32 random bytes in base64 (${why === 'weak' ? 'it repeats too few bytes: a placeholder, not a random key' : 'wrong length or characters'}).${supabase ? ' With Supabase set, every form send fails until it is fixed.' : ' The in-memory store uses a random key instead.'}`);
+    note(`Make one: ${MAKE_KEY}`);
+  } else ok(`FORM_DATA_KEY is a valid 32-byte key: every stored form is encrypted with it${supabase ? '' : ' (in memory)'}.`);
+  if (prevWhy) bad('FORM_DATA_KEY_PREVIOUS is not 32 random bytes in base64: forms written with the old key cannot be opened at the desk.');
+  else if (prev && prev === (env.FORM_DATA_KEY || '').trim()) note('FORM_DATA_KEY_PREVIOUS is the same as FORM_DATA_KEY: remove it, it does nothing.');
+  else if (prev) note('FORM_DATA_KEY_PREVIOUS is set: forms written with it can still be opened. Remove it 25 hours after the rotation (every form is gone by then).');
+}
+
 /** The counter: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (one read of the table, no row printed) and COUNTER_USERS. */
 async function checkCounter() {
   const url = (env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
@@ -250,15 +286,16 @@ async function checkCounter() {
       if (res.ok) {
         ok(`Supabase answered ${res.status}: the counter_submissions table is there and the key can read it.`);
         // The save function, called with a time-to-live it refuses, so nothing is written: 400 counter_bad_ttl means it is there.
-        const fn = await fetch(`${url}/rest/v1/rpc/counter_submit`, {
+        const fn = await fetch(`${url}/rest/v1/rpc/counter_submit_sealed`, {
           method: 'POST',
           headers: { apikey: key, ...(/^eyJ/.test(key) ? { Authorization: `Bearer ${key}` } : {}), Accept: 'application/json', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ p_submit_key: '0'.repeat(64), p_skill_id: 'doctor', p_lang: 'en', p_answers: {}, p_papers: [], p_ttl_seconds: 0 }),
+          body: JSON.stringify({ p_submit_key: '0'.repeat(64), p_sealed: 'doctor', p_content_mac: '0'.repeat(64), p_previous_mac: null, p_ttl_seconds: 0 }),
           signal: AbortSignal.timeout(10000),
         });
         const said = await fn.json().catch(() => null);
-        if (said?.message === 'counter_bad_ttl') ok('The counter_submit function is there: forms are saved in one transaction.');
-        else bad(`The counter_submit function did not answer as expected (${fn.status}). Run the migration again: supabase/migrations/*_counter_submissions.sql`);
+        if (said?.message === 'counter_bad_ttl') ok('The counter_submit_sealed function is there: forms are saved encrypted, in one transaction.');
+        else if (fn.status === 404) bad('The counter_submit_sealed function is missing: run supabase/migrations/20261212000000_counter_sealed.sql (after *_counter_submissions.sql) in the SQL editor.');
+        else bad(`The counter_submit_sealed function did not answer as expected (${fn.status}). Run the migrations again: supabase/migrations/*.sql, in order.`);
       } else {
         bad(`Supabase answered ${res.status}: ${await vendorMessage(res)}`);
         if (res.status === 401 || res.status === 403) note('The key was refused. Use the service-role (secret) key from Project Settings > API Keys, not the anon or publishable key.');
@@ -268,6 +305,7 @@ async function checkCounter() {
       bad(`could not reach ${url.replace(/^https?:\/\//, '')} (${e.name}). Check SUPABASE_URL (https://<project>.supabase.co).`);
     }
   }
+  checkFormDataKey(!!(url && key));
   const users = (env.COUNTER_USERS || '').split(',').map((x) => x.trim()).filter(Boolean);
   const path = (env.COUNTER_PATH || '').trim().replace(/^\/+|\/+$/g, '');
   const pathOk = /^[A-Za-z0-9_-]{8,64}$/.test(path) && !['api', 'token', 'print', 'icons', 'docs', 'audio', 'mitra', '_next', 'counter'].includes(path.toLowerCase());

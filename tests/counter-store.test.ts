@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   createStore, DONE_KEEP_MS, failingStore, LIST_MAX, memoryStore, StoreError, submitKey, supabaseStore,
@@ -6,6 +6,7 @@ import {
 } from '../lib/adapters/store';
 import type { CleanSubmission } from '../lib/submission';
 import type { FetchLike } from '../lib/adapters/types';
+import { contentMac, ENVELOPE_RE, keyring, seal, unseal } from '../lib/seal';
 
 /**
  * Contract tests for the counter's store (lib/adapters/store.ts). The Supabase adapter is driven by a fake fetch that checks
@@ -14,12 +15,15 @@ import type { FetchLike } from '../lib/adapters/types';
 
 const URL_ = 'https://demo-project.supabase.co';
 const BASE = `${URL_}/rest/v1/counter_submissions`;
-const RPC = `${URL_}/rest/v1/rpc/counter_submit`;
-const COLUMNS = 'id,token,skill_id,lang,answers,papers,status,created_at,updated_at,seen_at,done_at,handled_by,expires_at,resubmitted';
+const RPC = `${URL_}/rest/v1/rpc/counter_submit_sealed`;
+const COLUMNS = 'id,submit_key,token,sealed,skill_id,lang,answers,papers,status,created_at,updated_at,seen_at,done_at,handled_by,expires_at,resubmitted';
 // Built from parts so the commit guard's key patterns never see a whole key in this file.
 const NEW_KEY = ['sb', 'secret', 'dummy0000000000000000'].join('_');
 const JWT_KEY = ['eyJhbGciOiJIUzI1NiJ9', 'eyJyb2xlIjoic2VydmljZV9yb2xlIn0', 'dummysignature0000000000'].join('.');
-const env = (key = NEW_KEY) => ({ supabaseUrl: URL_, supabaseServiceKey: key, submissionTtlHours: 24 });
+/** A dummy FORM_DATA_KEY: 32 fixed, different bytes. */
+const DATA_KEY = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 7 + 3) & 0xff));
+const RING = keyring(DATA_KEY);
+const env = (key = NEW_KEY) => ({ supabaseUrl: URL_, supabaseServiceKey: key, submissionTtlHours: 24, formDataKey: DATA_KEY.toString('base64'), formDataKeyPrevious: '' });
 
 const NOW = new Date('2026-12-09T10:00:00.000Z');
 const at = (ms: number) => new Date(NOW.getTime() + ms);
@@ -34,14 +38,19 @@ const form = (over: Partial<CleanSubmission> = {}): CleanSubmission => ({
   ...over,
 });
 
-/** A row as PostgREST returns it (Postgres writes times with +00:00). */
+const KEY_HASH = submitKey(form().submissionId);
+/** The sealed content of a form, as the store seals it for the row with this submit key. */
+const sealedOf = (f: CleanSubmission = form(), key = KEY_HASH) => seal(RING, key, JSON.stringify({ skillId: f.skillId, lang: f.lang, answers: f.answers, papers: f.papers }));
+/** A row as PostgREST returns it (Postgres writes times with +00:00): sealed, with the legacy plain columns empty. */
 const row = (over: Record<string, unknown> = {}) => ({
   id: '0b6f3c1e-2a4d-4c8e-9f10-1234567890ab',
+  submit_key: KEY_HASH,
   token: '4821',
-  skill_id: 'income-certificate',
-  lang: 'gu',
-  answers: form().answers,
-  papers: form().papers,
+  sealed: sealedOf(),
+  skill_id: null,
+  lang: null,
+  answers: {},
+  papers: [],
   status: 'new',
   created_at: '2026-12-09T10:00:00+00:00',
   updated_at: '2026-12-09T10:00:00+00:00',
@@ -85,23 +94,40 @@ const clash = (index: string) =>
   json(409, { code: '23505', message: `duplicate key value violates unique constraint "${index}"`, details: 'Key already exists.' });
 const purged = (n = 0) => empty(204, { 'content-range': `*/${n}` });
 
+/** The row the save function sends back: no submit key, envelope, MAC or plain column (supabase/migrations/20261212000000_*). */
+const meta = (over: Record<string, unknown> = {}) => {
+  const { submit_key: _k, sealed: _s, skill_id: _i, lang: _l, answers: _a, papers: _p, ...m } = row(over);
+  void [_k, _s, _i, _l, _a, _p];
+  return m;
+};
+
 describe('Supabase store: requests', () => {
-  it('saves a form with one call to the counter_submit function: exact URL, headers and body, and no purge on the way', async () => {
-    const { fn, calls } = fakeFetch([json(200, { outcome: 'created', row: row() })]);
+  it('saves a form with one call to the counter_submit_sealed function: exact URL, headers and body, and no purge on the way', async () => {
+    const { fn, calls } = fakeFetch([json(200, { outcome: 'created', row: meta() })]);
     const store = supabaseStore(env(), fn);
     const out = await store.submit(form(), NOW);
     const hash = submitKey(form().submissionId);
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([`POST ${RPC}`]);
     // The new secret key goes in apikey only; never as a Bearer token.
     expect(calls[0].headers).toEqual({ apikey: NEW_KEY, Accept: 'application/json', 'Content-Type': 'application/json' });
-    expect(calls[0].body).toEqual({
-      p_submit_key: hash, p_skill_id: 'income-certificate', p_lang: 'gu', p_answers: form().answers, p_papers: form().papers, p_ttl_seconds: 24 * 3600,
-    });
+    const body = calls[0].body as Record<string, unknown>;
+    // Only the envelope, its MAC and the submit key: the form, its id and its language never leave in the clear.
+    expect(Object.keys(body).sort()).toEqual(['p_content_mac', 'p_previous_mac', 'p_sealed', 'p_submit_key', 'p_ttl_seconds']);
+    expect(body).toMatchObject({ p_submit_key: hash, p_previous_mac: null, p_ttl_seconds: 24 * 3600 });
+    expect(body.p_sealed).toMatch(ENVELOPE_RE);
+    const content = { skillId: 'income-certificate', lang: 'gu', answers: form().answers, papers: form().papers };
+    expect(JSON.parse(unseal(RING, hash, body.p_sealed))).toEqual(content);
+    expect(body.p_content_mac).toBe(contentMac(RING, hash, content));
+    for (const plain of ['Ramesh', 'રમેશ', '120000', 'income-certificate', 'aadhaar', 'address_proof']) expect(JSON.stringify(calls)).not.toContain(plain);
     // The browser's submission id itself is never sent to the database.
     expect(JSON.stringify(calls)).not.toContain(form().submissionId);
     expect(out).toMatchObject({ created: true, updated: false });
-    expect(out.submission).toMatchObject({ token: '4821', skillId: 'income-certificate', status: 'new', createdAt: NOW.toISOString(), expiresAt: '2026-12-10T10:00:00.000Z' });
-    const short = fakeFetch([json(200, { outcome: 'created', row: row() })]);
+    // Saving gives the token and times back, never the form.
+    expect(out.submission).toEqual({
+      id: row().id, token: '4821', status: 'new', createdAt: NOW.toISOString(), updatedAt: NOW.toISOString(), seenAt: null, doneAt: null, handledBy: null,
+      expiresAt: '2026-12-10T10:00:00.000Z', resubmitted: false,
+    });
+    const short = fakeFetch([json(200, { outcome: 'created', row: meta() })]);
     await supabaseStore({ ...env(), submissionTtlHours: 1 }, short.fn).submit(form(), NOW);
     expect((short.calls[0].body as { p_ttl_seconds: number }).p_ttl_seconds).toBe(3600);
   });
@@ -114,12 +140,23 @@ describe('Supabase store: requests', () => {
   });
 
   it('reads what the function did: the same form again changes nothing; changed answers keep the token', async () => {
-    const same = fakeFetch([json(200, { outcome: 'same', row: row({ status: 'seen', handled_by: 'desk1' }) })]);
+    const same = fakeFetch([json(200, { outcome: 'same', row: meta({ status: 'seen', handled_by: 'desk1' }) })]);
     expect(await supabaseStore(env(), same.fn).submit(form(), NOW)).toMatchObject({ created: false, updated: false, submission: { token: '4821', status: 'seen' } });
     const edited = form({ answers: { ...form().answers, annual_income: { value: '150000' } } });
-    const changed = fakeFetch([json(200, { outcome: 'updated', row: row({ answers: edited.answers, resubmitted: true }) })]);
+    const changed = fakeFetch([json(200, { outcome: 'updated', row: meta({ resubmitted: true }) })]);
     expect(await supabaseStore(env(), changed.fn).submit(edited, NOW)).toMatchObject({ created: false, updated: true, submission: { token: '4821', resubmitted: true } });
     expect(changed.calls).toHaveLength(1);
+    // The same form gives the same MAC (a random IV makes the envelopes differ); a changed one another MAC.
+    const again = fakeFetch([json(200, { outcome: 'same', row: meta() })]);
+    await supabaseStore(env(), again.fn).submit(form(), NOW);
+    const b1 = changed.calls[0].body as Record<string, string>;
+    const b2 = again.calls[0].body as Record<string, string>;
+    expect(b2.p_content_mac).not.toBe(b1.p_content_mac);
+    const third = fakeFetch([json(200, { outcome: 'same', row: meta() })]);
+    await supabaseStore(env(), third.fn).submit(form(), NOW);
+    const b3 = third.calls[0].body as Record<string, string>;
+    expect(b3.p_content_mac).toBe(b2.p_content_mac);
+    expect(b3.p_sealed).not.toBe(b2.p_sealed);
   });
 
   it('says "full" when the database finds no free token, and "schema" when the function is missing (migration not run)', async () => {
@@ -127,7 +164,7 @@ describe('Supabase store: requests', () => {
     await expect(supabaseStore(env(), full.fn).submit(form(), NOW)).rejects.toMatchObject({ code: 'full' });
     const missingFn = fakeFetch([json(404, { code: 'PGRST202', message: 'Could not find the function public.counter_submit' })]);
     await expect(supabaseStore(env(), missingFn.fn).submit(form(), NOW)).rejects.toMatchObject({ code: 'schema', status: 404 });
-    for (const reply of [json(200, [row()]), json(200, { outcome: 'maybe', row: row() }), json(200, { outcome: 'created' }), new Response('ok', { status: 200 })]) {
+    for (const reply of [json(200, [meta()]), json(200, { outcome: 'maybe', row: meta() }), json(200, { outcome: 'created' }), new Response('ok', { status: 200 })]) {
       const odd = fakeFetch([reply]);
       await expect(supabaseStore(env(), odd.fn).submit(form(), NOW)).rejects.toMatchObject({ code: 'bad_reply' });
     }
@@ -135,21 +172,21 @@ describe('Supabase store: requests', () => {
 
   it('a slow store: concurrent sends each make exactly one call, so the app holds no read-then-write window of its own', async () => {
     // A stand-in for the function: one send per key at a time (the advisory lock), each reply after a delay.
-    const byKey = new Map<string, { token: string; answers: string }>();
+    const byKey = new Map<string, { token: string; mac: string }>();
     const locks = new Map<string, Promise<unknown>>();
     let calls = 0;
     const fn: FetchLike = async (_url, init = {}) => {
       calls++;
-      const b = JSON.parse(String(init.body)) as { p_submit_key: string; p_answers: unknown };
+      const b = JSON.parse(String(init.body)) as { p_submit_key: string; p_content_mac: string };
       const run = async () => {
         await new Promise((r) => setTimeout(r, 5 + Math.random() * 20));
         const cur = byKey.get(b.p_submit_key);
-        const answers = JSON.stringify(b.p_answers);
-        if (cur && cur.answers === answers) return json(200, { outcome: 'same', row: row({ token: cur.token }) });
-        if (cur) return (cur.answers = answers), json(200, { outcome: 'updated', row: row({ token: cur.token }) });
+        const mac = b.p_content_mac;
+        if (cur && cur.mac === mac) return json(200, { outcome: 'same', row: meta({ token: cur.token }) });
+        if (cur) return (cur.mac = mac), json(200, { outcome: 'updated', row: meta({ token: cur.token }) });
         const token = String(1000 + byKey.size);
-        byKey.set(b.p_submit_key, { token, answers });
-        return json(200, { outcome: 'created', row: row({ token }) });
+        byKey.set(b.p_submit_key, { token, mac });
+        return json(200, { outcome: 'created', row: meta({ token }) });
       };
       const prev = locks.get(b.p_submit_key) ?? Promise.resolve();
       const next = prev.then(run);
@@ -276,6 +313,78 @@ describe('Supabase store: failures', () => {
   });
 });
 
+describe('Supabase store: encrypted at rest', () => {
+  const other = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 11 + 5) & 0xff));
+  const read = async (r: Record<string, unknown>, e = env()) => {
+    const { fn } = fakeFetch([purged(), json(200, [r])]);
+    return (await supabaseStore(e, fn).byToken('4821', NOW))!;
+  };
+
+  it('opens a sealed row for the desk: every answer, the papers, the form and the language', async () => {
+    expect(await read(row())).toMatchObject({ skillId: 'income-certificate', lang: 'gu', answers: form().answers, papers: form().papers, unreadable: false });
+  });
+
+  it('reads a row written before encryption from its plain columns', async () => {
+    const legacy = row({ sealed: null, skill_id: 'income-certificate', lang: 'hi', answers: form().answers, papers: form().papers });
+    expect(await read(legacy)).toMatchObject({ skillId: 'income-certificate', lang: 'hi', answers: form().answers, papers: form().papers, unreadable: false });
+    // A plain row with no form or language is not a form: unreadable, not a crash.
+    expect(await read(row({ sealed: null }))).toMatchObject({ unreadable: true, skillId: '', answers: {}, papers: [] });
+  });
+
+  it('a row changed in storage, moved to another row, or sealed with an unknown key is unreadable: no crash, no value', async () => {
+    const env0 = row().sealed as string;
+    const flip = (part: number) => env0.split('.').map((p, i) => (i === part ? Buffer.from(Buffer.from(p, 'base64url').map((b, j) => (j === 0 ? b ^ 1 : b))).toString('base64url') : p)).join('.');
+    const cases = [
+      row({ sealed: flip(2) }), row({ sealed: flip(3) }), row({ sealed: flip(4) }), row({ sealed: 'v1.not-an-envelope' }),
+      row({ submit_key: 'b'.repeat(64) }), row({ sealed: seal(keyring(other), KEY_HASH, JSON.stringify({ skillId: 'x', lang: 'en', answers: {}, papers: [] })) }),
+      // Decrypts, but is not a form.
+      row({ sealed: seal(RING, KEY_HASH, '"just text"') }), row({ sealed: seal(RING, KEY_HASH, JSON.stringify({ skillId: 'income-certificate', lang: 'xx', answers: {}, papers: [] })) }),
+      row({ sealed: seal(RING, KEY_HASH, JSON.stringify({ skillId: 'income-certificate', lang: 'en', answers: { a: { value: 7 } }, papers: [] })) }),
+    ];
+    for (const r of cases) {
+      const got = await read(r);
+      expect(got, String(r.sealed).slice(0, 30)).toMatchObject({ unreadable: true, skillId: '', answers: {}, papers: [], token: '4821', status: 'new' });
+      expect(JSON.stringify(got)).not.toMatch(/Ramesh|120000|aadhaar/);
+    }
+  });
+
+  it('after a key rotation, reads rows sealed with FORM_DATA_KEY_PREVIOUS, and seals new ones with the new key', async () => {
+    const rotated = { ...env(), formDataKey: other.toString('base64'), formDataKeyPrevious: DATA_KEY.toString('base64') };
+    expect(await read(row(), rotated)).toMatchObject({ answers: form().answers, unreadable: false });
+    // Without the previous key, the old row cannot be opened.
+    expect(await read(row(), { ...rotated, formDataKeyPrevious: '' })).toMatchObject({ unreadable: true });
+    const { fn, calls } = fakeFetch([json(200, { outcome: 'same', row: meta() })]);
+    await supabaseStore(rotated, fn).submit(form(), NOW);
+    const body = calls[0].body as Record<string, string>;
+    expect(body.p_sealed.split('.')[1]).toBe(keyring(other).current.kid);
+    // The previous key's MAC goes along, so a form saved before the rotation is still "the same form" when sent again.
+    const content = { skillId: 'income-certificate', lang: 'gu', answers: form().answers, papers: form().papers };
+    expect(body.p_content_mac).toBe(contentMac(keyring(other), KEY_HASH, content));
+    expect(body.p_previous_mac).toBe(contentMac(RING, KEY_HASH, content));
+  });
+
+  it('fails closed with no usable FORM_DATA_KEY: every call is refused with seal_key and nothing is sent', async () => {
+    for (const formDataKey of ['', 'short', Buffer.alloc(32).toString('base64'), DATA_KEY.toString('hex')]) {
+      const { fn, calls } = fakeFetch([]);
+      const store = supabaseStore({ ...env(), formDataKey }, fn);
+      expect(store.kind).toBe('supabase');
+      await expect(store.submit(form(), NOW)).rejects.toMatchObject({ code: 'seal_key' });
+      await expect(store.list({}, NOW)).rejects.toMatchObject({ code: 'seal_key' });
+      await expect(store.byToken('4821', NOW)).rejects.toMatchObject({ code: 'seal_key' });
+      await expect(store.byId(row().id, NOW)).rejects.toMatchObject({ code: 'seal_key' });
+      await expect(store.markSeen(row().id, 'desk1', NOW)).rejects.toMatchObject({ code: 'seal_key' });
+      await expect(store.markDone(row().id, 'desk1', NOW.toISOString(), NOW)).rejects.toMatchObject({ code: 'seal_key' });
+      await expect(store.purgeExpired(NOW)).rejects.toMatchObject({ code: 'seal_key' });
+      expect(calls).toHaveLength(0);
+    }
+    // The previous key alone is not enough to save.
+    const { fn, calls } = fakeFetch([]);
+    await expect(supabaseStore({ ...env(), formDataKey: '', formDataKeyPrevious: DATA_KEY.toString('base64') }, fn).submit(form(), NOW)).rejects.toMatchObject({ code: 'seal_key' });
+    expect(calls).toHaveLength(0);
+    expect(String(new StoreError('seal_key'))).toBe('StoreError: store seal_key');
+  });
+});
+
 /* ------------------------------------------------------------------ memory ------------------------------------------------------------------ */
 
 describe('memory store (the no-key fallback)', () => {
@@ -355,7 +464,8 @@ describe('memory store (the no-key fallback)', () => {
     const store = mk();
     const first = (await store.submit(form(), NOW)).submission;
     const other = await store.submit(form({ skillId: 'birth-certificate-copy', answers: { copy_place: { value: 'Surat' } }, papers: [] }), at(1000));
-    expect(other).toMatchObject({ created: false, updated: true, submission: { id: first.id, token: first.token, skillId: 'birth-certificate-copy', resubmitted: true } });
+    expect(other).toMatchObject({ created: false, updated: true, submission: { id: first.id, token: first.token, resubmitted: true } });
+    expect((await store.byId(first.id, at(1000)))?.skillId).toBe('birth-certificate-copy');
     expect(await store.list({}, at(2000))).toHaveLength(1);
   });
 
@@ -373,10 +483,13 @@ describe('memory store (the no-key fallback)', () => {
 
   it('returns copies: changing an answer from the store does not change the stored form', async () => {
     const store = mk();
-    const a = (await store.submit(form(), NOW)).submission;
+    const { id } = (await store.submit(form(), NOW)).submission;
+    const a = (await store.byId(id, NOW))!;
     a.answers.annual_income.value = '1';
-    expect((await store.byId(a.id, NOW))?.answers.annual_income.value).toBe('120000');
-    expect(JSON.stringify(await store.byId(a.id, NOW))).not.toContain('submitKey');
+    a.papers[0].status = 'missing';
+    expect((await store.byId(id, NOW))?.answers.annual_income.value).toBe('120000');
+    expect((await store.byId(id, NOW))?.papers[0].status).toBe('have');
+    expect(JSON.stringify(await store.byId(id, NOW))).not.toMatch(/submitKey|sealed|contentMac/);
   });
 
   it('says "full" when no token is free', async () => {
@@ -387,10 +500,75 @@ describe('memory store (the no-key fallback)', () => {
   });
 });
 
+describe('memory store: encrypted too', () => {
+  const b64 = (b: Buffer) => b.toString('base64');
+  const other = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 11 + 5) & 0xff));
+
+  it('keeps only the envelope and its MAC in its rows, sealed with FORM_DATA_KEY when it is set', async () => {
+    const rows = new Map<string, Record<string, unknown>>();
+    const store = memoryStore({ submissionTtlHours: 24, formDataKey: b64(DATA_KEY), formDataKeyPrevious: '' }, rows as never);
+    const { submission } = await store.submit(form(), NOW);
+    const kept = rows.get(submission.id)!;
+    expect(JSON.stringify(kept)).not.toMatch(/Ramesh|રમેશ|120000|income-certificate|aadhaar|address_proof/);
+    expect(String(kept.sealed).split('.')[1]).toBe(RING.current.kid);
+    expect(JSON.parse(unseal(RING, KEY_HASH, kept.sealed))).toMatchObject({ skillId: 'income-certificate', answers: form().answers });
+  });
+
+  it('with no key, uses a random key of its own: a reload of the module (same rows, same key) still reads them', async () => {
+    vi.stubEnv('NODE_ENV', 'test');
+    const g = globalThis as unknown as { __formMitraRows?: Map<string, unknown>; __formMitraRandomKey?: unknown };
+    const noKey = { supabaseUrl: '', supabaseServiceKey: '', submissionTtlHours: 24, formDataKey: '', formDataKeyPrevious: '' };
+    const a = createStore(noKey);
+    const { submission } = await a.submit(form({ submissionId: 'reload-test-0000000000000000' }), NOW);
+    const b = createStore(noKey);
+    expect(b).not.toBe(a);
+    expect(await b.byId(submission.id, NOW)).toMatchObject({ answers: form().answers, unreadable: false });
+    expect(g.__formMitraRandomKey).toBeDefined();
+    g.__formMitraRows?.delete(submission.id);
+    // Two stores with their own random keys cannot read each other's rows.
+    const rows = new Map();
+    await memoryStore({ submissionTtlHours: 24 }, rows).submit(form(), NOW);
+    const [id] = rows.keys();
+    expect(await memoryStore({ submissionTtlHours: 24 }, rows).byId(id, NOW)).toMatchObject({ unreadable: true, answers: {} });
+    vi.unstubAllEnvs();
+  });
+
+  it('a changed row is unreadable, not a crash; it can still be marked done', async () => {
+    const rows = new Map<string, Record<string, unknown>>();
+    const store = memoryStore({ submissionTtlHours: 24, formDataKey: b64(DATA_KEY) }, rows as never);
+    const { submission } = await store.submit(form(), NOW);
+    const r = rows.get(submission.id)!;
+    const parts = String(r.sealed).split('.');
+    parts[3] = Buffer.from(Buffer.from(parts[3], 'base64url').map((b, i) => (i === 5 ? b ^ 0x20 : b))).toString('base64url');
+    r.sealed = parts.join('.');
+    const got = (await store.byToken(submission.token, NOW))!;
+    expect(got).toMatchObject({ unreadable: true, skillId: '', answers: {}, papers: [], token: submission.token });
+    expect((await store.list({}, NOW))[0]).toMatchObject({ unreadable: true });
+    expect((await store.markDone(submission.id, 'desk1', got.updatedAt, at(1000))).status).toBe('done');
+  });
+
+  it('rotation: written with the old key, read with FORM_DATA_KEY_PREVIOUS; the same form again is "the same"; a change is sealed with the new key', async () => {
+    const rows = new Map<string, Record<string, unknown>>();
+    const before = memoryStore({ submissionTtlHours: 24, formDataKey: b64(DATA_KEY) }, rows as never);
+    const first = (await before.submit(form(), NOW)).submission;
+    const after = memoryStore({ submissionTtlHours: 24, formDataKey: b64(other), formDataKeyPrevious: b64(DATA_KEY) }, rows as never);
+    expect(await after.byId(first.id, NOW)).toMatchObject({ answers: form().answers, unreadable: false });
+    expect(await after.submit(form(), at(1000))).toMatchObject({ created: false, updated: false });
+    expect(String(rows.get(first.id)!.sealed).split('.')[1]).toBe(RING.current.kid);
+    const changed = await after.submit(form({ answers: { ...form().answers, annual_income: { value: '135000' } } }), at(2000));
+    expect(changed).toMatchObject({ updated: true, submission: { token: first.token } });
+    expect(String(rows.get(first.id)!.sealed).split('.')[1]).toBe(keyring(other).current.kid);
+    expect((await after.byId(first.id, at(2000)))?.answers.annual_income.value).toBe('135000');
+    // Once the previous key is dropped, nothing sealed with it is left to read.
+    const later = memoryStore({ submissionTtlHours: 24, formDataKey: b64(other) }, rows as never);
+    expect((await later.byId(first.id, at(3000)))?.unreadable).toBe(false);
+  });
+});
+
 describe('choosing the store', () => {
   it('uses Supabase only with both settings, else memory; the failing double fails every call', async () => {
-    expect(createStore({ supabaseUrl: URL_, supabaseServiceKey: NEW_KEY, submissionTtlHours: 24 }).kind).toBe('supabase');
-    expect(createStore({ supabaseUrl: '', supabaseServiceKey: '', submissionTtlHours: 24 }).kind).toBe('memory');
+    expect(createStore(env()).kind).toBe('supabase');
+    expect(createStore({ ...env(), supabaseUrl: '', supabaseServiceKey: '' }).kind).toBe('memory');
     const f: SubmissionStore = failingStore('schema');
     await expect(f.submit(form())).rejects.toMatchObject({ code: 'schema' });
     await expect(f.list({})).rejects.toBeInstanceOf(StoreError);

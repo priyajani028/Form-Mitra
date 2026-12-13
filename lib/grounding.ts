@@ -34,7 +34,7 @@ function looseKey(word: string): string {
 /**
  * Looser still, only for a word compared across scripts (a Latin copy of a Gujarati or Hindi name, or the other way round),
  * where the speller's spelling and the usual one differ: vowels are ignored, and sh/s, ph/f, th/t, dh/d, bh/b, kh/k, gh/g,
- * jh/j/z, ch/chh, v/w and y/i count as the same ("ઋષિ" RUSHI = "Rishi", "प्रियंका" PRIYNKA = "Priyanka").
+ * jh/j/z, ch/chh, v/w and y/i count as the same ("ઋષિ" RUSHI = "Rishi", "हर्षवर्धन" HARSHAVARDHAN = "Harshvardhan").
  */
 function crossKey(word: string): string {
   return toLatin(word)
@@ -58,13 +58,15 @@ function crossKey(word: string): string {
 function wordsGrounded(value: string, said: string): boolean {
   const saidWords = said.normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
   const keys = saidWords.map(looseKey);
-  const joined = keys.join('');
   const words = value.normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
   return words.length > 0 && words.every((w) => {
     if (saidWords.includes(w)) return true;
+    const script = detectScript(w);
+    // Run together ("Mahendra bhai") or with an ending on it: only among words in its own script, so "Priya" is not
+    // found inside a said "प्रियंका" (PRIYANKA).
+    const joined = saidWords.filter((x) => detectScript(x) === script).map(looseKey).join('');
     const k = looseKey(w);
     if (k.length > 0 && (keys.includes(k) || (k.length >= 3 && joined.includes(k)))) return true;
-    const script = detectScript(w);
     const other = saidWords.filter((x) => detectScript(x) !== script);
     const c = crossKey(w);
     if (!c || !other.length) return false;

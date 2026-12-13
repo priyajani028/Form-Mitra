@@ -6,7 +6,7 @@ describe('speller: the -bhai and -ben endings of Gujarati names', () => {
   it('writes them in Gujarati as a word joined to the name', () => {
     expect(toGujarati('Mahendrabhai')).toBe('મહેન્દ્રભાઈ');
     expect(toGujarati('Rameshbhai Patel')).toBe('રમેશભાઈ પટેલ');
-    expect(toGujarati('Kiranben')).toBe('કિરનબેન');
+    expect(toGujarati('Kiranben')).toBe('કિરણબેન');
     expect(toGujarati('Hiraben Shah')).toBe('હિરાબેન શાહ');
     expect(toGujarati('bhai')).toBe('ભાઈ');
     expect(toGujarati('ben')).toBe('બેન');

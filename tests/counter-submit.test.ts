@@ -18,6 +18,8 @@ import {
 import { TOKEN_RETURN_MS } from '../lib/thresholds';
 import { middleware } from '../middleware';
 import { resetRateLimits, SUBMIT_ALL_PER_HOUR, SUBMIT_ALL_PER_MIN, SUBMIT_PER_HOUR, SUBMIT_PER_MIN } from '../lib/server';
+import { getStore } from '../lib/adapters/store';
+import { readEnv } from '../lib/env';
 
 /** The applicant's side of the counter: the payload, the server's check, the token and POST /api/submit. Dummy data only. */
 
@@ -294,7 +296,7 @@ describe('the token screen: send, fail, try again, edit, send again', () => {
   const route = (u: string, init: RequestInit) =>
     submit(new Request(`http://app.test${u}`, { ...init, headers: { ...(init.headers as Record<string, string>), 'x-forwarded-for': ip } }));
   const noWait = async () => {};
-  type Row = { token: string; answers: Record<string, { value: string }>; resubmitted: boolean };
+  type Row = { id: string; token: string; resubmitted: boolean };
   const kept = () => [...(rows()?.values() ?? [])] as Row[];
   const online = () => true;
 
@@ -338,7 +340,9 @@ describe('the token screen: send, fail, try again, edit, send again', () => {
     expect(sent).toBe(2);
     expect(kept()).toHaveLength(1);
     expect(kept()[0]).toMatchObject({ token, resubmitted: true });
-    expect(kept()[0].answers.purpose.value).toBe('bank loan');
+    // Kept sealed: the new answer is in the envelope, read back only through the store.
+    expect(JSON.stringify(kept())).not.toContain('bank loan');
+    expect((await getStore(readEnv()).byId(kept()[0].id))?.answers.purpose.value).toBe('bank loan');
   });
 
   it('offline: no quiet retry (the screen tries again when the connection is back); a refused form is not retried', async () => {
@@ -502,6 +506,8 @@ let ip = '';
 beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', '');
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
+  vi.stubEnv('FORM_DATA_KEY', '');
+  vi.stubEnv('FORM_DATA_KEY_PREVIOUS', '');
   rows()?.clear();
   ip = `submit-${Math.random()}`;
 });
@@ -635,9 +641,40 @@ describe('POST /api/submit', () => {
   it('answers 503 with a code (never the form) when the store is down, and logs only the code', async () => {
     vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:9');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'dummy-key-for-test');
-    const res = await post(payload());
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ error: 'store_unavailable', code: 'unavailable' });
+    vi.stubEnv('FORM_DATA_KEY', Buffer.from(Array.from({ length: 32 }, (_, i) => i * 3)).toString('base64'));
+    vi.stubEnv('NODE_ENV', 'production');
+    const logs: string[] = [];
+    const spy = vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => void logs.push(a.join(' ')));
+    try {
+      const res = await post(payload());
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: 'store_unavailable', code: 'unavailable' });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(logs).toEqual(['[store] unavailable']);
+  });
+
+  it('Supabase set but no FORM_DATA_KEY: nothing is sent anywhere, the answer is 503 seal_key, and the browser says "not saved"', async () => {
+    vi.stubEnv('SUPABASE_URL', 'https://demo-project.supabase.co');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'dummy-key-for-test');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      for (const key of ['', 'not-a-key', Buffer.alloc(32, 1).toString('base64'), Buffer.from('x'.repeat(16)).toString('base64')]) {
+        vi.stubEnv('FORM_DATA_KEY', key);
+        const res = await post(payload());
+        expect(res.status).toBe(503);
+        const body = await res.json();
+        expect(body).toEqual({ error: 'store_unavailable', code: 'seal_key' });
+        // The token screen tells the person the form was not saved (it was not), not "maybe".
+        const said = await sendForm(payload(), { fetch: async () => new Response(JSON.stringify(body), { status: 503 }) });
+        expect(said).toEqual({ ok: false, reason: 'server' });
+      }
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+    expect(rows()?.size ?? 0).toBe(0);
   });
 
   it('sits behind the origin check: another site cannot post a form; our page and tools without Origin can', () => {

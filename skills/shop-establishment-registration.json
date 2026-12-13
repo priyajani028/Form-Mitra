@@ -51,8 +51,11 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
-      "kb": {"why": "kb.aadhaar.why_shop", "match": "kb.aadhaar.match_shop", "alt": "kb.aadhaar.alt_required"},
+      "needKey": "need.aadhaar",
+      "proveKey": "prove.owner_identity",
+      "kb": {"why": "kb.aadhaar.why_shop", "match": "kb.aadhaar.match_shop", "alt": "kb.aadhaar.alt"},
       "required": true,
+      "alternatives": ["voter_id", "driving_licence", "passport"],
       "picture": "aadhaar_card",
       "aliases": [
         "aadhaar",
@@ -66,6 +69,7 @@
     {
       "id": "shop_pan",
       "labelKey": "doc.shop_pan",
+      "needKey": "need.shop_pan",
       "required": true,
       "picture": "pan_card",
       "aliases": [
@@ -86,6 +90,8 @@
     {
       "id": "shop_place",
       "labelKey": "doc.shop_place",
+      "needKey": "need.shop_place",
+      "proveKey": "prove.shop_address",
       "required": true,
       "alternatives": ["property_tax_bill", "sale_deed", "electricity_bill"],
       "picture": "rent_agreement",
@@ -94,9 +100,6 @@
         "rent agreement",
         "agreement",
         "lease",
-        "tax bill",
-        "property tax",
-        "bill",
         "kiraya",
         "bhadu",
         "bhada",
@@ -105,18 +108,11 @@
         "ભાડું",
         "ભાડે",
         "કરાર",
-        "વેરા",
-        "વેરો",
-        "વેરાબિલ",
-        "બિલ",
         "किराया",
         "किराए",
         "किरायानामा",
         "करार",
-        "रेंट",
-        "टैक्स बिल",
-        "कर बिल",
-        "बिल"
+        "रेंट"
       ]
     }
   ],
@@ -141,7 +137,13 @@
       "spell": true,
       "where": {
         "doc": "aadhaar",
-        "box": [26.2, 25.2, 43.9, 13.7]
+        "box": [26.2, 25.2, 43.9, 13.7],
+        "askAltKey": "field.shop_owner_name.ask_alt",
+        "alts": {
+          "voter_id": {"box": [28.6, 50.4, 63.7, 10]},
+          "driving_licence": {"box": [3.3, 64.8, 55, 6]},
+          "passport": {"box": [31.3, 27.7, 21.5, 17.3]}
+        }
       },
       "whyKey": "help.why.shop_owner_name",
       "whatKey": "help.what.shop_owner_name",
@@ -155,7 +157,13 @@
       "askKey": "field.shop_address.ask",
       "where": {
         "doc": "shop_place",
-        "box": [13.6, 77.8, 52.4, 3.8]
+        "box": [13.6, 77.8, 52.4, 3.8],
+        "askAltKey": "field.shop_address.ask_alt",
+        "alts": {
+          "property_tax_bill": { "box": [4.8, 29.2, 40.1, 6.2] },
+          "sale_deed": { "box": [13.8, 82, 60.9, 5.4] },
+          "electricity_bill": { "box": [7.6, 16.1, 23.5, 6.6] }
+        }
       },
       "whyKey": "help.why.shop_address",
       "whatKey": "help.what.shop_address",

@@ -1,4 +1,4 @@
-import { FAQ_IDS, FAQ_MEANING, isFaqId, saidAsWritten } from '../faq';
+import { CHECKIN_FAQ, FAQ_IDS, FAQ_MEANING, isFaqId, OFF_TOPIC, saidAsWritten } from '../faq';
 import { t } from '../i18n';
 import { LLM_INTENTS, isLlmIntent } from '../thresholds';
 import { CATALOGUE, PAPER_KINDS, READY_SKILLS, catalogueEntry, getSkill, paperKind } from '../skills';
@@ -100,16 +100,18 @@ intent is one of: ${LLM_INTENTS.join(', ')}, unknown.
 - yes / no: an answer to a yes-or-no question.
 - value: they are giving the answer to the current question.
 - doc: they say which papers they have or do not have. "docs" ${shape.docs}, only for papers they clearly mention.
-- partial: they say they have only some papers (for example "two out of three") without naming which.
+- partial: they say they have only some papers (for example "two out of three") without naming which. Never when they say they have all of them ("yes, I have all of them", "I have all the papers", "sab hai"): that is yes.
 - service: they name the form they want (at the start, or instead of yes or no). Set "service" to one id from FORMS. If the sentence fits two or three forms equally (for example just "birth certificate"), leave "service" empty and put their ids in "choices". When forms were just offered, an answer such as "the second one" or "the copy" picks one of them.
-- question: they ask something (papers, steps, rules, data safety, what you can do). Set "faq" to the best fit of: ${FAQ_IDS.map((f) => `${f} = ${FAQ_MEANING[f]}`).join('; ')}. Write "answer" (see ANSWERS).
+- question: they ask something (papers, steps, rules, data safety, what you can do), or speak to Mitra herself. Set "faq" to the best fit of: ${FAQ_IDS.map((f) => `${f} = ${FAQ_MEANING[f]}`).join('; ')}. Write "answer" (see ANSWERS).
+- CHECK-INS (${CHECKIN_FAQ.join(', ')}) are said to Mitra herself: question with that "faq", "answer" "" and "sources" [], at any step, even where a name, a text or a yes or no is asked. They are never a value. A yes or no said with one ("haan, sun rahe ho?") is not an answer: still the check-in. Thanks with an answer ("yes, thank you", "Rudra Patel, thank you") is just that answer. With any other real answer ("Rudra Patel, can you hear me?"), label the answer and put the check-in in "extra". A wait or "Mitra" that opens a longer sentence ("wait, change the name", "ek minute, aadhaar nahi hai", "Mitra, naam Rudra Patel hai") is how it begins, not a check-in: label the rest, with no check-in in "extra". Where a value is read back or at the review, "no wait" or "nahi ruko" is that no.
+- OFF-TOPIC: a sentence about something that has nothing to do with the forms at this civic centre (the weather, cricket, the news, politics, a joke, a song or a film, food, booking a train ticket, small talk such as "I like mangoes") is question with "faq" "off_topic", "answer" "" and "sources" [], at any step, even where a name, an amount or a yes or no is asked. It is never a value, a yes or a no: "I like mangoes" is not a name, "एक चुटकुला सुनाओ" is not an amount, "મને કેરી ગમે છે" is not "I have the papers", and "what is the weather today?" is not a question about the form. A question about the form, its papers, its steps or this office that no text answers is "unknown", not off_topic. An answer that only mentions such a thing ("for my son's cricket coaching" as a purpose, "near Hotel Taj" in an address) is that answer.
 - why / what / where: they ask why something is needed, what it is or means, or where to find or get it. If it is about one specific paper, ${shape.aboutPaper}; if it is about one specific field, put the field id in "value". Otherwise leave both empty. A question about a paper is never "doc". Write "answer" (see ANSWERS).
 - change: they want to change an earlier answer ("change the name", "the date should be the 16th"). Put each detail they want to change in "fields" as ${shape.change}. Leave "value" empty.
 - repeat, slow, back, dont_have, skip, spell: as the words say.
 - ALT: "alt" is "" unless the sentence is about a paper brought INSTEAD of one of the chosen form's papers (each paper lists what may be brought instead, by id from PAPER KINDS). Then "alt" is that kind's id when they name one, or "any" when they ask what else can be brought without naming one. "I have a ration card instead", or naming one after Mitra asked "Do you have one of these?" ("yes, the ration card"): intent doc (or yes), "alt" the kind, and the paper it replaces in "docs" as false if they say they lack it. "Is there any other option?", "biju kai chale?", "will a ration card do?": intent question, "alt" "any" or the kind. Do not set "docs" on questions. "What is an index copy?" or "where do I get a ration card?": what or where, "alt" that kind. A kind not in PAPER KINDS is "".
 - After "Do you have one of these?": a plain yes is yes, a plain no is no, and naming one of them is doc (or yes) with "alt".
 - When the value read back is waiting for a yes and they correct it ("no, with two As", "the surname is Shah", "no, the 16th"), that is "no", not change: the app reads their own words to apply the fix.
-- unknown: nothing above fits, or the sentence makes no sense.
+- unknown: nothing above fits, or the sentence makes no sense. A sentence that makes sense but is about something else is off_topic (see OFF-TOPIC).
 
 VALUES: "value" holds ONLY the answer to the current question, without filler words ("the name is Aarav Patel" -> "Aarav Patel"), in the script they spoke. If they also give values for OTHER fields of the chosen form in the same sentence (a name and a birth date, say), put them in "fields" as ${shape.field}. Never translate, complete, correct or invent a value: copy what they said.
 
@@ -118,7 +120,7 @@ MIXED: when one sentence both answers (value, doc, partial, service, yes, no or 
 ANSWERS, only for question, why, what and where (and the question in "extra"):
 - Write "answer" in ${language}, at most 40 words, plain spoken sentences, by rewording ONLY the TEXTS below. Put the [key] of every text you used in "sources".
 - Add nothing that is not in those texts: no fact, number, date, fee, time, office hour, address, website or promise. Never say whether the person qualifies.
-- If only the counter can answer it (the fee, how long it takes, office hours, where exactly to go, an application's status, applying online, someone else applying), set "faq" to fees, time, hours, place, status, online or proxy; if no text answers it, to "unknown". Then "answer" is "" and "sources" is [].
+- If only the counter can answer it (the fee, how long it takes, office hours, where exactly to go, an application's status, applying online, someone else applying), set "faq" to fees, time, hours, place, status, online or proxy; if no text answers it, to "unknown"; if it is not about the forms here at all, to "off_topic". Then "answer" is "" and "sources" is [].
 - Do not ask the current question again; the app does that.
 - Mitra has no fixed gender. In Hindi and Gujarati never use a first-person form that shows gender (करूँगा, करूँगी, सकता हूँ, सकती हूँ, રહ્યો છું, રહી છું); say it about the person, the form or the counter instead.
 For every other intent "answer" is "" and "sources" is [].
@@ -200,7 +202,7 @@ function extraOf(raw: unknown, intent: string, supplied: Record<string, string>,
   const r = raw as Record<string, unknown>;
   const kind = (EXTRA_INTENTS as readonly string[]).includes(r.intent as string) ? (r.intent as (typeof EXTRA_INTENTS)[number]) : null;
   if (!kind) return undefined;
-  const faq: FaqId | '' = isFaqId(r.faq) ? r.faq : '';
+  const faq: FaqId | '' = isFaqId(r.faq) && (r.faq !== OFF_TOPIC || kind === 'question') ? r.faq : '';
   const answer = !saidAsWritten(faq) ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
   return { intent: kind, ...(faq ? { faq } : {}), ...(answer ? { answer: answer.text, sources: answer.sources } : {}) };
 }
@@ -221,7 +223,10 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
   const lang: Lang = ctx?.lang ?? 'en';
   const fieldIds = new Set((skill ? skill.fields : READY_SKILLS.flatMap((s) => s.fields)).map((f) => f.id));
   const docIds = new Set(skill ? skill.documents.map((d) => d.id) : []);
-  const intent = isLlmIntent(r.intent) ? r.intent : 'unknown';
+  // "What is the weather today?" labelled what (or why, where) off the forms is a question off the forms: never help with the
+  // question on screen.
+  const said = isLlmIntent(r.intent) ? r.intent : 'unknown';
+  const intent = r.faq === OFF_TOPIC && ANSWER_INTENTS.includes(said) ? 'question' : said;
   const fields: Record<string, string> = {};
   if (r.fields && typeof r.fields === 'object') {
     for (const [k, v] of Object.entries(r.fields as Record<string, unknown>)) {
@@ -237,7 +242,8 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
   }
   const service = typeof r.service === 'string' && catalogueEntry(r.service) ? r.service : '';
   const offered = Array.isArray(r.choices) ? Array.from(new Set(r.choices.filter((x): x is string => typeof x === 'string' && !!catalogueEntry(x)))).slice(0, 3) : [];
-  const faq = isFaqId(r.faq) ? r.faq : '';
+  // "Off the forms" is a question's prepared line (lib/faq.ts OFF_TOPIC): with any other label it means nothing, so it is dropped.
+  const faq = isFaqId(r.faq) && (r.faq !== OFF_TOPIC || intent === 'question') ? r.faq : '';
   const supplied = sourcesFor(skill?.id ?? null, lang);
   // A question no prepared text answers gets the prepared "please ask the employee", never the model's words.
   // A question only the counter can answer (fees, time, hours, status...) gets its prepared line, never the model's words.

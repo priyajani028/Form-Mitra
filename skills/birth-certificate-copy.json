@@ -47,6 +47,7 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
+      "needKey": "need.aadhaar",
       "kb": {"why": "kb.aadhaar.why_copy", "match": "kb.aadhaar.match_copy"},
       "required": true,
       "alternatives": ["voter_id", "driving_licence", "passport"],
@@ -63,6 +64,7 @@
     {
       "id": "old_copy",
       "labelKey": "doc.old_copy",
+      "needKey": "need.old_copy",
       "required": false,
       "picture": "birth_certificate",
       "aliases": [

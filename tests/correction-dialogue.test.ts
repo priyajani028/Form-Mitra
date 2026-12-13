@@ -225,12 +225,17 @@ describe('conversation: a no-word turns "ठीक" and "ઠીક" into a no', 
 describe('conversation: a reply that says nothing about the name', () => {
   it('asks for a yes or no again with the read-back, not "which part"', () => {
     const at = say(atName('en'), RMP).session;
-    for (const reply of ['next', 'go ahead', 'wait', 'Shah']) {
+    for (const reply of ['next', 'go ahead', 'Shah']) {
       const o = say(at, reply);
       expect(texts(o), reply).toBe(`I didn't catch a yes or no. I heard R-U-D-R-A, ${RMP}. Correct?`);
       expect(o.session.pending, reply).toBe(RMP);
       expect(nameFix(o.session), reply).toBeNull();
     }
+    // "Wait" asks Mitra to wait (lib/checkin.ts): the value is kept as it is, and the read-back comes when the person is back.
+    const wait = say(at, 'wait');
+    expect(texts(wait)).toBe("Of course, take your time. Tap the mic or type when you're ready.");
+    expect(wait.session).toEqual(at);
+    expect(wait.pause).toBe(true);
     // With a no, something unclear still asks which part is wrong.
     expect(texts(say(at, 'No, Shah'))).toBe('Which part is wrong? Say it or tap it.');
     // Whatever label a model gave it.
@@ -239,13 +244,16 @@ describe('conversation: a reply that says nothing about the name', () => {
 
   it('hears "one second" as time, not as the second word', () => {
     const at = say(atName('en'), RMP).session;
+    // "One second" asks Mitra to wait: nothing changes, and no word of the name is chosen.
     const o = say(at, 'one second');
-    expect(texts(o)).toBe(`I didn't catch a yes or no. I heard R-U-D-R-A, ${RMP}. Correct?`);
+    expect(texts(o)).toBe("Of course, take your time. Tap the mic or type when you're ready.");
+    expect(o.session).toEqual(at);
     expect(nameFix(o.session)).toBeNull();
     // Asked "which part is wrong?", a bare "second" picks the second word, but "one second" still does not.
     const which = say(at, 'no').session;
     expect(texts(say(which, 'second'))).toBe('What should Mahendrabhai be?');
-    expect(texts(say(which, 'one second'))).toBe('Which part is wrong? Say it or tap it.');
+    expect(say(which, 'one second').session).toEqual(which);
+    expect(texts(say(which, 'one second'))).not.toMatch(/Mahendrabhai/);
   });
 
   it('never turns such a reply into a one-word name', () => {

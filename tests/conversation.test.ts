@@ -23,9 +23,11 @@ describe('papers: "I have two of the three"', () => {
     s = o.session;
     const o2 = say(s, 'I do not have the old certificate');
     expect(o2.session.docs).toEqual({ old_certificate: false });
-    expect(o2.session.docMode).toBe('rest');
-    // One paper said to be missing, with nothing listed in its place: only noted on the checklist, in one short line.
-    expect(texts(o2)).toMatch(/^Okay, .* goes on your checklist\. And do you have the other papers\?$/);
+    // The number and the date are read from it and nothing is listed in its place: why it is needed, and the form stops.
+    expect(o2.session.blocked).toBe(true);
+    expect(texts(o2)).toBe(
+      'The old certificate is asked for because it shows the birth record to be corrected. This form needs proof of the birth registration: old certificate. Without it the form cannot be filled. I can call the desk helper for you. If you do have it, say: I have it. In two minutes, this screen goes back to the start by itself.',
+    );
   });
 
   it('understands which papers are missing in one sentence, in each language', () => {
@@ -36,11 +38,11 @@ describe('papers: "I have two of the three"', () => {
   });
 
   it('only ticks what the person really has, and never ticks a paper they did not answer for', () => {
-    let s = run(birthDocs(), 'I have only two', 'old certificate nahi hai');
+    let s = run(birthDocs(), 'I have only two', 'ID nahi hai', 'no');
     expect(checklist(s).map((c) => c.have)).toEqual([false, false, false]); // others still undecided, not ticked
     s = run(s, 'yes');
     expect(s.step).toBe('FIELDS');
-    expect(checklist(s).map((c) => [c.id, c.have])).toEqual([['old_certificate', false], ['child_aadhaar', true], ['parent_id', true]]);
+    expect(checklist(s).map((c) => [c.id, c.have])).toEqual([['old_certificate', true], ['child_aadhaar', true], ['parent_id', false]]);
   });
 
   it('lets tapping a tile mark it missing, and the tick button confirms the rest', () => {

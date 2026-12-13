@@ -4,6 +4,7 @@ import { MAX_TURN_MS, NO_SPEECH_MS, SILENCE_MS, VOICE_RMS } from './thresholds';
 import { turnLog, type AudioVia, type HeardTiming } from './turnlog';
 import { browserRate, clipRate, rankBrowserVoices, sanitizePrefs, ttsPace, type Pace, type VoicePrefs } from './voices';
 import { markService } from './status';
+import { breakers } from './breaker';
 
 /**
  * Browser-side voice layer. Everything here works with NO keys:
@@ -297,9 +298,13 @@ function cancelPendingSpeech(): void {
 }
 
 async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string | undefined, pace: Pace, signal: AbortSignal, prefetch = false): Promise<string | null> {
+  // Waited in the queue while the voice service came to be skipped (lib/breaker.ts): the browser voice says it.
+  if (!breakers.tts.allow()) return null;
   // A line that takes too long is said in the browser voice instead: a stalled request must not hold up the reply.
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), sayTimeoutMs(text, prefetch));
+  let late = false;
+  let status = 0;
+  const timer = setTimeout(() => ((late = true), ctl.abort()), sayTimeoutMs(text, prefetch));
   const stop = () => ctl.abort();
   signal.addEventListener('abort', stop);
   try {
@@ -309,6 +314,7 @@ async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string |
       body: JSON.stringify({ text, lang, slow, pace, ...(voice ? { voice } : {}) }),
       signal: ctl.signal,
     });
+    status = r.status;
     // A refused key, used-up credit or a vendor error means the voice service is not reachable; a bad line is not that.
     markService('tts', r.ok || (r.status >= 400 && r.status < 500 && ![401, 402, 403, 429].includes(r.status)));
     if (!r.ok) return null;
@@ -321,6 +327,11 @@ async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string |
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', stop);
+    // No answer in time or at all, or a server error, counts against the voice service; a line called off does not. Once it
+    // is skipped, its note shows (a line cut short by the wait alone does not show it).
+    const hung = late || status >= 500 || (!status && !signal.aborted);
+    if (hung || status) breakers.tts.report(!hung);
+    if (hung && !breakers.tts.allow()) markService('tts', false);
   }
 }
 
@@ -343,6 +354,8 @@ function serverAudio(text: string, lang: Lang, slow: boolean, voice: string | un
     }
     return { url: hit, cached: true };
   }
+  // The voice service is being skipped (lib/breaker.ts): nothing is asked for, and the browser voice says the line at once.
+  if (!breakers.tts.allow()) return { url: Promise.resolve(null), cached: false };
   const cache = opts.fixed ? ttsFixedCache : ttsCache;
   const job = ttsJob(key, cache, (signal, low) => fetchSay(text, lang, slow, voice, pace, signal, low || !!opts.patient), !!opts.prefetch);
   cache.set(key, job.url);
@@ -758,6 +771,7 @@ async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: st
       // A transcript that has not come back in time is given up: the browser's recogniser listens instead.
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), STT_TIMEOUT_MS);
+      let status = 0;
       try {
         const fd = new FormData();
         fd.append('file', new Blob(chunks, { type: mime }), mime.includes('webm') ? 'turn.webm' : 'turn.m4a');
@@ -768,6 +782,8 @@ async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: st
           fd.append('fieldId', field.fieldId);
         }
         const r = await fetch('/api/stt', { method: 'POST', body: fd, signal: ctl.signal });
+        status = r.status;
+        breakers.stt.report(status < 500);
         // The clip was fine but held no words: that is an empty turn, not a broken service.
         if (r.status === 422 && ((await r.json().catch(() => ({}))) as { error?: string }).error === 'no_speech') return resolve({ text: '' });
         markService('stt', r.ok);
@@ -778,6 +794,8 @@ async function listenServer(lang: Lang, silenceMs: number, field?: { skillId: st
         resolve({ text, timing: text ? { speechEnd: lastVoice, eos: eosAt, stt: performance.now(), via: 'server' } : undefined });
       } catch {
         markService('stt', false);
+        // No answer in time or at all counts against the speech service (lib/breaker.ts).
+        if (!status) breakers.stt.report(false);
         resolve(null as unknown as ListenResult);
       } finally {
         clearTimeout(timer);
@@ -797,7 +815,8 @@ export async function listen(
   lang: Lang,
   opts: { silenceMs?: number; onPartial?: (t: string) => void; field?: { skillId: string; fieldId: string }; onEnd?: () => void; onListen?: () => void } = {},
 ): Promise<ListenResult> {
-  if (health.stt) {
+  // A speech service that hung or failed twice in a row is skipped for a while: the browser's recogniser listens at once.
+  if (health.stt && breakers.stt.allow()) {
     const r = await listenServer(lang, opts.silenceMs ?? SILENCE_MS.default, opts.field, opts.onEnd);
     if (r) return r;
     opts.onListen?.();

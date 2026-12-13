@@ -29,9 +29,11 @@ describe('"all" at "which papers do you not have?"', () => {
         const o = turn('docs_which', lang, said, source);
         for (const id of PAPERS) expect(o.session.docs[id], id).toBe(false);
         expect(keys(o)).not.toContain('docs.all');
-        // Several missing at once, and none left to ask: noted on the checklist, and the details start.
-        expect(keys(o)).toContain('docs.missing');
-        expect(o.session.step).toBe('FIELDS');
+        // Several missing at once: the old certificate, which the number and the date are read from and nothing can replace,
+        // stops the form there (lib/engine.ts paperStop). Its questions are never asked.
+        expect(keys(o)).toContain('stop.no_form');
+        expect(o.session.step).toBe('DOCS');
+        expect(o.session.blocked).toBe(true);
       });
     }
   }

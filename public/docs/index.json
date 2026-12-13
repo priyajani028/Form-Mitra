@@ -28,5 +28,6 @@
   "index_copy": { "file": "index_copy.svg", "width": 1000, "height": 1414 },
   "city_survey_copy": { "file": "city_survey_copy.svg", "width": 1000, "height": 1414 },
   "post_office_passbook": { "file": "post_office_passbook.svg", "width": 1000, "height": 700 },
-  "medical_age_certificate": { "file": "medical_age_certificate.svg", "width": 1000, "height": 1414 }
+  "medical_age_certificate": { "file": "medical_age_certificate.svg", "width": 1000, "height": 1414 },
+  "marriage_affidavit": { "file": "marriage_affidavit.svg", "width": 1000, "height": 1414 }
 }

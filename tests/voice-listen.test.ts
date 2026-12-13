@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STT_TIMEOUT_MS, listen, loadHealth } from '../lib/voice';
+import { BREAKER_PAUSE_MS, breakers } from '../lib/breaker';
+import { servicesDown } from '../lib/status';
 
 /**
  * Listening with fakes for the microphone, the recorder, the level meter, the server's speech to text and the browser's
@@ -68,6 +70,7 @@ class FakeRecognition {
 beforeEach(async () => {
   events = [];
   stt = 'ok';
+  breakers.stt.reset();
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } });
   vi.stubGlobal('MediaRecorder', FakeRecorder);
   vi.stubGlobal('window', { AudioContext: FakeAudioContext, webkitSpeechRecognition: FakeRecognition });
@@ -122,5 +125,45 @@ describe('listening with the browser recogniser', () => {
     const r = await listen('hi', hooks);
     expect(r).toMatchObject({ text: 'हाँ', confidence: 0.9 });
     expect(events).toEqual(['browser:start', 'end']);
+  });
+});
+
+describe('a speech service that hangs (lib/breaker.ts)', () => {
+  it('is waited for on two turns, then skipped so the browser listens at once, and tried again after the pause', async () => {
+    health = { stt: true, tts: false, llm: false };
+    await loadHealth();
+    stt = 'hang';
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
+    const turn = async () => {
+      events = [];
+      const t0 = Date.now();
+      let r: Awaited<ReturnType<typeof listen>> | undefined;
+      void listen('hi', { silenceMs: 60, ...hooks }).then((x) => (r = x));
+      while (!r) await vi.advanceTimersByTimeAsync(10);
+      return { text: r.text, via: r.timing?.via, ms: Date.now() - t0, events: [...events] };
+    };
+    const waited = ['end', 'stt:sent', 'stt:abort', 'listen again', 'browser:start', 'end'];
+    const skipped = ['browser:start', 'end'];
+    for (let i = 0; i < 2; i++) {
+      const r = await turn();
+      expect(r.events).toEqual(waited);
+      expect(r.ms).toBeGreaterThanOrEqual(STT_TIMEOUT_MS);
+    }
+    // Third turn: nothing recorded or sent, no wait; the browser's recogniser hears the person the first time.
+    const third = await turn();
+    expect(third).toMatchObject({ text: 'हाँ', via: 'browser', events: skipped });
+    expect(third.ms).toBeLessThan(100);
+    expect(servicesDown().has('stt')).toBe(true);
+    // After the pause it is tried once: still hanging, it is skipped again at once.
+    vi.setSystemTime(Date.now() + BREAKER_PAUSE_MS);
+    expect((await turn()).events).toEqual(waited);
+    expect((await turn()).events).toEqual(skipped);
+    // After another pause it answers: back in use, and the note goes.
+    vi.setSystemTime(Date.now() + BREAKER_PAUSE_MS);
+    stt = 'ok';
+    expect(await turn()).toMatchObject({ text: 'हाँ जी', via: 'server', events: ['end', 'stt:sent'] });
+    expect(servicesDown().has('stt')).toBe(false);
+    stt = 'hang';
+    expect((await turn()).events).toEqual(waited);
   });
 });

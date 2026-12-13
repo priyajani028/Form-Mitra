@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LANG_KEY, NAV_SECTIONS, NAV_TARGET, SCENES, STORY_STEPS, pickLang, type NavSection, type SceneId, type StoryStep } from '../../lib/landing';
 import type { Lang } from '../../lib/types';
 import TopBar from './TopBar';
+import Assisted from './scenes/Assisted';
 import Counter from './scenes/Counter';
 import Footer from './scenes/Footer';
 import Hero from './scenes/Hero';
@@ -19,7 +20,7 @@ const STAGE: readonly SceneId[] = ['problem', 'solution', 'inhand', 'counter'];
 
 type ViewProps = { lang: Lang; step: StoryStep; onStep: (s: StoryStep) => void };
 const VIEW: Record<SceneId, (p: ViewProps) => JSX.Element> = {
-  hero: Hero, problem: Problem, solution: Solution, inhand: InHand, counter: Counter, proof: Proof, footer: Footer,
+  hero: Hero, problem: Problem, solution: Solution, inhand: InHand, counter: Counter, assisted: Assisted, proof: Proof, footer: Footer,
 };
 
 /**

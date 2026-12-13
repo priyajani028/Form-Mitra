@@ -3,11 +3,13 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { Lang, Session, Skill, SkillDoc, SkillField } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
 import type { ValueView } from '@/lib/engine';
-import { keypadExample, keypadKeys } from '@/lib/keypad';
 import { GENERIC_PICTURE, NO_ZOOM, cleanBox, getPicture, pictureOf, whereZoom, type Box, type Picture } from '@/lib/pictures';
-import { inline } from '@/lib/papers';
+import { fieldSource, inline, kindLabel, mustHave, mustTag, paperStates } from '@/lib/papers';
+import { paperKind } from '@/lib/skills';
 import { CheckIcon, DocIcon, SearchIcon, XIcon } from './Icons';
 import { reducedMotion } from './Motion';
+import './paper-swap.css';
+import './paper-need.css';
 
 export function LangChips({ lang, onPick }: { lang: Lang; onPick: (l: Lang) => void }) {
   return (
@@ -21,9 +23,16 @@ export function LangChips({ lang, onPick }: { lang: Lang; onPick: (l: Lang) => v
   );
 }
 
-/* ---------- paper tiles: each paper's own picture ---------- */
-/** A tap on a tile marks the paper missing (or back); the "?" in its corner, a separate button, opens the paper's panel. */
+/* ---------- paper tiles: each paper's own picture, or what is brought in its place ---------- */
+/**
+ * A tap on a tile marks the paper missing (or back); the "?" in its corner, a separate button, opens the paper's panel.
+ * A paper covered by something brought in its place (Session.alts, said or tapped in the panel) shows that paper instead:
+ * its picture and name, "instead of {paper}" under it, and the tick, so the list reads what the person will bring. A tap on
+ * it is "I don't have this after all" (toggleDoc): the paper goes back to missing, showing itself with its cross. Its "?"
+ * opens the form's own paper, where the one brought instead is marked as chosen.
+ */
 export function DocCards({ skill, s, onToggle, onInfo }: { skill: Skill; s: Session; onToggle: (id: string) => void; onInfo?: (id: string) => void }) {
+  const states = paperStates(skill, s);
   return (
     <div className="card">
       <div className="docs" style={{ gridTemplateColumns: `repeat(${Math.min(skill.documents.length, 3)}, 1fr)` }}>
@@ -31,15 +40,20 @@ export function DocCards({ skill, s, onToggle, onInfo }: { skill: Skill; s: Sess
           const focus = s.docMode === 'each' && s.docIdx === i;
           const state = s.docs[d.id];
           const name = t(s.lang, d.labelKey);
+          const alt = states[i]?.status === 'alt' ? paperKind(states[i].alt) : null;
+          const pic = alt ? getPicture(alt.picture) : pictureOf(skill.documents, d.id);
           return (
             <div key={d.id} className="docslot">
-              <button type="button" className={`doc ${focus ? 'focus' : ''}`} onClick={() => onToggle(d.id)} aria-pressed={state === true}>
+              <button type="button" className={`doc ${focus ? 'focus' : ''}${alt ? ' swapped' : ''}`} data-paper={d.id} onClick={() => onToggle(d.id)} aria-pressed={state === true}>
                 <div className="docbox">
-                  <DocPicture pic={pictureOf(skill.documents, d.id)} />
+                  <DocPicture key={pic.id} pic={pic} />
                   {state === true && <span className="badge ok"><CheckIcon size={14} /></span>}
                   {state === false && <span className="badge no"><XIcon size={14} /></span>}
                 </div>
-                <span>{name}</span>
+                <span>{alt ? kindLabel(s.lang, alt.id) : name}</span>
+                {alt && <small className="doc-instead">{t(s.lang, 'ui.doc_instead', { doc: inline(s.lang, name) })}</small>}
+                {/* A paper the form cannot be done without (its questions read from it), while it is not there. */}
+                {state !== true && mustHave(skill, d) && <small className="doc-must">{mustTag(s.lang, d)}</small>}
               </button>
               {onInfo && (
                 <button type="button" className="docinfo" data-paper-info={d.id} aria-label={t(s.lang, 'ui.paper_info', { doc: inline(s.lang, name) })} onClick={() => onInfo(d.id)}>
@@ -100,25 +114,35 @@ export function DocPicture({ pic, style, children }: { pic: Picture; style?: CSS
 }
 
 /* ---------- this step's picture: the paper to look at, with the asked part highlighted ---------- */
-export function FieldVisual({ lang, field, documents }: { lang: Lang; field: SkillField; documents: SkillDoc[] }) {
+/**
+ * Where to look for the value asked: the paper's sample picture with the spot marked. When the person brings another paper
+ * in its place (Session.alts), that paper's picture and its own spot (`where.alts`), with "instead of {paper}" under its
+ * name. When they lack an optional paper and bring nothing for it, no picture: the value is said without it.
+ */
+export function FieldVisual({ lang, field, skill, s }: { lang: Lang; field: SkillField; skill: Skill | null; s: Pick<Session, 'docs' | 'alts'> }) {
   const where = field.where;
-  if (!where) {
+  const src = fieldSource(skill, s, field);
+  if (!where || !src) {
     return (
       <div className="where none">
         <SearchIcon size={20} />
-        <span>{t(lang, 'where.none')}</span>
+        <span>{t(lang, where ? 'where.no_paper' : 'where.none')}</span>
       </div>
     );
   }
-  const doc = documents.find((d) => d.id === where.doc);
-  const docName = doc ? t(lang, doc.labelKey) : '';
+  const doc = skill?.documents.find((d) => d.id === src.doc);
+  const ownName = doc ? t(lang, doc.labelKey) : '';
+  const docName = src.kind ? kindLabel(lang, src.kind) : ownName;
   const fieldName = t(lang, field.labelKey);
-  const pic = pictureOf(documents, where.doc);
-  const box = cleanBox(where.box);
+  const pic = getPicture(src.picture);
+  const box = cleanBox(src.box);
   return (
     <div className="where">
       <div className="where-cap" aria-hidden="true">
-        <span><DocIcon size={16} /> {docName}</span>
+        <span>
+          <DocIcon size={16} /> {docName}
+          {src.kind && ownName ? <small className="where-instead"> ({t(lang, 'ui.doc_instead', { doc: inline(lang, ownName) })})</small> : null}
+        </span>
         <b>{t(lang, 'where.sample')}</b>
       </div>
       <WherePicture
@@ -211,28 +235,6 @@ export function FieldBox({ lang, field, view, boxes }: { lang: Lang; field: Skil
           {Array.from({ length: boxes }).map((_, i) => <i key={i} />)}
         </div>
       )}
-    </div>
-  );
-}
-
-/* ---------- keypad sheet: the example and any letter keys come from the field (lib/keypad.ts) ---------- */
-export function Keypad({ onDone, lang, field }: { onDone: (digits: string) => void; lang: Lang; field?: SkillField | null }) {
-  const [v, setV] = useState('');
-  const example = keypadExample(lang, field);
-  const keys = keypadKeys(example);
-  return (
-    <div className="sheetpanel">
-      <div className="kdisplay">{v || <span style={{ opacity: .35 }}>{example}</span>}</div>
-      <div className="keypad">
-        {keys.map((k, i) => k ? (
-          <button key={k} className={`key ${/^[A-Z]$/.test(k) ? 'alt' : ''}`} onClick={() => setV((x) => (k === '⌫' ? x.slice(0, -1) : x + k))}>
-            {k}
-          </button>
-        ) : <span key={`gap-${i}`} aria-hidden="true" />)}
-      </div>
-      <button className="pill" disabled={!v} onClick={() => { onDone(v); setV(''); }}>
-        <CheckIcon size={22} /> {t(lang, 'ui.send')}
-      </button>
     </div>
   );
 }

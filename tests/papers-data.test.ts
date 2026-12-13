@@ -6,13 +6,14 @@ import gu from '../i18n/gu.json';
 import hi from '../i18n/hi.json';
 import manifest from '../public/docs/index.json';
 import { PAPER_KINDS, SKILLS, getSkill, paperKind } from '../lib/skills';
-import { kbKey } from '../lib/kb';
+import { kbKey, papersHeard } from '../lib/kb';
 import { altsOf, ownKind } from '../lib/papers';
 import type { Lang } from '../lib/types';
 
 /**
  * The paper kinds and what each form's paper may be replaced by. The table below is docs/papers-sources.md, written out:
- * when a source changes, change both. A paper missing from the table has nothing listed in its place.
+ * when a source changes, change both. A paper missing from the table has nothing listed in its place. A kind a source lists
+ * is left out where it does not show a value the form reads from that paper (the section "Not offered" there).
  */
 const EXPECTED: Record<string, Record<string, string[]>> = {
   'birth-cert-name-correction': {
@@ -23,26 +24,28 @@ const EXPECTED: Record<string, Record<string, string[]>> = {
   'birth-certificate-copy': { aadhaar: ['voter_id', 'driving_licence', 'passport'] },
   'death-certificate-copy': { aadhaar: ['voter_id', 'driving_licence', 'passport'] },
   'income-certificate': {
+    aadhaar: ['voter_id', 'pan_card', 'passport', 'driving_licence'],
     address_proof: ['ration_card', 'water_bill', 'bank_passbook'],
     income_proof: ['income_tax_return', 'employer_certificate', 'income_self_declaration'],
   },
   'marriage-registration': {
     marriage_ids: ['voter_id', 'driving_licence', 'passport'],
     marriage_age_proof: ['school_leaving_certificate', 'passport'],
+    marriage_invitation: ['marriage_affidavit'],
   },
-  'non-availability-certificate': { aadhaar: ['voter_id', 'driving_licence', 'passport'], nac_proof: ['hospital_birth_record'] },
+  'non-availability-certificate': { aadhaar: ['voter_id', 'driving_licence', 'passport'] },
   'property-name-transfer': {
     property_tax_bill: ['tax_receipt'],
     sale_deed: ['index_copy', 'city_survey_copy'],
     aadhaar: ['voter_id', 'driving_licence', 'passport'],
   },
   'property-tax-payment': { property_tax_bill: ['tax_receipt'] },
-  'shop-establishment-registration': { shop_place: ['property_tax_bill', 'sale_deed', 'electricity_bill'] },
+  'shop-establishment-registration': { aadhaar: ['voter_id', 'driving_licence', 'passport'], shop_place: ['property_tax_bill', 'sale_deed', 'electricity_bill'] },
   'water-drainage-connection': { property_tax_bill: ['tax_receipt'], sale_deed: ['index_copy', 'city_survey_copy'] },
-  'welfare-schemes': { welfare_age_proof: ['school_leaving_certificate', 'voter_id', 'medical_age_certificate'], welfare_passbook: ['post_office_passbook'] },
+  'welfare-schemes': { welfare_age_proof: ['school_leaving_certificate', 'voter_id'], welfare_passbook: ['post_office_passbook'] },
 };
 
-const NEW_KINDS = ['voter_id', 'passport', 'ration_card', 'water_bill', 'income_tax_return', 'employer_certificate', 'income_self_declaration', 'hospital_birth_record', 'index_copy', 'city_survey_copy', 'post_office_passbook', 'medical_age_certificate'];
+const NEW_KINDS = ['voter_id', 'passport', 'ration_card', 'water_bill', 'income_tax_return', 'employer_certificate', 'income_self_declaration', 'hospital_birth_record', 'index_copy', 'city_survey_copy', 'post_office_passbook', 'medical_age_certificate', 'marriage_affidavit'];
 const OLD_KINDS = ['aadhaar_card', 'driving_licence', 'pan_card', 'school_leaving_certificate', 'tax_receipt', 'property_tax_bill', 'sale_deed', 'electricity_bill', 'bank_passbook'];
 
 const DICT = { en, gu, hi } as unknown as Record<Lang, Record<string, string>>;
@@ -148,6 +151,19 @@ describe('what each form takes instead (docs/papers-sources.md)', () => {
       for (const d of sk.documents.filter((x) => x.required && altsOf(x).length === 0)) {
         const key = kbKey(d, 'alt');
         for (const lang of LANGS) expect(text(lang, key), `${sk.id}:${d.id}:${lang}:${key}`).toMatch(SAYS_NONE[lang]);
+      }
+    }
+  });
+
+  it("never hears a paper in the name of a paper listed in its place, and never gives a paper an alternative's name (QA-17)", () => {
+    for (const sk of SKILLS) {
+      for (const d of sk.documents) {
+        for (const id of d.alternatives ?? []) {
+          for (const a of paperKind(id)!.aliases) {
+            expect(papersHeard(sk, a).map((h) => h.doc.id), `${sk.id}:${d.id} is heard in "${a}" (${id})`).not.toContain(d.id);
+            expect(d.aliases.map(norm), `${sk.id}:${d.id} has the words "${a}" of ${id}`).not.toContain(norm(a));
+          }
+        }
       }
     }
   });

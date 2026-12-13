@@ -33,10 +33,17 @@ describe('paper words people use', () => {
     }
   });
 
-  it('hears voter cards and driving licences as the parent ID', () => {
+  it('hears voter cards and driving licences as papers brought in place of the parent ID, not as the parent ID', () => {
+    // Lacking a paper listed in its place says nothing about the parent ID itself (QA-17).
     for (const said of ['ચૂંટણી કાર્ડ નથી', 'મતદાર કાર્ડ નથી', 'ડ્રાઇવિંગ લાઇસન્સ નથી', 'ड्राइविंग लाइसेंस नहीं है', 'मतदाता पहचान पत्र नहीं है']) {
-      expect(docs('birth-cert-name-correction', said), said).toEqual({ parent_id: false });
-      expect(docs('birth-cert-add-name', said), said).toEqual({ parent_id: false });
+      expect(docs('birth-cert-name-correction', said), said).toEqual({});
+      expect(docs('birth-cert-add-name', said), said).toEqual({});
+    }
+    for (const [said, kind] of [['ચૂંટણી કાર્ડ છે', 'voter_id'], ['ड्राइविंग लाइसेंस है', 'driving_licence'], ['I have my voter ID', 'voter_id']]) {
+      for (const form of ['birth-cert-name-correction', 'birth-cert-add-name']) {
+        const s = say(atDocs(form), said).session;
+        expect(s.alts?.parent_id, `${form}: ${said}`).toBe(kind);
+      }
     }
   });
 
@@ -66,9 +73,12 @@ describe("a parent's own Aadhaar", () => {
     expect(docs('birth-cert-name-correction', 'मेरा आधार है लेकिन बच्चे का आधार नहीं है')).toEqual({ parent_id: true, child_aadhaar: false });
   });
 
-  it('is the parent ID on the add-name form, which has no child Aadhaar', () => {
-    expect(docs('birth-cert-add-name', 'આધાર છે')).toEqual({ parent_id: true });
-    expect(docs('birth-cert-add-name', 'आधार नहीं है')).toEqual({ parent_id: false });
+  it('is the Aadhaar card brought in place of the parent ID on the add-name form, which has no child Aadhaar', () => {
+    expect(docs('birth-cert-add-name', 'આધાર છે')).toEqual({});
+    expect(say(atDocs('birth-cert-add-name'), 'આધાર છે').session.alts).toEqual({ parent_id: 'aadhaar_card' });
+    // Not having an Aadhaar says nothing about the parent ID: Mitra asks which paper is missing.
+    expect(docs('birth-cert-add-name', 'आधार नहीं है')).toEqual({});
+    expect(keys(say(atDocs('birth-cert-add-name', 'hi'), 'आधार नहीं है'))).toContain('docs.which');
   });
 
   it('is still the Aadhaar on forms where the applicant brings their own', () => {
@@ -147,20 +157,23 @@ describe('"which papers don\'t you have?"', () => {
     for (const [lang, said] of [['gu', 'આધાર'], ['hi', 'आधार'], ['en', 'the aadhaar'], ['en', 'aadhaar card']] as [Lang, string][]) {
       const o = say(which(lang), said);
       expect(o.session.docs, `${lang}:${said}`).toEqual({ child_aadhaar: false });
-      expect(keys(o)).toEqual(['alt.offer', 'alt.ask']);
+      expect(keys(o)).toEqual(['need.child_aadhaar', 'alt.offer', 'alt.ask']);
+      // "No" to all of them: the child's name is read from the Aadhaar, so the form stops there.
       const declined = say(o.session, NO[lang]);
-      expect(declined.session.docMode).toBe('rest');
-      expect(keys(declined)).toEqual(['alt.missing', 'doc.where.child_aadhaar', 'docs.rest']);
+      expect(declined.session.blocked).toBe(true);
+      expect(keys(declined)).toEqual(['stop.no_form_alt', 'stop.handoff', 'gate.timer_note']);
     }
   });
 
   it('never ends with "you have everything" after naming the missing paper', () => {
-    const o = say(run(which('gu'), 'આધાર', 'ના'), 'હા');
+    const which = run(atDocs('income-certificate', 'gu'), 'ત્રણમાંથી ફક્ત બે છે');
+    expect(which.docMode).toBe('which');
+    const o = say(run(which, 'લાઇટ બિલ', 'ના'), 'હા');
     expect(o.session.step).toBe('FIELDS');
     // Named as missing when it was declined: the closing line does not name it again.
     expect(keys(o)[0]).toBe('docs.go_on');
     expect(keys(o)).not.toContain('docs.all');
-    expect(checklist(o.session).find((c) => c.id === 'child_aadhaar')?.have).toBe(false);
+    expect(checklist(o.session).find((c) => c.id === 'address_proof')?.have).toBe(false);
   });
 
   it('keeps a sentence that says which it has and which it lacks as said', () => {

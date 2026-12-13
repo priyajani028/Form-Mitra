@@ -132,14 +132,21 @@ describe('shop registration (Gumasta), end to end', () => {
     let s = toPapers('gu');
     const missing = say(s, 'ભાડા કરાર નથી');
     expect(missing.session.docs).toEqual({ shop_place: false });
-    // One paper said to be missing: what can be brought instead, in one line; "no" keeps the paper on the checklist.
-    expect(missing.say.map((x) => x.key)).toEqual(['alt.offer', 'alt.ask']);
-    s = run(missing.session, 'ના', 'હા');
+    // One paper said to be missing: why it is needed, what can be brought instead, in one line; "no" keeps the paper on the
+    // checklist.
+    expect(missing.say.map((x) => x.key)).toEqual(['need.shop_place', 'alt.offer', 'alt.ask']);
+    // "No" to all of them: the shop's address is read from this paper, so the form cannot go on without it.
+    const stop = say(missing.session, 'ના');
+    expect(stop.session.blocked).toBe(true);
+    expect(stop.say.map((x) => x.key)).toEqual(['stop.no_form_alt', 'stop.handoff', 'gate.timer_note']);
+    // The light bill after all: brought in its place, and the form goes on. The PAN card, which no question reads from, goes on
+    // the checklist.
+    s = run(stop.session, 'લાઇટ બિલ છે', 'પાન કાર્ડ નથી', 'હા');
     expect(s.step).toBe('FIELDS');
     s = run(s, 'શ્રી ગણેશ કરિયાણા', 'હા', 'નિરવ દેસાઈ', 'હા', 'દુકાન ૪, સેમ્પલ કોમ્પ્લેક્સ, રિંગ રોડ', 'હા', 'કરિયાણું', 'હા');
     expect(s.step).toBe('REVIEW');
     expect(s.answers.shop_owner_name).toMatchObject({ confirmed: true });
-    expect(checklist(s).map((c) => [c.id, c.have])).toEqual([['aadhaar', true], ['shop_pan', true], ['shop_place', false]]);
+    expect(checklist(s).map((c) => [c.id, c.have, c.alt])).toEqual([['aadhaar', true, undefined], ['shop_pan', false, undefined], ['shop_place', true, 'electricity_bill']]);
     expect(say(s, 'હા').navigate).toBe('submit');
   });
 
@@ -171,5 +178,27 @@ describe('shop registration (Gumasta), end to end', () => {
     const docs = toPapers('en');
     expect(texts(say(docs, 'why do you need the aadhaar?'))).toMatch(/name of the shop's owner/);
     expect(say(docs, "I don't have the PAN card").session.docs).toEqual({ shop_pan: false });
+  });
+});
+
+describe('shop registration: the shop paper\'s own name is not one brought in its place (QA-18)', () => {
+  const HAVE: Record<Lang, (x: string) => string> = { en: (x) => `I have the ${x}`, hi: (x) => `${x} है`, gu: (x) => `${x} છે` };
+  const LACK: Record<Lang, (x: string) => string> = { en: (x) => `I don't have the ${x}`, hi: (x) => `${x} नहीं है`, gu: (x) => `${x} નથી` };
+  for (const lang of LANGS) {
+    it(`[${lang}] saying "${t(lang, 'doc.shop_place')}" records the paper itself, never a property tax bill`, () => {
+      const name = t(lang, 'doc.shop_place');
+      expect(name).not.toMatch(/tax|कर बिल|वेरा|વેરા/i);
+      const had = say(toPapers(lang), HAVE[lang](name));
+      expect(had.session.docs).toEqual({ shop_place: true });
+      expect(had.session.alts ?? {}).toEqual({});
+      const lacked = say(toPapers(lang), LACK[lang](name));
+      expect(lacked.session.docs).toEqual({ shop_place: false });
+      expect(lacked.session.alts ?? {}).toEqual({});
+      expect(keys(lacked)).toEqual(['need.shop_place', 'alt.offer', 'alt.ask']);
+    });
+  }
+  it('the property tax bill said in its place is brought instead, not the paper itself', () => {
+    const o = say(say(toPapers('en'), "I don't have the rent agreement").session, 'I have the property tax bill');
+    expect(o.session.alts).toEqual({ shop_place: 'property_tax_bill' });
   });
 });

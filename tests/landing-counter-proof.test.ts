@@ -92,11 +92,11 @@ describe('the page', () => {
     const stage = html.indexOf('class="lp-stage"');
     const inhand = html.indexOf('<section id="inhand"');
     const counter = html.indexOf('<section id="counter"');
-    const proof = html.indexOf('<section id="proof"');
+    const next = html.indexOf('<section id="assisted"');
     expect(stage).toBeLessThan(inhand);
     expect(inhand).toBeLessThan(counter);
-    // the counter closes the stage: its section ends right where the stage does
-    expect(html.slice(counter, proof)).toMatch(/<\/section><\/div>$/);
+    // the counter closes the stage: its section ends right where the stage does, and the next scene is outside it
+    expect(html.slice(counter, next)).toMatch(/<\/section><\/div>$/);
     expect(html).toContain(SAMPLE_TOKEN);
   });
 

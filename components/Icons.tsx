@@ -41,3 +41,26 @@ export const DocIcon = ({ size }: P) => <S size={size}><path d="M7 3h7l4 4v14H7z
 export const QrIcon = ({ size }: P) => (
   <S size={size}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 14h2v2M14 18h2M18 18h2v2" /></S>
 );
+export const ChevronRightIcon = ({ size }: P) => <S size={size}><path d="M9 5l7 7-7 7" strokeWidth="3" /></S>;
+/* the welcome screen's categories (skills/index.json names them; components/Catalogue.tsx maps the names) */
+export const CertificateIcon = ({ size }: P) => (
+  <S size={size}><path d="M13 20.5H6.5A1.5 1.5 0 0 1 5 19V4.5A1.5 1.5 0 0 1 6.5 3h10A1.5 1.5 0 0 1 18 4.5V9" /><path d="M8.5 7.5h6M8.5 11h4" /><circle cx="17" cy="14.5" r="3" /><path d="M15.5 17.2l-.8 3.8 2.3-1.2 2.3 1.2-.8-3.8" /></S>
+);
+export const HouseIcon = ({ size }: P) => (
+  <S size={size}><path d="M3 11.5L12 4l9 7.5" /><path d="M5.5 9.5V20h13V9.5" /><path d="M10 20v-5.5h4V20" /></S>
+);
+export const DropIcon = ({ size }: P) => (
+  <S size={size}><path d="M12 3c-3.3 4-6 7.4-6 11a6 6 0 0 0 12 0c0-3.6-2.7-7-6-11z" /><path d="M9.2 14.6a2.9 2.9 0 0 0 2.6 2.6" /></S>
+);
+export const ShopIcon = ({ size }: P) => (
+  <S size={size}><path d="M3 7.5v-2L4.5 3h15L21 5.5v2a2.25 2.25 0 0 1-4.5 0 2.25 2.25 0 0 1-4.5 0 2.25 2.25 0 0 1-4.5 0A2.25 2.25 0 0 1 3 7.5z" /><path d="M4.5 10.5V20h15v-9.5" /><path d="M10 20v-5h4v5" /></S>
+);
+export const RingsIcon = ({ size }: P) => (
+  <S size={size}><circle cx="9" cy="14.5" r="5.5" /><circle cx="15" cy="14.5" r="5.5" /><path d="M13.4 5.6L15 3.5l1.6 2.1L15 7.5z" /></S>
+);
+export const CareIcon = ({ size }: P) => (
+  <S size={size}><path d="M12 11.5c-2.6-1.6-4-3-4-4.7a2 2 0 0 1 4-.9 2 2 0 0 1 4 .9c0 1.7-1.4 3.1-4 4.7z" /><path d="M2.5 14h3l3.5 1.5h3.5a1.5 1.5 0 0 1 0 3H9" /><path d="M5.5 20.5l2 .5H13l6.6-4.4a1.6 1.6 0 0 0-1.8-2.6L14 16" /></S>
+);
+export const GovernmentIcon = ({ size }: P) => (
+  <S size={size}><path d="M3 9.5h18L12 4z" /><path d="M6 12.5v5M10 12.5v5M14 12.5v5M18 12.5v5" /><path d="M3.5 20.5h17" /></S>
+);

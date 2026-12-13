@@ -435,6 +435,34 @@
         "बैंक की पासबुक",
         "पासबुक"
       ]
+    },
+    {
+      "id": "marriage_affidavit",
+      "labelKey": "paper.marriage_affidavit",
+      "picture": "marriage_affidavit",
+      "whatKey": "paper.what.marriage_affidavit",
+      "whereKey": "paper.where.marriage_affidavit",
+      "aliases": [
+        "marriage affidavit",
+        "affidavit",
+        "affidavit of marriage",
+        "notary affidavit",
+        "stamp paper",
+        "sogandnamu",
+        "halafnama",
+        "સોગંદનામું",
+        "સોગંદનામા",
+        "લગ્નનું સોગંદનામું",
+        "એફિડેવિટ",
+        "નોટરી",
+        "शपथ पत्र",
+        "शपथपत्र",
+        "हलफनामा",
+        "शादी का हलफनामा",
+        "शादी का शपथ पत्र",
+        "एफिडेविट",
+        "नोटरी"
+      ]
     }
   ]
 }

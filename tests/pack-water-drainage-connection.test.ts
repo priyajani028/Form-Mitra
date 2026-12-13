@@ -101,15 +101,24 @@ describe('water or drainage connection, end to end', () => {
     expect(checklist(done.session).every((c) => c.have)).toBe(true);
   });
 
-  it('goes to the review in Gujarati with a missing plumber\'s form on the checklist', () => {
+  it('stops at a missing plumber\'s form, which the connection and the plumber are read from', () => {
+    const s = run(tap('gu').session, 'હા', 'હા', 'હા');
+    const stop = say(s, 'પ્લમ્બરનું ફોર્મ નથી');
+    expect(stop.session.docs).toEqual({ water_plumber_form: false });
+    expect(stop.session.blocked).toBe(true);
+    expect(stop.say.map((x) => x.key)).toEqual(['need.water_plumber_form', 'stop.no_form', 'stop.handoff', 'gate.timer_note']);
+  });
+
+  it('goes to the review in Gujarati with a missing sale deed on the checklist', () => {
     let s = run(tap('gu').session, 'હા', 'હા', 'હા');
     expect(s.step).toBe('DOCS');
-    const missing = say(s, 'પ્લમ્બરનું ફોર્મ નથી');
-    expect(missing.session.docs).toEqual({ water_plumber_form: false });
-    s = run(missing.session, 'હા', '૦૬૧૪ ૦૭૧૨ ૩૪૫૬', 'હા', 'જયંતીલાલ પટેલ', 'હા', 'પાણી અને ગટર બંને', 'હા', 'નીલેશ શાહ', 'હા');
+    const missing = say(s, 'વેચાણ દસ્તાવેજ નથી');
+    expect(missing.session.docs).toEqual({ sale_deed: false });
+    // No question reads from the sale deed here: with none of what may replace it, it goes on the checklist.
+    s = run(missing.session, 'ના', 'હા', '૦૬૧૪ ૦૭૧૨ ૩૪૫૬', 'હા', 'જયંતીલાલ પટેલ', 'હા', 'પાણી અને ગટર બંને', 'હા', 'નીલેશ શાહ', 'હા');
     expect(s.step).toBe('REVIEW');
     expect(s.answers.water_kind.value).toBe('પાણી અને ગટર બંને');
-    expect(checklist(s).find((c) => c.id === 'water_plumber_form')?.have).toBe(false);
+    expect(checklist(s).find((c) => c.id === 'sale_deed')?.have).toBe(false);
     const plumber = say(s, 'પ્લમ્બરનું નામ બદલો');
     expect(currentField(plumber.session)?.id).toBe('water_plumber');
   });

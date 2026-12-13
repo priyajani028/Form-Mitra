@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localInterpret } from '../lib/intents';
+import { docsFromText, localInterpret } from '../lib/intents';
 import { checklist, currentField, expectsYesNo, newSession, qrPayload, skillOf, step } from '../lib/engine';
 import { CATALOGUE, getSkill, routeRequest, type CatalogueEntry } from '../lib/skills';
 import { getPicture, pictureOf } from '../lib/pictures';
@@ -130,18 +130,43 @@ describe('marriage registration, end to end', () => {
     });
   });
 
-  it('goes from a spoken request to print in Gujarati, noting a missing wedding card', () => {
+  it('goes from a spoken request to print in Gujarati, noting a missing ID', () => {
     let s = run(newSession('gu'), 'મારે લગ્નની નોંધણી કરાવવી છે', 'હા', 'હા', 'હા');
     expect(s.step).toBe('DOCS');
-    const missing = say(s, 'કંકોત્રી નથી');
-    expect(missing.session.docs).toEqual({ marriage_invitation: false });
-    s = run(missing.session, 'હા');
+    const missing = say(s, 'આધાર નથી');
+    expect(missing.session.docs).toEqual({ marriage_ids: false });
+    // No question reads from the IDs: with none of what may replace them, they go on the checklist and the form goes on.
+    s = run(missing.session, 'ના', 'હા');
     expect(s.step).toBe('FIELDS');
     s = fill(s, 'રોહન મહેતા', 'પ્રિયા દેસાઈ', '15 ફેબ્રુઆરી 2026', 'સેમ્પલ પાર્ટી પ્લોટ, નવરંગપુરા', 'મીના શાહ');
     expect(s.step).toBe('REVIEW');
     expect(s.answers.wife_name).toMatchObject({ value: 'પ્રિયા દેસાઈ', latin: 'PRIYA DESAI' });
-    expect(checklist(s).find((c) => c.id === 'marriage_invitation')?.have).toBe(false);
+    expect(checklist(s).find((c) => c.id === 'marriage_ids')?.have).toBe(false);
     expect(say(s, 'હા').navigate).toBe('submit');
+  });
+
+  it('offers the marriage affidavit for a missing wedding card, stops when there is neither, and goes on when it is found', () => {
+    const s = run(newSession('gu'), 'મારે લગ્નની નોંધણી કરાવવી છે', 'હા', 'હા', 'હા');
+    const offer = say(s, 'કંકોત્રી નથી');
+    expect(offer.session.docs).toEqual({ marriage_invitation: false });
+    expect(offer.session.altAsk).toEqual({ doc: 'marriage_invitation' });
+    expect(keys(offer)).toEqual(['need.marriage_invitation', 'alt.offer', 'alt.ask']);
+    const stop = say(offer.session, 'ના');
+    expect(stop.session.blocked).toBe(true);
+    expect(keys(stop)).toEqual(['stop.no_form_alt', 'stop.handoff', 'gate.timer_note']);
+    expect(texts(stop)).toContain(t('gu', 'prove.marriage'));
+    const found = run(stop.session, 'મળી ગયું', 'હા');
+    expect(found.step).toBe('FIELDS');
+    expect(found.docs.marriage_invitation).toBe(true);
+  });
+
+  it('never takes a wedding photo for the invitation card: a photo shows neither the names nor the date', () => {
+    const photo: Record<Lang, string> = { en: 'I have the wedding photo', gu: 'મારી પાસે લગ્નનો ફોટો છે', hi: 'मेरे पास शादी की फोटो है' };
+    for (const lang of ['en', 'gu', 'hi'] as Lang[]) {
+      expect(docsFromText(sk, photo[lang]).marriage_invitation, lang).toBeUndefined();
+      expect(docsFromText(sk, `${photo[lang]}, ${t(lang, 'doc.marriage_invitation')} ${NO[lang]}`).marriage_invitation, lang).not.toBe(true);
+      expect(t(lang, 'doc.marriage_invitation'), lang).not.toMatch(/photo|फोटो|ફોટો/i);
+    }
   });
 
   it('answers questions about the papers from the knowledge base, in Hindi and English', () => {
@@ -150,8 +175,9 @@ describe('marriage registration, end to end', () => {
     expect(keys(say(hi, 'कार्ड खो गया तो?'))).toEqual(['kb.marriage_invitation.lost', 'docs.ask']);
     expect(say(hi, 'जन्म प्रमाणपत्र नहीं है').session.docs).toEqual({ marriage_age_proof: false });
     const en = atPapers('en');
-    // A PAN card is not listed in place of the Aadhaar: said plainly, then what is listed, and "Do you have one of these?".
-    expect(keys(say(en, 'is a PAN card accepted?'))).toEqual(['alt.not_listed', 'kb.marriage_ids.alt', 'alt.ask']);
+    // A PAN card is not listed in place of the Aadhaar: said plainly, then why the paper is needed, what is listed, and "Do
+    // you have one of these?".
+    expect(keys(say(en, 'is a PAN card accepted?'))).toEqual(['alt.not_listed', 'need.marriage_ids', 'kb.marriage_ids.alt', 'alt.ask']);
     expect(say(en, "I don't have the Aadhaar card").session.docs).toEqual({ marriage_ids: false });
   });
 

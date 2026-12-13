@@ -4,12 +4,15 @@ import type { Interp, Lang, Out, Session, Skill } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { pickAlt, skillOf } from '@/lib/engine';
 import { kbKey } from '@/lib/kb';
-import { altsOf, inline, kindLabel, ownKind } from '@/lib/papers';
+import { CHECKIN_FAQ } from '@/lib/faq';
+import { altsOf, inline, kindLabel, mustHave, mustTag, ownKind } from '@/lib/papers';
 import { paperKind } from '@/lib/skills';
 import { getPicture, pictureOf } from '@/lib/pictures';
 import { CheckIcon, ChevronDownIcon, XIcon } from './Icons';
 import { reducedMotion } from './Motion';
 import { DocPicture } from './Widgets';
+import './paper-swap.css';
+import './paper-need.css';
 
 /**
  * "What is this paper?": one of the form's papers at a time, with its picture, what it is, why this form needs it, where to
@@ -45,21 +48,26 @@ export const isTyping = (el: Pick<Element, 'tagName'> | null | undefined): boole
  */
 export const takesFocus = (first: boolean, open: Pick<PaperOpen, 'tapped'>, typing: boolean): boolean => !typing && (first || !!open.tapped);
 
+/** The first line of a check-in turn (lib/checkin.ts). */
+const CHECKIN_KEYS = new Set(CHECKIN_FAQ.map((id) => `faq.${id}`));
+
 /**
  * The panel after a turn: the paper the turn was about (Out.paper), or the one already open while the engine still waits on
- * its alternatives ("repeat" says the offer again without naming the paper), or none. Its alternatives are brought into view
- * when the engine offers or says them (Out.alts), or when the question asked for them (a model's answer to it is said under
- * one key, so the reply alone does not show it).
+ * its alternatives ("repeat" says the offer again without naming the paper), or while the turn was only a check-in ("thank
+ * you", "can you hear me?": nothing changed, about no paper), or none. Its alternatives are brought into view when the engine
+ * offers or says them (Out.alts), or when the question asked for them (a model's answer to it is said under one key, so the
+ * reply alone does not show it). `before`: the session before the turn.
  */
-export function paperAfterTurn(cur: PaperOpen | null, out: Out, askedAlts = false): PaperOpen | null {
+export function paperAfterTurn(cur: PaperOpen | null, out: Out, askedAlts = false, before?: Session): PaperOpen | null {
   const sk = skillOf(out.session);
   const d = out.paper ? sk?.documents.find((x) => x.id === out.paper) : undefined;
   if (d) return openPaper(d.id, altsOf(d).length > 0 && (askedAlts || out.alts === d.id));
   if (cur && out.session.altAsk?.doc === cur.id) return cur;
+  if (cur && before && CHECKIN_KEYS.has(out.say[0]?.key ?? '') && JSON.stringify(out.session) === JSON.stringify(before)) return cur;
   return null;
 }
 
-/** Text keys of "what can be brought instead" (kb.<paper>.alt, or a form's own such as kb.aadhaar.alt_required). */
+/** Text keys of "what can be brought instead" (kb.<paper>.alt, or a form's own such as kb.aadhaar.alt_income). */
 const isAltKey = (k: string): boolean => /^kb\.[^.]+\.alt(?:_|$)/.test(k);
 
 /**
@@ -157,7 +165,9 @@ export default function PaperPanel({
   const name = t(lang, d.labelKey);
   const own = paperKind(ownKind(d)) ? kindLabel(lang, ownKind(d)) : '';
   const kinds = altsOf(d).filter((k) => !!paperKind(k));
-  const chosen = s.alts?.[d.id];
+  // What the person brings in this paper's place, if anything: marked on its tile, and said under the title so it is seen
+  // at once (the panel opened from a tile that shows it, with the "?").
+  const chosen = s.docs[d.id] === true && s.alts?.[d.id] && kinds.includes(s.alts[d.id]) ? s.alts[d.id] : undefined;
   // Tiles are tappable only where the engine takes a pick (it says something); elsewhere they only show what is listed.
   const canPick = kinds.length > 0 && pickAlt(s, d.id, kinds[0]).say.length > 0;
   const sections: [string, string][] = [
@@ -175,6 +185,8 @@ export default function PaperPanel({
           <div className="pp-title">
             <h2 id="pp-title">{name}</h2>
             {own && own !== name && <span>{own}</span>}
+            {chosen && <span className="pp-bringing"><CheckIcon size={14} /> {t(lang, 'ui.paper_bringing', { alt: kindLabel(lang, chosen) })}</span>}
+            {!chosen && mustHave(skill, d) && <span className="pp-must">{mustTag(lang, d)}</span>}
           </div>
           <button type="button" className="pp-x" onClick={onClose} aria-label={t(lang, 'ui.close')}><XIcon size={22} /></button>
         </header>

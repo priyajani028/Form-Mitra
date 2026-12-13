@@ -7,6 +7,7 @@ import type { EntryDetail, EntrySummary } from '@/lib/counter';
 import { paperCounts, TOKEN_RE } from '@/lib/submission';
 import { BackIcon, CheckIcon, PrintIcon, SpeakerIcon } from '@/components/Icons';
 import RecordSheet, { skillTitle } from './RecordSheet';
+import Unreadable from './Unreadable';
 import { saveDeskLang, savedDeskLang, timeText } from './deskLang';
 
 /** How often the list asks for changes; slower after a failure. A full reload now and then drops rows that were deleted. */
@@ -201,7 +202,7 @@ export default function Desk({ user, base }: { user: string; base: string }) {
       if (!known.current.has(e.id)) return;
       known.current.set(e.id, {
         id: e.id, token: e.token, skillId: e.skillId, lang: e.lang, status: e.status, createdAt: e.createdAt, updatedAt: e.updatedAt,
-        resubmitted: e.resubmitted, handledBy: e.handledBy, papers: paperCounts(e.papers),
+        resubmitted: e.resubmitted, handledBy: e.handledBy, papers: paperCounts(e.papers), ...(e.unreadable ? { unreadable: true as const } : {}),
       });
       setEntries(Array.from(known.current.values()).sort(newestFirst));
     },
@@ -401,17 +402,20 @@ export default function Desk({ user, base }: { user: string; base: string }) {
                     >
                       <span className="desk-rowtoken">{e.token}</span>
                       <span className="desk-rowmain">
-                        <b>{skillTitle(lang, e.skillId)}</b>
+                        {e.unreadable ? <b className="desk-rowunread">{dt(lang, 'desk.unreadable')}</b> : <b>{skillTitle(lang, e.skillId)}</b>}
                         <span className="desk-rowmeta">
-                          {timeText(e.createdAt, lang)} · {dt(lang, `desk.lang_${e.lang}`)}
+                          {timeText(e.createdAt, lang)}
+                          {!e.unreadable && <> · {dt(lang, `desk.lang_${e.lang}`)}</>}
                           {e.resubmitted && <> · <em>{dt(lang, 'desk.resent')}</em></>}
                         </span>
                       </span>
                       <span className="desk-rowside">
                         <span className={`desk-badge b-${e.status}`}>{dt(lang, `desk.status_${e.status}`)}</span>
-                        <span className={e.papers.missing ? 'desk-miss' : 'desk-ok'}>
-                          {e.papers.missing ? dt(lang, 'desk.papers_missing', { n: e.papers.missing }) : dt(lang, 'desk.papers_all')}
-                        </span>
+                        {!e.unreadable && (
+                          <span className={e.papers.missing ? 'desk-miss' : 'desk-ok'}>
+                            {e.papers.missing ? dt(lang, 'desk.papers_missing', { n: e.papers.missing }) : dt(lang, 'desk.papers_all')}
+                          </span>
+                        )}
                       </span>
                     </button>
                   </li>
@@ -428,9 +432,11 @@ export default function Desk({ user, base }: { user: string; base: string }) {
                 <BackIcon size={18} /> {dt(lang, 'desk.back')}
               </button>
               <span className="desk-grow" />
-              <button type="button" className="desk-ghost" onClick={() => window.print()}>
-                <PrintIcon size={18} /> {dt(lang, 'desk.print')}
-              </button>
+              {!open.unreadable && (
+                <button type="button" className="desk-ghost" onClick={() => window.print()}>
+                  <PrintIcon size={18} /> {dt(lang, 'desk.print')}
+                </button>
+              )}
               <button type="button" className="desk-primary" disabled={busy || open.status === 'done'} onClick={markDone}>
                 <CheckIcon size={18} /> {open.status === 'done' ? dt(lang, 'desk.status_done') : dt(lang, 'desk.mark_done')}
               </button>
@@ -441,13 +447,13 @@ export default function Desk({ user, base }: { user: string; base: string }) {
             <dl className="desk-card desk-meta noprint">
               <div><dt>{dt(lang, 'desk.token')}</dt><dd className="desk-bigtoken">{open.token}</dd></div>
               <div><dt>{dt(lang, 'desk.status')}</dt><dd><span className={`desk-badge b-${open.status}`}>{dt(lang, `desk.status_${open.status}`)}</span>{open.resubmitted && <em className="desk-resent">{dt(lang, 'desk.resent')}</em>}</dd></div>
-              <div><dt>{dt(lang, 'desk.lang')}</dt><dd>{dt(lang, `desk.lang_${open.lang}`)}</dd></div>
+              {!open.unreadable && <div><dt>{dt(lang, 'desk.lang')}</dt><dd>{dt(lang, `desk.lang_${open.lang}`)}</dd></div>}
               <div><dt>{dt(lang, 'desk.sent_at')}</dt><dd>{timeText(open.createdAt, lang)}</dd></div>
               {open.resubmitted && <div><dt>{dt(lang, 'desk.changed_at')}</dt><dd>{timeText(open.updatedAt, lang)}</dd></div>}
               <div><dt>{dt(lang, 'desk.handled_by')}</dt><dd>{open.handledBy ?? '—'}</dd></div>
               <div><dt>{dt(lang, 'desk.deleted_at')}</dt><dd>{timeText(open.expiresAt, lang)}</dd></div>
             </dl>
-            <RecordSheet entry={open} lang={lang} />
+            {open.unreadable ? <Unreadable lang={lang} /> : <RecordSheet entry={open} lang={lang} />}
           </section>
         )}
       </div>

@@ -93,8 +93,466 @@
   },
   "say": "what is the weather today",
   "expect": {
-   "intent": "service",
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "tell me a joke",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "मुझे आम पसंद है",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "આજે હવામાન કેવું છે?",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "can you book a train ticket for me?",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "आज मौसम कैसा है?",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "ક્રિકેટનો સ્કોર શું છે?",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "मुझे आम पसंद है",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "મને કેરી ગમે છે",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate",
+   "nameField": true
+  },
+  "say": "I like mangoes",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "एक चुटकुला सुनाओ",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate",
+   "nameField": true
+  },
+  "say": "મને કેરી ગમે છે",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "who is the prime minister?",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate",
+   "nameField": true
+  },
+  "say": "Mausam Patel",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate",
+   "nameField": true
+  },
+  "say": "गीत शर्मा",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate",
+   "nameField": true
+  },
+  "say": "મૌસમ પટેલ",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "shop-establishment-registration"
+  },
+  "say": "we book train tickets",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "shop-establishment-registration"
+  },
+  "say": "near Hotel Taj, Ashram Road",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate",
+   "nameField": true
+  },
+  "say": "मुझे आम पसंद",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate",
+   "nameField": true
+  },
+  "say": "મને કેરી ગમે",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "એક જોક કહો",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "ek chutkula sunao",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "amount",
+  "say": "एक चुटकुला",
+  "expect": {
    "value": ""
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "amount",
+  "say": "એક લાખ",
+  "expect": {
+   "value": "100000"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "person_name",
+  "say": "मौसम पटेल",
+  "expect": {
+   "value": "मौसम पटेल"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "what is the capital of France?",
+  "expect": {
+   "intent": "question",
+   "faq": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "फ्रांस की राजधानी क्या है?",
+  "expect": {
+   "intent": "question",
+   "faq": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "ATM ક્યાં છે?",
+  "expect": {
+   "intent": "question",
+   "faq": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "what is the cricket score",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "what is the weather today?",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "what should I write here?",
+  "expect": {
+   "intent": "what"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "इसमें क्या लिखूँ?",
+  "expect": {
+   "intent": "what"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "આમાં શું લખવાનું?",
+  "expect": {
+   "intent": "what"
   }
  },
  {
@@ -1169,6 +1627,97 @@
  },
  {
   "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "गुजराती में बोलो",
+  "expect": {
+   "intent": "lang",
+   "lang": "gu"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "अंग्रेजी में",
+  "expect": {
+   "intent": "lang",
+   "lang": "en"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "અંગ્રેજીમાં",
+  "expect": {
+   "intent": "lang",
+   "lang": "en"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "હિન્દીમાં બોલો",
+  "expect": {
+   "intent": "lang",
+   "lang": "hi"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "Gujarati mein",
+  "expect": {
+   "intent": "lang",
+   "lang": "gu"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "क्या आप गुजराती में बात कर सकते हैं",
+  "expect": {
+   "intent": "lang",
+   "lang": "gu"
+  }
+ },
+ {
+  "kind": "intent",
   "lang": "en",
   "ctx": {
    "step": "REVIEW",
@@ -1722,6 +2271,56 @@
   }
  },
  {
+  "kind": "field",
+  "lang": "hi",
+  "type": "person_name",
+  "say": "पूजा मेहता",
+  "expect": {
+   "value": "पूजा मेहता",
+   "latin": "POOJA MEHTA"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "hi",
+  "type": "person_name",
+  "say": "सुरेश परमार",
+  "expect": {
+   "value": "सुरेश परमार",
+   "latin": "SURESH PARMAR"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "કવિતા ભટ્ટ",
+  "expect": {
+   "value": "કવિતા ભટ્ટ",
+   "latin": "KAVITA BHATT"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "પૂજા મહેતા",
+  "expect": {
+   "value": "પૂજા મહેતા",
+   "latin": "POOJA MEHTA"
+  }
+ },
+ {
+  "kind": "field",
+  "lang": "gu",
+  "type": "person_name",
+  "say": "ગીતા રાઠોડ",
+  "expect": {
+   "value": "ગીતા રાઠોડ",
+   "latin": "GEETA RATHOD"
+  }
+ },
+ {
   "kind": "intent",
   "lang": "hi",
   "ctx": {
@@ -1866,6 +2465,118 @@
   "say": "ઠીક નથી",
   "expect": {
    "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "એક મિનિટ, ના",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "થોભો ના",
+  "expect": {
+   "intent": "question",
+   "faq": "wait"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "ઝેરોક્ષ ચાલશે?",
+  "expect": {
+   "intent": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "xerox chalse?",
+  "expect": {
+   "intent": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "photocopy chalega?",
+  "expect": {
+   "intent": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REQUEST",
+   "expectYesNo": true,
+   "inField": false
+  },
+  "say": "फोटोकॉपी चलेगा?",
+  "expect": {
+   "intent": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "will a photocopy do?",
+  "expect": {
+   "intent": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "ચાલશે",
+  "expect": {
+   "intent": "yes"
   }
  },
  {
@@ -3633,6 +4344,68 @@
   "kind": "intent",
   "lang": "en",
   "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "what is the fee?",
+  "expect": {
+   "intent": "question",
+   "faq": "fees"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "what are the office hours?",
+  "expect": {
+   "intent": "question",
+   "faq": "hours"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "फीस क्या है?",
+  "expect": {
+   "intent": "question",
+   "faq": "fees"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "ફી શું છે?",
+  "expect": {
+   "intent": "question",
+   "faq": "fees"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
    "step": "WELCOME",
    "expectYesNo": false,
    "inField": false
@@ -4204,6 +4977,51 @@
   "say": "kyon chahiye?",
   "expect": {
    "intent": "why"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "આ ફોર્મ શેના માટે છે?",
+  "expect": {
+   "intent": "question",
+   "faq": "services"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "આ કોનું નામ લખવાનું?",
+  "expect": {
+   "intent": "what"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "यह किसका नाम है?",
+  "expect": {
+   "intent": "what"
   }
  },
  {
@@ -6845,6 +7663,1541 @@
   "say": "નામ થઈ ગયું, હવે આવક",
   "expect": {
    "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "meri awaaz aa rahi hai kya?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "aap mujhe sun rahe ho?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "mari avaj aave che?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "tame mane sambhlo cho?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "can you hear me?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "is my voice coming?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "awaaz aa rahi hai?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "मेरी आवाज़ आ रही है क्या?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "મારો અવાજ આવે છે?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "તમે મને સાંભળો છો?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "haan, sun rahe ho?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "hello?",
+  "expect": {
+   "intent": "question",
+   "faq": "are_you_there"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "are you there?",
+  "expect": {
+   "intent": "question",
+   "faq": "are_you_there"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "Mitra?",
+  "expect": {
+   "intent": "question",
+   "faq": "are_you_there"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "kya aap wahan ho?",
+  "expect": {
+   "intent": "question",
+   "faq": "are_you_there"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "कोई है?",
+  "expect": {
+   "intent": "question",
+   "faq": "are_you_there"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "તમે છો?",
+  "expect": {
+   "intent": "question",
+   "faq": "are_you_there"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "samjha?",
+  "expect": {
+   "intent": "question",
+   "faq": "understood"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "samajh aaya?",
+  "expect": {
+   "intent": "question",
+   "faq": "understood"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "did you get that?",
+  "expect": {
+   "intent": "question",
+   "faq": "understood"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "સમજાયું?",
+  "expect": {
+   "intent": "question",
+   "faq": "understood"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "thank you",
+  "expect": {
+   "intent": "question",
+   "faq": "thanks"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "dhanyavad",
+  "expect": {
+   "intent": "question",
+   "faq": "thanks"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "shukriya",
+  "expect": {
+   "intent": "question",
+   "faq": "thanks"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "aabhar",
+  "expect": {
+   "intent": "question",
+   "faq": "thanks"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "આભાર",
+  "expect": {
+   "intent": "question",
+   "faq": "thanks"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "धन्यवाद",
+  "expect": {
+   "intent": "question",
+   "faq": "thanks"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "what is your name?",
+  "expect": {
+   "intent": "question",
+   "faq": "your_name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "tamaru naam shu che?",
+  "expect": {
+   "intent": "question",
+   "faq": "your_name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "आपका नाम क्या है?",
+  "expect": {
+   "intent": "question",
+   "faq": "your_name"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "how are you?",
+  "expect": {
+   "intent": "question",
+   "faq": "how_are_you"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "WELCOME",
+   "expectYesNo": false,
+   "inField": false
+  },
+  "say": "kem cho",
+  "expect": {
+   "intent": "question",
+   "faq": "how_are_you"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "aap kaise ho?",
+  "expect": {
+   "intent": "question",
+   "faq": "how_are_you"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "namaste",
+  "expect": {
+   "intent": "question",
+   "faq": "hello"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "I can't hear you",
+  "expect": {
+   "intent": "question",
+   "faq": "cant_hear"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "speak louder",
+  "expect": {
+   "intent": "question",
+   "faq": "cant_hear"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "awaaz kam hai",
+  "expect": {
+   "intent": "question",
+   "faq": "cant_hear"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "zor se bolo",
+  "expect": {
+   "intent": "question",
+   "faq": "cant_hear"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "અવાજ ઓછો છે",
+  "expect": {
+   "intent": "question",
+   "faq": "cant_hear"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "kai sambhlatu nathi",
+  "expect": {
+   "intent": "question",
+   "faq": "cant_hear"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "ek minute",
+  "expect": {
+   "intent": "question",
+   "faq": "wait"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "ruko",
+  "expect": {
+   "intent": "question",
+   "faq": "wait"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "wait",
+  "expect": {
+   "intent": "question",
+   "faq": "wait"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "one second",
+  "expect": {
+   "intent": "question",
+   "faq": "wait"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "એક મિનિટ થોભો",
+  "expect": {
+   "intent": "question",
+   "faq": "wait"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "एक मिनट रुकिए",
+  "expect": {
+   "intent": "question",
+   "faq": "wait"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "samajh nahi aaya",
+  "expect": {
+   "intent": "repeat"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "पता नहीं",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "नहीं जी, बिल्कुल नहीं",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "all three are there",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-certificate-copy"
+  },
+  "say": "मुझे आम पसंद है",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "આજ મૌસમ કૈસા હૈ?",
+  "expect": {
+   "intent": "question",
+   "faq": "off_topic"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "અહીં પાર્કિંગ છે?",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "I have the wedding photo",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "marriage-registration"
+  },
+  "say": "मेरे पास शादी की फोटो है",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "marriage-registration"
+  },
+  "say": "મારી પાસે લગ્નનો ફોટો છે",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "मेरे पास तीनों हैं",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "badha document lai ne aavyo chu",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "I have them, let's go",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "actually I want a death certificate copy",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "असल में मुझे मृत्यु प्रमाणपत्र की कॉपी चाहिए",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "ખરેખર મારે મરણ દાખલાની નકલ જોઈએ છે",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "asal mein mujhe death certificate ki copy chahiye",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "kharekhar mare death certificate ni nakal joie che",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "I want a death certificate copy for my mother",
+  "expect": {
+   "intent": "service",
+   "value": "death-certificate-copy"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "मुझे पेंशन के लिए चाहिए",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "मालूम नहीं",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "ખબર નથી",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "મને ખબર નથી",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "I don't know",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "income-certificate"
+  },
+  "say": "I'm not sure",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "पता नहीं",
+  "expect": {
+   "intent": "dont_have"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "સમજાયું નહીં",
+  "expect": {
+   "intent": "repeat"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "who are you?",
+  "expect": {
+   "intent": "question",
+   "faq": "capability"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "are you a robot?",
+  "expect": {
+   "intent": "question",
+   "faq": "capability"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "yes",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "haan ji, thank you",
+  "expect": {
+   "intent": "yes"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": true,
+   "inField": false,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "no thank you",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "Rudra Patel",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "Rudra Patel, thank you",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "Mitra",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "Ananya Mitra",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "सुनील पटेल",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "school admission",
+  "expect": {
+   "intent": "value"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "nameField": true,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "Aarav Patel, can you hear me?",
+  "expect": {
+   "intent": "value",
+   "extra": "question"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "FIELDS",
+   "expectYesNo": false,
+   "inField": true,
+   "skillId": "income-certificate"
+  },
+  "say": "where do I go?",
+  "expect": {
+   "intent": "question",
+   "faq": "place"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "meri awaaz aa rahi hai?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "मेरी आवाज़ आ रही है?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "avaj aave che ne?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "mic chal raha hai?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "aap ho na?",
+  "expect": {
+   "intent": "question",
+   "faq": "are_you_there"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "awaaz aa rahi hai ki nahi?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "aap sun pa rahe ho?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "gu",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "mari avaj tamne pahonchi?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "testing testing",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "is the mic working?",
+  "expect": {
+   "intent": "question",
+   "faq": "hear_me"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "mic mein kuch problem hai?",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "theek hai na?",
+  "expect": {
+   "intent": "unknown"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "wait, change the name",
+  "expect": {
+   "intent": "change"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "DOCS",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "ek minute, aadhaar nahi hai",
+  "expect": {
+   "intent": "doc"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "no wait",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "hi",
+  "ctx": {
+   "step": "REVIEW",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "nahi ruko",
+  "expect": {
+   "intent": "no"
+  }
+ },
+ {
+  "kind": "intent",
+  "lang": "en",
+  "ctx": {
+   "step": "GATES",
+   "expectYesNo": true,
+   "inField": false,
+   "skillId": "birth-cert-name-correction"
+  },
+  "say": "no wait",
+  "expect": {
+   "intent": "question",
+   "faq": "wait"
   }
  }
 ]

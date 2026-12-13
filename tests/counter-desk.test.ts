@@ -131,8 +131,9 @@ describe('the session cookie', () => {
 
 describe('settings', () => {
   it('reads the counter and store settings, and reports bad ones without their values', () => {
-    const e = readEnv({ SUPABASE_URL: 'https://demo.supabase.co/rest/v1/', SUPABASE_SERVICE_ROLE_KEY: 'dummy-key', COUNTER_USERS: USERS, SUBMISSION_TTL_HOURS: '6' });
-    expect(e).toMatchObject({ supabaseUrl: 'https://demo.supabase.co', supabaseServiceKey: 'dummy-key', counterUsers: USERS, submissionTtlHours: 6, problems: [] });
+    const dataKey = randomBytes(32).toString('base64');
+    const e = readEnv({ SUPABASE_URL: 'https://demo.supabase.co/rest/v1/', SUPABASE_SERVICE_ROLE_KEY: 'dummy-key', COUNTER_USERS: USERS, SUBMISSION_TTL_HOURS: '6', FORM_DATA_KEY: dataKey });
+    expect(e).toMatchObject({ supabaseUrl: 'https://demo.supabase.co', supabaseServiceKey: 'dummy-key', counterUsers: USERS, submissionTtlHours: 6, formDataKey: dataKey, problems: [] });
     expect(readEnv({})).toMatchObject({ supabaseUrl: '', supabaseServiceKey: '', counterUsers: '', counterSessionSecret: '', submissionTtlHours: 24, problems: [] });
     expect(readEnv({ SUPABASE_URL: 'http://localhost:54321', SUPABASE_SERVICE_ROLE_KEY: 'k' }).supabaseUrl).toBe('http://localhost:54321');
     const insecure = readEnv({ SUPABASE_URL: 'http://demo.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'dummy-key' });
@@ -166,6 +167,8 @@ beforeEach(() => {
   vi.stubEnv('COUNTER_SESSION_SECRET', '');
   vi.stubEnv('COUNTER_USERS', USERS);
   vi.stubEnv('COUNTER_PATH', PATH);
+  vi.stubEnv('FORM_DATA_KEY', '');
+  vi.stubEnv('FORM_DATA_KEY_PREVIOUS', '');
   rows()?.clear();
   resetRateLimits();
   ip = `desk-${Math.random()}`;
@@ -512,8 +515,128 @@ describe('the counter API', () => {
     const cookie = await signIn();
     vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:9');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'dummy-key-for-test');
+    vi.stubEnv('FORM_DATA_KEY', randomBytes(32).toString('base64'));
     const res = await entries(req(`${D}/api/entries`, { method: 'GET', cookie }));
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: 'store_unavailable', code: 'unavailable' });
+  });
+});
+
+describe('the counter API: forms are encrypted at rest and opened only for a signed-in clerk', () => {
+  type Detail = Entry & { answers: Record<string, { value: string }>; papers: { id: string }[]; skillId: string; lang: string; unreadable?: true };
+  const b64key = () => randomBytes(32).toString('base64');
+  const keptRows = () => [...(rows()?.values() ?? [])] as { id: string; sealed: string }[];
+
+  it('the kept row holds no value; the desk sees every value, in the list (form and language) and when opened', async () => {
+    const cookie = await signIn();
+    const token = await send('1'.repeat(32));
+    expect(JSON.stringify(keptRows())).not.toMatch(/Sita|सीता|90000|scholarship|income-certificate|aadhaar/);
+    const list = (await (await entries(req(`${D}/api/entries`, { method: 'GET', cookie }))).json()) as { entries: Detail[] };
+    expect(list.entries[0]).toMatchObject({ token, skillId: 'income-certificate', lang: 'hi' });
+    expect(list.entries[0]).not.toHaveProperty('unreadable');
+    const { entry } = (await (await open(req(`${D}/api/open`, { body: { token }, cookie }))).json()) as { entry: Detail };
+    expect(entry.answers.annual_income.value).toBe('90000');
+    expect(entry.answers.purpose.value).toBe('scholarship');
+  });
+
+  it('without a valid sign-in, no desk call gives anything of a kept form', async () => {
+    const token = await send('2'.repeat(32));
+    const id = keptRows()[0].id;
+    const forged = makeSession('desk1', sessionKey({ counterUsers: USERS, counterSessionSecret: 'x'.repeat(40) }));
+    for (const cookie of [undefined, forged, 'garbage.value']) {
+      const answers = await Promise.all([
+        entries(req(`${D}/api/entries`, { method: 'GET', cookie })),
+        open(req(`${D}/api/open`, { body: { token }, cookie })),
+        open(req(`${D}/api/open`, { body: { id, peek: true }, cookie })),
+        done(req(`${D}/api/done`, { body: { id, updatedAt: new Date().toISOString() }, cookie })),
+      ]);
+      for (const res of answers) {
+        expect(res.status).toBe(401);
+        const text = await res.text();
+        expect(JSON.parse(text)).toEqual({ error: 'signin' });
+        expect(text).not.toMatch(/Sita|90000|token|income/);
+      }
+    }
+    // Nothing was marked seen by those calls.
+    const cookie = await signIn();
+    const list = (await (await entries(req(`${D}/api/entries`, { method: 'GET', cookie }))).json()) as { entries: Entry[] };
+    expect(list.entries[0]).toMatchObject({ token, status: 'new', handledBy: null });
+  });
+
+  it('a form changed in storage is listed and opened as "cannot be opened", with no value and no crash, and can be marked done', async () => {
+    const cookie = await signIn();
+    const token = await send('3'.repeat(32));
+    const kept = keptRows()[0];
+    const parts = kept.sealed.split('.');
+    parts[3] = Buffer.from(Buffer.from(parts[3], 'base64url').map((b, i) => (i === 3 ? b ^ 0x01 : b))).toString('base64url');
+    kept.sealed = parts.join('.');
+    const list = (await (await entries(req(`${D}/api/entries`, { method: 'GET', cookie }))).json()) as { entries: Detail[] };
+    expect(list.entries[0]).toMatchObject({ token, unreadable: true, skillId: '', papers: { missing: 0, alt: 0, total: 0 } });
+    const res = await open(req(`${D}/api/open`, { body: { token }, cookie }));
+    expect(res.status).toBe(200);
+    const { entry } = (await res.json()) as { entry: Detail };
+    expect(entry).toMatchObject({ token, unreadable: true, answers: {}, papers: [], status: 'seen', handledBy: 'desk1' });
+    const closed = await done(req(`${D}/api/done`, { body: { id: entry.id, updatedAt: entry.updatedAt }, cookie }));
+    expect(closed.status).toBe(200);
+    expect(((await closed.json()) as { entry: Detail }).entry).toMatchObject({ status: 'done', unreadable: true });
+  });
+
+  it('a new FORM_DATA_KEY: older forms cannot be opened until FORM_DATA_KEY_PREVIOUS holds the old key; new ones use the new key', async () => {
+    const oldKey = b64key();
+    const newKey = b64key();
+    vi.stubEnv('FORM_DATA_KEY', oldKey);
+    const cookie = await signIn();
+    const token = await send('4'.repeat(32));
+    vi.stubEnv('FORM_DATA_KEY', newKey);
+    const lost = (await (await open(req(`${D}/api/open`, { body: { token, peek: true }, cookie }))).json()) as { entry: Detail };
+    expect(lost.entry).toMatchObject({ unreadable: true, answers: {} });
+    vi.stubEnv('FORM_DATA_KEY_PREVIOUS', oldKey);
+    const back = (await (await open(req(`${D}/api/open`, { body: { token }, cookie }))).json()) as { entry: Detail };
+    expect(back.entry.answers.applicant_name.value).toBe('Sita Devi');
+    expect(back.entry).not.toHaveProperty('unreadable');
+    const token2 = await send('5'.repeat(32));
+    const row2 = keptRows().find((r) => r.sealed && r.id !== back.entry.id)!;
+    expect(row2.sealed.split('.')[1]).not.toBe(keptRows().find((r) => r.id === back.entry.id)!.sealed.split('.')[1]);
+    expect(token2).toMatch(/^\d{4}$/);
+  });
+
+  it('Supabase set but no FORM_DATA_KEY: the desk answers 503 seal_key and never calls the database', async () => {
+    const cookie = await signIn();
+    vi.stubEnv('SUPABASE_URL', 'https://demo-project.supabase.co');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'dummy-key-for-test');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      const res = await entries(req(`${D}/api/entries`, { method: 'GET', cookie }));
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: 'store_unavailable', code: 'seal_key' });
+      expect((await open(req(`${D}/api/open`, { body: { token: '1234' }, cookie }))).status).toBe(503);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('logs hold codes, routes and times only: never a value, even for a form that cannot be opened (said once)', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const logs: string[] = [];
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) => vi.spyOn(console, m).mockImplementation((...a: unknown[]) => void logs.push(a.map(String).join(' '))));
+    try {
+      const cookie = await signIn();
+      const token = await send('6'.repeat(32));
+      await entries(req(`${D}/api/entries`, { method: 'GET', cookie }));
+      const { entry } = (await (await open(req(`${D}/api/open`, { body: { token }, cookie }))).json()) as { entry: Detail };
+      await done(req(`${D}/api/done`, { body: { id: entry.id, updatedAt: entry.updatedAt }, cookie }));
+      const kept = keptRows()[0];
+      kept.sealed = kept.sealed.replace(/^v1\.[0-9a-f]{12}/, 'v1.000000000000');
+      await open(req(`${D}/api/open`, { body: { id: kept.id, peek: true }, cookie }));
+      // The desk lists every few seconds: the broken form is said once, not on every list.
+      for (let i = 0; i < 3; i++) await entries(req(`${D}/api/entries`, { method: 'GET', cookie }));
+    } finally {
+      for (const s of spies) s.mockRestore();
+    }
+    expect(logs.length).toBeGreaterThan(3);
+    expect(logs.filter((l) => l === '[store] a kept form could not be decrypted (unknown_key)')).toHaveLength(1);
+    for (const line of logs) expect(line).toMatch(/^\[(api|store)\] [\w/ ()]+$/);
+    expect(logs.join('\n')).not.toMatch(/Sita|सीता|90000|scholarship|income-certificate|aadhaar/);
   });
 });

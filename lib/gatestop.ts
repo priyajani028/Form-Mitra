@@ -1,10 +1,11 @@
 import type { Out, Session } from './types';
-import { failedGate, promptFor } from './engine';
+import { failedGate, paperStop, promptFor } from './engine';
 import { countdownUp, restoreCountdown, SESSION_KEY, type Countdown } from './printpage';
 import { PRINT_RETURN_MS } from './thresholds';
 
 /**
- * A failed rule check goes back to the welcome screen by itself, like the print page: two minutes after Mitra has said why,
+ * A failed rule check, or a stop at a paper the form cannot be done without (lib/engine.ts paperStop), goes back to the
+ * welcome screen by itself, like the print page: two minutes after Mitra has said why,
  * the session is wiped. The countdown is the print page's (lib/printpage.ts, a deadline on the wall clock), kept in
  * sessionStorage under its own key so a reload carries on with the time that was left. "Change my answer" ends it.
  * Nothing here changes the conversation: that happens only in lib/engine.ts.
@@ -63,7 +64,7 @@ export function resumeFromGate(store?: Store, now: number = Date.now()): Out | n
     const s = raw ? (JSON.parse(raw) as Session | null) : null;
     const live = !!saved && !countdownUp(restoreCountdown(saved, now, GATE_RETURN_MS), now);
     // Only the stop comes back: anything heard with the request (a name, a number) is left behind, as on every other reload.
-    if (live && s && typeof s === 'object' && s.blocked === true && typeof s.skillId === 'string' && failedGate(s) && !Object.keys(s.answers ?? {}).length) {
+    if (live && s && typeof s === 'object' && s.blocked === true && typeof s.skillId === 'string' && (failedGate(s) || paperStop(s)) && !Object.keys(s.answers ?? {}).length) {
       const stop: Session = { ...s, prefill: {}, pending: null, pendingLatin: null, pendingLocal: null };
       return { session: stop, say: promptFor(stop), mood: 'confused' };
     }

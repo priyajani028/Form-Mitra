@@ -32,9 +32,11 @@ function atDocs(id: string, lang: Lang = 'en'): Session {
 describe('"I don\'t have it": what can be brought instead is offered', () => {
   it('offers the alternatives of the missing paper, shows that paper, and changes nothing else yet', () => {
     const o = model(atDocs('income-certificate'), { intent: 'doc', docs: { address_proof: false } });
-    // Just said to be missing: what can be brought in its place, in one short line.
-    expect(keys(o)).toEqual(['alt.offer', 'alt.ask']);
-    expect(texts(o)).toBe('In its place, the counter may take: ration card, water bill or bank passbook. Do you have one of these?');
+    // Just said to be missing: why it is needed, then what can be brought in its place, in one short line.
+    expect(keys(o)).toEqual(['need.address_proof', 'alt.offer', 'alt.ask']);
+    expect(texts(o)).toBe(
+      'The electricity bill is asked for as proof of your address. In its place, the counter may take a paper that shows the same: ration card, water bill or bank passbook. Do you have one of these?',
+    );
     expect(o.paper).toBe('address_proof');
     expect(o.session.altAsk).toEqual({ doc: 'address_proof' });
     expect(o.session.docs).toEqual({ address_proof: false });
@@ -72,7 +74,7 @@ describe('"I don\'t have it": what can be brought instead is offered', () => {
 
   it('a plain "yes" with only one alternative takes that one', () => {
     const offer = model(atDocs('welfare-schemes'), { intent: 'doc', docs: { welfare_passbook: false } });
-    expect(keys(offer)).toEqual(['alt.offer', 'alt.ask']);
+    expect(keys(offer)).toEqual(['need.welfare_passbook', 'alt.offer', 'alt.ask']);
     const o = step(offer.session, YES);
     expect(texts(o)).toMatch(/^Noted: post office passbook instead of /);
     expect(o.session.alts).toEqual({ welfare_passbook: 'post_office_passbook' });
@@ -92,20 +94,34 @@ describe('"I don\'t have it": what can be brought instead is offered', () => {
     expect(paperStatus(done.session)[1]).toEqual({ id: 'address_proof', status: 'missing' });
   });
 
-  it('with nothing listed in its place, only notes it on the checklist and goes on; the rest is said when asked', () => {
-    const o = model(atDocs('income-certificate'), { intent: 'doc', docs: { aadhaar: false } });
-    expect(keys(o)).toEqual(['alt.missing', 'docs.rest']);
-    expect(texts(o)).toBe('Okay, your Aadhaar goes on your checklist. And do you have the other papers?');
-    // Asked, the same paper gets the full answer: why nothing can be brought instead, and where to get it.
-    const asked = model(o.session, { intent: 'question', alt: 'any', doc: 'aadhaar', text: 'what else can I bring for the aadhaar?' });
-    expect(keys(asked).slice(0, 2)).toEqual(['kb.aadhaar.alt_required', 'doc.where.aadhaar']);
-    expect(asked.session.docs).toEqual({ aadhaar: false });
+  it('with nothing listed in its place, says why it is needed, notes it on the checklist and goes on; the rest is said when asked', () => {
+    // The shop's PAN card: nothing is listed in its place, and no question reads from it.
+    const o = model(atDocs('shop-establishment-registration'), { intent: 'doc', docs: { shop_pan: false } });
+    expect(keys(o)).toEqual(['need.shop_pan', 'alt.none_list', 'docs.rest']);
+    expect(texts(o)).toBe(
+      "The owner's PAN card is asked for because the registration records the owner's PAN. Nothing else is listed in its place, so it goes on your checklist. And do you have the other papers?",
+    );
+    // Asked straight after, the same paper gets the full answer: why nothing can be brought instead, and where to get it. Its
+    // reason was just said, so it is not said again.
+    const asked = model(o.session, { intent: 'question', alt: 'any', doc: 'shop_pan', text: 'what else can I bring for the PAN?' });
+    expect(keys(asked).slice(0, 2)).toEqual(['kb.shop_pan.alt', 'doc.where.shop_pan']);
+    expect(asked.session.docs).toEqual({ shop_pan: false });
     expect(o.session.altAsk ?? null).toBeNull();
     expect(o.session.docMode).toBe('rest');
     // The checklist was already said: the end only goes on, without naming the paper again.
     const done = step(o.session, YES);
     expect(keys(done)[0]).toBe('docs.go_on');
-    expect(texts(done)).not.toMatch(/Aadhaar/);
+    expect(texts(done)).not.toMatch(/PAN/);
+  });
+
+  it('with nothing listed in its place for a paper a question reads from: why it is needed, and the form stops there', () => {
+    const o = model(atDocs('welfare-schemes'), { intent: 'doc', docs: { aadhaar: false } });
+    expect(keys(o)).toEqual(['need.aadhaar_welfare', 'stop.no_form', 'stop.handoff', 'gate.timer_note']);
+    expect(texts(o)).toBe(
+      'Your Aadhaar is asked for as proof of who you are, and the pension is paid into the bank account linked to it. This form needs proof of who you are: your Aadhaar. Without it the form cannot be filled. I can call the desk helper for you. If you do have it, say: I have it. In two minutes, this screen goes back to the start by itself.',
+    );
+    expect(o.session.blocked).toBe(true);
+    expect(o.session.step).toBe('DOCS');
   });
 
   it('notes several papers said missing at once, offers only when asked, and names none of them again at the end', () => {
@@ -115,7 +131,7 @@ describe('"I don\'t have it": what can be brought instead is offered', () => {
     expect(o.session.altAsk ?? null).toBeNull();
     // Asked about one of them: always offered, in full.
     const asked = model(o.session, { intent: 'question', alt: 'any', doc: 'income_proof', text: 'what else can I bring for the income proof?' });
-    expect(keys(asked)).toEqual(['kb.income_proof.alt', 'alt.ask']);
+    expect(keys(asked)).toEqual(['need.income_proof', 'kb.income_proof.alt', 'alt.ask']);
     const declined = step(asked.session, NO);
     expect(keys(declined)).toEqual(['alt.missing', 'doc.where.income_proof', 'docs.rest']);
     const done = step(declined.session, YES);
@@ -129,11 +145,11 @@ describe('"I don\'t have it": what can be brought instead is offered', () => {
     s = step(s, NO).session; // one by one
     s = step(s, YES).session; // Aadhaar: yes
     const first = step(s, NO); // address proof: no
-    expect(keys(first)).toEqual(['alt.offer', 'alt.ask']);
+    expect(keys(first)).toEqual(['need.address_proof', 'alt.offer', 'alt.ask']);
     const declined = step(first.session, NO);
     expect(keys(declined)).toEqual(['alt.missing', 'doc.where.address_proof', 'doc.one.ask']);
     const second = step(declined.session, NO); // income proof: no
-    expect(keys(second)).toEqual(['alt.offer', 'alt.ask']);
+    expect(keys(second)).toEqual(['need.income_proof', 'alt.offer', 'alt.ask']);
     const last = step(second.session, NO);
     expect(keys(last).slice(0, 3)).toEqual(['docs.noted', 'doc.where.income_proof', 'docs.go_on']);
     expect(texts(last).match(/checklist/g)).toBeNull();
@@ -152,7 +168,7 @@ describe('"I don\'t have it": what can be brought instead is offered', () => {
     expect(s.docIdx).toBe(0);
     s = step(s, YES).session; // old certificate: yes
     const o = step(s, NO); // child's Aadhaar: no
-    expect(keys(o)).toEqual(['alt.offer', 'alt.ask']);
+    expect(keys(o)).toEqual(['need.child_aadhaar', 'alt.offer', 'alt.ask']);
     const covered = model(o.session, { intent: 'yes', alt: 'school_leaving_certificate', text: 'yes the school leaving certificate' });
     expect(keys(covered)).toEqual(['alt.noted', 'doc.one.ask']);
     expect(covered.session.docIdx).toBe(2);
@@ -163,6 +179,16 @@ describe('"I don\'t have it": what can be brought instead is offered', () => {
     expect(keys(o)[0]).toBe('docs.missing');
     expect(texts(o)).toMatch(/^Okay\. Missing: Address proof, Income proof\. I'll note it on your checklist\./);
     expect(o.session.step).toBe('FIELDS');
+  });
+
+  it('several missing at once, one of them a paper a question reads from: its alternatives are offered first', () => {
+    const o = model(atDocs('property-name-transfer'), { intent: 'doc', docs: { property_tax_bill: true, sale_deed: false, aadhaar: false } });
+    expect(keys(o)).toEqual(['docs.noted', 'need.sale_deed', 'alt.offer', 'alt.ask']);
+    expect(o.session.altAsk).toEqual({ doc: 'sale_deed' });
+    // "No": the form stops at the sale deed; the Aadhaar, which no question reads from, is only on the checklist.
+    const stop = step(o.session, NO);
+    expect(stop.session.blocked).toBe(true);
+    expect(keys(stop)).toEqual(['stop.no_form_alt', 'stop.handoff', 'gate.timer_note']);
   });
 
   it('names at the end only the papers not named before, and says the checklist once', () => {
@@ -196,7 +222,7 @@ describe('"I don\'t have it": what can be brought instead is offered', () => {
 describe('"Is there any other option?" asked as a question', () => {
   it('offers at the papers step, about the paper named, without saying it is missing yet', () => {
     const o = model(atDocs('income-certificate'), { intent: 'question', alt: 'any', doc: 'income_proof', faq: 'unknown' });
-    expect(keys(o)).toEqual(['kb.income_proof.alt', 'alt.ask']);
+    expect(keys(o)).toEqual(['need.income_proof', 'kb.income_proof.alt', 'alt.ask']);
     expect(o.session.docs).toEqual({});
     expect(o.session.altAsk).toEqual({ doc: 'income_proof' });
   });
@@ -208,12 +234,13 @@ describe('"Is there any other option?" asked as a question', () => {
   });
 
   it('is about the paper being asked about one by one', () => {
-    let s = step(atDocs('income-certificate'), NO).session;
+    let s = step(atDocs('welfare-schemes'), NO).session;
     s = step(s, NO).session;
     expect(s.docMode).toBe('each');
     const o = model(s, { intent: 'question', alt: 'any', faq: 'unknown' });
-    // Asked only: nothing is listed in its place, where to get it, and the paper is asked about again; nothing changes.
-    expect(keys(o)).toEqual(['kb.aadhaar.alt_required', 'doc.where.aadhaar', 'doc.one.ask']);
+    // Asked only: why it is needed, nothing is listed in its place, where to get it, and the paper is asked about again;
+    // nothing changes.
+    expect(keys(o)).toEqual(['need.aadhaar_welfare', 'kb.aadhaar.alt_welfare', 'doc.where.aadhaar', 'doc.one.ask_must']);
     expect(o.session.docs).toEqual({});
   });
 
@@ -224,9 +251,9 @@ describe('"Is there any other option?" asked as a question', () => {
     expect(o.session.altAsk).toEqual({ doc: 'address_proof', hint: 'ration_card' });
     const yes = step(o.session, YES);
     expect(yes.session.alts).toEqual({ address_proof: 'ration_card' });
-    // "No" to that one: the others are offered.
+    // "No" to that one: the others are offered, with why the paper is needed (not said yet).
     const no = step(o.session, NO);
-    expect(keys(no)).toEqual(['alt.offer', 'alt.ask']);
+    expect(keys(no)).toEqual(['need.address_proof', 'alt.offer', 'alt.ask']);
     // Offered after a question only: "no" to all of them says nothing about the paper itself.
     const none = step(no.session, NO);
     expect(none.session.docs).toEqual({});
@@ -236,18 +263,19 @@ describe('"Is there any other option?" asked as a question', () => {
 
   it('says plainly when the kind asked about is not on the list', () => {
     const o = model(atDocs('income-certificate'), { intent: 'question', alt: 'pan_card', doc: 'address_proof', faq: 'unknown', text: 'is a PAN card accepted for the address proof?' });
-    expect(keys(o)).toEqual(['alt.not_listed', 'kb.address_proof.alt', 'alt.ask']);
-    expect(texts(o)).toMatch(/^PAN card is not on the list for address proof\./);
+    expect(keys(o)).toEqual(['alt.not_listed', 'need.address_proof', 'kb.address_proof.alt', 'alt.ask']);
+    expect(texts(o)).toMatch(/^PAN card is not on the list for address proof\. The electricity bill is asked for as proof of your address\./);
   });
 
   it('answers at a detail without changing anything, shows the paper, and asks the detail again', () => {
     const s = step(atDocs('income-certificate'), YES).session;
     const o = model(s, { intent: 'question', alt: 'any', doc: 'address_proof', faq: 'unknown' });
-    expect(keys(o)).toEqual(['kb.address_proof.alt', 'field.applicant_name.ask']);
+    expect(keys(o)).toEqual(['need.address_proof', 'kb.address_proof.alt', 'field.applicant_name.ask']);
     expect(o.paper).toBe('address_proof');
     expect(o.session.docs).toEqual(s.docs);
-    const none = model(s, { intent: 'question', alt: 'any', doc: 'aadhaar', faq: 'unknown' });
-    expect(keys(none)).toEqual(['kb.aadhaar.alt_required', 'doc.where.aadhaar', 'field.applicant_name.ask']);
+    // A paper with nothing listed in its place (the pension's Aadhaar): why, that nothing is listed, where to get it.
+    const none = model(step(atDocs('welfare-schemes'), YES).session, { intent: 'question', alt: 'any', doc: 'aadhaar', faq: 'unknown' });
+    expect(keys(none)).toEqual(['need.aadhaar_welfare', 'kb.aadhaar.alt_welfare', 'doc.where.aadhaar', 'field.welfare_name.ask']);
   });
 
   it('answers at a rule question and asks it again', () => {
@@ -255,8 +283,8 @@ describe('"Is there any other option?" asked as a question', () => {
     s = step(s, YES).session;
     expect(s.step).toBe('GATES');
     const o = model(s, { intent: 'question', alt: 'any', doc: 'address_proof', faq: 'unknown' });
-    expect(keys(o)[0]).toBe('kb.address_proof.alt');
-    expect(keys(o)[1]).toMatch(/^gate\./);
+    expect(keys(o).slice(0, 2)).toEqual(['need.address_proof', 'kb.address_proof.alt']);
+    expect(keys(o)[2]).toMatch(/^gate\./);
     expect(o.session.gateIdx).toBe(0);
   });
 });
@@ -269,10 +297,10 @@ describe('why and what, about one paper', () => {
   });
 
   it('"why?" with no paper named is about the paper being asked about', () => {
-    let s = step(atDocs('income-certificate'), NO).session;
+    let s = step(atDocs('welfare-schemes'), NO).session;
     s = step(s, NO).session;
     const o = model(s, { intent: 'why' });
-    expect(keys(o)).toEqual(['doc.why.aadhaar', 'doc.one.ask']);
+    expect(keys(o)).toEqual(['kb.aadhaar.why_welfare', 'doc.one.ask_must']);
     expect(o.paper).toBe('aadhaar');
   });
 
@@ -309,7 +337,7 @@ describe('alternatives tapped or said later', () => {
   it('ignores a kind that is not listed for that paper, and taps after printing', () => {
     const s = atDocs('income-certificate');
     expect(pickAlt(s, 'address_proof', 'passport').session).toEqual(s);
-    expect(pickAlt(s, 'aadhaar', 'voter_id').session).toEqual(s);
+    expect(pickAlt(s, 'aadhaar', 'ration_card').session).toEqual(s);
   });
 
   it('"I have a ration card instead" at the review is noted and the review question asked again', () => {
@@ -351,7 +379,7 @@ describe('offline, in three languages: "I don\'t have it" and an alternative', (
   for (const [lang, missing, chosen, kind] of cases) {
     it(`[${lang}] offers, takes "${chosen}", and reaches the details with everything covered`, () => {
       const offer = say(atDocs('income-certificate', lang), missing);
-      expect(keys(offer)).toEqual(['alt.offer', 'alt.ask']);
+      expect(keys(offer)).toEqual(['need.address_proof', 'alt.offer', 'alt.ask']);
       expect(offer.paper).toBe('address_proof');
       const covered = say(offer.session, chosen);
       expect(keys(covered)).toEqual(['alt.noted', 'docs.rest']);
@@ -372,11 +400,20 @@ describe('offline, in three languages: "I don\'t have it" and an alternative', (
     });
   }
 
-  it('only notes a paper with nothing listed in its place, in each language', () => {
+  it('says why a paper with nothing listed in its place is needed and notes it, in each language', () => {
+    for (const [lang, said] of [['gu', 'પાન કાર્ડ નથી'], ['hi', 'पैन कार्ड नहीं है'], ['en', 'no pan card']] as [Lang, string][]) {
+      const o = say(atDocs('shop-establishment-registration', lang), said);
+      expect(keys(o), lang).toEqual(['need.shop_pan', 'alt.none_list', 'docs.rest']);
+      expect(o.session.docs, lang).toEqual({ shop_pan: false });
+    }
+  });
+
+  it('says why a paper a question reads from is needed, and that the form cannot be filled without it, in each language', () => {
     for (const [lang, said] of [['gu', 'આધાર નથી'], ['hi', 'आधार नहीं है'], ['en', 'no aadhaar']] as [Lang, string][]) {
-      const o = say(atDocs('income-certificate', lang), said);
-      expect(keys(o), lang).toEqual(['alt.missing', 'docs.rest']);
+      const o = say(atDocs('welfare-schemes', lang), said);
+      expect(keys(o), lang).toEqual(['need.aadhaar_welfare', 'stop.no_form', 'stop.handoff', 'gate.timer_note']);
       expect(o.session.docs, lang).toEqual({ aadhaar: false });
+      expect(o.session.blocked, lang).toBe(true);
     }
   });
 
@@ -397,7 +434,7 @@ describe('offline: "is there any other option?" and "will this do?"', () => {
       ['hi', 'बिजली का बिल नहीं है, कोई और कागज़ चलेगा?'],
     ] as [Lang, string][]) {
       const o = say(atDocs('income-certificate', lang), said);
-      expect(keys(o), said).toEqual(['kb.address_proof.alt', 'alt.ask']);
+      expect(keys(o), said).toEqual(['need.address_proof', 'kb.address_proof.alt', 'alt.ask']);
       expect(o.session.altAsk, said).toEqual({ doc: 'address_proof' });
     }
   });
@@ -422,7 +459,7 @@ describe('offline: "is there any other option?" and "will this do?"', () => {
     expect(s.docMode).toBe('each');
     s = run(s, 'હા'); // the old certificate
     const o = say(s, 'biju kai chale?');
-    expect(keys(o)).toEqual(['kb.child_aadhaar.alt', 'alt.ask']);
+    expect(keys(o)).toEqual(['need.child_aadhaar', 'kb.child_aadhaar.alt', 'alt.ask']);
     const covered = say(o.session, 'school leaving certificate che');
     expect(covered.session.alts).toEqual({ child_aadhaar: 'school_leaving_certificate' });
     expect(keys(covered)).toEqual(['alt.noted', 'doc.one.ask']);
@@ -432,11 +469,16 @@ describe('offline: "is there any other option?" and "will this do?"', () => {
     const which = run(atDocs('birth-cert-name-correction'), 'I have only two out of three');
     expect(which.docMode).toBe('which');
     const offer = say(which, 'aadhaar card');
-    expect(keys(offer)).toEqual(['alt.offer', 'alt.ask']);
-    const rest = say(offer.session, 'no');
+    expect(keys(offer)).toEqual(['need.child_aadhaar', 'alt.offer', 'alt.ask']);
+    // "No" to all of them: the child's name is read from the Aadhaar, so the form stops; "I have it after all" goes on.
+    const stop = say(offer.session, 'no');
+    expect(stop.session.blocked).toBe(true);
+    const rest = say(stop.session, 'actually I have it');
+    expect(rest.session.blocked).toBe(false);
+    expect(rest.session.docs.child_aadhaar).toBe(true);
     expect(rest.session.docMode).toBe('rest');
     const asked = say(rest.session, 'is there any other option for the ID?');
-    expect(keys(asked)).toEqual(['kb.parent_id.alt', 'alt.ask']);
+    expect(keys(asked)).toEqual(['need.parent_id', 'kb.parent_id.alt', 'alt.ask']);
     const covered = say(asked.session, 'I have a voter ID');
     expect(covered.session.alts).toEqual({ parent_id: 'voter_id' });
     expect(keys(covered)).toEqual(['alt.noted', 'docs.rest']);
@@ -478,7 +520,7 @@ describe('offline, at a later step', () => {
   it('answers "any other option?" during the details, shows the paper, and asks the detail again', () => {
     const s = atFields();
     const o = say(s, 'is there any other option for the income proof?');
-    expect(keys(o)).toEqual(['kb.income_proof.alt', 'field.applicant_name.ask']);
+    expect(keys(o)).toEqual(['need.income_proof', 'kb.income_proof.alt', 'field.applicant_name.ask']);
     expect(o.paper).toBe('income_proof');
     expect(o.session.docs).toEqual(s.docs);
     expect(o.session.answers).toEqual({});
@@ -504,8 +546,8 @@ describe('offline, at a later step', () => {
     s = run(s, 'હા');
     expect(s.step).toBe('GATES');
     const o = say(s, 'લાઇટ બિલ નથી, બીજો કોઈ વિકલ્પ છે?');
-    expect(keys(o)[0]).toBe('kb.address_proof.alt');
-    expect(keys(o)[1]).toMatch(/^gate\./);
+    expect(keys(o).slice(0, 2)).toEqual(['need.address_proof', 'kb.address_proof.alt']);
+    expect(keys(o)[2]).toMatch(/^gate\./);
     expect(o.session.docs).toEqual({});
   });
 });
@@ -539,7 +581,8 @@ describe('the model: what it is told and what is kept of its answer', () => {
     expect(p).toContain('address_proof: Address proof');
     expect(p).toContain('instead: ration_card, water_bill, bank_passbook');
     expect(p).toContain('aadhaar: Your Aadhaar');
-    expect(p).toMatch(/aadhaar: Your Aadhaar \(words: [^)]*; instead: nothing listed\)/);
+    expect(p).toMatch(/aadhaar: Your Aadhaar \(words: [^)]*; instead: voter_id, pan_card, passport, driving_licence\)/);
+    expect(buildSystemPrompt({ lang: 'en', skillId: 'welfare-schemes' })).toMatch(/aadhaar: Your Aadhaar \(words: [^)]*; instead: nothing listed\)/);
     expect(p).toContain('PAPER KINDS');
     expect(p).toContain('ration_card: Ration card');
     expect(p).toContain('"alt": string');
@@ -566,7 +609,7 @@ describe('the model: what it is told and what is kept of its answer', () => {
 
   it('may cite what each listed kind is and where to get it', () => {
     const src = sourcesFor('income-certificate', 'gu');
-    for (const k of ['paper.what.ration_card', 'paper.where.ration_card', 'paper.what.income_self_declaration', 'kb.aadhaar.alt_required', 'kb.address_proof.alt']) expect(src[k], k).toBeTruthy();
+    for (const k of ['paper.what.ration_card', 'paper.where.ration_card', 'paper.what.income_self_declaration', 'kb.aadhaar.alt_income', 'kb.address_proof.alt']) expect(src[k], k).toBeTruthy();
     expect(src['paper.what.index_copy']).toBeUndefined();
   });
 
@@ -585,7 +628,7 @@ describe('the model: what it is told and what is kept of its answer', () => {
   it('does not answer a side question again when the alternatives were just offered', () => {
     const s = atDocs('income-certificate');
     const o = step(s, { intent: 'doc', text: '', docs: { address_proof: false }, extra: { intent: 'question', faq: 'unknown' }, confidence: 0.9 });
-    expect(keys(o)).toEqual(['alt.offer', 'alt.ask']);
+    expect(keys(o)).toEqual(['need.address_proof', 'alt.offer', 'alt.ask']);
   });
 });
 
@@ -618,7 +661,7 @@ describe('"I don\'t have the bill, what else?": the offer, whatever the label, w
     for (const [label, i] of shapes(lang)) {
       it(`${lang}: ${label}`, () => {
         const o = model(atDocs('income-certificate', lang), { ...i, text: lang === 'en' ? EN : GU });
-        expect(keys(o).filter((k) => k !== 'ack.noted')).toEqual(['kb.address_proof.alt', 'alt.ask']);
+        expect(keys(o).filter((k) => k !== 'ack.noted')).toEqual(['need.address_proof', 'kb.address_proof.alt', 'alt.ask']);
         expect(texts(o).match(RATION[lang])).toHaveLength(1);
         expect(o.session.altAsk).toEqual({ doc: 'address_proof' });
         expect(o.session.docs).toEqual({ address_proof: false });
@@ -633,7 +676,7 @@ describe('"I don\'t have the bill, what else?": the offer, whatever the label, w
     for (const [lang, text] of said) {
       const s = atDocs('income-certificate', lang);
       const o = step(s, prepareTurn(s, text, { source: 'typed' }).local);
-      expect(keys(o), text).toEqual(['kb.address_proof.alt', 'alt.ask']);
+      expect(keys(o), text).toEqual(['need.address_proof', 'kb.address_proof.alt', 'alt.ask']);
       expect(o.session.docs, text).toEqual({ address_proof: false });
       expect(o.alts, text).toBe('address_proof');
     }
@@ -642,7 +685,7 @@ describe('"I don\'t have the bill, what else?": the offer, whatever the label, w
   it('keeps what else was said about papers, then offers', () => {
     const s = atDocs('income-certificate');
     const o = step(s, prepareTurn(s, "I have the Aadhaar but not the electricity bill, what else?", { source: 'typed' }).local);
-    expect(keys(o)).toEqual(['kb.address_proof.alt', 'alt.ask']);
+    expect(keys(o)).toEqual(['need.address_proof', 'kb.address_proof.alt', 'alt.ask']);
     expect(o.session.docs).toEqual({ aadhaar: true, address_proof: false });
     const model2 = model(atDocs('income-certificate'), { intent: 'doc', docs: { aadhaar: true, address_proof: false }, text: "I have the Aadhaar but not the electricity bill, what else?" });
     expect(model2.session.docs).toEqual({ aadhaar: true, address_proof: false });
@@ -650,15 +693,28 @@ describe('"I don\'t have the bill, what else?": the offer, whatever the label, w
   });
 
   it('a paper with nothing in its place: said once, as written, and the step goes on', () => {
+    const answer = 'The PAN has no replacement here; nothing else is listed in its place.';
+    for (const i of [
+      { intent: 'question', faq: 'docs', alt: 'any', docs: { shop_pan: false }, answer, sources: ['kb.shop_pan.alt'] },
+      { intent: 'doc', docs: { shop_pan: false }, extra: { intent: 'question', faq: 'docs', answer, sources: ['kb.shop_pan.alt'] } },
+    ] as Omit<Interp, 'text'>[]) {
+      const o = model(atDocs('shop-establishment-registration'), { ...i, text: "I don't have the PAN card, what else?" });
+      expect(keys(o)).toEqual(['need.shop_pan', 'kb.shop_pan.alt', 'doc.where.shop_pan', 'alt.missing', 'docs.rest']);
+      expect(o.session.docs).toEqual({ shop_pan: false });
+      expect(o.alts).toBeUndefined();
+    }
+  });
+
+  it('a paper with nothing in its place that a question reads from: said once, as written, and the form stops', () => {
     const answer = 'Aadhaar has no replacement here; nothing else is listed in its place.';
     for (const i of [
-      { intent: 'question', faq: 'docs', alt: 'any', docs: { aadhaar: false }, answer, sources: ['kb.aadhaar.alt_required'] },
-      { intent: 'doc', docs: { aadhaar: false }, extra: { intent: 'question', faq: 'docs', answer, sources: ['kb.aadhaar.alt_required'] } },
+      { intent: 'question', faq: 'docs', alt: 'any', docs: { aadhaar: false }, answer, sources: ['kb.aadhaar.alt_welfare'] },
+      { intent: 'doc', docs: { aadhaar: false }, extra: { intent: 'question', faq: 'docs', answer, sources: ['kb.aadhaar.alt_welfare'] } },
     ] as Omit<Interp, 'text'>[]) {
-      const o = model(atDocs('income-certificate'), { ...i, text: "I don't have the Aadhaar, what else?" });
-      expect(keys(o)).toEqual(['kb.aadhaar.alt_required', 'doc.where.aadhaar', 'alt.missing', 'docs.rest']);
+      const o = model(atDocs('welfare-schemes'), { ...i, text: "I don't have the Aadhaar, what else?" });
+      expect(keys(o)).toEqual(['need.aadhaar_welfare', 'kb.aadhaar.alt_welfare', 'doc.where.aadhaar', 'stop.no_form', 'stop.handoff', 'gate.timer_note']);
       expect(o.session.docs).toEqual({ aadhaar: false });
-      expect(o.alts).toBeUndefined();
+      expect(o.session.blocked).toBe(true);
     }
   });
 

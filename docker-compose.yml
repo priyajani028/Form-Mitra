@@ -35,6 +35,9 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-}
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      # Encrypts every stored form. Required with Supabase (without it nothing is saved); optional without it.
+      FORM_DATA_KEY: ${FORM_DATA_KEY:-}
+      FORM_DATA_KEY_PREVIOUS: ${FORM_DATA_KEY_PREVIOUS:-}
       COUNTER_USERS: ${COUNTER_USERS:-}
       COUNTER_PATH: ${COUNTER_PATH:-}
       COUNTER_SESSION_SECRET: ${COUNTER_SESSION_SECRET:-}

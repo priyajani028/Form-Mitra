@@ -1,4 +1,5 @@
-// After `next build`: checks that no browser file of the applicant's pages carries the counter desk's texts.
+// After `next build`: checks that no browser file of the applicant's pages carries the counter desk's texts, and that no
+// browser file at all carries the encryption at rest (lib/seal.ts) or node:crypto.
 // The desk's words live in i18n/desk.<lang>.json and are imported only under app/[desk]; if one leaked into a shared
 // chunk, anyone could read the desk's screens from the applicant's pages' scripts. Run: npm run build && npm run check:chunks
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -85,8 +86,22 @@ for (const route of Object.keys(pages).filter((r) => r !== '/page')) {
   }
 }
 
+// Encryption at rest (lib/seal.ts) is server only: no file the browser can load may carry it, or node:crypto. The markers
+// are strings of lib/seal.ts itself; the server build must carry them (otherwise this check proves nothing).
+const SEAL_MARKERS = ['form-mitra seal v1', 'form-mitra/enc', 'form-mitra mac', 'aes-256-gcm', 'node:crypto', 'createDecipheriv'];
+const jsUnder = (dir) =>
+  existsSync(dir) ? readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.js')).map((f) => join(dir, f)) : [];
+const browserFiles = jsUnder(join(next, 'static'));
+for (const file of browserFiles) {
+  const text = readFileSync(file, 'utf8');
+  const hit = SEAL_MARKERS.find((n) => text.includes(n));
+  if (hit) problems.push(`${file.slice(next.length + 1)} is a browser file and carries "${hit}": lib/seal.ts or node:crypto reached the client`);
+}
+const sealOnServer = jsUnder(join(next, 'server')).some((f) => readFileSync(f, 'utf8').includes('form-mitra seal v1'));
+if (!sealOnServer) problems.push('no server file carries lib/seal.ts ("form-mitra seal v1"): the seal check is looking in the wrong place');
+
 if (problems.length) {
   console.error(`check-chunks: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`check-chunks: ${checked} applicant script(s) across ${applicant.length} route(s) carry none of ${needles.size} desk texts; ${seenGsap.size} non-landing script(s) carry no GSAP plugin; GSAP is in ${gsapChunks.size} chunk(s) (${[...gsapChunks].join(', ')}), listed by no other route.`);
+console.log(`check-chunks: ${checked} applicant script(s) across ${applicant.length} route(s) carry none of ${needles.size} desk texts; ${seenGsap.size} non-landing script(s) carry no GSAP plugin; GSAP is in ${gsapChunks.size} chunk(s) (${[...gsapChunks].join(', ')}), listed by no other route; ${browserFiles.length} browser file(s) carry none of lib/seal.ts or node:crypto.`);

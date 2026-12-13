@@ -64,6 +64,8 @@
     {
       "id": "property_tax_bill",
       "labelKey": "doc.property_tax_bill",
+      "needKey": "need.property_tax_bill_pay",
+      "proveKey": "prove.tax_record",
       "required": true,
       "alternatives": ["tax_receipt"],
       "picture": "property_tax_bill",
@@ -72,7 +74,8 @@
         "where": "kb.taxpay_bill.where",
         "lost": "kb.taxpay_bill.lost",
         "copy": "kb.taxpay_bill.copy",
-        "match": "kb.taxpay_bill.match"
+        "match": "kb.taxpay_bill.match",
+        "alt": "kb.taxpay_bill.alt"
       },
       "aliases": [
         "tax bill",
@@ -92,6 +95,7 @@
     {
       "id": "taxpay_receipt",
       "labelKey": "doc.taxpay_receipt",
+      "needKey": "need.taxpay_receipt",
       "required": false,
       "picture": "tax_receipt",
       "aliases": [
@@ -100,17 +104,32 @@
         "last receipt",
         "old receipt",
         "paid receipt",
+        "property tax receipt",
+        "property tax paid receipt",
+        "tax paid receipt",
         "pavti",
         "raseed",
+        "vera pavti",
+        "vera ni pavti",
         "પાવતી",
         "રસીદ",
         "વેરા પાવતી",
         "વેરાની પાવતી",
         "ટેક્સ પાવતી",
+        "મિલકત વેરાની પાવતી",
+        "મિલકત વેરા પાવતી",
+        "પ્રોપર્ટી ટેક્સ પાવતી",
+        "પ્રોપર્ટી ટેક્સની પાવતી",
         "रसीद",
         "पावती",
         "कर रसीद",
-        "टैक्स रसीद"
+        "टैक्स रसीद",
+        "टैक्स की रसीद",
+        "कर की रसीद",
+        "प्रॉपर्टी टैक्स रसीद",
+        "प्रॉपर्टी टैक्स की रसीद",
+        "संपत्ति कर रसीद",
+        "संपत्ति कर की रसीद"
       ]
     }
   ],
@@ -127,7 +146,9 @@
       "whereKey": "help.where.tenement_no",
       "where": {
         "doc": "property_tax_bill",
-        "box": [65, 3.1, 30.6, 8.6]
+        "box": [65, 3.1, 30.6, 8.6],
+        "askAltKey": "field.tenement_no.ask_alt",
+        "alts": {"tax_receipt": {"box": [4.8, 23.2, 17.3, 6.1]}}
       }
     },
     {
@@ -142,7 +163,9 @@
       "spell": true,
       "where": {
         "doc": "property_tax_bill",
-        "box": [4.8, 24.6, 47.2, 4.2]
+        "box": [4.8, 24.6, 47.2, 4.2],
+        "askAltKey": "field.taxpay_owner.ask_alt",
+        "alts": {"tax_receipt": {"box": [4.8, 31.6, 33.8, 6.1]}}
       }
     },
     {
@@ -156,7 +179,9 @@
       "whereKey": "help.where.taxpay_ward",
       "where": {
         "doc": "property_tax_bill",
-        "box": [64.6, 25, 30.8, 4.6]
+        "box": [64.6, 25, 30.8, 4.6],
+        "askAltKey": "field.taxpay_ward.ask_alt",
+        "alts": {"tax_receipt": {"box": [64.8, 23.2, 31.2, 6.1]}}
       }
     },
     {
@@ -170,7 +195,8 @@
       "whereKey": "help.where.taxpay_period",
       "where": {
         "doc": "property_tax_bill",
-        "box": [27.9, 17.9, 21.8, 4.6]
+        "box": [27.9, 17.9, 21.8, 4.6],
+        "alts": {"tax_receipt": {"choice": "field.taxpay_period.ask_choice"}}
       }
     }
   ],

@@ -392,6 +392,46 @@ div.lp-how-step:hover { background: transparent; }
   .lp-dw-list ol { grid-template-columns: repeat(3, 1fr); }
 }
 
+/* ---------- 6 · assisted use: the railway clip as a white print with its caption, WION's clipping beside it ----------
+   After the story stage, outside it (story.ts never touches it). Upright like the rest of the page. */
+.lp-assisted-media { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.lp-print { width: min(300px, 82%); margin: 0; padding: 10px 10px 14px; border-radius: 14px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .25), 0 1px 2px rgba(31, 27, 22, .08), 0 8px 20px rgba(31, 27, 22, .1), 0 22px 44px rgba(87, 53, 43, .12); }
+.lp-print figcaption { margin-top: 12px; padding-inline: 4px; font-size: 16px; font-weight: 600; line-height: 1.35; color: var(--lp-ink); }
+.lp-clip { position: relative; aspect-ratio: 480 / 848; overflow: hidden; border-radius: 8px; background: #3b2318; }
+.lp-clip video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* the play button: large and in the middle over the poster; once playing, a small pause button in the corner */
+.lp-clip-btn { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 72px; height: 72px; margin: -36px 0 0 -36px; padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer; background: var(--lp-cobalt); color: var(--lp-cream);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 2px rgba(31, 27, 22, .3), 0 4px 8px rgba(31, 27, 22, .2), 0 12px 24px rgba(31, 27, 22, .24);
+  transition: transform .3s ease-out, background-color .3s; }
+.lp-clip-btn:hover { transform: translateY(-2px); background: var(--lp-cobalt-d); }
+.lp-clip[data-playing] .lp-clip-btn { left: auto; top: auto; right: 10px; bottom: 10px; width: 48px; height: 48px; margin: 0; background: rgba(59, 35, 24, .72); }
+.lp .lp-clip button:focus-visible { outline-color: var(--lp-cream); outline-offset: -6px; }
+/* the press clipping: a cream card with the page's hairline, the report, and its link */
+.lp-cutting { display: block; width: min(340px, 92%); padding: 10px 10px 4px; border-radius: 14px; background: #fff6e4; color: var(--lp-cobalt); text-decoration: none;
+  box-shadow: 0 0 0 1px rgba(167, 120, 99, .3), var(--lp-shadow); transition: transform .3s ease-out, box-shadow .3s ease-out; }
+.lp-cutting:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(167, 120, 99, .5), 0 14px 34px rgba(87, 53, 43, .18); }
+.lp-cutting img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.lp-cutting-link { display: flex; align-items: center; gap: .3em; min-height: 44px; padding-inline: 4px; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.lp-assisted-insight { display: flex; flex-direction: column; gap: 14px; max-width: 34rem; }
+.lp-assisted-insight h3 { color: var(--lp-terracotta); font-size: 22px; line-height: 1.25; }
+.lp-assisted-insight > p { font-size: 18px; line-height: 1.45; color: var(--lp-ink-soft); }
+/* where Form Mitra comes in: a cream strip with a mustard edge, like the facts in the problem scene */
+.lp .lp-assisted-fit { padding: 12px 16px 12px 22px; border-radius: 14px; background: #fff6e4; color: var(--lp-ink); font-weight: 700;
+  box-shadow: inset 6px 0 0 var(--lp-mustard), 0 0 0 1px rgba(167, 120, 99, .3); }
+.lp .lp-credit { padding-top: 12px; border-top: 1px solid rgba(167, 120, 99, .4); font-size: 15px; line-height: 1.5; }
+.lp-credit em { font-style: normal; font-weight: 700; color: var(--lp-ink); }
+@media (min-width: 900px) {
+  /* the clip and the clipping on the left, across both rows; the title and what it shows on the right */
+  .lp-assisted { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "media head" "media insight"; align-content: center; row-gap: 24px; }
+  .lp-assisted-head { grid-area: head; align-self: end; }
+  .lp-assisted-media { grid-area: media; flex-direction: row; align-items: flex-start; justify-content: center; gap: clamp(16px, 2.4vw, 36px); }
+  .lp-assisted-insight { grid-area: insight; align-self: start; }
+  .lp-print { flex: 0 1 300px; width: auto; }
+  .lp-cutting { flex: 0 1 340px; width: auto; margin-top: clamp(32px, 6vh, 72px); }
+}
+
 /* ---------- 7 · proof ---------- */
 .lp-proof { display: flex; flex-direction: column; gap: 28px; align-items: center; }
 @media (min-width: 900px) { .lp-proof { display: flex; min-height: 0; padding-top: 96px; padding-bottom: 96px; } }
@@ -594,4 +634,6 @@ div.lp-how-step:hover { background: transparent; }
   .lp-btn:hover, .lp .lp-flip-btn:hover { transform: none; }
   .lp-nav a { transition: none; }
   .lp-rise > *, .lp-rise > ul > li { transition: none; }
+  .lp-clip-btn, .lp-cutting { transition: none; }
+  .lp-clip-btn:hover, .lp-cutting:hover { transform: none; }
 }

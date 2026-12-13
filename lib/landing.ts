@@ -50,6 +50,9 @@ export const LANDING_KEYS: readonly string[] = [
   'landing.tablet_back', 'landing.tablet_next', 'landing.try_it',
   'landing.counter_title', 'landing.counter_lead', 'landing.counter_points' /* [4] */,
   'landing.desk_title', 'landing.desk_waiting', 'landing.desk_have', 'landing.desk_bringing', 'landing.desk_missing', 'landing.desk_done', 'landing.desk_print', 'landing.desk_search',
+  'landing.assisted_title', 'landing.assisted_lead', 'landing.assisted_video', 'landing.assisted_play', 'landing.assisted_pause', 'landing.assisted_caption',
+  'landing.assisted_clip_alt', 'landing.assisted_clip_link', 'landing.assisted_insight_title', 'landing.assisted_insight' /* [2] */, 'landing.assisted_fit',
+  'landing.assisted_credit', 'landing.assisted_reference',
   'landing.proof_title', 'landing.proof_citizen_title', 'landing.proof_citizen' /* [3] */, 'landing.proof_centre_title', 'landing.proof_centre' /* [4] */,
   'landing.proof_privacy_title', 'landing.proof_privacy' /* [3] */, 'landing.services_strip', 'landing.screens_label',
   'landing.footer_title', 'landing.footer_video', 'landing.footer_deck', 'landing.footer_code', 'landing.footer_dummy',
@@ -57,8 +60,9 @@ export const LANDING_KEYS: readonly string[] = [
   'landing.art_alt_hero', 'landing.art_alt_queue', 'landing.art_alt_booth', 'landing.art_alt_counter', 'landing.art_alt_footer',
 ];
 
-/** The landing page's scenes, top to bottom; each is a <section id> on the page. */
-export const SCENES = ['hero', 'problem', 'solution', 'inhand', 'counter', 'proof', 'footer'] as const;
+/** The landing page's scenes, top to bottom; each is a <section id> on the page. 'assisted' (the railway clip: help from
+ * someone who works the system) comes after the pinned story stage, before the proof. */
+export const SCENES = ['hero', 'problem', 'solution', 'inhand', 'counter', 'assisted', 'proof', 'footer'] as const;
 export type SceneId = (typeof SCENES)[number];
 
 /** The app screens the in-hand scene steps through: README "The solution", from the request to the token. */

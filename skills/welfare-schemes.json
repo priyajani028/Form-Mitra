@@ -62,6 +62,8 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
+      "needKey": "need.aadhaar_welfare",
+      "proveKey": "prove.identity",
       "kb": {"why": "kb.aadhaar.why_welfare", "match": "kb.aadhaar.match_welfare", "alt": "kb.aadhaar.alt_welfare"},
       "required": true,
       "picture": "aadhaar_card",
@@ -77,39 +79,31 @@
     {
       "id": "welfare_age_proof",
       "labelKey": "doc.welfare_age_proof",
+      "needKey": "need.welfare_age_proof",
+      "proveKey": "prove.dob",
       "required": true,
-      "alternatives": ["school_leaving_certificate", "voter_id", "medical_age_certificate"],
+      "alternatives": ["school_leaving_certificate", "voter_id"],
       "picture": "birth_certificate",
       "aliases": [
         "age",
         "age proof",
         "birth certificate",
-        "school leaving",
-        "leaving certificate",
-        "election card",
-        "voter",
         "umar",
         "ummar",
         "ઉંમર",
         "ઉમર",
         "જન્મનો દાખલો",
         "જન્મ",
-        "શાળા છોડ્યા",
-        "લીવિંગ",
-        "ચૂંટણી કાર્ડ",
-        "મતદાર",
         "उम्र",
         "आयु",
-        "जन्म",
-        "स्कूल छोड़ने",
-        "लीविंग",
-        "वोटर",
-        "मतदाता"
+        "जन्म"
       ]
     },
     {
       "id": "welfare_passbook",
       "labelKey": "doc.welfare_passbook",
+      "needKey": "need.welfare_passbook",
+      "proveKey": "prove.bank_account",
       "required": true,
       "alternatives": ["post_office_passbook"],
       "picture": "bank_passbook",
@@ -155,7 +149,12 @@
       "askKey": "field.welfare_dob.ask",
       "where": {
         "doc": "welfare_age_proof",
-        "box": [7.2, 38.6, 41.8, 2.7]
+        "box": [7.2, 38.6, 41.8, 2.7],
+        "askAltKey": "field.welfare_dob.ask_alt",
+        "alts": {
+          "school_leaving_certificate": { "box": [8.8, 47, 48.4, 4] },
+          "voter_id": { "box": [68, 73.5, 27.5, 10] }
+        }
       },
       "whyKey": "help.why.welfare_dob",
       "whatKey": "help.what.welfare_dob",
@@ -180,7 +179,11 @@
       "askKey": "field.welfare_bank.ask",
       "where": {
         "doc": "welfare_passbook",
-        "box": [3.4, 22, 52.6, 9.4]
+        "box": [3.4, 22, 52.6, 9.4],
+        "askAltKey": "field.welfare_bank.ask_alt",
+        "alts": {
+          "post_office_passbook": { "box": [6.8, 80.9, 35, 8.3] }
+        }
       },
       "whyKey": "help.why.welfare_bank",
       "whatKey": "help.what.welfare_bank",

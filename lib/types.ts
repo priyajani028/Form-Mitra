@@ -21,7 +21,7 @@ export interface SkillField {
   /** "Where do I find this?" Falls back to whatKey when a skill has none. */
   whereKey?: string;
   /** "Show where it is": one of this skill's documents, and a box [left, top, width, height] in percent of its picture. */
-  where?: { doc: string; box: [number, number, number, number] };
+  where?: FieldWhere;
   allowLongNumbers?: boolean;
   /**
    * A private number (Aadhaar, mobile, bank account). Typed on the keypad only, never spoken or sent to a model,
@@ -30,15 +30,46 @@ export interface SkillField {
   sensitive?: boolean;
   /** How the value may be given. Absent means voice, typing, or the keypad where the screen offers one. */
   input?: 'voice' | 'keypad' | 'voice_or_keypad';
-  /** Text key of an example value, shown on the keypad (for example "B/2019/04821"). Its letters become keys. */
+  /** Text key of an example value, shown in the keypad's empty display (for example "B/2019/04821"). One that starts with a letter opens the keypad on its letters. */
   exampleKey?: string;
   /** Words people use for this field beyond its label, in every language ("buyer", "ખરીદનાર"): to understand "change the buyer's name". */
   aliases?: string[];
 }
 
+/** [left, top, width, height], in percent of a picture. */
+export type WhereBox = [number, number, number, number];
+
+/**
+ * Where a field's value is read: the paper (one of the skill's documents) and its spot on that paper's picture. A question
+ * that reads from a paper needs that paper, or one brought in its place that shows the same value: `alts` gives the spot
+ * on each kind of paper the document lists as an alternative (a box in percent of that kind's picture), and `askAltKey` the
+ * question asked when the value is read from such a paper ({paper} is its name). Every alternative of the document has a
+ * box here (tests/where.test.ts): a kind that does not show the value is not offered for that form. The one exception is a
+ * value that is the person's own choice rather than a fact the paper proves (which period of tax to pay): `choice` is then
+ * the question asked, with no picture, when that kind is brought. Each such entry is listed in docs/papers-sources.md.
+ */
+export interface FieldWhere {
+  doc: string;
+  box: WhereBox;
+  askAltKey?: string;
+  alts?: Record<string, { box: WhereBox; choice?: undefined } | { choice: string; box?: undefined }>;
+}
+
 export interface SkillDoc {
   id: string;
   labelKey: string;
+  /**
+   * The one-sentence reason this form asks for the paper, naming the requirement it meets ("The electricity bill is asked
+   * for as proof of your address."). Said before what can be brought in its place, or that nothing is listed, so the person knows
+   * what the alternatives must show. Papers that meet the same requirement in the same words share a key (need.aadhaar).
+   */
+  needKey: string;
+  /**
+   * What the paper proves, as a phrase inside a sentence ("proof of the marriage"): for a paper the form cannot be done
+   * without (lib/papers.ts mustHave), said when the form stops for want of it ("This form needs proof of the marriage: ...")
+   * and on its tag in the papers list. Every such paper has one (tests/proof-alternatives.test.ts).
+   */
+  proveKey?: string;
   required: boolean;
   /** Words people use for this paper, in every language. Used to understand "I don't have the Aadhaar". */
   aliases: string[];
@@ -155,6 +186,17 @@ export interface Session {
   altSeen?: string[];
   /** "It goes on your checklist" was said at this papers step: it is said once. */
   listSaid?: boolean;
+  /**
+   * The paper whose reason (its needKey) the last reply gave, kept through replies that change nothing (a question answered).
+   * The next reply about that paper does not give it again ("what else can I bring?" straight after the offer); a repeat, a
+   * slower repeat or a change of language says it in full. Cleared once the conversation moves on.
+   */
+  reasonSaid?: string;
+  /**
+   * Another form asked for part-way through this one ("actually I want a death certificate copy"): Mitra has offered to
+   * switch and waits for a yes or no. One form id, or the forms it fits (empty: any other form, chosen at the start).
+   */
+  switchTo?: string[] | null;
 }
 
 /** Where the person was when they asked to change another detail: the question or read-back they were on, or the review. */
@@ -183,9 +225,17 @@ export type IntentName =
   | 'question' | 'doc' | 'partial' | 'spell' | 'set'
   | 'value' | 'unknown';
 
+/**
+ * Check-ins said to Mitra herself at any moment (lib/checkin.ts): can you hear me, I can't hear you, are you there, a
+ * greeting, did you understand, thanks, your name, how are you, wait a moment.
+ */
+export type CheckInId = 'hear_me' | 'cant_hear' | 'are_you_there' | 'hello' | 'understood' | 'thanks' | 'your_name' | 'how_are_you' | 'wait';
+
 export type FaqId =
   | 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | 'services' | 'capability' | 'how' | 'mistake'
-  | 'fees' | 'time' | 'hours' | 'place' | 'status' | 'online' | 'proxy' | 'unknown';
+  | 'fees' | 'time' | 'hours' | 'place' | 'status' | 'online' | 'proxy' | 'unknown'
+  | 'off_topic'
+  | CheckInId;
 
 /**
  * The model's acknowledgement, chosen by id from a fixed list (contract C3) and said from i18n `ack.<id>`: never the
@@ -263,6 +313,11 @@ export interface Out {
   paper?: string;
   /** The paper whose alternatives this reply offers or says: the screen brings them into view in that paper's panel. */
   alts?: string;
+  /**
+   * The person asked Mitra to wait ("ek minute", "ruko"): she does not listen after these lines. The mic (or typing, or a
+   * tap) brings her back, and the question that was waiting is asked again then (askedAgain).
+   */
+  pause?: boolean;
 }
 
 export interface Health {

@@ -4,7 +4,7 @@
  * Works offline in Gujarati, Hindi, English and mixes; a model is never needed.
  */
 import type { NameSpot } from './types';
-import { detectScript, devanagariToGujarati, gujaratiToDevanagari, spellLetters, toGujarati, toLatin, type Script } from './speller';
+import { detectScript, gujaratiToDevanagari, spellLetters, toGujarati, toLatin, type Script } from './speller';
 import { monthFromToken, normalizeDigits, parseDate, parseName } from './parsers';
 import { wordsToDigits } from './numwords';
 
@@ -422,7 +422,7 @@ interface Match {
 function matchWord(raw: string, words: NameWord[], after = -1): Match | null {
   const sc = detectScript(raw);
   const indic = sc === 'gu' || sc === 'hi';
-  const local0 = indic ? devanagariToGujarati(raw) : '';
+  const local0 = indic ? toGujarati(raw) : '';
   const forms = indic ? [local0, ...GU_ENDINGS.filter((e) => local0.endsWith(e) && local0.length > e.length + 1).map((e) => local0.slice(0, -e.length))] : [raw];
   let best: Match | null = null;
   let tie = false;

@@ -62,7 +62,7 @@ describe('"I have X instead of Y" with X not on Y\'s list', () => {
   });
 
   it('a kind no paper of the form takes, with no paper named: says so and changes nothing', () => {
-    const o = said(atDocs('income-certificate'), 'I have a PAN card instead');
+    const o = said(atDocs('income-certificate'), 'I have a sale deed instead');
     expect(keys(o)).toEqual(['alt.not_taken', 'docs.ask']);
     expect(o.session.docs).toEqual({});
   });
@@ -71,8 +71,10 @@ describe('"I have X instead of Y" with X not on Y\'s list', () => {
     const s = step(atDocs('income-certificate'), YES).session;
     expect(s.step).toBe('FIELDS');
     const o = said(s, 'I have a voter ID instead of the light bill');
-    expect(keys(o).slice(0, 2)).toEqual(['alt.not_listed', 'alt.offer']);
-    expect(texts(o)).toMatch(/^Voter ID is not on the list for address proof\. In its place, the counter may take: ration card, water bill or bank passbook\./);
+    expect(keys(o).slice(0, 3)).toEqual(['alt.not_listed', 'need.address_proof', 'alt.offer']);
+    expect(texts(o)).toMatch(
+      /^Voter ID is not on the list for address proof\. The electricity bill is asked for as proof of your address\. In its place, the counter may take a paper that shows the same: ration card, water bill or bank passbook\./,
+    );
     expect(o.session.docs).toEqual(s.docs);
     expect(o.session.alts ?? {}).toEqual({});
   });
@@ -89,8 +91,8 @@ describe('"I have X instead of Y" with X not on Y\'s list', () => {
 
 describe('a question changes no paper', () => {
   it('offline: "is there an alternative to the aadhaar?" answers or offers, and marks nothing', () => {
-    const none = said(atDocs('income-certificate'), 'is there an alternative to the aadhaar?');
-    expect(keys(none)).toEqual(['kb.aadhaar.alt_required', 'doc.where.aadhaar', 'docs.ask']);
+    const none = said(atDocs('welfare-schemes'), 'is there an alternative to the aadhaar?');
+    expect(keys(none)).toEqual(['need.aadhaar_welfare', 'kb.aadhaar.alt_welfare', 'doc.where.aadhaar', 'docs.ask']);
     expect(none.session.docs).toEqual({});
     const offer = said(atDocs('birth-certificate-copy'), 'is there an alternative to the aadhaar?');
     expect(offer.session.altAsk).toEqual({ doc: 'aadhaar' });
@@ -129,11 +131,11 @@ describe('a question changes no paper', () => {
 
 describe('the model\'s kind of paper is checked against the words', () => {
   it('"is there an alternative to the aadhaar?" with the paper\'s own kind from the model asks for what else, and changes nothing', () => {
-    const o = model(atDocs('income-certificate'), { intent: 'question', alt: 'aadhaar_card', faq: 'unknown', text: 'is there an alternative to the aadhaar?' });
-    expect(keys(o)).toEqual(['kb.aadhaar.alt_required', 'doc.where.aadhaar', 'docs.ask']);
+    const o = model(atDocs('welfare-schemes'), { intent: 'question', alt: 'aadhaar_card', faq: 'unknown', text: 'is there an alternative to the aadhaar?' });
+    expect(keys(o)).toEqual(['need.aadhaar_welfare', 'kb.aadhaar.alt_welfare', 'doc.where.aadhaar', 'docs.ask']);
     expect(o.session.docs).toEqual({});
     // Named alone ("will the Aadhaar card do?"), the paper's own kind is that paper: what it is.
-    const own = model(atDocs('income-certificate'), { intent: 'question', alt: 'aadhaar_card', faq: 'unknown', text: 'will the aadhaar card do?' });
+    const own = model(atDocs('welfare-schemes'), { intent: 'question', alt: 'aadhaar_card', faq: 'unknown', text: 'will the aadhaar card do?' });
     expect(keys(own)[0]).toBe('doc.what.aadhaar');
   });
 
@@ -260,8 +262,8 @@ describe('the offer, with "all", "both" and a kind no paper takes', () => {
     expect(age.session.altAsk).toEqual({ doc: 'marriage_age_proof', hint: 'passport', also: true });
     const yes = said(age.session, 'yes');
     expect(yes.session.alts).toEqual({ marriage_ids: 'passport', marriage_age_proof: 'passport' });
-    // "No": the other alternatives of that paper.
-    expect(keys(said(age.session, 'no'))).toEqual(['alt.offer', 'alt.ask']);
+    // "No": why that paper is needed, and its other alternatives.
+    expect(keys(said(age.session, 'no'))).toEqual(['need.marriage_age_proof', 'alt.offer', 'alt.ask']);
     // "Both" at the first offer covers every paper that takes it.
     const both = said(said(atEach(), 'no').session, 'the passport, for both');
     expect(keys(both).slice(0, 2)).toEqual(['alt.noted', 'alt.noted']);

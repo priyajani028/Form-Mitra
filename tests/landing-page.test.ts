@@ -65,7 +65,12 @@ describe('landing page (still story)', () => {
 
   it('marks one picture per scene frame and keeps the layers silent', () => {
     expect(en.match(/role="img"/g)?.length).toBe(5);
-    for (const img of en.match(/<img [^>]*>/g) ?? []) expect(img).toContain('alt=""');
+    // every picture is a silent layer of a frame, but the press clipping in the assisted scene, which names its report
+    const imgs = en.match(/<img [^>]*>/g) ?? [];
+    const clipping = imgs.filter((i) => i.includes('wion-article'));
+    expect(clipping).toHaveLength(1);
+    expect(clipping[0]).toMatch(/alt="Clipping of WION/);
+    for (const img of imgs.filter((i) => !clipping.includes(i))) expect(img).toContain('alt=""');
   });
 
   it('ends with the links, the dummy-data note and the flipbook button', () => {

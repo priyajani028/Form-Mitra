@@ -2,13 +2,13 @@
   "note": "Catalogue of the services shown on the welcome screen and used to route a request. status 'ready' = a pack in skills/ that Mitra fills. Services and offices are as found for Ahmedabad (AMC) and Surat (SMC) in public sources in Nov 2026; they are not official guidance and must be checked with the corporation. The income certificate is a state (Jan Seva Kendra) service, and the old-age pension a Seva Setu one, not civic-centre services.",
   "offices": ["civic_centre", "ward_office", "jan_seva_kendra", "seva_setu"],
   "categories": [
-    { "id": "birth_death", "titleKey": "cat.birth_death" },
-    { "id": "property", "titleKey": "cat.property" },
-    { "id": "water", "titleKey": "cat.water" },
-    { "id": "licences", "titleKey": "cat.licences" },
-    { "id": "marriage", "titleKey": "cat.marriage" },
-    { "id": "welfare", "titleKey": "cat.welfare" },
-    { "id": "state", "titleKey": "cat.state" }
+    { "id": "birth_death", "titleKey": "cat.birth_death", "descriptionKey": "cat.birth_death.desc", "icon": "certificate" },
+    { "id": "property", "titleKey": "cat.property", "descriptionKey": "cat.property.desc", "icon": "house" },
+    { "id": "water", "titleKey": "cat.water", "descriptionKey": "cat.water.desc", "icon": "drop" },
+    { "id": "licences", "titleKey": "cat.licences", "descriptionKey": "cat.licences.desc", "icon": "shop" },
+    { "id": "marriage", "titleKey": "cat.marriage", "descriptionKey": "cat.marriage.desc", "icon": "rings" },
+    { "id": "welfare", "titleKey": "cat.welfare", "descriptionKey": "cat.welfare.desc", "icon": "care" },
+    { "id": "state", "titleKey": "cat.state", "descriptionKey": "cat.state.desc", "icon": "government" }
   ],
   "services": [
     {

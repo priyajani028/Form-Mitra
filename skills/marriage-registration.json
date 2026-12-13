@@ -59,6 +59,7 @@
     {
       "id": "marriage_ids",
       "labelKey": "doc.marriage_ids",
+      "needKey": "need.marriage_ids",
       "picture": "aadhaar_card",
       "required": true,
       "alternatives": ["voter_id", "driving_licence", "passport"],
@@ -74,12 +75,6 @@
         "identity",
         "id card",
         "photo id",
-        "voter",
-        "voter card",
-        "election card",
-        "licence",
-        "license",
-        "driving",
         "pan",
         "pan card",
         "address",
@@ -89,10 +84,9 @@
         "આધાર",
         "આધાર કાર્ડ",
         "ઓળખ",
-        "ઓળખપત્ર", "આઈડી", "આઈડી કાર્ડ",
-        "ચૂંટણી કાર્ડ",
-        "મતદાર",
-        "લાઇસન્સ",
+        "ઓળખપત્ર",
+        "આઈડી",
+        "આઈડી કાર્ડ",
         "પાન કાર્ડ",
         "સરનામ",
         "રહેઠાણ",
@@ -102,11 +96,10 @@
         "आधार",
         "आधार कार्ड",
         "पहचान",
-        "पहचान पत्र", "आईडी", "आइडी", "आईडी कार्ड",
-        "वोटर",
-        "वोटर कार्ड",
-        "मतदाता",
-        "लाइसेंस",
+        "पहचान पत्र",
+        "आईडी",
+        "आइडी",
+        "आईडी कार्ड",
         "पैन कार्ड",
         "पता",
         "पते",
@@ -119,6 +112,7 @@
     {
       "id": "marriage_age_proof",
       "labelKey": "doc.marriage_age_proof",
+      "needKey": "need.marriage_age_proof",
       "picture": "birth_certificate",
       "required": true,
       "alternatives": ["school_leaving_certificate", "passport"],
@@ -127,9 +121,6 @@
         "age proof",
         "birth certificate",
         "birth",
-        "school leaving",
-        "leaving certificate",
-        "lc",
         "umar",
         "umra",
         "janam",
@@ -139,24 +130,21 @@
         "જન્મ",
         "જન્મનો દાખલો",
         "જન્મ પ્રમાણપત્ર",
-        "શાળા છોડ્યા",
-        "લીવિંગ",
-        "એલસી",
         "उम्र",
         "आयु",
         "जन्म",
         "जन्म प्रमाणपत्र",
-        "जन्म प्रमाण पत्र",
-        "स्कूल छोड़ने",
-        "लीविंग",
-        "एलसी"
+        "जन्म प्रमाण पत्र"
       ]
     },
     {
       "id": "marriage_invitation",
       "labelKey": "doc.marriage_invitation",
+      "needKey": "need.marriage_invitation",
+      "proveKey": "prove.marriage",
       "picture": "wedding_invitation",
       "required": true,
+      "alternatives": ["marriage_affidavit"],
       "aliases": [
         "invitation",
         "invite",
@@ -165,9 +153,6 @@
         "marriage card",
         "kankotri",
         "kankotari",
-        "wedding photo",
-        "wedding photos",
-        "marriage photo",
         "shaadi ka card",
         "shadi ka card",
         "કંકોત્રી",
@@ -175,17 +160,10 @@
         "નિમંત્રણ",
         "આમંત્રણ",
         "કાર્ડ",
-        "લગ્નનો ફોટો",
-        "લગ્નના ફોટા",
-        "ફોટા",
         "निमंत्रण",
         "न्योता",
         "कार्ड",
-        "शादी का कार्ड",
-        "शादी की फोटो",
-        "शादी का फोटो",
-        "शादी की तस्वीर",
-        "तस्वीर"
+        "शादी का कार्ड"
       ]
     }
   ],
@@ -199,7 +177,9 @@
       "spell": true,
       "where": {
         "doc": "marriage_invitation",
-        "box": [22, 33, 56, 10.5]
+        "box": [22, 33, 56, 10.5],
+        "askAltKey": "field.marriage_husband.ask_alt",
+        "alts": {"marriage_affidavit": {"box": [12, 40.7, 76, 4.4]}}
       },
       "whyKey": "help.why.marriage_husband",
       "whatKey": "help.what.marriage_husband",
@@ -214,7 +194,9 @@
       "spell": true,
       "where": {
         "doc": "marriage_invitation",
-        "box": [22, 49.5, 56, 10.5]
+        "box": [22, 49.5, 56, 10.5],
+        "askAltKey": "field.marriage_wife.ask_alt",
+        "alts": {"marriage_affidavit": {"box": [12, 46.1, 76, 4.4]}}
       },
       "whyKey": "help.why.marriage_wife",
       "whatKey": "help.what.marriage_wife",
@@ -228,7 +210,9 @@
       "askKey": "field.marriage_date.ask",
       "where": {
         "doc": "marriage_invitation",
-        "box": [15, 63, 70, 7.4]
+        "box": [15, 63, 70, 7.4],
+        "askAltKey": "field.marriage_date.ask_alt",
+        "alts": {"marriage_affidavit": {"box": [12, 51.5, 76, 4.4]}}
       },
       "whyKey": "help.why.marriage_date",
       "whatKey": "help.what.marriage_date",
@@ -242,7 +226,9 @@
       "askKey": "field.marriage_place.ask",
       "where": {
         "doc": "marriage_invitation",
-        "box": [15, 72, 70, 9.5]
+        "box": [15, 72, 70, 9.5],
+        "askAltKey": "field.marriage_place.ask_alt",
+        "alts": {"marriage_affidavit": {"box": [12, 56.9, 76, 4.4]}}
       },
       "whyKey": "help.why.marriage_place",
       "whatKey": "help.what.marriage_place",

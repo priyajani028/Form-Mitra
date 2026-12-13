@@ -108,10 +108,12 @@ describe('engine', () => {
     s = say(s, 'yes').session;
     s = say(s, 'yes').session;
     s = say(s, 'no').session;
-    s = say(s, "I don't have the old certificate").session;
+    // Your ID: no question reads from it, so with none of what may replace it, it goes on the checklist and the form goes on.
+    s = say(s, "I don't have my ID").session;
+    s = say(s, 'no').session;
     s = say(s, 'yes').session;
     expect(s.step).toBe('FIELDS');
-    expect(checklist(s).filter((c) => !c.have).map((c) => c.id)).toEqual(['old_certificate']);
+    expect(checklist(s).filter((c) => !c.have).map((c) => c.id)).toEqual(['parent_id']);
   });
 
   it('lets the person switch language at any step', () => {

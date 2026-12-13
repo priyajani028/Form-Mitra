@@ -6,7 +6,7 @@ import { LANGS, t } from '@/lib/i18n';
 import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
 import { afterHold, asksModel, HOLD_AFTER_MS, interpretTurn, prepareTurn, stepCode, type TurnSource } from '@/lib/turn';
-import { changeChoices, checklist, currentField, describeValue, expectsInput, expectsYesNo, failedGate, missingFields, nameFix, newSession, pickAlt, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
+import { askedAgain, changeChoices, checklist, currentField, describeValue, expectsInput, expectsYesNo, failedGate, missingFields, nameFix, newSession, paperStop, pickAlt, pickNamePart, rowDisplay, skillOf, step, toggleDoc } from '@/lib/engine';
 import { insteadLabel } from '@/lib/papers';
 import { browserVoiceAvailable, clearSpeechCache, getHealth, listen, loadHealth, prefetchSpeech, speakAll, speakHold, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, hasPersonalData, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
@@ -16,6 +16,7 @@ import { afterSpeech, dateInputToText, formatDateTyping, inputKindFor, keyboardA
 import { langFromSearch } from '@/lib/landing';
 import { resumeFromPrint, wipeStored } from '@/lib/printpage';
 import { markService } from '@/lib/status';
+import { breakers } from '@/lib/breaker';
 import ServiceNotes from '@/components/ServiceNotes';
 import { resumeFromGate } from '@/lib/gatestop';
 import Mitra from '@/components/Mitra';
@@ -32,7 +33,8 @@ import FormStrip from '@/components/FormStrip';
 import TurnTimings from '@/components/TurnTimings';
 import VoiceSheet, { VoiceButton } from '@/components/VoiceSheet';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
-import { DocCards, FieldBox, FieldVisual, Keypad, LangChips, NameEdit } from '@/components/Widgets';
+import { DocCards, FieldBox, FieldVisual, LangChips, NameEdit } from '@/components/Widgets';
+import { Keypad } from '@/components/Keypad';
 import { HandoffBar, Handoffs, type HandoffAct } from '@/components/Handoffs';
 import PaperPanel, { asksAlts, openPaper, paperAfterTurn, type PaperOpen } from '@/components/PaperPanel';
 import {
@@ -87,6 +89,10 @@ export default function Home() {
   // The paper whose "What is this?" panel is open: from the "?" on its tile, or from a turn about it (Out.paper).
   const [paper, setPaper] = useState<PaperOpen | null>(null);
   const silent = useRef(0);
+  // The person asked Mitra to wait ("ek minute", Out.pause): she does not listen until the mic is tapped, and then asks the
+  // waiting question again before she listens. Typing or a tap goes on as usual.
+  const waiting = useRef(false);
+  const [paused, setPaused] = useState(false);
   const runId = useRef(0);
 
   const setPhase = (p: Phase) => {
@@ -242,7 +248,7 @@ export default function Home() {
   }, []);
 
   const apply = useCallback(
-    async (out: Out, opts: { askedAlts?: boolean } = {}) => {
+    async (out: Out, opts: { askedAlts?: boolean; keepPaper?: boolean } = {}) => {
       const before = sRef.current;
       commit(out.session);
       // A form just chosen, or a new language: the model's instruction for it is loaded into its cache before the next sentence.
@@ -251,7 +257,7 @@ export default function Home() {
       setSay(out.say);
       setMood(out.mood);
       // A turn about a paper opens its panel; the next turn that is not about it closes it.
-      setPaper((cur) => paperAfterTurn(cur, out, opts.askedAlts));
+      setPaper((cur) => (opts.keepPaper ? cur : paperAfterTurn(cur, out, opts.askedAlts, before)));
       setPhase('speaking');
       setTimeout(() => {
         if (phRef.current !== 'listening') setHeard('');
@@ -268,13 +274,15 @@ export default function Home() {
         else viewTransition(() => router.push('/print'), () => !!document.querySelector('.sheet'));
         return;
       }
+      waiting.current = !!out.pause;
+      setPaused(!!out.pause);
       const done = await speakAll(out.say, out.session.lang, { slow: out.slow, onItem: (_i, it) => my === runId.current && setReading(it) });
       if (my !== runId.current) return;
       setPhase('idle');
       setMood('idle');
       // A private number is typed, never listened for: the keypad opens instead of the microphone. In keyboard mode Mitra
-      // does not start listening by herself (lib/typing.ts).
-      const next = afterSpeech(out.session, done, kbRef.current);
+      // does not start listening by herself, nor after "wait a moment" (lib/typing.ts).
+      const next = afterSpeech(out.session, done, kbRef.current, out.pause);
       if (next === 'keypad') setPad(true);
       else if (next === 'listen') void doListen();
     },
@@ -285,6 +293,8 @@ export default function Home() {
     async (raw: string, opts: { source?: TurnSource; heard?: ListenResult } = {}) => {
       stopSpeaking();
       stopListening();
+      waiting.current = false;
+      setPaused(false);
       const my = ++runId.current;
       // The keypad opened without keyboard mode closes after the turn; the typing box (keyboard mode) stays open.
       setPad(false);
@@ -309,7 +319,8 @@ export default function Home() {
           if (my === runId.current) hold = speakHold(holdLine(cur.lang), cur.lang, replyReady.signal);
         }, HOLD_AFTER_MS);
       }
-      const { interp, via, reason } = await interpretTurn(cur, p, { enabled: h.llm, timeoutMs: clientAbortMs(h.llmTimeoutMs), fetch: (u, init) => fetch(u, init) });
+      // A model that hung or failed twice in a row is skipped for a while, and the offline rules answer at once (lib/breaker.ts).
+      const { interp, via, reason } = await interpretTurn(cur, p, { enabled: h.llm, timeoutMs: clientAbortMs(h.llmTimeoutMs), fetch: (u, init) => fetch(u, init), breaker: breakers.llm });
       window.clearTimeout(holdTimer);
       replyReady.abort();
       turnLog.markInterpret(turn, via, reason);
@@ -365,6 +376,8 @@ export default function Home() {
     setConfirmWipe(false);
     setReading(null);
     silent.current = 0;
+    waiting.current = false;
+    setPaused(false);
   };
   // "Start again" clears everything, so it asks first when there are answers to lose.
   const askRestart = () => {
@@ -380,7 +393,8 @@ export default function Home() {
   useIdleWipe(started, restart, s);
   // Stopped at a failed rule check: once Mitra has said why, two minutes back to the start, then everything is wiped as on
   // the print page. "Change my answer" ends the countdown; calling the helper does not.
-  const gateSecs = useGateCountdown(started && !!failedGate(s), phase === 'idle' || phase === 'listening', () => {
+  // Stopped at a paper the form cannot be done without: the same.
+  const gateSecs = useGateCountdown(started && (!!failedGate(s) || !!paperStop(s)), phase === 'idle' || phase === 'listening', () => {
     wipeStored();
     restart();
   });
@@ -419,8 +433,15 @@ export default function Home() {
     }
     if (phase === 'listening') return stopListening();
     stopSpeaking();
-    // A private number is typed, never spoken: on a keypad-only field the mic opens the keypad.
     const cur = sRef.current;
+    // Back after "wait a moment": the question that was waiting, then listening (or the keypad) as after any question.
+    if (waiting.current) {
+      waiting.current = false;
+      setPaused(false);
+      silent.current = 0;
+      return void apply({ session: cur, say: askedAgain(cur), mood: 'speaking' }, { keepPaper: true });
+    }
+    // A private number is typed, never spoken: on a keypad-only field the mic opens the keypad.
     if (cur.step === 'FIELDS' && cur.awaiting === 'value' && keypadOnly(currentField(cur))) return setPad(true);
     silent.current = 0;
     void doListen();
@@ -475,6 +496,13 @@ export default function Home() {
     commit(toggleDoc(sRef.current, id));
   };
 
+  // "I have it after all", tapped on the card of a paper the form stopped at: the same as saying it.
+  const onHavePaper = (docId: string) => {
+    stopSpeaking();
+    stopListening();
+    void apply(step(sRef.current, { intent: 'doc', text: '', docs: { [docId]: true } }));
+  };
+
   // "I have this one instead", tapped on an alternative's tile: the same path as a spoken turn (the reply is spoken).
   const onPickAlt = (docId: string, kind: string) => {
     stopSpeaking();
@@ -527,7 +555,7 @@ export default function Home() {
     phase === 'listening' ? t(lang, 'mic.listening')
     : phase === 'processing' ? t(lang, 'mic.thinking')
     : phase === 'speaking' ? t(lang, 'ui.speaking')
-    : !started ? t(lang, 'mic.press')
+    : !started || paused ? t(lang, 'mic.press')
     : yn ? t(lang, 'mic.yesno')
     : t(lang, 'mic.press');
   const fieldView = f && s.pending ? describeValue(s, f, { value: s.pending, latin: s.pendingLatin, local: s.pendingLocal }) : null;
@@ -596,17 +624,17 @@ export default function Home() {
         </div>
 
         <Scene className="main" k={sceneKey(s)} after={sk && s.step === 'FIELDS' ? <FormStrip s={s} /> : null}>
-          <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={askRestart} onType={openKeyboard} onPickLang={pickLang} onSession={commit} gateSecs={gateSecs} />
+          <Handoffs s={s} say={say} onAct={handoff} onBack={goBack} onRestart={askRestart} onType={openKeyboard} onPickLang={pickLang} onSession={commit} gateSecs={gateSecs} onHave={onHavePaper} />
 
           {changeView.length > 0 && <ChangePicker lang={lang} options={changeView} onPick={onPickChange} />}
 
           {s.step === 'WELCOME' && <Catalogue lang={lang} choices={s.choices} onChoose={chooseService} />}
 
-          {sk && s.step === 'DOCS' && <DocCards skill={sk} s={s} onToggle={onToggleDoc} onInfo={(id) => setPaper(openPaper(id, false, true))} />}
+          {sk && s.step === 'DOCS' && !s.blocked && <DocCards skill={sk} s={s} onToggle={onToggleDoc} onInfo={(id) => setPaper(openPaper(id, false, true))} />}
 
           {inFields && f && (
             <Card className="fieldcard">
-              <FieldVisual lang={lang} field={f} documents={sk?.documents ?? []} />
+              <FieldVisual lang={lang} field={f} skill={sk ?? null} s={s} />
               <FieldBox key={s.awaiting === 'confirm' && fieldView ? `v:${fieldView.display}` : 'ask'} lang={lang} field={f} view={s.awaiting === 'confirm' ? fieldView : null} boxes={boxes} />
               {partsView && <NameParts lang={lang} words={partsView.words} chosen={partsView.chosen} onPick={onPickPart} />}
               {/* Below the box, so the picture and the box stay put when the picker goes away on the read-back. */}
@@ -679,7 +707,7 @@ export default function Home() {
         // The keypad only for a field that takes it; everywhere else (rule questions, papers, read-backs, the review) the
         // typing box, with the keyboard that suits the field: numbers for digits, amounts and dates, plain text otherwise.
         keypadField ? (
-          <Keypad lang={lang} field={f} onDone={(d) => sendTyped(d, 'keypad')} />
+          <Keypad key={f?.id} lang={lang} field={f} onDone={(d) => sendTyped(d, 'keypad')} />
         ) : (
           <form className="sheetpanel" data-keyboard={kb ? 'on' : 'off'} onSubmit={(e) => { e.preventDefault(); if (typed.trim()) sendTyped(typed, 'typed'); }}>
             <div className="typed">

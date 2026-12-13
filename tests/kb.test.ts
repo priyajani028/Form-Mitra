@@ -171,7 +171,7 @@ describe('paper questions in the conversation', () => {
 
   it('offers what can be brought instead at the papers step, and waits for the answer', () => {
     const o = say(atDocs('income-certificate'), 'what else can I bring instead of a salary slip?');
-    expect(keys(o)).toEqual(['kb.income_proof.alt', 'alt.ask']);
+    expect(keys(o)).toEqual(['need.income_proof', 'kb.income_proof.alt', 'alt.ask']);
     expect(o.session.docs).toEqual({});
     expect(o.session.altAsk).toEqual({ doc: 'income_proof' });
     expect(o.paper).toBe('income_proof');

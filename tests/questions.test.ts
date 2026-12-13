@@ -5,7 +5,7 @@ import { citableFaq, COUNTER_FAQ, FAQ_IDS, faqSays, matchFaq, saidAsWritten } fr
 import { getSkill } from '../lib/skills';
 import { t } from '../lib/i18n';
 import { interpretTurn, prepareTurn, type ModelDeps, type ModelReply } from '../lib/turn';
-import type { FaqId, Interp, Lang, Out, Session } from '../lib/types';
+import type { CheckInId, FaqId, Interp, Lang, Out, Session } from '../lib/types';
 
 /**
  * "There can be any question in between; we answer it in the flow." A question at any step is answered, then the question
@@ -40,8 +40,9 @@ const PLACES: [string, (lang?: Lang) => Session, (s: Session) => string[]][] = [
   ['stopped at a failed rule', (l) => run(atGate(0, l), failing(birth.gates[0])), () => [birth.gates[0].failKey, 'gate.handoff']],
   ['the papers (all)', atDocs, () => ['docs.ask']],
   ['the papers (which)', (l) => run(atDocs(l), 'I have only two'), () => ['docs.which']],
-  ['the papers (the rest)', (l) => run(atDocs(l), 'I do not have the old certificate'), () => ['docs.rest']],
-  ['the papers (one by one)', (l) => run(atDocs(l), 'no', 'no'), () => ['doc.one.ask']],
+  ['the papers (the rest)', (l) => run(atDocs(l), 'I do not have my ID', 'no'), () => ['docs.rest']],
+  // The old certificate first: the form cannot be filled without it, and its question says so.
+  ['the papers (one by one)', (l) => run(atDocs(l), 'no', 'no'), () => ['doc.one.ask_must']],
   ['the registration number', atRegNo, () => ['field.reg_no.ask']],
   ['the name', atName, () => ['field.correct_name.ask']],
   ['the date of birth', atDob, () => ['field.dob.ask']],
@@ -284,7 +285,7 @@ describe('a question that holds a yes or no is not taken as the answer', () => {
 });
 
 describe('the prepared answers for what people ask at a civic centre', () => {
-  const asked: Record<Exclude<FaqId, 'unknown' | 'services'>, string[]> = {
+  const asked: Record<Exclude<FaqId, 'unknown' | 'services' | CheckInId>, string[]> = {
     fees: ['how much is the fee?', 'kitna paisa lagega?', 'ફી કેટલી છે?', 'इसकी फीस कितनी है?', 'is it free?'],
     time: ['how long will it take?', 'kitne din lagenge', 'કેટલા દિવસ લાગશે?', 'कब तक मिलेगा?', 'certificate kab milega'],
     hours: ['what are the office timings?', 'is it open on sunday?', 'ઓફિસ ક્યારે ખુલે છે?', 'दफ्तर कितने बजे खुलता है?'],
@@ -300,11 +301,13 @@ describe('the prepared answers for what people ask at a civic centre', () => {
     eligibility: ['who can apply?', 'can I apply?', 'शर्त क्या है?', 'કોણ કરી શકે?'],
     next: ['what happens next?', 'after printing what do I do?', 'आगे क्या होगा?', 'પછી શું કરવાનું?'],
     docs: ['which papers do I need?', 'क्या लाना है?', 'કયા કાગળ જોઈએ?', 'what documents to bring'],
+    off_topic: ['what is the weather today?', 'tell me a joke', 'आज मौसम कैसा है?', 'प्रधानमंत्री कौन है?', 'ક્રિકેટનો સ્કોર શું છે?', 'આજે હવામાન કેવું છે?'],
   };
 
   it('picks the right one in Gujarati, Hindi, English and Hinglish', () => {
     for (const [id, lines] of Object.entries(asked)) for (const line of lines) expect(matchFaq(line), line).toBe(id);
-    expect(matchFaq('what is the weather today?')).toBe('unknown');
+    // A question about nothing prepared, but not off the forms: for the employee.
+    expect(matchFaq('what is the capital of France?')).toBe('unknown');
     expect(matchFaq('Aarav Patel')).toBeNull();
   });
 

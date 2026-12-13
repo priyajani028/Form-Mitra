@@ -93,7 +93,11 @@ export function storeFailure(e: unknown, reply: (body: unknown, init?: ResponseI
   return reply({ error: 'store_unavailable', code }, { status: 503 });
 }
 
-/** One line of the counter's list: no answers, only what the list shows. */
+/**
+ * One line of the counter's list: no answers, only what the list shows. Only the desk's signed-in routes build it, from
+ * forms the store decrypted for them. `unreadable` (only when true): the form could not be decrypted; its form, language
+ * and papers are then empty, and the desk says it cannot be opened.
+ */
 export function summary(s: Submission) {
   return {
     id: s.id,
@@ -106,6 +110,7 @@ export function summary(s: Submission) {
     resubmitted: s.resubmitted,
     handledBy: s.handledBy,
     papers: paperCounts(s.papers),
+    ...(s.unreadable ? { unreadable: true as const } : {}),
   };
 }
 export type EntrySummary = ReturnType<typeof summary>;

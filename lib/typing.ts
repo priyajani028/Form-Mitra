@@ -18,11 +18,11 @@ export function listensNow(s: Session, keyboard: boolean): boolean {
 
 /**
  * What follows once Mitra has said her lines: the keypad for a private number (typed, never listened for), listening for
- * the answer, or nothing. Nothing when the lines were cut short (a tap, a keystroke or a new turn took over), and no
- * listening in keyboard mode.
+ * the answer, or nothing. Nothing when the lines were cut short (a tap, a keystroke or a new turn took over), nothing after
+ * "wait a moment" (`paused`: Out.pause; the mic brings her back), and no listening in keyboard mode.
  */
-export function afterSpeech(s: Session, done: boolean, keyboard: boolean): 'keypad' | 'listen' | 'none' {
-  if (!done) return 'none';
+export function afterSpeech(s: Session, done: boolean, keyboard: boolean, paused = false): 'keypad' | 'listen' | 'none' {
+  if (!done || paused) return 'none';
   if (s.step === 'FIELDS' && s.awaiting === 'value' && keypadOnly(currentField(s))) return 'keypad';
   return listensNow(s, keyboard) ? 'listen' : 'none';
 }

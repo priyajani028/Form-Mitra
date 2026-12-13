@@ -65,10 +65,17 @@ export interface PaperHeard {
 /**
  * The papers a sentence names, in the form's order. A paper heard only inside another paper's longer words is left out:
  * "my Aadhaar" (મારું આધાર, मेरा आधार) names the parent's photo ID, not the child's Aadhaar, when the form lists that phrase
- * for the parent's ID.
+ * for the parent's ID. So is a paper heard only inside the name of a paper listed in its place: "water bill" is the water
+ * bill brought instead of the address proof, not the electricity bill ("bill"); "post office passbook" is not the bank
+ * passbook; "voter ID" is not "your ID" (tests/papers-data.test.ts).
  */
 export function papersHeard(skill: Skill, text: string): PaperHeard[] {
-  return namesHeard(skill.documents, text).map(({ item, ...rest }) => ({ doc: item, ...rest }));
+  return namesHeard(skill.documents, text)
+    .filter(({ item, alias }) => {
+      const alts = (item.alternatives ?? []).map((id) => paperKind(id)).filter((k): k is NonNullable<typeof k> => !!k);
+      return !alts.length || !namesHeard(alts, text).some((k) => k.alias === alias || within(k.alias, alias));
+    })
+    .map(({ item, ...rest }) => ({ doc: item, ...rest }));
 }
 
 /**
@@ -243,19 +250,22 @@ export interface KbMatch {
  * The paper and the topic a sentence asks about, or null. The paper is the one named last ("the old Aadhaar", "જૂનું
  * આધાર": the head word comes last), else `hint` (a paper the model named, or the one the current question is about).
  * A paper named only by a word that also means "documents" counts for the specific topics, not for what, why or where:
- * "which documents do I need?" is the papers question, not one about the sale deed.
+ * "which documents do I need?" is the papers question, not one about the sale deed. With no paper of the form named, a
+ * kind of paper listed in place of one stands for that paper in the specific topics ("will a ration card do?", "the
+ * driving licence has expired"), but not in what, why or where ("what is a ration card?" is about the ration card).
  */
 export function kbMatch(skill: Skill, text: string, hint?: string | null): KbMatch | null {
   const low = norm(text);
   if (!low.trim() || heard(low, NOT_KB)) return null;
   const named = papersHeard(skill, text).sort((a, b) => b.at - a.at)[0];
+  const instead = named ? null : insteadHeard(skill, text, hint);
   // "e-Aadhaar" is about a printed copy, even once the paper's own word is taken out.
   const said = low.replace(/(^|[^\p{L}\p{M}])(?:e[- ]?aadhaa?r|ई[- ]?आधार|ઈ[- ]?આધાર)/gu, '$1 eaadhaar ');
-  const rest = named ? withoutAliases(said, named.doc.aliases) : said;
+  const rest = named ? withoutAliases(said, named.doc.aliases) : instead ? withoutAliases(said, instead.aliases) : said;
   const found = TOPIC_WORDS.find(([, words]) => heard(rest, words));
   if (!found) return null;
   const [found0, words] = found;
-  const byName = named && (named.specific || isExtra(found0)) ? named.doc : null;
+  const byName = named && (named.specific || isExtra(found0)) ? named.doc : instead && isExtra(found0) ? instead.doc : null;
   // "Will the light bill do?" where the light bill is the paper itself (its own kind, when the catalogue has it): what that
   // paper is. "Will a ration card do?" (a kind listed in its place) or "is a PAN card accepted?" (another kind) stays a
   // question about what is brought instead.
@@ -268,6 +278,21 @@ export function kbMatch(skill: Skill, text: string, hint?: string | null): KbMat
 
 /** The kinds of paper listed in place of a paper (skills/papers.json), with their words. */
 const kindsOf = (d: SkillDoc) => (d.alternatives ?? []).map((id) => paperKind(id)).filter((k): k is NonNullable<typeof k> => !!k);
+
+/**
+ * The form's paper a kind named in the words is listed in place of, with that kind's words: `hint` when it takes the kind,
+ * else the paper whose kind is named last (the first in the form's order on a tie). Null when no such kind is named.
+ */
+function insteadHeard(skill: Skill, text: string, hint?: string | null): { doc: SkillDoc; aliases: string[] } | null {
+  let best: { doc: SkillDoc; aliases: string[]; at: number } | null = null;
+  for (const doc of skill.documents) {
+    const k = namesHeard(kindsOf(doc), text).sort((a, b) => b.at - a.at)[0];
+    if (!k) continue;
+    if (doc.id === hint) return { doc, aliases: k.item.aliases };
+    if (!best || k.at > best.at) best = { doc, aliases: k.item.aliases, at: k.at };
+  }
+  return best && { doc: best.doc, aliases: best.aliases };
+}
 
 /**
  * Offline: the key of the knowledge-base text that answers a question about one of the form's papers, from a paper and a

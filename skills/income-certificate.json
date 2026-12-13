@@ -27,9 +27,12 @@
     {
       "id": "aadhaar",
       "labelKey": "doc.aadhaar",
+      "needKey": "need.aadhaar",
+      "proveKey": "prove.identity",
       "picture": "aadhaar_card",
-      "kb": {"alt": "kb.aadhaar.alt_required"},
+      "kb": {"alt": "kb.aadhaar.alt_income"},
       "required": true,
+      "alternatives": ["voter_id", "pan_card", "passport", "driving_licence"],
       "aliases": [
         "aadhaar",
         "aadhar",
@@ -42,24 +45,22 @@
     {
       "id": "address_proof",
       "labelKey": "doc.address_proof",
+      "needKey": "need.address_proof",
       "picture": "electricity_bill",
       "required": true,
       "alternatives": ["ration_card", "water_bill", "bank_passbook"],
       "aliases": [
         "address",
         "residence",
-        "ration",
         "bill",
         "light bill",
         "electricity",
         "રહેઠાણ",
         "સરનામ",
         "સરનામું",
-        "રેશન",
         "पता",
         "पते",
         "निवास",
-        "राशन",
         "बिल",
         "बिजली",
         "लाइट",
@@ -83,6 +84,7 @@
     {
       "id": "income_proof",
       "labelKey": "doc.income_proof",
+      "needKey": "need.income_proof",
       "picture": "salary_slip",
       "required": true,
       "alternatives": ["income_tax_return", "employer_certificate", "income_self_declaration"],
@@ -91,7 +93,6 @@
         "salary",
         "slip",
         "payslip",
-        "declaration",
         "આવક",
         "પગાર",
         "સ્લિપ",
@@ -112,7 +113,14 @@
       "spell": true,
       "where": {
         "doc": "aadhaar",
-        "box": [26.2, 25.2, 43.9, 13.7]
+        "box": [26.2, 25.2, 43.9, 13.7],
+        "askAltKey": "field.applicant_name.ask_alt",
+        "alts": {
+          "voter_id": {"box": [28.6, 50.4, 63.7, 10]},
+          "pan_card": {"box": [3.5, 29.6, 50.2, 6.7]},
+          "passport": {"box": [31.3, 27.7, 21.5, 17.3]},
+          "driving_licence": {"box": [3.3, 64.8, 55, 6]}
+        }
       },
       "whyKey": "help.why.applicant_name",
       "whatKey": "help.what.applicant_name",

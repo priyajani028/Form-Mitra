@@ -139,16 +139,20 @@ describe('property tax name transfer, end to end', () => {
     expect(s.step).toBe('DOCS');
     const missing = say(s, 'વેચાણ દસ્તાવેજ નથી');
     expect(missing.session.docs).toEqual({ sale_deed: false });
-    expect(missing.say.map((x) => x.key)).toEqual(['alt.offer', 'alt.ask']);
-    s = run(missing.session, 'ના', 'હા');
+    expect(missing.say.map((x) => x.key)).toEqual(['need.sale_deed', 'alt.offer', 'alt.ask']);
+    // "No" to all of them: the new owner and the deed date are read from it, so the form stops; the index copy after all goes on.
+    const stop = say(missing.session, 'ના');
+    expect(stop.session.blocked).toBe(true);
+    s = run(stop.session, 'ઇન્ડેક્સ નકલ છે', 'હા');
     expect(s.step).toBe('FIELDS');
+    expect(s.alts).toEqual({ sale_deed: 'index_copy' });
     expect(currentField(s)?.id).toBe('tenement_no');
     s = run(s, '૦૬૧૪ ૦૭૧૨ ૩૪૫૬');
     expect(s.pending).toBe('061407123456');
     s = run(s, 'હા', 'રમેશ પટેલ', 'હા', 'સુરેશ શાહ', 'હા', '10/10/2024', 'હા');
     expect(s.step).toBe('REVIEW');
     expect(rowDisplay(s, getSkill('property-name-transfer')!.fields[0])).toBe('0614 0712 3456');
-    expect(checklist(s).find((c) => c.id === 'sale_deed')?.have).toBe(false);
+    expect(checklist(s).find((c) => c.id === 'sale_deed')).toMatchObject({ have: true, alt: 'index_copy' });
   });
 
   it('understands the papers and the help questions in English and Hindi', () => {

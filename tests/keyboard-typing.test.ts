@@ -5,6 +5,7 @@ import { currentField, step } from '../lib/engine';
 import { prepareTurn, type TurnSource } from '../lib/turn';
 import type { Lang } from '../lib/types';
 import { afterSpeech, dateInputToText, formatDateTyping, inputKindFor, inputKindForField, keyboardAfterSend, keyStopsSpeech, listensNow } from '../lib/typing';
+import { keypadEdit, keypadSpec, keypadStroke, KEY_DELETE } from '../lib/keypad';
 
 /** The quiet typing box (app/start/page.tsx): the input that suits each question, and the date conversions it relies on. */
 
@@ -172,5 +173,46 @@ describe('keyStopsSpeech', () => {
     expect(keyStopsSpeech('idle')).toBe(true);
     expect(keyStopsSpeech('listening')).toBe(true);
     expect(keyStopsSpeech('processing')).toBe(false);
+  });
+});
+
+describe("the keypad takes a laptop's keyboard", () => {
+  /** Keys pressed on a laptop with the keypad open (components/Keypad.tsx): the text the keypad would send, or null if Enter never sent. */
+  const press = (s: ReturnType<typeof sessionAt>, keys: string[]): string | null => {
+    const spec = keypadSpec(currentField(s));
+    let v = '';
+    for (const key of keys) {
+      const k = keypadStroke(spec, { key });
+      if (k?.kind === 'send') return v || null;
+      if (k?.kind === 'insert') v = keypadEdit(spec, v, [v.length, v.length], k.text).value;
+      if (k?.kind === 'delete') v = keypadEdit(spec, v, [v.length, v.length], KEY_DELETE).value;
+    }
+    return null;
+  };
+  it('a registration number typed and sent with Enter is read back like one tapped on the keys', () => {
+    const s = sessionAt('field:reg_no', 'en');
+    expect(inputKindFor(s)).toBe('keypad');
+    const sent = press(s, [...'b/2019/04822', 'Backspace', '1', 'Enter']);
+    expect(sent).toBe('B/2019/04821');
+    const p = prepareTurn(s, sent!, { source: 'keypad' });
+    expect(p.fast).toBe(true);
+    expect(p.reason).toBe('keypad');
+    const out = step(s, p.local);
+    expect(out.session.awaiting).toBe('confirm');
+    expect(out.session.pending).toBe('B/2019/04821');
+  });
+  it('a private number keeps the number pad: letters, spaces and dashes are refused, and Enter with nothing typed sends nothing', () => {
+    const f = currentField(sessionAt('field:tenement_no', 'en', PROPERTY))!;
+    // No pack ships a private number today: the tenement number stands in for an Aadhaar or mobile number.
+    const spec = keypadSpec({ ...f, sensitive: true, input: 'keypad' });
+    expect(spec).toEqual({ letters: false, symbols: [] });
+    let v = '';
+    for (const key of [...'98x76 5-43210']) {
+      const k = keypadStroke(spec, { key });
+      if (k?.kind === 'insert') v += k.text;
+      else expect(k, key).toEqual({ kind: 'refuse' });
+    }
+    expect(v).toBe('9876543210');
+    expect(press(sessionAt('field:reg_no', 'en'), ['Enter'])).toBeNull();
   });
 });

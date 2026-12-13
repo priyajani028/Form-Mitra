@@ -62,9 +62,17 @@ export interface CatalogueEntry {
   needs?: Record<Lang, string[]>;
 }
 
+/** A heading of the welcome screen: its card shows the icon (a name from components/Catalogue.tsx), title and one line. */
+export interface Category {
+  id: string;
+  titleKey: string;
+  descriptionKey: string;
+  icon: string;
+}
+
 interface CatalogueFile {
   offices: Office[];
-  categories: { id: string; titleKey: string }[];
+  categories: Category[];
   services: CatalogueEntry[];
 }
 

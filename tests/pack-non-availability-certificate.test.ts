@@ -151,3 +151,35 @@ describe('non-availability certificate, end to end', () => {
     expect(kbAnswer(ID, 'en', 'does the name on my aadhaar have to match?')).toBe('kb.nac.match_aadhaar');
   });
 });
+
+describe('non-availability certificate: the proof fits a birth and a death (QA-10)', () => {
+  const sk = getSkill(ID)!;
+  const proof = sk.documents.find((d) => d.id === 'nac_proof')!;
+  it('lists nothing in its place: the hospital record of a birth was offered even for a death, and the event is asked later', () => {
+    expect(proof.alternatives ?? []).toEqual([]);
+    for (const lang of LANGS) {
+      const o = step(atPapers(lang), { intent: 'doc', text: '', docs: { nac_proof: false } });
+      // The name, the date, the place and a parent's name are read from it: without it the form stops.
+      expect(keys(o)).toEqual(['need.nac_proof', 'stop.no_form', 'stop.handoff', 'gate.timer_note']);
+      expect(texts(o)).not.toMatch(/hospital record of the birth|जन्म का अस्पताल|જન્મનો હૉસ્પિટલ/i);
+    }
+    expect(t('en', 'kb.nac_proof.alt')).not.toMatch(/hospital/i);
+  });
+  it('a paper from the time of a death is the proof itself, in each language', () => {
+    for (const [lang, said] of [['en', 'I have the cremation receipt'], ['hi', 'श्मशान की रसीद है'], ['gu', 'સ્મશાનની પાવતી છે'], ['en', 'I have the hospital record']] as [Lang, string][]) {
+      expect(say(atPapers(lang), said).session.docs, said).toEqual({ nac_proof: true });
+    }
+    // Where to get it names both.
+    expect(t('en', 'doc.where.nac_proof')).toMatch(/birth[\s\S]*death/);
+    expect(t('hi', 'doc.where.nac_proof')).toMatch(/जन्म[\s\S]*मृत्यु/);
+    expect(t('gu', 'doc.where.nac_proof')).toMatch(/જન્મ[\s\S]*મરણ/);
+  });
+  it('is heard by the Hindi word for proof (QA-17): lacking it stops the form', () => {
+    for (const said of ['मेरे पास जन्म या मृत्यु का प्रमाण नहीं है', 'जन्म का प्रमाण नहीं है', 'मृत्यु का प्रमाण नहीं है']) {
+      const o = say(atPapers('hi'), said);
+      expect(o.session.docs, said).toEqual({ nac_proof: false });
+      expect(keys(o), said).toContain('stop.no_form');
+      expect(keys(o), said).not.toContain('docs.which');
+    }
+  });
+});
