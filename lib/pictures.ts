@@ -1,11 +1,11 @@
-import manifest from '../public/docs/index.json';
-import type { SkillDoc } from './types';
-
 /**
  * Pictures of papers, for "show where it is" and the paper tiles.
  * public/docs/index.json maps a picture id to its file (SVG, PNG, JPEG or WebP in public/docs/)
  * and its natural size. Swapping a drawing for a photo is a change to that file only.
+ * A spot on a picture is a WhereBox (lib/types.ts); cleanBox keeps one inside the picture and whereZoom zooms to it.
  */
+import manifest from '../public/docs/index.json';
+import type { SkillDoc, WhereBox } from './types';
 export interface Picture {
   id: string;
   src: string;
@@ -13,8 +13,9 @@ export interface Picture {
   height: number;
 }
 
-/** [left, top, width, height] in percent of the picture. */
-export type Box = [number, number, number, number];
+// TEMP re-export: callers move in the cross-area pass
+// (components/Widgets.tsx names the box type Box; it is WhereBox.)
+export type Box = WhereBox;
 
 type Entry = { file: string; width: number; height: number };
 const PICTURES = manifest as Record<string, Entry>;
@@ -46,7 +47,7 @@ export function pictureOf(documents: SkillDoc[], docId: string): Picture {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Keeps a box inside the picture, whatever a skill file says. */
-export function cleanBox(box: readonly number[]): Box {
+export function cleanBox(box: readonly number[]): WhereBox {
   const n = (i: number) => (Number.isFinite(box[i]) ? box[i] : 0);
   const x = clamp(n(0), 0, 99);
   const y = clamp(n(1), 0, 99);
