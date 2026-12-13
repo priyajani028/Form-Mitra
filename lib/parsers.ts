@@ -1,7 +1,32 @@
+/**
+ * Reading a value out of what was said or typed, one parser per kind of field: a registration number (parseRegNo), a
+ * number read digit by digit (parseDigits), a date (parseDate), an amount in rupees (parseAmount), a name (parseName)
+ * and a short free text (parseText). parseByType picks the parser for a field's type; the engine and the fast path
+ * (lib/turn.ts) call it, and validate every value a model copied out the same way. Numbers said in words come from
+ * lib/numwords.ts, the two spellings of a name from lib/speller.ts. Each parser returns null when the text does not
+ * fit, so the person is asked again rather than a value guessed. Plain code, no model, no network.
+ */
 import type { FieldType, Lang } from './types';
 import { monthNames } from './i18n';
 import { toGujarati, toLatin } from './speller';
 import { amountNumber, isAmbiguousNumber, wordsToDigits } from './numwords';
+
+/** The earliest year a registration number can carry. */
+const REGNO_MIN_YEAR = 1950;
+/** A registration number holds this many digits: the year (4) and the entry (5). */
+const REGNO_DIGITS = 9;
+/** A number read digit by digit (a tenement or connection number) has 4 to 16 digits. */
+const DIGITS_MIN = 4;
+const DIGITS_MAX = 16;
+/** A name is 2 to 60 characters, in at most 5 words. */
+const NAME_MIN_CHARS = 2;
+const NAME_MAX_CHARS = 60;
+const NAME_MAX_WORDS = 5;
+/** The largest amount read, in rupees (100 crore). */
+const AMOUNT_MAX = 1_000_000_000;
+/** A free-text answer is 2 to 80 characters. */
+const TEXT_MIN_CHARS = 2;
+const TEXT_MAX_CHARS = 80;
 
 const GU_DIGITS = '૦૧૨૩૪૫૬૭૮૯';
 const HI_DIGITS = '०१२३४५६७८९';
@@ -17,6 +42,10 @@ export function normalizeDigits(text: string): string {
   return out;
 }
 
+/**
+ * Digit words 0 to 9 in the three languages, for numbers read digit by digit. Sibling number tables: MULTIPLIERS below,
+ * lib/numwords.ts (whole numbers), COUNTS in lib/corrections.ts, COUNT_TOKENS and PAPER_COUNT_TOKENS in lib/intents/.
+ */
 export const WORD_DIGITS: Record<string, string> = {
   zero: '0', oh: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
   'શૂન્ય': '0', 'એક': '1', 'બે': '2', 'ત્રણ': '3', 'ચાર': '4', 'પાંચ': '5', 'છ': '6', 'સાત': '7', 'આઠ': '8', 'નવ': '9',
@@ -46,9 +75,9 @@ export function parseRegNo(text: string): string | null {
       if (!letter) letter = 'B';
     }
   }
-  if (digits.length !== 9) return null;
+  if (digits.length !== REGNO_DIGITS) return null;
   const year = Number(digits.slice(0, 4));
-  if (year < 1950 || year > new Date().getFullYear()) return null;
+  if (year < REGNO_MIN_YEAR || year > new Date().getFullYear()) return null;
   return `${letter || 'B'}/${digits.slice(0, 4)}/${digits.slice(4)}`;
 }
 
@@ -82,7 +111,7 @@ export function parseDigits(text: string): string | null {
     if (m[2] && !/^[,\uFF0C\u060C]+$/.test(m[2])) end();
   }
   end();
-  return best.length >= 4 && best.length <= 16 ? best : null;
+  return best.length >= DIGITS_MIN && best.length <= DIGITS_MAX ? best : null;
 }
 
 const EXTRA_MONTHS: string[][] = [
@@ -134,8 +163,8 @@ export function parseDate(text: string): string | null {
     day = ints[0].n;
     month = ints[1].n;
   }
-  // A year said in two digits ("15-8-19", "15 Aug 19"): the last number, after the day and the month, and only that one
-  // (QA-15). 19 is 2019, unless that is still to come; then 1919.
+  // A year said in two digits ("15-8-19", "15 Aug 19"): the last number, after the day and the month, and only that one.
+  // 19 is 2019, unless that is still to come; then 1919.
   if (!year && day && month) {
     const rest = month && monthAt >= 0 ? ints.filter((x) => x.n !== day || x.at !== ints.find((y) => y.n === day)?.at) : ints.slice(2);
     const yy = rest.length === 1 && rest[0].len === 2 && rest[0].at === toks.length - 1 ? rest[0].n : null;
@@ -169,7 +198,8 @@ const NAME_FILLERS = new Set([
   'નામ', 'છે', 'નું', 'નુ', 'મારું', 'મારુ', 'મારા', 'મારી', 'બાળકનું', 'બાળકના', 'બાળક', 'દીકરાનું', 'દીકરીનું', 'દીકરો', 'દીકરી', 'તેનું', 'એનું', 'છે', 'હતું', 'લખો', 'લખ', 'સાચું', 'ના', 'નહીં', 'નહિ', 'ખોટું', 'માફ', 'કરજો', 'એટલે', 'કે',
   // Hindi
   'नाम', 'है', 'हैं', 'का', 'की', 'के', 'मेरा', 'मेरी', 'मेरे', 'बच्चे', 'बच्चा', 'बच्ची', 'बेटे', 'बेटी', 'बेटा', 'उसका', 'इसका', 'आवेदक', 'लिखो', 'लिखें', 'नहीं', 'ना', 'गलत', 'सही', 'माफ़', 'माफ', 'करना', 'यानी',
-  // thanks said with the name: "Rudra Patel, thank you" (lib/checkin.ts)
+  // thanks said with the name: "Rudra Patel, thank you" (lib/checkin.ts). Sibling thank-you lists: THANKS_TAIL below,
+  // THANKS in lib/checkin.ts, DONE_TAIL and YES_NO_FILLER_TOKENS in lib/intents/.
   'thank', 'thanks', 'you', 'dhanyavad', 'dhanyavaad', 'dhanyawad', 'shukriya', 'aabhar', 'धन्यवाद', 'शुक्रिया', 'आभार', 'આભાર', 'ધન્યવાદ',
 ]);
 
@@ -192,13 +222,12 @@ function stripDateWords(words: string[]): string[] {
   return out;
 }
 
-/** Cleans a spoken or typed name. Returns null if it does not look like a name. */
 /** Sounds of a pause: "uh", "umm", "hmm", "er", "ah", "अं", "हम्म", "ઉમ્મ". */
 const HESITATION = /^(?:u+h+|u+m+|h+m+|hu+m+|e+r+m*|a+h+|m{2,}|अं+|हम्म+|उम्म+|हूँ|અં+|હમ્મ+|ઉમ્મ+)$/iu;
 
 /**
  * A word spelled out letter by letter in a name ("R-U-D-R-A Patel", "R U D R A Patel"): three or more Latin letters, one at
- * a time with dashes or spaces between them, make one word (QA-15). Two stay as they are, as initials do ("R K Patel").
+ * a time with dashes or spaces between them, make one word. Two stay as they are, as initials do ("R K Patel").
  */
 function joinSpelled(words: string[]): string[] {
   const out: string[] = [];
@@ -222,20 +251,24 @@ function joinSpelled(words: string[]): string[] {
   return out;
 }
 
+/** Cleans a spoken or typed name. Returns null if it does not look like a name. */
 export function parseName(text: string): string | null {
-  const cleaned = text.normalize('NFC').replace(/[^\p{L}\p{M}\s.'-]/gu, ' ');
-  let words = cleaned.split(/\s+/).filter(Boolean);
-  words = stripDateWords(text.normalize('NFC').split(/\s+/).filter(Boolean)).join(' ').replace(/[^\p{L}\p{M}\s.'-]/gu, ' ').split(/\s+/).filter(Boolean);
-  // Names spelled out letter by letter: "A A R A V" -> "AARAV"
+  const said = text.normalize('NFC').split(/\s+/).filter(Boolean);
+  let words = stripDateWords(said).join(' ').replace(/[^\p{L}\p{M}\s.'-]/gu, ' ').split(/\s+/).filter(Boolean);
+  // Only single letters, two or more: one word as typed ("A A R A V" -> "AARAV"); joinSpelled needs three in a run.
   if (words.length >= 2 && words.every((w) => /^[A-Za-z]$/.test(w))) words = [words.join('')];
   words = joinSpelled(words);
-  // "uh", "hmm", "अं": a pause, not a name (QA-15). Nothing else left is no name at all.
+  // "uh", "hmm", "अं": a pause, not a name. Nothing else left is no name at all.
   const kept = words.filter((w) => !NAME_FILLERS.has(w.toLowerCase()) && !HESITATION.test(w));
   const name = kept.join(' ').trim();
-  if (name.length < 2 || name.length > 60 || kept.length > 5 || !/\p{L}/u.test(name)) return null;
+  if (name.length < NAME_MIN_CHARS || name.length > NAME_MAX_CHARS || kept.length > NAME_MAX_WORDS || !/\p{L}/u.test(name)) return null;
   return name;
 }
 
+/**
+ * Multipliers of an amount, hundred to crore. MULTIPLIER in lib/numwords.ts is a sibling for dates: only hundred and
+ * thousand, without the plurals ("hundreds", "thousands") and "hazzar".
+ */
 const MULTIPLIERS: Record<string, number> = {
   crore: 10000000, crores: 10000000, karod: 10000000, karor: 10000000, 'કરોડ': 10000000, 'करोड़': 10000000, 'करोड': 10000000,
   lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, laakh: 100000, lakha: 100000, 'લાખ': 100000, 'लाख': 100000,
@@ -254,9 +287,9 @@ const FRACTION_WORDS: Record<string, number> = {
   dhai: 2.5, dhaai: 2.5, adhi: 2.5, adhee: 2.5, 'ढाई': 2.5, 'અઢી': 2.5,
   pauna: 0.75, pono: 0.75, 'पौना': 0.75, 'પોણો': 0.75,
 };
-/** "Half": ½ by itself ("half a lakh", "आधा लाख"), or a half more ("two and a half lakh", "one lakh and a half"). */
 /** "One" in Hindi and Gujarati script, which is also the article "a": an amount only beside another part of it. */
 const ARTICLE_ONE = new Set(['एक', 'એક']);
+/** "Half": ½ by itself ("half a lakh", "आधा लाख"), or a half more ("two and a half lakh", "one lakh and a half"). */
 const HALF = new Set(['half', 'aadha', 'adha', 'aadhaa', 'aadhi', 'आधा', 'आधी', 'आधे', 'અડધો', 'અડધા', 'અડધું', 'adadho', 'adadha', 'addho']);
 /** Words that may stand inside an amount: "and", "a", rupees. */
 const AMOUNT_JOINERS = new Set([
@@ -289,6 +322,15 @@ function amountTok(tk: string, prev?: string): AmountTok {
  * Gujarati), "1 lakh 20" (1,20,000 or 1,00,020?), or a part of a rupee.
  */
 export function parseAmount(text: string): string | null {
+  const { toks, kinds } = amountTokens(text);
+  return sumAmount(toks, kinds);
+}
+
+/**
+ * The words of an amount and what each is to it. "do", "be", "one", "sat" and the article-like "एक" count as numbers only
+ * beside another part of the amount ("do lakh"; not "I do not know").
+ */
+function amountTokens(text: string): { toks: string[]; kinds: AmountTok[] } {
   const toks = normalizeDigits(text)
     .toLowerCase()
     .replace(/(\d),(?=\d)/g, '$1')
@@ -314,6 +356,11 @@ export function parseAmount(text: string): string | null {
     if (kinds[i].kind === 'num' && !(kinds[i] as { digits?: boolean }).digits && alone && !part(i, -1) && !part(i, 1)) kinds[i] = { kind: 'other' };
     if (kinds[i].kind === 'mult' && isAmbiguousNumber(tk) && !part(i, -1)) kinds[i] = { kind: 'other' };
   });
+  return { toks, kinds };
+}
+
+/** The amount the words add up to, as digits, or null when they cannot be read for sure (see parseAmount). */
+function sumAmount(toks: string[], kinds: AmountTok[]): string | null {
   let total = 0;
   let cur = 0;
   let curSet = false;
@@ -401,7 +448,7 @@ export function parseAmount(text: string): string | null {
   if (curSet && !hundreds && smallest !== Infinity && smallest >= 100000 && cur > 0 && cur < 1000) return null;
   const n = total + cur;
   const rounded = Math.round(n);
-  if (!Number.isFinite(n) || n < 0 || n > 1_000_000_000 || Math.abs(n - rounded) > 0.01) return null;
+  if (!Number.isFinite(n) || n < 0 || n > AMOUNT_MAX || Math.abs(n - rounded) > 0.01) return null;
   return String(rounded);
 }
 
@@ -416,7 +463,7 @@ export function groupIndian(digits: string): string {
 
 const TEXT_FILLERS = new Set(['for', 'is', 'the', 'its', "it's", 'it', 'purpose', 'reason', 'a', 'an', 'to', 'માટે', 'છે', 'હેતુ', 'के', 'लिए', 'है', 'उद्देश्य', 'mate', 'liye']);
 
-/** Thanks at the end of an answer ("school admission, thank you", "..., ધન્યવાદ"): not part of it. */
+/** Thanks at the end of an answer ("school admission, thank you", "..., ધન્યવાદ"): not part of it. Sibling lists: NAME_FILLERS. */
 const THANKS_TAIL = /[\s,.!]*(?:(?:thank\s*you|thanks|thank\s*u|dhanyavaa?d|dhanyawaa?d|shukriya|aabhar|धन्यवाद|शुक्रिया|आभार|આભાર|ધન્યવાદ)(?:\s+(?:so\s+much|a\s+lot|very\s+much|ji|जी|જી))?[\s,.!]*)+$/iu;
 
 /** A short free-text answer such as the purpose of a certificate. */
@@ -429,7 +476,7 @@ export function parseText(text: string): string | null {
     .filter(Boolean);
   const kept = words.filter((w, i) => !(i === 0 && TEXT_FILLERS.has(w.toLowerCase())));
   const out = kept.join(' ').trim();
-  return out.length >= 2 && out.length <= 80 ? out : null;
+  return out.length >= TEXT_MIN_CHARS && out.length <= TEXT_MAX_CHARS ? out : null;
 }
 
 export interface Parsed {
@@ -445,27 +492,28 @@ export function nameForms(text: string): { latin: string; local: string } {
   return { latin: toLatin(text), local: toGujarati(text) };
 }
 
-export function parseByType(type: FieldType, text: string): Parsed | null {
-  if (type === 'regno') {
-    const v = parseRegNo(text);
-    return v ? { value: v } : null;
-  }
-  if (type === 'date') {
-    const v = parseDate(text);
-    return v ? { value: v } : null;
-  }
-  if (type === 'amount') {
-    const v = parseAmount(text);
-    return v ? { value: v } : null;
-  }
-  if (type === 'text') {
-    const v = parseText(text);
-    return v ? { value: v } : null;
-  }
-  if (type === 'digits') {
-    const v = parseDigits(text);
-    return v ? { value: v } : null;
-  }
+/** A parser that gives a plain value, with no spellings. */
+const plain = (parse: (text: string) => string | null) => (text: string): Parsed | null => {
+  const v = parse(text);
+  return v ? { value: v } : null;
+};
+
+/** A name, with both its spellings. */
+function parseNameValue(text: string): Parsed | null {
   const v = parseName(text);
   return v ? { value: v, ...nameForms(v) } : null;
+}
+
+const PARSERS: Record<FieldType, (text: string) => Parsed | null> = {
+  regno: plain(parseRegNo),
+  date: plain(parseDate),
+  amount: plain(parseAmount),
+  text: plain(parseText),
+  digits: plain(parseDigits),
+  person_name: parseNameValue,
+};
+
+/** The value of a field of this type in the text, or null. A type it does not know is read as a name. */
+export function parseByType(type: FieldType, text: string): Parsed | null {
+  return (PARSERS[type] ?? parseNameValue)(text);
 }
