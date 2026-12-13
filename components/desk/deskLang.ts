@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/lib/types';
+import { isLang } from '@/lib/i18n';
 
 /**
  * The counter screens' language, kept on this device (it is a setting, not personal data). English unless chosen.
@@ -10,7 +11,7 @@ const KEY = 'formmitra.deskLang';
 export function savedDeskLang(): Lang {
   try {
     const v = window.localStorage.getItem(KEY);
-    return v === 'gu' || v === 'hi' || v === 'en' ? v : 'en';
+    return isLang(v) ? v : 'en';
   } catch {
     return 'en';
   }

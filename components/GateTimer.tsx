@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { clockText, crossedMark } from '@/lib/printpage';
+import { clockText, crossedMark } from '@/lib/countdown';
 import { CountdownRing } from './CountdownRing';
 import './GateTimer.css';
 

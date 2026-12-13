@@ -4,7 +4,7 @@ import { t } from './i18n';
 /**
  * The countdown back to the welcome screen, on the print and token pages (and after a failed rule check, lib/gatestop.ts).
  * Pure: a deadline on the wall clock that each event moves (startCountdown, nextCountdown, restoreCountdown), the time
- * left (remainingMs, secondsLeft, clockText) and the moments it is announced (crossedMark). components/usePrintCountdown.ts
+ * left (remainingMs, secondsLeft, clockText) and the moments it is announced (crossedMark). components/hooks/usePrintCountdown.ts
  * runs it; lib/tabStorage.ts keeps it in sessionStorage so a reload resumes it.
  */
 

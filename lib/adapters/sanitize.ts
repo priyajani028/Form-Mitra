@@ -4,7 +4,8 @@
  * parsed reply (parseJson) before anything reaches the browser.
  */
 import { isFaqId, OFF_TOPIC, saidAsWritten } from '../faq';
-import { READY_SKILLS, catalogueEntry, getSkill, paperKind } from '../skills';
+import { catalogueEntry, MAX_FORM_CHOICES } from '../catalogue';
+import { READY_SKILLS, getSkill, paperKind } from '../skills';
 import { isLlmIntent, isQuestionIntent } from '../modelReply';
 import type { FaqId, Lang } from '../types';
 import { guardAck, guardAnswer } from './guards';
@@ -18,9 +19,8 @@ export const EXTRA_HOSTS = [...ACK_INTENTS, 'change'];
 /** At most this many change targets are kept from one sentence. */
 export const CHANGE_MAX_TARGETS = 3;
 
-/** The longest value kept, and the most forms kept from "choices". */
+/** The longest value kept. The most forms kept from "choices" is MAX_FORM_CHOICES (lib/catalogue.ts). */
 const VALUE_MAX_CHARS = 80;
-const MAX_CHOICES = 3;
 
 /** The model's text answer as JSON, or null when it is not JSON. */
 export function parseJson(text: string | undefined): unknown {
@@ -78,7 +78,7 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
     for (const [k, v] of Object.entries(r.docs as Record<string, unknown>)) if (docIds.has(k) && typeof v === 'boolean') docs[k] = v;
   }
   const service = typeof r.service === 'string' && catalogueEntry(r.service) ? r.service : '';
-  const offered = Array.isArray(r.choices) ? Array.from(new Set(r.choices.filter((x): x is string => typeof x === 'string' && !!catalogueEntry(x)))).slice(0, MAX_CHOICES) : [];
+  const offered = Array.isArray(r.choices) ? Array.from(new Set(r.choices.filter((x): x is string => typeof x === 'string' && !!catalogueEntry(x)))).slice(0, MAX_FORM_CHOICES) : [];
   // "Off the forms" is a question's prepared line (lib/faq.ts OFF_TOPIC): with any other label it means nothing, so it is dropped.
   const faq = isFaqId(r.faq) && (r.faq !== OFF_TOPIC || intent === 'question') ? r.faq : '';
   const supplied = sourcesFor(skill?.id ?? null, lang);

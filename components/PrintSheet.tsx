@@ -1,7 +1,7 @@
 import type { Session, Skill } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { checklist, rowDisplay } from '@/lib/engine';
-import { paperNoteKey } from '@/lib/printpage';
+import { paperNoteKey } from '@/lib/submit/papers';
 import { insteadLabel } from '@/lib/papers';
 
 /** A checklist row; `optional` marks a paper that is only needed if the person has it. */

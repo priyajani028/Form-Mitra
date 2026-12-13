@@ -46,7 +46,7 @@ const ASK_START = new Set(['what', "what's", 'how', 'where', 'when', 'which', 'w
 export const LEAD = new Set(['but', 'and', 'so', 'then', 'ok', 'okay', 'yes', 'no', 'haan', 'ha', 'han', 'hmm', 'also', 'wait', 'sorry', 'sir', 'madam', 'please', 'achha', 'accha', 'acha', 'ji', 'tell', 'me']);
 /** Question phrases that may stand anywhere: "yes, but can I do it online", "the name, is it needed". */
 // "Is there", "are there" ask only where a part starts ("is there a fee?"; ASK_START): "all three are there" says they are.
-const ASK_PHRASES = ['can i', 'do i', 'is it', 'is this', 'is that', 'is my', 'are you', 'will i', 'will it', 'will you', 'will a', 'will an', 'will the', 'will this', 'will that', 'will my', 'would a', 'would the', 'would this', 'would that', 'would it', 'should i', 'can you', 'do you', 'can someone', 'can my', 'does it', 'what if', 'how much', 'how many', 'how long', 'tell me',
+const QUESTION_OPENER_PHRASES = ['can i', 'do i', 'is it', 'is this', 'is that', 'is my', 'are you', 'will i', 'will it', 'will you', 'will a', 'will an', 'will the', 'will this', 'will that', 'will my', 'would a', 'would the', 'would this', 'would that', 'would it', 'should i', 'can you', 'do you', 'can someone', 'can my', 'does it', 'what if', 'how much', 'how many', 'how long', 'tell me',
   'શા માટે', 'શાના માટે', 'શું કામ', 'किस लिए'];
 
 /**
@@ -67,7 +67,7 @@ function partAsks(part: string): boolean {
   const head = toks.find((tk) => !LEAD.has(tk));
   if (head && ASK_START.has(head)) return true;
   const joined = ` ${toks.join(' ')} `;
-  return ASK_PHRASES.some((p) => joined.includes(` ${p} `));
+  return QUESTION_OPENER_PHRASES.some((p) => joined.includes(` ${p} `));
 }
 
 /**

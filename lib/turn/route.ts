@@ -1,5 +1,5 @@
 /**
- * Routing one turn: hides private numbers, labels the sentence with the offline rules (lib/intents.ts), and decides whether
+ * Routing one turn: hides private numbers, labels the sentence with the offline rules (lib/intents), and decides whether
  * code answers it at once (the fast path, routeTurn) or the model is needed, with a reason code for the turn log.
  * Entry points: prepareTurn() for each sentence, stepCode() for where the conversation is.
  */

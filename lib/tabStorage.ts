@@ -6,7 +6,7 @@ import type { Countdown } from './countdown';
  * What this tab keeps in sessionStorage between the screens, and how it goes: the session (SESSION_KEY), the one-time
  * "Go back to edit" flag (RESUME_KEY), the print page's countdown (COUNTDOWN_KEY) and the counter's submission id
  * (SUBMIT_KEY, lib/submit/send.ts). wipeStored removes all four. Nothing here changes the conversation: a resumed session
- * goes back to the review through reopenReview in lib/engine.ts.
+ * goes back to the review through reopenReview in lib/engine/step.ts.
  */
 
 export const SESSION_KEY = 'formmitra.session';

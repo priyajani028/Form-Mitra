@@ -1,7 +1,7 @@
 /*
  * The offline rules that turn a sentence into an intent and its details. Every turn is labelled here first
- * (prepareTurn in lib/turn.ts): the label decides whether a model is needed, and stands when there is no model or it
- * fails. lib/turn.ts and lib/engine.ts also call the helpers below (plainYesNo, pureCommand, sendCheck, docsFromText…).
+ * (prepareTurn in lib/turn/route.ts): the label decides whether a model is needed, and stands when there is no model or it
+ * fails. lib/turn/ and lib/engine/ also call the helpers below (plainYesNo, pureCommand, sendCheck, docsFromText…).
  *
  * localInterpret is the entry point. In order: a check-in, a "wait" at the start, "what if I don't have X?", an answer
  * and a question in one sentence, then interpretOne (see there). The first rule that gives a reading wins.
@@ -9,12 +9,15 @@
  * The word lists live beside their rules: ./yesno.ts, ./commands.ts, ./review.ts, ./fields.ts, ./papers-said.ts,
  * ./questions.ts, ./forms.ts. The end of a list's name says how it is matched (./text.ts): _TOKENS whole words,
  * _PHRASES anywhere, _TERMS Latin whole words and Gujarati or Devanagari anywhere, _PATTERN(S) regular expressions.
+ * The two exceptions (the repeat, slow and back commands, and CANCEL_TERMS) say so at their lists.
  */
 
 import type { Interp, Skill, Step } from '../types';
-import { routeRequest } from '../skills';
-import { askingParts, asksInWords, COUNTER_FAQ, faqTopic, isCheckIn, looksLikeQuestion, matchFaq, sentenceParts } from '../faq';
+import { routeRequest } from '../catalogue';
+import { askingParts, asksInWords, looksLikeQuestion, sentenceParts } from '../asking';
+import { COUNTER_FAQ, faqTopic, isCheckIn, matchFaq } from '../faq';
 import { KB_EXTRA, kbMatch } from '../kb';
+import { QUESTION_INTENTS } from '../modelReply';
 import { allKinds, kindsHeard } from '../papers';
 import { mentionsNamePart } from '../corrections';
 import { aboutHearing, checkIn, checkInOf, noWord, notUnderstood, untagged, waitOpener } from '../checkin';
@@ -63,7 +66,7 @@ export function localInterpret(text: string, ctx: IntentCtx): Interp {
   const rest = ctx.step === 'PRINT' ? null : waitOpener(raw, { nameField: ctx.nameField });
   if (rest) return localInterpret(rest, ctx);
   // "What if I don't have the Aadhaar?": a question about that paper at any step of a form, never a no, a paper said missing
-  // or a value (lib/engine.ts answers it and changes nothing).
+  // or a value (lib/engine/alternatives.ts answers it and changes nothing).
   const ifLacking = ctx.step === 'WELCOME' || ctx.step === 'PRINT' ? null : lackingAsked(raw, ctx.skill);
   if (ifLacking) return { text: raw, intent: 'question', faq: 'docs', doc: ifLacking };
   const said = answerAndQuestion(raw, ctx) ?? interpretOne(raw, ctx);
@@ -90,7 +93,7 @@ const PLAIN_ANSWERS = new Set(['yes', 'no', 'doc', 'partial', 'dont_have', 'skip
  * wajah se awaaz kat rahi hai") read as a yes, a no or "I have the papers" by its "hai", "che" or "na". It is none of
  * them: it goes to the model, or offline to "I didn't catch that", with nothing changed. A bare yes or no said with one
  * ("haan, meri awaaz phone se aa rahi hai?") is not taken either, as with a check-in; an answer with words of its own
- * said with one ("sab hai, awaaz aa rahi hai?") is kept. Names and free texts: questionInValue in lib/engine.ts.
+ * said with one ("sab hai, awaaz aa rahi hai?") is kept. Names and free texts: questionInValue in lib/engine/questions.ts.
  */
 function hearingTakenAsAnswer(i: Interp, raw: string): boolean {
   if (!PLAIN_ANSWERS.has(i.intent) || !aboutHearing(raw)) return false;
@@ -120,8 +123,8 @@ function checkInSaid(raw: string, ctx: IntentCtx): Interp | null {
 
 /* ---- an answer and a question in one sentence ---- */
 
-/** Readings that ask: the question part of a sentence must be one of these. */
-const ASKING = new Set(['question', 'why', 'what', 'where']);
+/** Readings that ask (QUESTION_INTENTS): the question part of a sentence must be one of these. */
+const ASKING = new Set<string>(QUESTION_INTENTS);
 /** Words that are no answer on their own, where a value is asked for: "okay, what is this?" is only a question. */
 const NO_VALUE_TOKENS = new Set([
   'ok', 'okay', 'hmm', 'hm', 'sir', 'madam', 'maam', 'please', 'sorry', 'wait', 'hello', 'hi', 'achha', 'accha', 'acha', 'theek', 'thik', 'bhai', 'ben', 'ji', 'so', 'and', 'also', 'but', 'then',

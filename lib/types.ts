@@ -11,6 +11,8 @@ export type Step = 'WELCOME' | 'REQUEST' | 'GATES' | 'DOCS' | 'FIELDS' | 'REVIEW
  * from the session, so the engine never has to know about them (see faceFor in lib/screen.ts).
  */
 export type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'confused' | 'hello' | 'asking' | 'pointing' | 'thumbs';
+/** What the conversation is doing right now: waiting, listening, working out what was said, or speaking. */
+export type Phase = 'idle' | 'listening' | 'processing' | 'speaking';
 export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text' | 'digits';
 
 export interface SkillField {
@@ -274,7 +276,7 @@ export type FaqId = (typeof FAQ_IDS)[number];
 
 /**
  * The model's acknowledgement, chosen by id from a fixed list and said from i18n `ack.<id>`: never the
- * model's own words, so it can carry no name, value, fee or verdict, and its audio can be cached. See ACK_IDS in lib/llm.ts.
+ * model's own words, so it can carry no name, value, fee or verdict, and its audio can be cached. See ACK_IDS in lib/modelReply.ts.
  */
 export type AckId = 'ok' | 'thanks' | 'got_it' | 'noted' | 'good';
 

@@ -32,7 +32,7 @@ describe('doctor --routing', () => {
     expect(() => sessionAt('field:nope', 'en')).toThrow();
   });
   it('is reachable from npm run doctor, with no key', () => {
-    const doctor = readFileSync(new URL('../scripts/check-keys.mjs', import.meta.url), 'utf8');
+    const doctor = readFileSync(new URL('../scripts/doctor.mjs', import.meta.url), 'utf8');
     expect(doctor).toContain("process.argv.includes('--routing')");
     expect(doctor).toContain('./doctor-routing.ts');
     // It runs before anything reads a key or calls a vendor.

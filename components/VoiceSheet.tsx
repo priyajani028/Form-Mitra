@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { PACES, voicesFor, type Pace } from '@/lib/voices';
+import { PACES, voicesFor, type Pace } from '@/lib/voiceCatalog';
 import Mitra from './Mitra';
 import {
   browserVoices, getHealth, getVoicePrefs, onBrowserVoicesChanged, previewVoice, setVoicePrefs, stopSpeaking, type BrowserVoiceInfo,
@@ -51,7 +51,7 @@ interface Row {
 
 /**
  * Voice settings: pick a voice for the current language and a speed, and hear a sample first.
- * With the Sarvam key on, lists the voices from lib/voices.ts; without it, this device's own voices.
+ * With the Sarvam key on, lists the voices from lib/voiceCatalog.ts; without it, this device's own voices.
  * The choice is saved on this device only.
  */
 export default function VoiceSheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {

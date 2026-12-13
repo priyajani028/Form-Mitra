@@ -47,7 +47,3 @@ export function paperKind(id: string | null | undefined): PaperKind | null {
   if (!id) return null;
   return PAPER_KINDS.find((k) => k.id === id) ?? null;
 }
-
-// TEMP re-export: callers move in the cross-area pass
-// (It makes an import cycle with lib/catalogue.ts, which reads SKILLS. That is safe: neither uses the other's values while loading.)
-export { CATALOGUE, catalogueEntry, routeRequest, type CatalogueEntry } from './catalogue';

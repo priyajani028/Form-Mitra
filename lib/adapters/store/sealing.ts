@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import type { Lang } from '../../types';
 import { contentMacs, keyringFrom, randomKeyring, seal, SealError, unseal, type Keyring } from '../../seal';
 import { PAPER_STATUSES, type CleanSubmission, type PaperRecord, type StoredAnswer } from '../../submit';
-import { isLang, isObj } from '../../submit/check';
+import { isLang } from '../../i18n';
+import { isObj } from '../../submit/check';
 
 /**
  * The store's side of encryption at rest (lib/seal.ts), the only file of the store that imports it. Everything about the

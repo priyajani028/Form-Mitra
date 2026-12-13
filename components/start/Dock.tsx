@@ -4,9 +4,8 @@
  * Elsewhere: the mic with its label, No and Yes beside it at a yes / no question (or the keypad's button at a registration
  * number), and the typing box's button in the corner.
  */
-import type { Lang } from '@/lib/types';
+import type { Lang, Phase } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import type { Phase } from '@/lib/screen';
 import Waveform from '@/components/Waveform';
 import { PillButton, RoundButton } from '@/components/ui';
 import { CheckIcon, GridIcon, KeyboardIcon, MicIcon, PrintIcon, SendIcon, SpeakerIcon, XIcon } from '@/components/Icons';

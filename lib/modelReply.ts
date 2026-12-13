@@ -4,6 +4,7 @@
  * the reply from /api/interpret for shape in the browser. No vendor code and no key: safe to import from the engine and
  * from client components.
  */
+import { MAX_FORM_CHOICES } from './catalogue';
 import { isFaqId } from './faq';
 import type { AckId, FaqId, Interp } from './types';
 
@@ -37,7 +38,7 @@ export const ACK_IDS: readonly AckId[] = ['ok', 'thanks', 'got_it', 'noted', 'go
 export const isAckId = (v: unknown): v is AckId => typeof v === 'string' && (ACK_IDS as readonly string[]).includes(v);
 
 /** The longest string the browser keeps from each part of a reply, and the most items of each list. */
-const REPLY_LIMITS = { intent: 20, value: 80, alt: 40, service: 60, ack: 40, answer: 400, sources: 6, choices: 3 } as const;
+const REPLY_LIMITS = { intent: 20, value: 80, alt: 40, service: 60, ack: 40, answer: 400, sources: 6, choices: MAX_FORM_CHOICES } as const;
 
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
 const strings = (v: unknown, n: number): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, n) : []);

@@ -317,14 +317,14 @@ function measureStage({ stage, wide, pWalk, screen, greet, rest }: StageElements
   const size = () => ({ w: wide.clientWidth, h: wide.clientHeight });
   const cams = () => {
     const { w, h } = size();
-    // 1 · On her in the queue, where her eye-level walking pose stood, so the dissolve keeps her in place.
+    // Frame 0: on her in the queue, where her eye-level walking pose stood, so the dissolve keeps her in place.
     const at = rel(pWalk, stage);
     const c0 = aim(w, h, mid(ART['hall-queue-spot'].box), 2.2, { x: at.x + at.w / 2, y: at.y + at.h / 2 });
-    // 2 · The end of the glide: the stand and the floor before it, well left of the words (the greeting fits between).
+    // Frame 1: the end of the glide: the stand and the floor before it, well left of the words (the greeting fits between).
     const c1 = aim(w, h, { x: 0.64, y: 0.62 }, 1.35, { x: w * 0.3, y: h * 0.55 });
-    // 3 · Pushed in on her at the stand.
+    // Frame 2: pushed in on her at the stand.
     const c2 = aim(w, h, { x: 0.648, y: 0.58 }, 3, { x: w * 0.32, y: h * 0.55 });
-    // 4 · The stand's screen over the screen in her hands (same centre, same area).
+    // Frame 3: the stand's screen over the screen in her hands (same centre, same area).
     const to = rel(screen, stage);
     const [, , gw, gh] = ART['hall-stand'].box;
     const cover = Math.max(w, h * WIDE_AR);

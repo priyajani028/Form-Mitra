@@ -1,19 +1,19 @@
 import type { Lang } from '../types';
-import { asksInWords } from '../faq';
+import { asksInWords } from '../asking';
 import { lower, tokenize, has, wordHit, saysAny, phraseToks, holdsPhrase } from './text';
 import { askKind } from './questions';
 import { CHANGE_PHRASES, CHANGE_TOKENS } from './fields';
 
 /*
  * Commands and handoffs: repeat, slowly, back, skip, spell, start again, a language asked for, the desk helper, "I said
- * it wrong" at a rule question, and a language Mitra does not speak. pureCommand is a fast path in lib/turn.ts: a sentence
+ * it wrong" at a rule question, and a language Mitra does not speak. pureCommand is a fast path in lib/turn/route.ts: a sentence
  * that is only a command needs no model call.
  */
 
 /*
- * Repeat, slowly and back. As commands (commandIn) they are matched as whole words in a row, never inside a word: ધીરેન,
- * धीरेंद्र and ફરીદા are names, not "slowly" or "again", and "Backer" is not "back". commandWords and takesBackAnswer
- * find them anywhere in the sentence.
+ * Repeat, slowly and back. As commands (commandIn) they are matched as whole words in a row (holdsPhrase, unlike other
+ * _PHRASES lists), never inside a word: ધીરેન, धीरेंद्र and ફરીદા are names, not "slowly" or "again", and "Backer" is not
+ * "back". commandWords and takesBackAnswer find them anywhere in the sentence.
  */
 const REPEAT_PHRASES = ['repeat', 'again', 'once more', 'phir se', 'fir se', 'phirse', 'firse', 'dobara', 'dubara', 'fari', 'farithi', 'दोबारा', 'दुबारा', 'फिर से', 'फ़िर से', 'फिरसे', 'ફરી', 'ફરીથી', 'ફરીવાર'];
 const SLOW_PHRASES = ['slow', 'slowly', 'slower', 'dheere', 'dhire', 'dheeme', 'dhime', 'धीरे', 'ધીમે', 'ધીમેથી', 'ધીરે', 'ધીરેથી'];
@@ -52,7 +52,7 @@ export function commandIn(toks: string[], nameField = false): 'repeat' | 'slow' 
 /**
  * The command the sentence gives when it holds nothing but a command and the words that go with one: "repeat", "please say
  * it again", "थोड़ा धीरे बोलिए", "પાછળ જાઓ". Null for anything with other content ("ધીરેન પટેલ", "go back to the name").
- * These are the commands the app answers with no model call (lib/turn.ts).
+ * These are the commands the app answers with no model call (lib/turn/route.ts).
  */
 export function pureCommand(text: string): 'repeat' | 'slow' | 'back' | null {
   const toks = tokenize(text);

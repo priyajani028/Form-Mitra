@@ -16,11 +16,6 @@ import { checkIn } from './checkin';
 import { hears, looksLikeQuestion, tokensOf } from './asking';
 import { offTopicHits } from './offtopic';
 
-// TEMP re-export: callers move in the cross-area pass
-export { askingParts, asksInWords, looksLikeQuestion, sentenceParts } from './asking';
-// TEMP re-export: callers move in the cross-area pass
-export { asksFor, LIKING_SAID, OFF_TOPIC_NAMES, offTopicHits } from './offtopic';
-
 /**
  * Check-ins said to Mitra herself (lib/checkin.ts): a short, fixed reply, then the question that was waiting again. Said
  * exactly as written, like the counter's answers, so the line is always the same (and its audio can be kept), and never
@@ -234,7 +229,7 @@ export function faqSays(lang: Lang, skill: Skill | null, id: FaqId, serviceId?: 
 }
 
 /**
- * The prepared answers a model may reword for this form, filled in, by key (lib/adapters/sources.ts). The papers and the
+ * The prepared answers a model may reword for this form, filled in, by key (lib/adapters/citableTexts.ts). The papers and the
  * rule questions need a chosen form; the COUNTER_FAQ answers are never offered.
  */
 export function citableFaq(lang: Lang, skill: Skill | null): Say[] {

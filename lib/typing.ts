@@ -1,4 +1,4 @@
-import type { Session, SkillField } from './types';
+import type { Phase, Session, SkillField } from './types';
 import type { TurnSource } from './turn';
 import { currentField, expectsInput } from './engine';
 import { keypadOnly } from './privacy';
@@ -41,7 +41,7 @@ export function keyboardAfterSend(source: TurnSource, keyboard: boolean): boolea
  * the mic is idle), but not while a sent answer is being worked on ('processing'), when the only speech is the holding line
  * ("Okay…"): cutting it would let the reply open with a second acknowledgement.
  */
-export function keyStopsSpeech(phase: 'idle' | 'listening' | 'processing' | 'speaking'): boolean {
+export function keyStopsSpeech(phase: Phase): boolean {
   return phase !== 'processing';
 }
 

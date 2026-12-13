@@ -108,7 +108,7 @@ function GateCard({ lang, failKey, helper, secs, onAct, onBack, onRestart }: {
 }
 
 /**
- * Stopped at a paper the form cannot be done without (lib/engine.ts paperStop): the paper's picture and name, why it is needed
+ * Stopped at a paper the form cannot be done without (lib/engine/view.ts paperStop): the paper's picture and name, why it is needed
  * and that the form cannot be filled without it, then every way on (see StopCard); "I have it after all" brings the paper
  * back and the papers step goes on.
  */

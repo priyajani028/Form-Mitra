@@ -276,7 +276,7 @@ describe('FORM_DATA_KEY', () => {
   });
 
   it('npm run doctor checks it with the same rule (scripts/check-keys.mjs keeps a copy)', () => {
-    const doctor = readFileSync(new URL('../scripts/check-keys.mjs', import.meta.url), 'utf8');
+    const doctor = readFileSync(new URL('../scripts/doctor.mjs', import.meta.url), 'utf8');
     expect(doctor).toContain(`const FORM_DATA_KEY_RE = ${FORM_DATA_KEY_RE.toString()};`);
     expect(doctor).toMatch(/new Set\(bytes\)\.size < 16/);
   });

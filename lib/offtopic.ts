@@ -4,7 +4,8 @@
  * question that was waiting again.
  *
  * offTopicHits lists the off-topic words a sentence holds (LIKING_SAID for a liking said); asksFor says whether it asks for
- * something to be done or told. lib/intents.ts weighs the two against what the sentence says about the form.
+ * something to be done or told. offTopic (lib/intents/forms.ts) weighs the two against what the sentence says about the
+ * form.
  */
 import { hears, LATIN, LEAD, sentenceParts, tokensOf } from './asking';
 

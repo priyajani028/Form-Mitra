@@ -1,10 +1,10 @@
-import type { FieldType, Mood, Say, Session, Skill, SkillField } from './types';
+import type { FieldType, Mood, Phase, Say, Session, Skill, SkillField } from './types';
 import { currentField, missingFields, skillOf } from './engine';
 import { keypadOnly } from './privacy';
 
 /**
  * Pure helpers that turn the session into what the screen shows. Nothing here changes state:
- * that happens only in lib/engine.ts.
+ * that happens only in lib/engine/.
  */
 
 /**
@@ -92,9 +92,6 @@ export function stageIndex(s: Session): number {
       return at('print');
   }
 }
-
-/** What the conversation is doing right now: waiting, listening, working out what was said, or speaking. */
-export type Phase = 'idle' | 'listening' | 'processing' | 'speaking';
 
 /**
  * The text key of the mic's label: what Mitra is doing, or what a tap on the mic does ("Say yes or no" at a yes / no

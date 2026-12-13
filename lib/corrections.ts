@@ -3,17 +3,13 @@
  * Pure functions with no state: the engine decides what to do with the result, and the person still says yes to it.
  * Works offline in Gujarati, Hindi, English and mixes; a model is never needed.
  */
-import type { NameSpot } from './types';
+import type { NameSpot, SpelledValue } from './types';
 import { detectScript, gujaratiToDevanagari, spellLetters, toGujarati, toLatin, type Script } from './speller';
 import { monthFromToken, normalizeDigits, parseDate, parseName } from './parsers';
 import { wordsToDigits } from './numwords';
 
 /** A name, or one word of it, in the three forms the app keeps: as said (any script), English capitals, Gujarati. */
-export interface NameValue {
-  value: string;
-  latin: string;
-  local: string;
-}
+export type NameValue = Required<SpelledValue>;
 
 export type NameCorrection =
   /** The name changed. `changed` holds the new words, to spell back to the person. */

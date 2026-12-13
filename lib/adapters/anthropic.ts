@@ -119,7 +119,7 @@ export function systemBlocks(ctx: Pick<InterpretContext, 'lang' | 'skillId'>, tt
 }
 
 /**
- * Whether a yes or no is expected, from the step and what is awaited: lib/engine.ts expectsYesNo without its blocked and
+ * Whether a yes or no is expected, from the step and what is awaited: lib/engine/view.ts expectsYesNo without its blocked and
  * switch-offer cases, which the browser does not send.
  */
 const expectsYesNoAt = (step: string, awaiting: string) => ['REQUEST', 'GATES', 'DOCS', 'REVIEW'].includes(step) || (step === 'FIELDS' && awaiting === 'confirm');

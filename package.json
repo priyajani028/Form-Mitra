@@ -2,6 +2,7 @@
   "name": "form-mitra",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -11,7 +12,7 @@
     "test": "vitest run",
     "eval": "vitest run tests/eval.test.ts",
     "prepare": "node scripts/setup-hooks.mjs",
-    "doctor": "node scripts/check-keys.mjs",
+    "doctor": "node scripts/doctor.mjs",
     "hash-password": "node scripts/hash-password.mjs",
     "check:chunks": "node scripts/check-chunks.mjs",
     "landing:images": "node scripts/landing-images.mjs"

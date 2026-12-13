@@ -9,14 +9,12 @@
 import { getAdapters } from '@/lib/adapters';
 import { isLang } from '@/lib/i18n';
 import { rateLimited } from '@/lib/rateLimit';
-import { clientIp, errorResponse, timed } from '@/lib/server';
+import { clientIp, errorResponse, ID_MAX_CHARS, timed } from '@/lib/server';
 import { longNumbersAllowed, maskPrivateNumbers } from '@/lib/privacy';
 
 export const dynamic = 'force-dynamic';
 const MAX_BYTES = 2_000_000;
 const ALLOWED = new Set(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/mpeg', 'audio/wav', 'audio/x-wav']);
-/** The longest skill or field id read from the form. */
-const ID_MAX_CHARS = 60;
 
 async function post(req: Request) {
   if (rateLimited('stt', clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });

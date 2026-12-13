@@ -3,7 +3,7 @@
  * The conversation's turn loop on /start: listen → handleText → apply, and round again.
  *
  * - `listen()` opens the microphone and hands what was heard to `handleText()`.
- * - `handleText()` hides private numbers, asks the model when the offline rules cannot decide (lib/turn.ts), and lets the
+ * - `handleText()` hides private numbers, asks the model when the offline rules cannot decide (lib/turn), and lets the
  *   engine take the turn; typed text and taps start here too.
  * - `apply()` shows and says the engine's reply, then listens again, opens the keypad or waits (lib/typing.ts afterSpeech).
  *
@@ -12,26 +12,22 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import type { useRouter } from 'next/navigation';
-import type { Interp, Mood, Out, Say, Session } from '@/lib/types';
+import type { Interp, Mood, Out, Phase, Say, Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { clientAbortMs, silenceMsFor } from '@/lib/thresholds';
 import { turnLog } from '@/lib/turnlog';
-import { afterHold, asksModel, HOLD_AFTER_MS, interpretTurn, prepareTurn, stepCode, type TurnSource } from '@/lib/turn';
+import { afterHold, asksModel, HOLD_AFTER_MS, interpretTurn, prepareTurn, stepCode, warmModel, type TurnSource } from '@/lib/turn';
 import { askedAgain, currentField, expectsInput, expectsYesNo, newSession, step } from '@/lib/engine';
 import { clearSpeechCache, getHealth, listen as listenOnce, prefetchSpeech, speakAll, speakHold, stopListening, stopSpeaking, type ListenResult } from '@/lib/voice';
 import { MASK, keypadOnly, maskPrivateNumbers } from '@/lib/privacy';
-import { warmModel } from '@/lib/llm';
-import type { Phase } from '@/lib/screen';
 import { afterSpeech, listensNow } from '@/lib/typing';
-import { wipeStored } from '@/lib/printpage';
+import { SESSION_KEY, wipeStored } from '@/lib/tabStorage';
 import { markService } from '@/lib/status';
 import { breakers } from '@/lib/breaker';
 import { viewTransition } from '@/components/Motion';
 import { asksAlts, paperAfterTurn, type PaperOpen } from '@/components/PaperPanel';
 import { ackLines, holdLine } from './lines';
 
-/** Where the session is kept for a reload (the same key as lib/printpage.ts SESSION_KEY). */
-const SESSION_KEY = 'formmitra.session';
 /** What was heard stays on screen this long once Mitra starts her reply. */
 const HEARD_CLEAR_MS = 1800;
 /**
@@ -202,7 +198,7 @@ export function useTurnLoop({ router, setPaper, setNotice }: TurnLoopDeps) {
     setPad(false);
     const cur = sRef.current;
     const turn = turnLog.begin(opts.heard?.timing, stepCode(cur));
-    // Private numbers are hidden first; then the offline rules label the sentence and decide whether the model is needed (lib/turn.ts).
+    // Private numbers are hidden first; then the offline rules label the sentence and decide whether the model is needed (lib/turn).
     const p = prepareTurn(cur, raw, { source: opts.source ?? (opts.heard ? 'voice' : 'typed'), confidence: opts.heard?.confidence });
     setPhase('processing');
     setMood('thinking');
@@ -317,7 +313,7 @@ export function useTurnLoop({ router, setPaper, setNotice }: TurnLoopDeps) {
 
   return {
     s, sRef, commit, say, mood, phase, phRef, heard, reading, paused, pad, setPad, kb, kbRef, setKb,
-    listen, handleText, apply, interrupt, hush, tap, quietTap, mic, restart,
+    handleText, apply, hush, tap, quietTap, mic, restart,
   };
 }
 

@@ -1,6 +1,7 @@
 import { isHttps, makeSession, MAX_NAME_INPUT, sessionCookie, sessionKey, verifyLogin } from '@/lib/desk/auth';
 import { deskGate, deskJson, OTHER_METHODS } from '@/lib/desk/server';
-import { addHit, clientIp, isOver, LOGIN_FAILS_ALL, LOGIN_FAILS_PER_NAME, LOGIN_TRIES, LOGIN_WINDOW_MS, overLimit, readJson, timed } from '@/lib/server';
+import { addHit, countAndCheck, LOGIN_FAILS_ALL, LOGIN_FAILS_PER_NAME, LOGIN_TRIES, LOGIN_WINDOW_MS, wouldExceed } from '@/lib/rateLimit';
+import { clientIp, readJson, timed } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,13 +20,13 @@ async function post(req: Request): Promise<Response> {
   const gate = deskGate(req);
   if (gate instanceof Response) return gate;
   const busy = () => deskJson({ error: 'rate_limited' }, { status: 429 });
-  if (overLimit('login', clientIp(req), LOGIN_TRIES, LOGIN_WINDOW_MS)) return busy();
-  if (isOver('login-fail', '*', LOGIN_FAILS_ALL, LOGIN_WINDOW_MS)) return busy();
+  if (countAndCheck('login', clientIp(req), LOGIN_TRIES, LOGIN_WINDOW_MS)) return busy();
+  if (wouldExceed('login-fail', '*', LOGIN_FAILS_ALL, LOGIN_WINDOW_MS)) return busy();
   const body = await readJson(req, MAX_BODY_BYTES);
   if (!body.ok) return deskJson({ error: 'bad_json' }, { status: 400 });
   const b = (body.value ?? {}) as { user?: unknown; password?: unknown };
   const name = nameKey(b.user);
-  if (isOver('login-fail-name', name, LOGIN_FAILS_PER_NAME, LOGIN_WINDOW_MS)) return busy();
+  if (wouldExceed('login-fail-name', name, LOGIN_FAILS_PER_NAME, LOGIN_WINDOW_MS)) return busy();
   const user = await verifyLogin(gate.users, b.user, b.password);
   if (!user) {
     addHit('login-fail', '*', LOGIN_WINDOW_MS);

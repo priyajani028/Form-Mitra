@@ -14,4 +14,3 @@ export {
   EDIT_WINDOW_SECS, editOpen, loadSubmitState, payloadSig, saveSubmitState, sendForm, sendSession,
   type SendFailure, type SendResult, type SessionSend, type SubmitState,
 } from './send';
-export { SUBMIT_KEY } from '../tabStorage';
