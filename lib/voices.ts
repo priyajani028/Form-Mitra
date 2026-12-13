@@ -34,7 +34,7 @@ export function findVoice(id: unknown): VoiceOption | null {
 }
 
 /**
- * The server voice for each language when the person picked none in the voice sheet (audit Tier 1 #8): a woman's voice the
+ * The server voice for each language when the person picked none in the voice sheet: a woman's voice the
  * vendor recommends for that language. SARVAM_TTS_SPEAKER and SARVAM_TTS_SPEAKER_GU / _HI / _EN override it (lib/env.ts).
  */
 export const DEFAULT_VOICES: Record<Lang, string> = data.defaults as Record<Lang, string>;

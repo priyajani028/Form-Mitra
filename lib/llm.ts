@@ -6,13 +6,13 @@ import { isFaqId } from './faq';
 import type { AckId, Interp, Lang } from './types';
 
 /**
- * The acknowledgements a model may pick (contract C3), said from i18n `ack.<id>` before the next question. Short, warm and
+ * The acknowledgements a model may pick, said from i18n `ack.<id>` before the next question. Short, warm and
  * gender-neutral in all three languages; fixed texts, so their audio can be cached like any prepared line.
  */
 export const ACK_IDS: readonly AckId[] = ['ok', 'thanks', 'got_it', 'noted', 'good'];
 export const isAckId = (v: unknown): v is AckId => typeof v === 'string' && (ACK_IDS as readonly string[]).includes(v);
 
-/** The question kinds a mixed turn may carry next to its answer (contract C6). */
+/** The question kinds a mixed turn may carry next to its answer. */
 export const EXTRA_INTENTS = ['question', 'why', 'what', 'where'] as const;
 type ExtraIntent = (typeof EXTRA_INTENTS)[number];
 const isExtraIntent = (v: unknown): v is ExtraIntent => typeof v === 'string' && (EXTRA_INTENTS as readonly string[]).includes(v);

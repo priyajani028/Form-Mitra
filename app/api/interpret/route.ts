@@ -73,7 +73,7 @@ async function post(req: Request) {
         : undefined;
     const altFor = typeof c.altFor === 'string' && skill?.documents.some((d) => d.id === c.altFor && d.alternatives?.length) ? c.altFor : null;
     const ctx: InterpretContext = { lang, step: short(c.step), awaiting, skillId, fieldId, gateId, readback, choices, ...(altFor ? { altFor } : {}) };
-    // The browser already hides Aadhaar- and mobile-shaped numbers; hiding them again here means a model never sees one (D9).
+    // The browser already hides Aadhaar- and mobile-shaped numbers; hiding them again here means a model never sees one.
     // Whether the asked field takes long numbers comes from the skill pack, never from a flag in the request.
     const allowLong = ctx.awaiting === 'value' && longNumbersAllowed(ctx.skillId, ctx.fieldId);
     const out = await getAdapters().interpret.interpret(maskPrivateNumbers(body.text, { allowLong }).text, ctx);

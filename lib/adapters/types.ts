@@ -123,9 +123,9 @@ export interface InterpretResult {
   answer: string;
   /** The keys of the prepared texts the answer rewords. Every one was supplied in the request. Empty without an answer. */
   sources: string[];
-  /** For an understood answer, the id of a fixed acknowledgement said from i18n `ack.<id>` (contract C3), or ''. */
+  /** For an understood answer, the id of a fixed acknowledgement said from i18n `ack.<id>`, or ''. */
   ack: AckId | '';
-  /** A question asked in the same sentence as an answer (contract C6), checked like a question's answer. Absent otherwise. */
+  /** A question asked in the same sentence as an answer (a mixed turn), checked like a question's answer. Absent otherwise. */
   extra?: Interp['extra'];
   confidence: number;
   usage?: ModelUsage;

@@ -13,11 +13,11 @@ import { notUnderstood, waitOpener } from './checkin';
 import type { Breaker } from './breaker';
 
 /**
- * One turn, from the words that came in to the label the engine acts on (design §2, D1; debate log 29 Nov "LLM-first").
+ * One turn, from the words that came in to the label the engine acts on.
  *
  * Every sentence goes to the language model, which picks the form, copies out values and answers questions from prepared
- * texts, except the fast path below, which code answers at once with no call (design §7). With no model, a timeout, an
- * error, a refusal, or a label below ASK_BELOW, the offline rules decide, as they always did. Either way the engine
+ * texts, except the fast path below, which code answers at once with no call. With no model, a timeout, an error, a
+ * refusal, or a label below ASK_BELOW, the offline rules decide. Either way the engine
  * (lib/engine.ts) validates, reads back and waits for a yes: a label never changes state by itself.
  */
 
@@ -42,7 +42,7 @@ export interface PreparedTurn {
 }
 
 /**
- * Why a turn was answered the way it was (contract C4: `via` and `reason`, kept in the turn log). Codes only, never text.
+ * Why a turn was answered the way it was, kept in the turn log with `via`. Codes only, never text.
  * - fast: the fast-path rule that answered, with no model call
  * - llm: why the model was asked (its label was used)
  * - local: why the offline rules decided a turn the model was needed for
@@ -60,7 +60,7 @@ export interface Route {
 }
 
 /**
- * How long a model turn may run before Mitra says a short holding line ("Okay…") once (audit Tier 1 #12). A warm call often
+ * How long a model turn may run before Mitra says a short holding line ("Okay…") once. A warm call often
  * answers in under a second; holding off until 800 ms keeps "Okay…" from delaying a reply that was nearly there, and still
  * breaks the silence about 1.3 to 1.6 s after the person stopped (speech to text comes first).
  */
@@ -107,7 +107,7 @@ function wordsBesideValue(text: string): string[] {
 /**
  * An amount written in digits, perhaps with lakh or thousand after a number and the word rupees: "1,20,000", "₹ 1.2 lakh",
  * "1 lakh 20 thousand". Amounts said in words ("સાડા ત્રણ લાખ", "पच्चीस हजार") and two numbers side by side go to the model:
- * the offline amount reader gets those wrong (audit Tier 1 #16).
+ * the offline amount reader gets those wrong.
  */
 function bareAmount(text: string): boolean {
   const toks = normalizeDigits(text).toLowerCase().replace(/(\d),(?=\d)/g, '$1').split(/[^\p{L}\p{N}\p{M}.']+/u).map((tk) => tk.replace(/^\.+|\.+$/g, '')).filter(Boolean);
@@ -178,7 +178,7 @@ function valueReason(s: Session): ModelReason {
 }
 
 /**
- * The fast path (design §7): turns code answers at once, with no model call, and the reason; everything else goes to the
+ * The fast path: turns code answers at once, with no model call, and the reason; everything else goes to the
  * model when one is set, with the reason it is needed. Fast:
  * - keypad entries and taps (yes/no buttons, date picker, print button); the name boxes, chips and tiles call the engine directly
  * - a plain yes or no where one is expected ("haan ji", "ના", "no, that's wrong"; not "no, it is Aarav")
@@ -348,7 +348,7 @@ export interface ModelReply {
   answer: string;
   sources: string[];
   ack: string;
-  /** A question asked in the same sentence as an answer (contract C6), already guarded by the server. */
+  /** A question asked in the same sentence as an answer (a mixed turn), already guarded by the server. */
   extra?: Interp['extra'];
   confidence: number;
 }
@@ -408,11 +408,11 @@ export function labelFits(s: Session, p: PreparedTurn, intent: string, confidenc
   if (AT_START[s.step] && !AT_START[s.step].has(intent)) return false;
   if (s.step === 'GATES' && (intent === 'yes' || intent === 'no') && !hearsYesNo(p.text)) return false;
   // "ઝેરોક્ષ ચાલશે?", "photocopy chalega", "theek hai?", "will a photocopy do?": a sentence that asks is never a yes unless
-  // it says one, whatever the model says (QA-04).
+  // it says one, whatever the model says.
   if (intent === 'yes' && (softYesAsked(p.text).asked || asksWithoutYes(p.text))) return false;
-  // "पता नहीं", "ખબર નથી", "I don't know" where a yes or no is asked decides nothing, whatever the model makes of its "no" (QA-05).
+  // "पता नहीं", "ખબર નથી", "I don't know" where a yes or no is asked decides nothing, whatever the model makes of its "no".
   if (expectsYesNo(s) && !s.blocked && saysDontKnow(p.text) && !DONT_KNOW_LABELS.has(intent)) return false;
-  // "What is the fee?", "where do I submit it?": the counter's prepared answer, never help with the field on screen (QA-13).
+  // "What is the fee?", "where do I submit it?": the counter's prepared answer, never help with the field on screen.
   if (p.local.intent === 'question' && COUNTER_TOPICS.has(p.local.faq ?? '') && (intent === 'what' || intent === 'where' || intent === 'why')) return false;
   // "मुझे आम पसंद है", "I like mangoes", "एक चुटकुला सुनाओ": off the forms by their words, never a yes, a no, papers or a value.
   if (p.local.intent === 'question' && p.local.faq === OFF_TOPIC && ANSWER_LABELS.has(intent)) return false;
@@ -423,7 +423,7 @@ export function labelFits(s: Session, p: PreparedTurn, intent: string, confidenc
   if (p.local.intent === 'question' && p.local.faq === OFF_TOPIC && (intent === 'what' || intent === 'where' || intent === 'why')) return false;
   // Part-way through a form, another form is asked for only in words that ask for one ("I want", "चाहिए", "જોઈએ"), and only
   // where the offline rules found one too, or no form in the words at all (they may miss one the model knows): "I want to
-  // bring the birth certificate" at the papers is about a paper. The offline rules' request is not taken as an answer (QA-03).
+  // bring the birth certificate" at the papers is about a paper. The offline rules' request is not taken as an answer.
   if (FORM_STEPS.has(s.step)) {
     if (intent === 'service' && p.local.intent !== 'service' && !(asksForForm(p.text) && !formsNamed(p.text).length)) return false;
     if (p.local.intent === 'service' && !SWITCH_LABELS.has(intent)) return false;
@@ -472,7 +472,7 @@ const nonEmpty = <T>(r: Record<string, T>): Record<string, T> | undefined => (Ob
 /**
  * The model's values, kept only where they are grounded in the sentence (lib/grounding.ts): the value for the current field,
  * and each value for another field. An invented one is dropped, and the engine parses the sentence itself.
- * For a change (contract C1), a field named with no value ("change the date") is the field to change: it is kept with an
+ * For a change, a field named with no value ("change the date") is the field to change: it is kept with an
  * empty value as a target. Only a value that is there must be grounded.
  */
 function groundedValues(s: Session, p: PreparedTurn, j: ModelReply): { value: string; fields: Record<string, string> } {
@@ -494,7 +494,7 @@ function groundedValues(s: Session, p: PreparedTurn, j: ModelReply): { value: st
  * The engine's input from the offline label and the model's reply. The model's label wins when it is sure enough
  * (ASK_BELOW); "unknown" or a failed call keeps the offline label.
  *
- * Recognition confidence (design §6, check 1): Sarvam's REST speech-to-text gives none, so for spoken words with no
+ * Recognition confidence: Sarvam's REST speech-to-text gives none, so for spoken words with no
  * recogniser confidence, the model's confidence on a value turn stands in for it. A garbled transcript then gets
  * "Did you say …?" (FLAG_BELOW) instead of a plain read-back. Typed text and taps carry no confidence and count as sure.
  */
@@ -506,7 +506,7 @@ export function mergeReply(s: Session, p: PreparedTurn, j0: ModelReply | null): 
     const ask = TARGETED.has(j.intent);
     // For change / why / what / where the model names its target: a field id in "value", or a paper in "docs".
     const said = groundedValues(s, p, j);
-    // A change names its target in "value", or as a field with no value (contract C1); the first is also kept in `field`.
+    // A change names its target in "value", or as a field with no value; the first is also kept in `field`.
     const target = j.intent === 'change' ? Object.keys(said.fields).find((id) => said.fields[id] === '') : undefined;
     const named = ask && fieldIds.includes(j.value) ? j.value : target;
     const paper = ask && !named ? Object.keys(j.docs)[0] : undefined;
@@ -577,7 +577,7 @@ function unused(s: Session, p: PreparedTurn, j: ModelReply): FallbackReason | nu
  * 'local', with the reason.
  */
 export async function interpretTurn(s: Session, p: PreparedTurn, deps: ModelDeps): Promise<TurnResult> {
-  // A hidden number means nothing in the sentence is used, so nothing is sent (D9).
+  // A hidden number means nothing in the sentence is used, so nothing is sent.
   if (p.masked) return { interp: p.local, via: 'local', reason: 'masked' };
   if (p.fast) return { interp: p.local, via: 'fast', reason: p.reason };
   if (p.privateEntry) return { interp: p.local, via: 'local', reason: 'masked' };

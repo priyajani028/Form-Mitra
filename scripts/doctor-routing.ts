@@ -27,7 +27,7 @@ export interface RoutingCase {
   expect: TurnVia;
   skill?: string;
   source?: TurnSource;
-  /** Why this case is here (an audit item, a former misclassification). */
+  /** Why this case is here (a known hard case, or one that was once routed wrongly), printed beside it. */
   note?: string;
 }
 

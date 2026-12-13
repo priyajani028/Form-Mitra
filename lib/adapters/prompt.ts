@@ -14,9 +14,9 @@ export const LANG_NAME: Record<Lang, string> = { gu: 'Gujarati', hi: 'Hindi', en
 export const ANSWER_INTENTS = ['question', 'why', 'what', 'where'];
 /** Intents whose turn may carry a short acknowledgement: the person answered something. */
 export const ACK_INTENTS = ['value', 'doc', 'partial', 'service', 'yes', 'no'];
-/** Intents that may carry a question asked in the same sentence (contract C6): an answer, or a change to one. */
+/** Intents that may carry a question asked in the same sentence (a mixed turn): an answer, or a change to one. */
 export const EXTRA_HOSTS = [...ACK_INTENTS, 'change'];
-/** At most this many change targets are kept from one sentence (contract C1). */
+/** At most this many change targets are kept from one sentence. */
 export const CHANGE_MAX_TARGETS = 3;
 
 /** One line per catalogue form: id, whether Mitra can fill it, its title and description in the session language, and the words people use. */
@@ -196,7 +196,7 @@ export function turnMessage(text: string, ctx: InterpretContext): string {
 
 const clip = (v: unknown, n = 80): string => (typeof v === 'string' ? v.slice(0, n) : '');
 
-/** The question asked next to an answer (contract C6), kept only for an answer-like turn and through the same guards as a question. */
+/** The question asked next to an answer (a mixed turn), kept only for an answer-like turn and through the same guards as a question. */
 function extraOf(raw: unknown, intent: string, supplied: Record<string, string>, lang: Lang): InterpretResult['extra'] {
   if (!EXTRA_HOSTS.includes(intent) || !raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
@@ -210,9 +210,9 @@ function extraOf(raw: unknown, intent: string, supplied: Record<string, string>,
 /**
  * Model output is untrusted input: keep only known intents, known ids, short strings and a confidence in 0..1.
  * - An answer is kept only for a question, and only if it passes guardAnswer against the texts this request supplied; the
- *   question in `extra` (a mixed turn, contract C6) likewise, and only next to an answer-like intent.
- * - An acknowledgement is an id from ACK_IDS (contract C3), only for an answer-like intent.
- * - For a change (contract C1), "fields" holds the details to change: a known field id, or "" when the person did not say
+ *   question in `extra` (a mixed turn) likewise, and only next to an answer-like intent.
+ * - An acknowledgement is an id from ACK_IDS, only for an answer-like intent.
+ * - For a change, "fields" holds the details to change: a known field id, or "" when the person did not say
  *   which, mapped to the new value as said, or "" when they did not say one. "value" holds the first named field's id, as
  *   for why / what / where, so a client that reads only "value" still finds the target.
  */

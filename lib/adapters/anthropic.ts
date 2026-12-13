@@ -2,7 +2,7 @@
  * Claude (Anthropic) understanding of one sentence. Server only: imported by lib/adapters/interpret.ts.
  * The answer is untrusted like every model's: it is reshaped and passed through the same sanitize() as the others.
  *
- * Latency (design §7, audit Tier 1 #12):
+ * Latency:
  * - The instruction depends only on the form and the language, never on the step or the sentence, so it is cached. It is
  *   sent as two system blocks, each with a cache marker: the rules and catalogue (per language), then the chosen form (per
  *   form and language). Choosing a form reads the first from the cache and writes only the second.
@@ -33,7 +33,7 @@ const MAX_TOKENS = 1024;
  * it writes an entry they never read. One token is the next best thing.
  */
 export const WARM_MAX_TOKENS = 1;
-/** The instruction as two cached blocks (rules and catalogue, then the chosen form). false sends it as one block, as before. */
+/** The instruction as two cached blocks (rules and catalogue, then the chosen form). false sends it as one block. */
 export const SPLIT_SYSTEM = true;
 /** The smart model is there for quality, so it keeps adaptive thinking; low effort still skips it on simple sentences. */
 export const SMART_THINKING: AnthropicThinking = 'adaptive';
@@ -50,7 +50,7 @@ const item = (props: Record<string, unknown>) => ({ type: 'object', additionalPr
  * free-form maps of the other providers become lists here: fields as {id, value}, docs as {id, has}.
  * The schema is the same for every request (ids are checked by sanitize(), not by an enum per form), so it is compiled
  * once and stays cached on the vendor's side. "sources" comes before "answer", so the texts are chosen before they are reworded.
- * "ack" is an id from a fixed list (contract C3). "extra" is the question of a mixed turn (contract C6), always present
+ * "ack" is an id from a fixed list. "extra" is the question of a mixed turn, always present
  * and empty when there is none, since a closed schema has no optional keys.
  */
 export const ANTHROPIC_SCHEMA = item({
@@ -62,7 +62,7 @@ export const ANTHROPIC_SCHEMA = item({
   alt: { type: 'string' },
   service: { type: 'string' },
   choices: { type: 'array', items: { type: 'string' } },
-  // A plain string, as before: sanitize() keeps only known ids, and an enum with an empty value is one more thing to compile.
+  // A plain string: sanitize() keeps only known ids, and an enum with an empty value is one more thing to compile.
   faq: { type: 'string' },
   sources: { type: 'array', items: { type: 'string' } },
   answer: { type: 'string' },

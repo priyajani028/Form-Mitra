@@ -7,7 +7,7 @@ import { kbSources } from '../kb';
 const cache = new Map<string, Record<string, string>>();
 
 /**
- * The prepared texts a model may reword when it answers a question (design D7), by key, in one language: the form's field
+ * The prepared texts a model may reword when it answers a question, by key, in one language: the form's field
  * help (why, what, where), the knowledge base on its papers (what, why, where, lost, instead, photocopy, matching names,
  * how recent: lib/kb.ts), its rule questions and their "the counter decides" texts, the prepared answers (faq.*) and the
  * catalogue's descriptions. Nothing else may be cited.

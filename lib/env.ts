@@ -287,10 +287,10 @@ export function readEnv(src: Source = process.env): Env {
     geminiModel: src.GEMINI_MODEL || 'gemini-flash-lite-latest',
     geminiThinking: ['minimal', 'low', 'medium', 'high'].includes(src.GEMINI_THINKING ?? '') ? (src.GEMINI_THINKING as string) : '',
     groqKey: src.GROQ_API_KEY || '',
-    // llama-3.1-8b-instant was retired on Groq's free and developer tiers on 16 Aug 2026; Groq names this as its replacement.
+    // Groq's suggested model for its free and developer tiers.
     groqModel: src.GROQ_MODEL || 'openai/gpt-oss-20b',
     llmTimeoutMs,
-    // The old shared RATE_LIMIT_PER_MIN is no longer read: a .env copied from the old example would hold 30, which one session outruns.
+    // Each route has its own limit; a shared RATE_LIMIT_PER_MIN is ignored (30 a minute, which one session outruns).
     rateLimits: {
       stt: num(src.RATE_LIMIT_STT_PER_MIN, RATE_LIMIT_DEFAULTS.stt, 'RATE_LIMIT_STT_PER_MIN', problems),
       say: num(src.RATE_LIMIT_SAY_PER_MIN, RATE_LIMIT_DEFAULTS.say, 'RATE_LIMIT_SAY_PER_MIN', problems),

@@ -3,14 +3,14 @@ import { isAckId } from '../llm';
 import { normalizeDigits, WORD_DIGITS } from '../parsers';
 
 /**
- * Guards for the two kinds of free text a model may write (design D7, §6). Anything that fails is dropped, and the app
+ * Guards for the two kinds of free text a model may write. Anything that fails is dropped, and the app
  * says its prepared text instead: the model's words are a nicety, never needed for the conversation to work.
  *
  * - An answer to a question may only reword prepared texts. It must cite them by key, every key must have been supplied in
  *   that request, and it must be short, in the session's script, with no web address, no number (in digits or words) the
  *   cited texts lack, no money, time, date or verdict word the cited texts lack (matched by stem, loanwords included), and
  *   mostly the cited texts' own words, with at most two content words they lack.
- * - An acknowledgement is an id from a fixed list (contract C3), said from the language files: no model text at all.
+ * - An acknowledgement is an id from a fixed list (ACK_IDS), said from the language files: no model text at all.
  */
 
 export const ANSWER_MAX_WORDS = 45;
@@ -179,7 +179,7 @@ export function guardAnswer(answer: unknown, sources: unknown, supplied: Record<
   return { text: clean(answer), sources: Array.from(new Set(sources as string[])) };
 }
 
-/** The acknowledgement id (contract C3), or '' for anything else: the model never writes the words. */
+/** The acknowledgement id (ACK_IDS), or '' for anything else: the model never writes the words. */
 export function guardAck(ack: unknown): AckId | '' {
   return isAckId(ack) ? ack : '';
 }
