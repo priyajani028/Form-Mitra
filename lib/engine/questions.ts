@@ -5,7 +5,8 @@
  */
 import type { FaqId, Interp, Lang, Out, Say, Session, Skill, SkillDoc, SkillField } from '../types';
 import { aboutHearing, checkIn } from '../checkin';
-import { asksInWords, faqSays, faqTopic, matchFaq, saidAsWritten } from '../faq';
+import { asksInWords } from '../asking';
+import { faqSays, faqTopic, matchFaq, saidAsWritten } from '../faq';
 import { t } from '../i18n';
 import { askKindOf, offTopic } from '../intents';
 import { KB_EXTRA, kbKey, kbMatch } from '../kb';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksInWords } from '../lib/faq';
+import { asksInWords } from '../lib/asking';
 import { READY_SKILLS } from '../lib/skills';
 import type { Lang } from '../lib/types';
 import { at, decided, offline, withModel } from './understanding-helpers';

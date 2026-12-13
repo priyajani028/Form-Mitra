@@ -4,7 +4,7 @@
  * starting the details (fields.ts). Entry: docsStep, and the taps toggleDoc and pickAltTurn (via pickAlt).
  */
 import type { Interp, Out, Say, Session, Skill, SkillDoc } from '../types';
-import { asksInWords } from '../faq';
+import { asksInWords } from '../asking';
 import { asksForOther, docsFromText, onlySome, saysAll, saysBoth, saysDone, saysHave, saysHaveAll, saysHaveIt, saysNot, saysOtherPaper, saysWrong, takesBackAnswer } from '../intents';
 import { kbKey } from '../kb';
 import { allKinds, altsOf, kindLabel, kindsHeard, mustHave, ownKind, papersTaking } from '../papers';
