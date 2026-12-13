@@ -74,6 +74,37 @@ Every form in the catalogue is filled end to end, in all three languages.
 
 Each service is a pack in [`skills/`](skills) (rules, papers, fields, help texts, print layout) plus its sentences in [`i18n/`](i18n). Adding a form needs no change to the engine or the screens. Services and offices follow public Ahmedabad (AMC) and Surat (SMC) information from November 2026 and must be checked with the corporation before real use.
 
+## Run it in one command
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:3000**. No `.env` and no keys are needed. Without Docker: `npm install && npm run dev` (Node 22).
+
+Use Chrome or Edge and allow the microphone. Press the big mic and speak, or tap a service from the list. Everything also works by tapping, the keypad and the typing box. A small keyboard icon in the corner of every step opens the typing box; while it is open it stays for each next question, already focused, and Mitra does not listen by herself until the mic is tapped again.
+
+To try the counter desk too, make a password hash (type a password of 12 or more characters; it is not shown), then start with it:
+
+```bash
+node scripts/hash-password.mjs          # or: npm run hash-password. Prints scrypt:<salt>:<hash>
+COUNTER_USERS='desk1:scrypt:<salt>:<hash>' COUNTER_PATH='<your-own-segment>' docker compose up --build
+```
+
+`COUNTER_PATH` is the desk's address, one segment of 8 to 64 letters, digits, `-` or `_` that you make up (say `desk-` and a few random characters). Then sign in at **http://localhost:3000/&lt;your-own-segment&gt;** as `desk1` with that password. Without Supabase settings the sent forms are kept in the server's memory (lost on restart); see [Counter desk and Supabase](#counter-desk-and-supabase).
+
+To see the desk without setting anything up, open **http://localhost:3000/desk-demo**: sample forms, any sign-in works, and nothing is saved.
+
+## Install on a phone
+
+Form Mitra installs like an app: its own icon on the home screen, full screen, no browser bar.
+
+- **Android, or a laptop with Chrome or Edge:** on the first screen, tap the small **Add to home screen** button in the top bar (**Install app** on a laptop), or use the browser's menu.
+- **iPhone or iPad:** open it in Safari and tap the same button for the two steps: **Share**, then **Add to Home Screen**. iOS has no install prompt a page can open.
+- **Long-press the icon** to start straight in Gujarati, Hindi or English.
+
+After one visit the first screen opens even with no internet; listening, Mitra's server voice and sending the form still need it. Installing needs https, or this computer (`npm start`, `docker compose up` at http://localhost:3000). Opened over plain http from another device on the network, the app works as a web page but does not install.
+
 ## How it works
 
 <img src="docs/images/architecture.svg" alt="Diagram of one turn and the hand-off. The citizen speaks; Mitra listens by mic, keyboard or keypad, with Sarvam speech as an option. A fast path sends plain yes/no, numbers and dates straight to the engine; other sentences go to /api/interpret, where Claude labels them, or the offline rules do when there is no key or the call times out. The engine, the only place state changes, sends the next question to be spoken back. When all is confirmed, /api/submit checks the form again and encrypts it into Supabase or memory for 24 hours; the token screen says a 4-digit token, the clerk types it on the counter desk. Print is the fallback." width="100%">
@@ -112,7 +143,7 @@ Source: [`docs/architecture.excalidraw`](docs/architecture.excalidraw).
 
 ## Reading the code in 10 minutes
 
-Each file starts with a comment that says what it does and where to begin. Read these in order:
+Every file opens with a short comment on what it does and where to start, so the top of each file is enough on a first pass. Read them in this order:
 
 1. **A form, as data.** [`skills/birth-cert-name-correction.json`](skills/birth-cert-name-correction.json): its rule questions (`gates`), papers (`documents`), details (`fields`) and print layout. Each `…Key` names a sentence in [`i18n/en.json`](i18n/en.json) and its Gujarati and Hindi twins.
 2. **The shared shapes.** [`lib/types.ts`](lib/types.ts): `Skill` (a pack), `Session` (the conversation so far), `Interp` (what a sentence meant) and `Out` (the engine's reply: the new session and the lines to say).
@@ -128,48 +159,17 @@ Each file starts with a comment that says what it does and where to begin. Read 
 | Word | Meaning | In the code |
 |---|---|---|
 | **Skill, pack** | One form, as data: its gates, papers, fields and print layout. No form has code of its own | `skills/*.json`, `lib/skills.ts` |
-| **Gate** | A yes/no rule question that decides whether the form fits ("Is the child's birth registered in Ahmedabad?"). A "no" stops and says why | `gates`, the `GATES` step |
-| **Field** | One detail the form asks for: a registration number, a name, a date, an amount or a short text | `fields`, the `FIELDS` step, `lib/engine/fields.ts` |
+| **Gate** | A yes/no rule question that decides whether the form fits ("Is the child's birth registered in Ahmedabad?"). The answer that does not fit stops the form, and Mitra says why | `gates`, the `GATES` step |
+| **Field** | One detail the form asks for: a registration number, a name, a date, an amount, a number read digit by digit (such as a tenement number) or a short text | `fields`, the `FIELDS` step, `lib/engine/fields.ts` |
 | **Papers, docs** | The documents the person brings to the counter. Not this repo's `docs/` folder | `documents`, the `DOCS` step, pictures in `public/docs/` |
 | **Alternative** | A paper the counter may take in place of a listed one (a ration card for an electricity bill as address proof). Offered only if [`docs/papers-sources.md`](docs/papers-sources.md) lists it | `alternatives`, `skills/papers.json`, `lib/engine/alternatives.ts` |
 | **Read-back** | Mitra says a value back ("R-U-D-R-A, Rudra Mahendrabhai Patel. Correct?") and keeps it only after a yes | `readback.*` in `i18n/`, `lib/engine/prompts.ts` |
-| **Fast path** | A turn that code answers at once with no model call: a plain yes or no, a language name, a bare command, a tap, or a number or date the field's parser accepts | `routeTurn` in `lib/turn/route.ts` |
-| **Check-in** | A sentence said to Mitra herself ("can you hear me?", "thank you", "wait"). She answers with a fixed line and asks the waiting question again | `lib/checkin.ts`, `CHECKIN_FAQ` in `lib/faq.ts` |
+| **Fast path** | A turn that code answers at once with no model call. For example: a plain yes or no, a language name, a bare command, a check-in, a tap or keypad entry, or a number or date the field's parser accepts | `routeTurn` in `lib/turn/route.ts` |
+| **Check-in** | A sentence said to Mitra herself ("can you hear me?", "thank you", "wait"). She answers with a fixed line and asks the waiting question again. After "wait" she says "take your time" and does not listen until the mic is tapped | `lib/checkin.ts`, `CHECKIN_FAQ` in `lib/faq.ts` |
 | **Hand-off, desk helper** | Mitra hands the person to a member of staff at the centre: after a failed rule, a missing paper the form cannot do without, repeated misses, or on request. The screen shows "Helper needed"; nothing is sent anywhere | `components/Handoffs.tsx` |
 | **Token** | The 4-digit number the person tells the clerk. It finds their form on the counter desk | `lib/submit/token.ts`, `app/token/` |
 | **Counter desk** | The clerk's screen, at an unlisted address (`COUNTER_PATH`) with a staff sign-in | `app/[desk]/`, `lib/desk/`, `components/desk/` |
 | **Sealing** | Encrypting a sent form on the server before it is stored (AES-256-GCM). Only the desk's signed-in routes open it | `lib/seal.ts`, `lib/adapters/store/sealing.ts` |
-
-## Run it in one command
-
-```bash
-docker compose up --build
-```
-
-Open **http://localhost:3000**. No `.env` and no keys are needed. Without Docker: `npm install && npm run dev` (Node 22).
-
-Use Chrome or Edge and allow the microphone. Press the big mic and speak, or tap a service from the list. Everything also works by tapping, the keypad and the typing box. A small keyboard icon in the corner of every step opens the typing box; while it is open it stays for each next question, already focused, and Mitra stops listening by herself until the mic is tapped again.
-
-To try the counter desk too, make a password hash (type a password of 12 or more characters; it is not shown), then start with it:
-
-```bash
-node scripts/hash-password.mjs          # or: npm run hash-password. Prints scrypt:<salt>:<hash>
-COUNTER_USERS='desk1:scrypt:<salt>:<hash>' COUNTER_PATH='<your-own-segment>' docker compose up --build
-```
-
-`COUNTER_PATH` is the desk's address, one segment of 8 to 64 letters, digits, `-` or `_` that you make up (say `desk-` and a few random characters). Then sign in at **http://localhost:3000/&lt;your-own-segment&gt;** as `desk1` with that password. Without Supabase settings the sent forms are kept in the server's memory (lost on restart); see [Counter desk and Supabase](#counter-desk-and-supabase).
-
-To see the desk without setting anything up, open **http://localhost:3000/desk-demo**: sample forms, any sign-in works, and nothing is saved.
-
-## Install on a phone
-
-Form Mitra installs like an app: its own icon on the home screen, full screen, no browser bar.
-
-- **Android, or a laptop with Chrome or Edge:** on the first screen, tap the small **Add to home screen** button in the top bar (**Install app** on a laptop), or use the browser's menu.
-- **iPhone or iPad:** open it in Safari and tap the same button for the two steps: **Share**, then **Add to Home Screen**. iOS has no install prompt a page can open.
-- **Long-press the icon** to start straight in Gujarati, Hindi or English.
-
-After one visit the first screen opens even with no internet; listening, Mitra's server voice and sending the form still need it. Installing needs https, or this computer (`npm start`, `docker compose up` at http://localhost:3000). Opened over plain http from another device on the network, the app works as a web page but does not install.
 
 ## What it depends on, and what happens if it goes away
 
@@ -223,24 +223,7 @@ MIT. See [LICENSE](LICENSE).
 
 # Engineering notes
 
-The rest of this file is for people working on the code.
-
-## What it does
-
-| Step | What happens |
-|---|---|
-| Welcome and request | Mitra greets; the person says what they need. The model (or, with no key, keywords in all three languages) picks the form, and Mitra confirms it, or asks which one when several fit |
-| Gates | Yes/no rule questions. A "no" says why and stops; Mitra offers the desk helper and the answer can still be changed |
-| Papers | One card with the form's papers. For a missing one, Mitra says why the form asks for it, then what may be brought instead, or puts it on the checklist |
-| Fields | One question at a time, with the paper drawn and the part to read highlighted. Every value is read back (names spelled) and kept only after a yes |
-| Review | The whole form with ticks. Tap a row or say "change the name" to go back to one field |
-| Send | The confirmed answers and the papers list go to `/api/submit`, which checks them again and answers with a 4-digit token. The token screen says it digit by digit and wipes the session three minutes later. If sending fails, Mitra offers to try again or to print |
-| Print | The fallback: a SAMPLE-marked form with a box to sign, a QR code of non-sensitive fields and the papers checklist, then a two-minute countdown back to the start |
-| Counter desk | Staff sign in at `/<COUNTER_PATH>`, type the token or pick from the waiting forms, see the whole form, then Mark done or Print |
-
-At any step the person can ask a question, check in with Mitra ("can you hear me?"), ask her to wait, ask what else can be brought instead of a paper, change an answer, or switch language. Mitra answers and asks the waiting question again. Aadhaar and mobile numbers are never asked for by voice.
-
-**How each kind of sentence is handled, with examples in all three languages, is in [docs/behaviour.md](docs/behaviour.md).**
+The rest of this file is for people working on the code. What Mitra does at each step, and how each kind of sentence is handled, is in [docs/behaviour.md](docs/behaviour.md).
 
 ## Architecture
 
@@ -269,7 +252,7 @@ flowchart LR
   turn --> engine
   engine --> local
   ui --> voice
-  engine --> store
+  ui --> store
   voice -->|"browser speech, or"| api
   turn -->|"every sentence but the fast path"| api
   api --> mw
@@ -287,7 +270,7 @@ flowchart LR
 
 1. **Listen.** One tap opens the microphone. Silence ends the turn: 0.6 s after a yes/no question, 0.8 s by default, 1.5 s for a name (`lib/thresholds.ts`).
 2. **Hear.** Browser recognition, or Sarvam when its key is set. The language is always sent, never guessed.
-3. **Fast path: no model call.** Code answers at once when the sentence is plain: a yes or no where one is expected, a language name, a bare command, a check-in, a tap or keypad entry, or a number or date the field's parser accepts (`routeTurn` in `lib/turn/route.ts`). A sentence with a hidden Aadhaar or mobile number is never sent.
+3. **Fast path: no model call.** Code answers at once when the sentence is plain, for example a yes or no where one is expected, a language name, a bare command, a check-in, a tap or keypad entry, or a number or date the field's parser accepts (`routeTurn` in `lib/turn/route.ts`). A sentence with a hidden Aadhaar or mobile number is never sent.
 4. **The model, for everything else.** With a key, the model labels the sentence, copies out values and rewords prepared answers it cites. Its reply passes `sanitize()` (`lib/adapters/sanitize.ts`) and the guards (`lib/adapters/guards.ts`). With no key, on a timeout, an error or low confidence, the offline rules (`lib/intents/`) decide.
 5. **Validate in code.** Registration numbers, dates and names are parsed and checked by code (`lib/parsers.ts`), including every value the model copied out. Only the engine changes state (`step()` in `lib/engine/step.ts`).
 6. **Read back and confirm.** Every value is said from the language file's template, names spelled, and kept only after a yes. After two failed tries the screen offers big yes/no buttons or the keypad.
@@ -392,6 +375,8 @@ The desk is meant for https: over https the sign-in cookie is `Secure`; on plain
 
 ## Checks
 
+Two git hooks switch on with `npm install`: a secret check before each commit, and typecheck, lint and tests before each push.
+
 ```bash
 npm run doctor     # tests the keys in .env against the real services
 npm run doctor -- --voices   # asks Sarvam to speak with every voice listed in lib/voices.json
@@ -418,8 +403,6 @@ The doctor's code is in `scripts/doctor.mjs`, with `scripts/doctor-routing.ts` a
 ### The phrase set
 
 `tests/eval/phrases.json` holds 670 phrases in Gujarati, Hindi and English with what each should produce: requests, yes/no, interruptions, language switches, papers, registration numbers (typed, spoken, keyed, in Gujarati and Devanagari digits), dates and names. It must pass at least 90%, and 668 of 670 pass today. `npm run eval` runs it alone and lists each miss. The phrases are typed, so grow them from real recordings.
-
-Two git hooks switch on with `npm install`: a secret check before each commit, and typecheck, lint and tests before each push.
 
 ## Add a form
 
@@ -459,7 +442,7 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 
 | Route | What it is |
 |---|---|
-| `/` | The landing page: the story of one visit, in Gujarati, Hindi or English, with two doors (Start a form, Staff sign-in). It reads with JavaScript off; wide screens with motion allowed get the scroll story |
+| `/` | The landing page: the story of one visit, in Gujarati, Hindi or English, with two doors: Start a form, and Staff sign-in, which opens the desk demo. It reads with JavaScript off; wide screens with motion allowed get the scroll story |
 | `/start` | The app (`/start?lang=gu`, `hi` or `en` opens it in that language) |
 | `/token` | The end screen after sending: the 4-digit token, said aloud, and the papers to bring |
 | `/print` | The print sheet, the fallback |

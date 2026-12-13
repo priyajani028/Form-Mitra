@@ -23,8 +23,9 @@ honestly when a form is only listed and cannot be filled yet, or asks which one 
 
 ### Rule questions (gates)
 
-Short yes/no questions that decide whether this form fits ("Is the child's birth registered in Ahmedabad?"). A "no"
-says why and stops. Mitra offers the desk helper and lets the person change the answer (`gatesStep` in
+Short yes/no questions that decide whether this form fits ("Is the child's birth registered in Ahmedabad?"). The answer
+that does not fit stops the form, and Mitra says why. For most rules that is a "no"; for a few it is a "yes" ("Was the
+name on this certificate corrected before?"). Mitra offers the desk helper and lets the person change the answer (`gatesStep` in
 `lib/engine/step.ts`).
 
 ### Papers
@@ -75,7 +76,8 @@ conversation: its picture, what it is, why, where to get it, and what may be bro
 ### Details (fields)
 
 One question at a time, with the paper drawn and the part to read from highlighted (`lib/engine/fields.ts`). Each form
-asks three to five details: a registration number, a name, a date, an amount or a short text. A name is shown in
+asks three to five details: a registration number, a name, a date, an amount, a number read digit by digit (such as a
+tenement number) or a short text. A name is shown in
 Gujarati and English, with two boxes to correct either by hand.
 
 Every value is read back and needs a yes before it is kept. A value said early (a name and a date in one sentence) is
