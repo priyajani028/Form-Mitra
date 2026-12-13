@@ -87,6 +87,7 @@ const SAMPLE = {
   hi: 'नमस्ते, मैं फॉर्म मित्र हूँ।',
   en: "Hello, I'm Form Mitra.",
 };
+// LOCALE in lib/i18n.ts, repeated because this check runs in plain Node, without the app's TypeScript.
 const LANG_CODE = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' };
 
 /** Asks Sarvam to speak one short line with every voice the app lists (lib/voices.json), in the first language it is good for. Returns the number that failed. */
@@ -327,6 +328,7 @@ async function checkCounter() {
     bad(`SUBMISSION_TTL_HOURS=${ttl} is not 1 to 24: the app uses ${Number.isFinite(n) ? Math.min(24, Math.max(1, n)) : 24}.`);
   }
   const trust = (env.TRUST_PROXY || '').trim();
+  // 5 is TRUST_PROXY_MAX in lib/forwarded.ts, repeated like LANG_CODE above.
   if (trust && !(/^\d+$/.test(trust) && Number(trust) <= 5)) bad(`TRUST_PROXY=${trust} is not a whole number from 0 to 5: the app uses ${env.VERCEL ? 1 : 0}.`);
   else if (trust && trust !== '0') note(`TRUST_PROXY=${trust}: the rate limits count the address ${trust} hop(s) from the right of X-Forwarded-For. Make sure the app is reachable only through ${trust === '1' ? 'that proxy' : 'those proxies'}.`);
 }
