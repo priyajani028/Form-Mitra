@@ -2,6 +2,61 @@
    First one card per category: on a phone a list of wide rows (icon, name, one line, a chevron); wherever the list is
    wide enough, tiles in rows of two to four, the last row centred. A tap opens the category: a way back, its name as
    the heading, and its forms as the same cards a search shows. Sizes grow with the screen as the rest of the welcome does. */
+
+/* ---- search and the form cards ---- */
+.catalogue { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.cat-search { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 0 12px; color: var(--muted); box-shadow: var(--shadow); }
+.cat-search:focus-within { border-color: var(--brand); }
+.cat-search input { flex: 1; min-width: 0; min-height: 48px; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; color: var(--ink); }
+.cat-title { display: none; }
+.cat-list { display: flex; flex-direction: column; gap: 10px; }
+.cat-group { display: flex; flex-direction: column; gap: 6px; }
+.cat-group h3 { margin: 6px 4px 0; font-size: 14px; font-weight: 800; color: var(--muted); }
+/* every card looks the same, ready or not: whether a form can be filled yet is said after the tap, not shown on the card */
+.cat-item { position: relative; width: 100%; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); transition: border-color .2s, transform .15s var(--ease-out); }
+.cat-item:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+/* the card's status is still read out by a screen reader, though every card looks the same (kept inside its card, so it
+   never stretches the page) */
+.cat-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (hover: hover) { .cat-item:hover { border-color: var(--brand); } }
+.cat-name { font-size: 17px; font-weight: 800; color: var(--ink); }
+.cat-desc { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.3; }
+.cat-none { margin: 4px; font-size: 14px; color: var(--muted); text-align: center; }
+.cat-pick { background: var(--cream); border: 2px solid var(--amber); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.cat-pick-label { font-size: 13px; font-weight: 800; color: #8a5a00; }
+.cat-pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.cat-chip { min-height: 44px; border-radius: 99px; background: var(--brand); color: #fff; font-size: 15px; font-weight: 800; padding: 6px 16px; text-align: left; }
+.cat-item:active, .cat-chip:active { transform: scale(.98); }
+
+/* ---- on a tablet or laptop (as the welcome screen around it, globals.css) ---- */
+@media (min-width: 600px) and (min-height: 700px), (min-width: 900px) {
+  .catalogue { container-type: inline-size; gap: 14px; }
+  .cat-title { display: block; margin: 0 4px; font-size: clamp(22px, 1.1vw + 12px, 30px); line-height: 1.2; font-weight: 800; color: var(--ink); }
+  .cat-search { gap: 12px; padding: 0 18px; border-radius: 20px; }
+  .cat-search svg { flex: none; width: 26px; height: 26px; }
+  .cat-search input { min-height: 60px; font-size: clamp(18px, .5vw + 13px, 22px); }
+  .cat-search input::placeholder { color: var(--muted); opacity: 1; }
+  .cat-group h3 { margin: 4px 4px 0; font-size: clamp(15px, .3vw + 12px, 18px); }
+  .cat-item { min-height: 88px; justify-content: center; gap: 4px; padding: 14px 18px; border-radius: 20px; }
+  .cat-name { font-size: clamp(19px, .4vw + 15px, 23px); line-height: 1.25; }
+  .cat-desc { font-size: clamp(15px, .2vw + 13px, 17px); line-height: 1.35; }
+  .cat-none { font-size: 18px; }
+  .cat-pick-label { font-size: 17px; }
+  .cat-chip { min-height: 56px; padding: 8px 20px; font-size: 18px; }
+  /* columns, not a grid: the groups are uneven (one has five forms, most have one), so whole groups flow on like a
+     newspaper, and every column starts with a group's heading */
+  @container (min-width: 480px) {
+    .cat-list { display: block; columns: 2; column-gap: 16px; }
+    .cat-group { display: block; break-inside: avoid; }
+    .cat-group:only-child { break-inside: auto; } /* one group left after a search: its cards share the columns */
+    .cat-group + .cat-group { margin-top: 6px; } /* a margin, so it is dropped where a group starts a column */
+    .cat-group h3 { margin: 0 4px 10px; break-after: avoid; }
+    .cat-item { margin-bottom: 14px; break-inside: avoid; }
+  }
+  @container (min-width: 1000px) { .cat-list { columns: 3; column-gap: 20px; } }
+}
+
+/* ---- the categories ---- */
 .cat-views { container-type: inline-size; }
 .cat-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cat-cats, .cat-forms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

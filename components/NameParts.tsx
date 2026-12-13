@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { reducedMotion } from './Motion';
+import './NameParts.css';
 
 /**
  * "Which part is wrong?": each word of the name as a large button, in Gujarati and English letters.

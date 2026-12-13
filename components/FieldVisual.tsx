@@ -13,7 +13,7 @@ import { NO_ZOOM, cleanBox, getPicture, whereZoom, type Box, type Picture } from
 import { fieldSource, inline, kindLabel } from '@/lib/papers';
 import { DocIcon, SearchIcon } from './Icons';
 import { DocPicture } from './DocPicture';
-import './paper-need.css';
+import './FieldVisual.css';
 
 /** How long the whole paper shows before the picture zooms towards the asked part. */
 const ZOOM_AFTER_MS = 700;

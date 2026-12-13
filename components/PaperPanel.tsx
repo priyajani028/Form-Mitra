@@ -12,8 +12,7 @@ import { isTyping } from '@/lib/dom';
 import { CheckIcon, ChevronDownIcon, XIcon } from './Icons';
 import { reducedMotion } from './Motion';
 import { DocPicture } from './DocPicture';
-import './paper-swap.css';
-import './paper-need.css';
+import './PaperPanel.css';
 
 /**
  * "What is this paper?": one of the form's papers at a time, with its picture, what it is, why this form needs it, where to

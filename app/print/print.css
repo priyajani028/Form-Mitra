@@ -1,0 +1,24 @@
+/* The print page (app/print/page.tsx). Mitra, the countdown and the buttons sit above the sheet on a phone and beside
+   it on a wide screen. Only the sheet prints. The sheet itself, Mitra beside her line and printing for every page are
+   in globals.css. */
+/* the move to the print page without the View Transitions API: the sheet rises in */
+@supports not (view-transition-name: none) { .app.sheetpage .sheet { animation: rise var(--dur-in) var(--ease-out) both; } }
+.app.sheetpage { height: auto; min-height: 100dvh; overflow: visible; max-width: 860px; }
+.pp-side { display: flex; flex-direction: column; gap: 12px; flex: none; }
+.pp-actions { display: flex; gap: 10px; }
+.pp-actions .pill { flex: 1; width: auto; }
+.pp-edit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 6px 12px; font-size: 17px; line-height: 1.2; }
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .pp-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pp-actions { flex-direction: column; }
+}
+@media (min-width: 900px) {
+  .app.sheetpage { max-width: 1240px; display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 794px); justify-content: center; align-items: start; column-gap: 40px; }
+  .pp-side { position: sticky; top: 22px; }
+  .pp-actions { flex-direction: column; }
+}
+@media print {
+  .sheetpage > :not(.sheet) { display: none !important; }
+  .app.sheetpage { display: block; max-width: none; min-height: 0; height: auto; margin: 0; padding: 0; overflow: visible; }
+}
+.pp-side > .notice { margin: 4px 0; }

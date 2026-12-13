@@ -8,7 +8,7 @@ import {
 } from '@/lib/keypad';
 import { isTyping } from '@/lib/dom';
 import { CheckIcon } from './Icons';
-import './keypad.css';
+import './Keypad.css';
 
 /**
  * The keypad sheet: what is typed shows in a real text box, so a laptop's own keyboard types, deletes, pastes and sends

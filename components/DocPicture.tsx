@@ -5,6 +5,7 @@
  */
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { GENERIC_PICTURE, getPicture, type Picture } from '@/lib/pictures';
+import './DocPicture.css';
 
 /** Draws the picture at its own shape. Children are placed in percent of the picture. */
 export function DocPicture({ pic, style, children }: { pic: Picture; style?: CSSProperties; children?: ReactNode }) {

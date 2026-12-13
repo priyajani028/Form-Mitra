@@ -3,6 +3,7 @@ import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { clockText } from '@/lib/printpage';
 import { CountdownRing } from './CountdownRing';
+import './PrintCountdown.css';
 
 /**
  * The time left before the print page goes back to the start: a large mm:ss inside a ring that empties, a label, and

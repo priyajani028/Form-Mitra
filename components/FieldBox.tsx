@@ -10,6 +10,7 @@ import { t } from '@/lib/i18n';
 import type { ValueView } from '@/lib/engine';
 import { CheckIcon, SearchIcon } from './Icons';
 import { reducedMotion } from './Motion';
+import './FieldBox.css';
 
 /** The box with `boxes` empty slots, or the captured value. */
 export function FieldBox({ lang, field, view, boxes }: { lang: Lang; field: SkillField; view: ValueView | null; boxes: number }) {

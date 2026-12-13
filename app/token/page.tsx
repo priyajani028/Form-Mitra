@@ -14,6 +14,7 @@ import Mitra from '@/components/Mitra';
 import PrintCountdown from '@/components/PrintCountdown';
 import { usePrintCountdown } from '@/components/usePrintCountdown';
 import { BackIcon, CheckIcon, PrintIcon, RestartIcon, SpeakerIcon, XIcon } from '@/components/Icons';
+import './token.css';
 
 const TOTAL_SECS = Math.round(TOKEN_RETURN_MS / 1000);
 /** Mitra says goodbye for the last seconds. */

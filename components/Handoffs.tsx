@@ -17,7 +17,7 @@ import GateTimer from './GateTimer';
 import { reducedMotion } from './Motion';
 import { DocPicture } from './DocPicture';
 import { BackArrowIcon, GlobeIcon, HandIcon, KeyboardIcon, RestartIcon } from './Icons';
-import './paper-need.css';
+import './Handoffs.css';
 
 export type HandoffAct = 'human_help' | 'unsupported_lang';
 

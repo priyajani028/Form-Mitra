@@ -12,6 +12,7 @@ import { fieldIcon, type FieldIcon } from '@/lib/screen';
 import { reducedMotion } from '@/components/Motion';
 import { Card, Chip } from '@/components/ui';
 import { CalendarIcon, CheckIcon, DocIcon, HashIcon, PersonIcon, QrIcon } from '@/components/Icons';
+import './ReviewCard.css';
 
 const ROW_ICONS: Record<FieldIcon, (p: { size?: number }) => JSX.Element> = { hash: HashIcon, calendar: CalendarIcon, doc: DocIcon, person: PersonIcon };
 

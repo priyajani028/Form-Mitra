@@ -1,0 +1,42 @@
+/* The keypad sheet (components/Keypad.tsx): the display, the number pad and the letters. */
+.kdisplay { min-height: 46px; border-radius: 14px; background: var(--cream); border: 3px solid var(--amber); display: grid; place-items: center; font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.key { min-height: 50px; border-radius: 14px; background: #f1f4fc; font-size: 24px; font-weight: 800; color: var(--brand); }
+.key.alt { background: var(--cream); color: #8a5a00; }
+.key:active { background: #dfe5f7; }
+/* On a short phone, and on a laptop where the keypad shares the form column, the keys are a little tighter (46 px). */
+@media (max-width: 899.98px) and (max-height: 860px), (min-width: 900px) {
+  .sheetpanel:has(> .keypad) { padding: 10px; gap: 8px; }
+  .keypad { gap: 6px; }
+  .key { min-height: 46px; }
+  .kdisplay { min-height: 44px; font-size: 24px; }
+  .sheetpanel:has(> .keypad) > .pill { min-height: 50px; }
+}
+/* The keypad on a tablet or laptop opens in the form column, over the lower part of the field card, so Mitra and her
+   question stay in view on the left; the picture above it scrolls clear of the keypad. */
+@media (min-width: 900px) {
+  .app.live > .sheetpanel:has(> .keypad) { grid-area: 5 / 2 / 8 / 3; align-self: end; margin: 12px 8px 16px; position: relative; z-index: 3; }
+  .app.live:has(> .sheetpanel .keypad) > .main { padding-bottom: 364px; }
+}
+/* The display is a real text box (a laptop's keyboard types into it), drawn as the .kdisplay box above. */
+input.kdisplay { width: 100%; min-width: 0; padding: 0 12px; font-family: inherit; color: var(--ink); text-align: center; outline: none; transition: border-color .2s, box-shadow .2s; }
+input.kdisplay::placeholder { color: var(--ink); opacity: .35; }
+input.kdisplay:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(245, 167, 33, .45); }
+
+/* Letters: A to Z seven to a row, with the numbers key and ⌫ in the last row; the same rows as the number pad, so the
+   keypad keeps its height when the view changes. Keys stay at least 44 px wide on a 390 px phone. */
+.keypad[data-view="letters"] { grid-template-columns: repeat(7, 1fr); column-gap: 4px; }
+.keypad[data-view="letters"] .key { min-width: 0; padding: 0; font-size: 21px; }
+/* The field's separators (/ and -): a row of their own under either view, each key a third of the width (a lone "/" across
+   the whole row would read as a space bar). */
+.keypad .ksyms { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; }
+.keypad .ksyms .key { flex: 0 1 calc((100% - 16px) / 3); }
+/* ABC / 123 switch the view; ⌫ deletes. */
+.keypad .key.fn { font-size: 17px; letter-spacing: .5px; background: #e2e7f7; color: var(--brand); }
+.key.del { background: #e2e7f7; }
+.key:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; }
+
+/* On a laptop the keypad sits over the form column: the column keeps room for the separators' row too. */
+@media (min-width: 900px) {
+  .app.live:has(> .sheetpanel .keypad .ksyms) > .main { padding-bottom: 416px; }
+}

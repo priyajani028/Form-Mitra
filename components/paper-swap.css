@@ -1,6 +1,0 @@
-/* What is brought in a paper's place (Session.alts): the paper's tile shows that paper, with "instead of {paper}" under
-   its name (components/PaperTiles.tsx), and the paper's panel says it under its title (components/PaperPanel.tsx). */
-.doc.swapped { box-shadow: inset 0 0 0 2px var(--green); }
-.doc .doc-instead { margin-top: -5px; max-width: 100%; font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
-.pp-title .pp-bringing { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 3px 10px; border-radius: 99px; background: var(--green); color: #fff; font-size: 14px; font-weight: 800; }
-@media (min-width: 900px) { .doc .doc-instead { font-size: 13px; } }

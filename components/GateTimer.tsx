@@ -4,6 +4,7 @@ import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { clockText, crossedMark } from '@/lib/printpage';
 import { CountdownRing } from './CountdownRing';
+import './GateTimer.css';
 
 /**
  * The time left before a failed rule check goes back to the start: a ring that empties with mm:ss beside it, like the print

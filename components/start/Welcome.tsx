@@ -2,7 +2,7 @@
 /**
  * The welcome screen of /start: Mitra says hello in Gujarati, Hindi and English in turn, above every form by category.
  * On a laptop the first screenful is Mitra and the mic only, with a hint that points to the forms below it (globals.css,
- * "Welcome on a laptop"); the hint fades once the forms are in view.
+ * "Welcome on a tablet or laptop"); the hint fades once the forms are in view.
  */
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/lib/types';

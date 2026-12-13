@@ -15,8 +15,7 @@ import { inline, kindLabel, mustHave, mustTag, paperStates } from '@/lib/papers'
 import { paperKind } from '@/lib/skills';
 import { CheckIcon, XIcon } from './Icons';
 import { DocPicture } from './DocPicture';
-import './paper-swap.css';
-import './paper-need.css';
+import './PaperTiles.css';
 
 export function PaperTiles({ skill, s, onToggle, onInfo }: { skill: Skill; s: Session; onToggle: (id: string) => void; onInfo?: (id: string) => void }) {
   const states = paperStates(skill, s);

@@ -1,3 +1,12 @@
+/* Form Mitra's global styles: the tokens, base styles, the /start screen's frame (its layout, top bar, welcome, Mitra's
+   line, the dock and the typing box), the parts the print and token pages share, the paper sheet, and printing. Each
+   component keeps its own look in a CSS file beside it (components/Mitra.css, PaperPanel.css, Keypad.css, ...); the print
+   and token pages have app/print/print.css and app/token/token.css.
+   Breakpoints: phone below 600 px, tablet 600-899 px, laptop 900 px and up (written max-width: 599.98px / 899.98px). A
+   few rules also look at a narrow phone (below 460 px), a portrait tablet (600-899 px wide, at least 700 px tall) and a
+   short laptop screen (760 or 700 px tall at most). */
+
+/* ---- Tokens ---- */
 :root {
   --bg: #ecf0f9; --card: #fff; --ink: #1d2056; --muted: #646a93; --brand: #292e7f; --brand-d: #171a55;
   --amber: #f5a721; --cream: #fff6df; --green: #2f9e63; --red: #d6453d; --line: #dbe1f2;
@@ -6,9 +15,17 @@
   --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in: cubic-bezier(.4, 0, 1, 1); --ease-spring: cubic-bezier(.3, 1.35, .5, 1);
   --dur-in: .3s; --dur-out: .16s; --dur-fast: .2s;
 }
+
+/* ---- Base ---- */
+/* the zoom of a field's picture (components/FieldVisual.css): registered so that it animates */
+@property --z { syntax: '<number>'; inherits: true; initial-value: 1; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans Gujarati', 'Noto Sans Devanagari', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; cursor: pointer; border: 0; color: inherit; }
+/* visually hidden, still read by a screen reader */
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- /start: the frame, top bar, progress dots and notices ---- */
 .app { max-width: 460px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); gap: 12px; overflow: hidden; }
 .main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 8px; }
 /* top bar: brand on the left; .topr takes any number of .iconbtn buttons and wraps to a second line before it overflows */
@@ -30,62 +47,27 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .dot.cur { width: 28px; background: var(--brand); box-shadow: 0 0 0 0 rgba(245, 167, 33, .55); animation: pop .3s var(--ease-spring) both, dot-ping 1.8s ease-out .4s infinite; }
 .notice { background: var(--cream); border-radius: 14px; padding: 8px 12px; font-size: 13px; color: var(--muted); flex: none; }
 
-/* welcome */
+/* ---- /start: the welcome screen ---- */
 .welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; position: relative; padding-top: 8px; }
 .halo { width: 230px; height: 230px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: var(--shadow); position: relative; }
 .hello { position: absolute; top: 8px; left: -8px; background: var(--brand); color: #fff; font-weight: 800; padding: 8px 16px; border-radius: 18px 18px 18px 4px; font-size: 17px; }
 .sub { color: var(--muted); font-weight: 700; font-size: 15px; text-align: center; }
+.askhint { margin-top: 10px; font-size: 14px; color: var(--muted); text-align: center; }
 
-
+/* ---- /start: Mitra's line (what was heard under it) and the cards below ---- */
 /* conversation header: mitra + bubble (and what was heard). The cards scroll below it in .main */
 .talk { display: flex; flex-direction: column; gap: 12px; flex: none; max-height: 45dvh; overflow-y: auto; padding: 2px 4px 10px; margin: 0 -4px -10px; }
 .stage { display: flex; gap: 10px; align-items: center; flex: none; }
 .bubble { flex: 1; background: #fff; border-radius: 18px; padding: 10px 12px; box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; font-size: 19px; line-height: 1.3; font-weight: 800; }
 .spk { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--cream); color: var(--brand); display: grid; place-items: center; }
 .bubble.talking .spk { animation: speak 1s ease-in-out infinite; }
+/* Her line wraps evenly, without a lone last word. */
+.bubble { text-wrap: pretty; }
 .heardchip { align-self: flex-end; background: var(--amber); color: #3a2a00; font-weight: 800; border-radius: 16px 16px 4px 16px; padding: 8px 14px; font-size: 16px; display: inline-flex; gap: 6px; align-items: center; max-width: 92%; flex: none; transform-origin: 100% 100%; animation: chip-in .26s var(--ease-out) both; }
-
-/* cards */
 .card { background: #fff; border-radius: 22px; box-shadow: var(--shadow); padding: 14px; }
-.docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-:where(.docs) .doc { position: relative; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; text-align: center; padding: 10px 6px; border-radius: 16px; background: #f4f6fc; }
-.doc.focus { background: var(--cream); outline: 3px solid var(--amber); }
-/* paper tiles: the picture fills the tile (about 100 px on a phone, up to 150 px on a wide screen); the tick sits on the tile's corner */
-.doc .docbox { width: 100%; height: var(--pic-h); --pic-h: 90px; }
-@supports (width: 1cqw) { .doc .docbox { --pic-h: min(88cqw, 150px); } }
-.badge { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: 0 2px 6px rgba(29, 32, 86, .25); z-index: 1; }
-.badge.ok { background: var(--green); } .badge.no { background: var(--red); }
-
 .fieldcard { padding: 12px; }
-.fieldbox { margin: -26px 8px 0; position: relative; background: var(--cream); border: 3px solid var(--amber); border-radius: 16px; padding: 10px 12px; }
-.fb-label { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; color: var(--ink); }
-.fb-label em { font-style: normal; font-size: 12px; color: var(--muted); font-weight: 700; }
-.slots { display: flex; gap: 5px; margin-top: 8px; }
-.slots i { flex: 1; height: 20px; border-radius: 5px; background: #fff; border: 2px solid #ecd994; }
-.chipsval { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-.vchip-wrap { display: inline-flex; align-items: center; gap: 6px; }
-.slash { font-weight: 800; color: var(--muted); font-size: 22px; }
-.vchip { background: var(--amber); color: #3a2a00; border-radius: 10px; padding: 6px 12px; font-size: 24px; font-weight: 800; box-shadow: 0 3px 0 #c98708; }
 
-/* review card */
-.form { padding: 14px; }
-.form h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
-.rows { display: flex; flex-direction: column; gap: 4px; }
-.rrow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: transparent; width: 100%; text-align: left; }
-.rrow.cur { background: #fff0c8; }
-.rrow .ic { color: var(--brand); width: 28px; display: grid; place-items: center; flex: none; }
-.rrow .tx { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); font-weight: 700; display: flex; flex-direction: column; }
-.rrow .tx b { font-size: 17px; color: var(--ink); font-weight: 800; }
-.rrow .tx small { font-size: 12px; letter-spacing: .3px; }
-.stat { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #cfd6ec; display: grid; place-items: center; color: #fff; flex: none; }
-.stat.ok { background: var(--green); border-color: var(--green); }
-.stat.cur { background: var(--amber); border-color: var(--amber); }
-.bring { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; font-weight: 800; }
-.bring span.c { background: #eef1fa; border-radius: 99px; padding: 4px 10px; display: inline-flex; gap: 4px; align-items: center; color: var(--brand); }
-.bring span.c.miss { background: #fdeeee; color: #a3262a; }
-.bring span.c.miss em { font-style: normal; font-weight: 700; }
-
-/* dock */
+/* ---- /start: the dock (mic, yes and no, buttons) and the typing box ---- */
 .dock { flex: none; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 .heard { text-align: center; font-size: 13px; color: var(--muted); min-height: 0; }
 .controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 12px; }
@@ -111,11 +93,6 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .typed { display: flex; gap: 8px; }
 .typed input { flex: 1; min-width: 0; min-height: 50px; border-radius: 14px; border: 2px solid var(--line); padding: 0 14px; font-size: 18px; font-family: inherit; background: #f7f9ff; color: var(--ink); }
 .typed .pill { width: auto; padding: 0 18px; min-height: 50px; font-size: 16px; box-shadow: none; border-radius: 14px; }
-.kdisplay { min-height: 46px; border-radius: 14px; background: var(--cream); border: 3px solid var(--amber); display: grid; place-items: center; font-size: 26px; font-weight: 800; letter-spacing: 1px; }
-.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.key { min-height: 50px; border-radius: 14px; background: #f1f4fc; font-size: 24px; font-weight: 800; color: var(--brand); }
-.key.alt { background: var(--cream); color: #8a5a00; }
-.key:active { background: #dfe5f7; }
 .dateinput { width: 100%; min-height: 54px; font-size: 20px; border-radius: 14px; border: 2px solid var(--line); padding: 0 12px; background: #f7f9ff; font-family: inherit; }
 @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -123,16 +100,9 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .btn { flex: 1; min-height: 54px; padding: 0 18px; border-radius: 18px; font-size: 20px; font-weight: 800; background: #fff; color: var(--ink); box-shadow: var(--shadow); }
 .btn.brand { background: var(--brand); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .micring { animation: none !important; } }
 
-/* waveform inside the mic */
-.wave { display: inline-flex; gap: 4px; align-items: center; height: 34px; }
-.wave i { display: block; width: 5px; height: 10px; border-radius: 3px; background: currentColor; animation: wv .9s ease-in-out infinite; }
-.wave.speaking i { animation-duration: 1.5s; opacity: .85; }
-.wave.idle i { animation: none; }
-@keyframes wv { 0%, 100% { height: 8px; } 50% { height: 30px; } }
-@media (prefers-reduced-motion: reduce) { .wave i, .micring { animation: none !important; } }
-
-/* ---- motion: enter, scene cross-fade, view transition ---- */
+/* ---- Motion: enter, scene cross-fade, view transition ---- */
 /* Any element that appears can take class="enter" (rise in). Stagger with style="--i: 2". */
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } }
 @keyframes fade-in { from { opacity: 0; transform: translateY(3px); } }
@@ -159,35 +129,16 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 @keyframes vt-in { from { opacity: 0; transform: translateY(24px); } }
 ::view-transition-old(root) { animation: vt-out .2s var(--ease-in) both; }
 ::view-transition-new(root) { animation: vt-in .34s var(--ease-out) both; }
-@supports not (view-transition-name: none) { .app.sheetpage .sheet { animation: rise var(--dur-in) var(--ease-out) both; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
-/* ---- small motions: ticks, the read-back landing, the mic, buttons ---- */
+/* ---- Small motions: the mic and buttons (and keyframes the components share) ---- */
 @keyframes box-glow { 0% { box-shadow: 0 0 0 0 rgba(245, 167, 33, .6); } 100% { box-shadow: 0 0 0 12px rgba(245, 167, 33, 0); } }
 @keyframes ring { 0% { transform: scale(.85); opacity: .75; } 100% { transform: scale(1.5); opacity: 0; } }
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 @keyframes glow { 0%, 100% { box-shadow: 0 8px 18px rgba(41, 46, 127, .35), 0 0 0 0 rgba(245, 167, 33, .55); } 60% { box-shadow: 0 8px 18px rgba(41, 46, 127, .35), 0 0 0 16px rgba(245, 167, 33, 0); } }
-.badge { animation: tick-in .4s var(--ease-spring) both; }
-.rrow .stat.ok svg { animation: tick-in .4s var(--ease-spring) .25s both; }
-.rows > :nth-child(2) .stat.ok svg { animation-delay: .33s; }
-.rows > :nth-child(3) .stat.ok svg { animation-delay: .41s; }
-.rows > :nth-child(4) .stat.ok svg { animation-delay: .49s; }
-.rows > :nth-child(n+5) .stat.ok svg { animation-delay: .57s; }
-/* review: the row Mitra is reading lights up */
-.rrow { transition: background-color .25s var(--ease-out), box-shadow .25s var(--ease-out); }
-.rrow.reading { background: #fff0c8; box-shadow: inset 0 0 0 2px var(--amber); }
-.rrow.reading .ic { animation: speak .8s ease-in-out infinite; }
-/* a value read back lands in the field box, piece by piece */
-.fieldbox .vchip, .fieldbox .names > div { animation: land .45s var(--ease-spring) both; }
-.fieldbox .vchip-wrap:nth-child(2) .vchip, .fieldbox .names > div:nth-child(2) { animation-delay: .12s; }
-.fieldbox .vchip-wrap:nth-child(3) .vchip { animation-delay: .24s; }
-.fieldbox .vchip-wrap:nth-child(n+4) .vchip { animation-delay: .36s; }
-.fieldbox .slash { animation: fade-in .3s var(--ease-out) .1s both; }
-.fieldbox:has(.chipsval, .names) { animation: box-glow .7s var(--ease-out) .1s both; }
-.fieldcard .nameedit { animation: rise var(--dur-in) var(--ease-out) .3s both; }
 /* the mic breathes while listening and glows softly while it waits for a tap */
 .mic { z-index: 1; transition: background-color .25s, box-shadow .25s, transform .2s var(--ease-out); }
 .mic:active { transform: scale(.95); }
@@ -204,101 +155,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .slot .round, .topr .iconbtn { animation: pop .24s var(--ease-spring) both; }
 .controls, .printrow { animation: rise var(--dur-in) var(--ease-out) both; }
 
-/* ---- Mitra: the rendered character, animated as one piece; each mood is body language plus a sign beside her ---- */
-@keyframes mi-breathe { 0%, 100% { transform: none; } 50% { transform: translateY(-.7%); } }
-@keyframes mi-blink { 0%, 44%, 47.5%, 88%, 90.5%, 92%, 94.5%, 100% { opacity: 0; } 45%, 47%, 89%, 90%, 92.5%, 94% { opacity: 1; } }
-@keyframes mi-hop { 0%, 100% { transform: none; } 35% { transform: translateY(-1.5%); } }
-@keyframes mi-nod { 0%, 100% { transform: none; } 50% { transform: translateY(1.2%) rotate(.8deg); } }
-@keyframes mi-rock { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
-@keyframes mi-in { from { opacity: 0; transform: translateY(8%) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes mi-ring { from { box-shadow: 0 0 0 0 rgba(245, 167, 33, .55), var(--shadow); } to { box-shadow: 0 0 0 10px rgba(245, 167, 33, 0), var(--shadow); } }
-@keyframes mi-wavein { 0% { opacity: 0; transform: translateX(-4px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateX(4px); } }
-@keyframes mi-dot { 0%, 70%, 100% { transform: translateY(0); opacity: .35; } 35% { transform: translateY(-3px); opacity: 1; } }
-@keyframes mi-tilt { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
-@keyframes mi-draw { to { stroke-dashoffset: 0; } }
-.mitra { position: relative; flex: none; user-select: none; pointer-events: none; }
-.mi-frame { position: absolute; inset: 0; }
-.mi-pose, .mi-move { position: absolute; inset: 0; transform-origin: 50% 100%; }
-.mi-pose { transition: transform .6s var(--ease-spring); }
-.mi-fig { position: absolute; aspect-ratio: 1149 / 1215; transform-origin: 50% 100%; animation: mi-breathe 4s ease-in-out infinite; }
-.mi-fig > img { position: absolute; display: block; }
-.mi-fig > img:first-child { inset: 0; width: 100%; height: 100%; }
-/* face parts: patches of the same picture, placed exactly over it (percentages of the 1149 x 1215 picture) */
-.mi-part { height: auto; opacity: 0; }
-.mi-blink { left: 29.939%; top: 14.897%; width: 22.541%; animation: mi-blink 5s linear 1.2s infinite; }
-.mi-brows-up { left: 28.547%; top: 6.008%; width: 25.762%; transition: opacity .2s var(--ease-out); }
-.mi-mouth-half, .mi-mouth-closed { left: 36.379%; top: 25.185%; width: 15.579%; transition: opacity 60ms linear; }
-/* lips while her voice sounds (the component sets data-mouth from the voice's loudness; "open" is the picture itself) */
-.mitra[data-mouth="half"] .mi-mouth-half, .mitra[data-mouth="closed"] .mi-mouth-closed { opacity: 1; }
-.mitra[data-brow="up"] .mi-brows-up { opacity: 1; }
-/* when she is quiet, the mood sets the face: attentive with lips closed and brows up while listening or thinking */
-.mitra:not([data-speaking]):is(.m-listening, .m-thinking) .mi-mouth-closed,
-.mitra:not([data-speaking]):is(.m-listening, .m-thinking, .m-confused) .mi-brows-up { opacity: 1; }
-/* conversation: a head-and-shoulders portrait in a round frame */
-.mitra .mi-frame { border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #fff 0 55%, #e9edf9 100%); box-shadow: var(--shadow); }
-.mitra .mi-fig { width: 190%; left: -29%; top: 4%; }
-.stage .mitra { width: 76px; height: 76px; margin-left: 6px; }
-.mitra[data-speaking] .mi-frame { animation: mi-ring 1.2s ease-out infinite; }
-.halo .mitra[data-speaking] .mi-frame { animation: none; }
-.wipebox .mitra { width: 88px; height: 88px; align-self: center; }
-.vsheet-head .mitra { width: 52px; height: 52px; }
-.vsheet-head .mitra + h2 { flex: 1; }
-.gfhead .mitra { width: 84px; height: 84px; margin: 4px 10px 4px 4px; }
-/* welcome: she stands in front of the halo, head above it, fading out at the bottom */
-.halo { --d: 230px; flex: none; margin-top: calc(var(--d) * .22); }
-.halo .mitra { position: absolute; left: 50%; bottom: 0; width: 112%; aspect-ratio: 1149 / 1215; translate: -50% 0; animation: mi-in .7s var(--ease-out) both; }
-/* the fade is finished before the box's bottom edge, so the image's own straight bottom never shows, even mid-nod */
-/* the mask only paints inside its own box, so the frame reaches 15% past her head and sides (where she moves),
-   and the figure sits back in place inside it: width 1/1.3, left .15/1.3, top .15/1.15 */
-.halo .mi-frame { inset: -15% -15% 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; -webkit-mask: linear-gradient(#000 65%, transparent 91%); mask: linear-gradient(#000 65%, transparent 91%); }
-.halo .mi-fig { width: 76.923%; left: 11.538%; top: 13.043%; }
-/* the greeting sits in the empty space right of her head, its pointed corner level with her mouth. It is anchored by
-   its left edge, just past her hair, so a longer word (the greeting cycles through the three languages) grows away
-   from her face, never over it; one width for all three, so it does not jump. (Her picture is 112% of the halo wide,
-   from 6% left of it, and its top is 18.4% above it: her hair ends at 57% across, her mouth is 15% down, her hand 29%.)
-   Its size follows the halo: "r3: mitra layout" at the end. */
-.halo .hello { top: auto; bottom: 84%; left: 61%; right: auto; z-index: 2; border-radius: 18px 18px 18px 4px; white-space: nowrap; min-width: 6.2em; text-align: center; }
-/* moods: calm, official body language */
-.m-thumbs .mi-move, .m-happy .mi-move { animation: mi-hop 1.4s ease-in-out 2; }
-.m-confused .mi-move { animation: mi-rock 1.8s ease-in-out infinite; }
-.mitra[data-speaking] .mi-move { animation: mi-nod .9s ease-in-out infinite; }
-.m-listening .mi-pose { transform: rotate(2deg) translateX(2%); }
-.m-thinking .mi-pose { transform: rotate(-2.5deg); }
-.m-pointing .mi-pose { transform: rotate(2.5deg) translateX(3%); }
-/* signs beside her */
-.mi-x { position: absolute; width: 36%; top: -8%; right: -18%; opacity: 0; transition: opacity .25s; overflow: visible; }
-.halo .mi-x { width: 18%; top: 4%; right: 14%; }
-.m-listening .mi-sound, .m-thinking .mi-dots, .m-confused .mi-q, .m-thumbs .mi-check, .m-happy .mi-check { opacity: 1; }
-.mi-sound { top: 22%; right: -30%; }
-.mi-sound path { stroke: var(--amber); stroke-width: 4; stroke-linecap: round; fill: none; animation: mi-wavein 1.6s ease-in-out infinite both; }
-.mi-sound path:nth-child(2) { animation-delay: .35s; }
-.mi-dots circle { fill: var(--brand); transform-box: fill-box; transform-origin: center; animation: mi-dot 1.2s ease-in-out infinite; }
-.mi-dots circle:nth-child(2) { animation-delay: .15s; } .mi-dots circle:nth-child(3) { animation-delay: .3s; }
-.mi-q path { stroke: var(--brand); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-.mi-q { transform-origin: 50% 100%; animation: mi-tilt 1.6s ease-in-out infinite; }
-.mi-check { top: auto; bottom: -4%; right: -10%; width: 32%; }
-.mi-check circle { fill: var(--green); }
-.mi-check path { stroke: #fff; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 30; stroke-dashoffset: 30; }
-.m-thumbs .mi-check path, .m-happy .mi-check path { animation: mi-draw .5s var(--ease-out) .2s forwards; }
-@media (prefers-reduced-motion: reduce) { .mitra *, .halo .mitra { animation: none !important; transition: none !important; } .mi-blink { opacity: 0 !important; } }
-
-/* ---- "Your form" strip: every field, ticked as it is confirmed ---- */
-.fstrip { background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 10px 8px 8px; flex: none; }
-.fs-title { margin: 0 6px 2px; font-size: 12px; font-weight: 800; color: var(--muted); }
-.fs-items { list-style: none; margin: 0; padding: 8px 0 2px; display: flex; overflow-x: auto; scrollbar-width: none; }
-.fs-item { flex: 1 1 0; min-width: 84px; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; position: relative; padding: 0 4px 2px; }
-.fs-item + .fs-item::before { content: ''; position: absolute; top: 11px; right: 50%; width: 100%; height: 3px; border-radius: 3px; background: linear-gradient(var(--green), var(--green)) no-repeat 0 0 / 0% 100%, #e3e8f5; transition: background-size .45s var(--ease-out); }
-.fs-item.done + .fs-item::before { background-size: 100% 100%; }
-.fs-mark { position: relative; z-index: 1; width: 25px; height: 25px; border-radius: 50%; border: 2.5px solid #cfd6ec; background: #fff; color: #fff; display: grid; place-items: center; transition: border-color .3s, background-color .3s, transform .3s var(--ease-spring); }
-.fs-item.cur .fs-mark { border-color: var(--amber); background: var(--cream); transform: scale(1.12); animation: dot-ping 1.8s ease-out infinite; }
-.fs-item.done .fs-mark { border-color: var(--green); background: var(--green); }
-.fs-tick { display: grid; animation: tick-in .45s var(--ease-spring) both; }
-.fs-tx { display: flex; flex-direction: column; min-width: 0; max-width: 100%; line-height: 1.2; }
-.fs-tx small { font-size: 12px; font-weight: 700; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.fs-tx b { font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: fade-in .3s var(--ease-out) .1s both; }
-.fs-item.cur .fs-tx small { color: var(--ink); font-weight: 800; }
-
-/* ---- tablet and laptop: two columns (Mitra, question, mic | picture, form, strip); one column below 900 px ---- */
+/* ---- /start on a tablet or laptop: two columns (Mitra, question, mic | picture, form, strip); one column below 900 px ---- */
 /* The field's picture: on a phone it shares the height with the question and the mic, so it stays a little smaller. */
 .app.live .fieldcard .where-frame { --pic-h: clamp(150px, 24dvh, 260px); }
 @media (min-width: 600px) and (max-width: 899.98px) {
@@ -333,133 +190,10 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
   .app.live .fs-tx small { font-size: 13px; }
   .app.live .fs-tx b { font-size: 15px; }
   .app.live .fieldcard .where-frame { --pic-h: clamp(200px, 38dvh, 360px); }
-  /* the welcome screen (.app.intro) has its own layout: "landing wide" at the end */
+  /* the welcome screen (.app.intro) has its own layout: "Welcome on a tablet or laptop" below */
 }
 
-/* ---- the welcome's hint, tappable papers, two-spelling names ---- */
-.askhint { margin-top: 10px; font-size: 14px; color: var(--muted); text-align: center; }
-button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
-.dochint { margin-top: 8px; font-size: 13px; color: var(--muted); text-align: center; }
-.names { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-.names > div { background: #f4f6fc; border-radius: 14px; padding: 8px 12px; }
-.names small { display: block; font-size: 12px; color: var(--muted); font-weight: 700; }
-.names b { font-size: 24px; color: var(--navy); letter-spacing: .02em; }
-.nameedit { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-.nameedit .edithint { font-size: 13px; color: var(--muted); font-weight: 700; }
-.nameedit label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); font-weight: 700; }
-.nameedit input { min-height: 46px; border-radius: 12px; border: 2px solid var(--line); padding: 0 12px; font-size: 18px; font-family: inherit; background: #f7f9ff; color: var(--ink); }
-.nameedit .pill { width: auto; min-height: 46px; font-size: 16px; box-shadow: none; border-radius: 14px; align-self: flex-start; padding: 0 18px; }
-
-/* ---- where pictures ---- */
-@property --z { syntax: '<number>'; inherits: true; initial-value: 1; }
-.docpic { position: relative; flex: none; width: min(100%, calc(var(--pic-h, 70px) * var(--r, 1))); }
-.docpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; -webkit-user-select: none; user-select: none; }
-.docpic-wm { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.docpic-wm rect { fill: none; stroke: rgba(214, 69, 61, .32); }
-.docpic-wm text { fill: rgba(214, 69, 61, .2); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-weight: 900; }
-.docbox { display: flex; align-items: center; justify-content: center; --pic-h: 70px; }
-.docbox .docpic { border-radius: 4px; overflow: hidden; box-shadow: 0 1px 4px rgba(29, 32, 86, .2); }
-.where { background: #f4f6fc; border: 2px solid var(--line); border-radius: 16px; padding: 8px 8px 34px; }
-.where-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 6px; font-size: 13px; font-weight: 800; color: var(--muted); }
-.where-cap span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.where-cap b { flex: none; background: #fde4e2; color: #b3261e; border-radius: 99px; padding: 2px 9px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
-.where-frame { --pic-h: clamp(160px, 30vh, 300px); height: var(--pic-h); display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 12px; background: #e3e8f4; }
-.where-frame .docpic { overflow: hidden; box-shadow: 0 2px 10px rgba(29, 32, 86, .18); transition: transform 1.1s cubic-bezier(.4, 0, .2, 1), --z 1.1s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
-.where-box { position: absolute; border: calc(3px / var(--z)) solid var(--amber); border-radius: calc(8px / var(--z)); background: rgba(255, 214, 102, .14); box-shadow: 0 0 0 200vmax rgba(29, 32, 86, .14); animation: where-in .5s ease-out both; }
-.where-box::after { content: ''; position: absolute; inset: calc(-3px / var(--z)); border-radius: inherit; animation: where-pulse 1.6s ease-out .5s infinite; }
-.where.none { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 15px; font-weight: 800; padding: 14px 14px 38px; }
-@keyframes where-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes where-pulse { 0% { box-shadow: 0 0 0 0 rgba(245, 167, 33, .75); } 100% { box-shadow: 0 0 0 calc(14px / var(--z)) rgba(245, 167, 33, 0); } }
-@media (prefers-reduced-motion: reduce) {
-  .where-frame .docpic { transform: none !important; transition: none; --z: 1 !important; }
-  .where-box, .where-box::after { animation: none; }
-}
-
-/* ---- handoffs ---- */
-.hbar { display: flex; justify-content: flex-end; gap: 8px; flex: none; margin-top: -4px; }
-.hpill { min-height: 36px; padding: 0 12px; border-radius: 99px; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: var(--brand); }
-.hpill.on { background: var(--amber); color: #3a2a00; }
-.helperbanner { flex: none; display: flex; gap: 12px; align-items: center; background: var(--cream); border: 3px solid var(--amber); border-radius: 18px; padding: 10px 12px; }
-.helperbanner .hic { width: 46px; height: 46px; border-radius: 50%; background: var(--amber); color: #3a2a00; display: grid; place-items: center; flex: none; }
-.helperbanner .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); font-weight: 700; }
-.helperbanner .tx b { font-size: 19px; color: var(--ink); font-weight: 800; }
-.helperbanner button { flex: none; min-height: 44px; padding: 0 12px; border-radius: 14px; background: #fff; color: var(--brand); font-weight: 800; font-size: 14px; box-shadow: 0 2px 8px rgba(41,46,127,.08); }
-.hcard { display: flex; flex-direction: column; gap: 10px; flex: none; }
-.gfhead { display: flex; gap: 10px; align-items: center; }
-.gatefail h3 { margin: 0 0 4px; font-size: 17px; }
-.gatefail p { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 700; }
-.hbtns { display: flex; flex-direction: column; gap: 8px; flex: none; }
-.hbtns.row2 { flex-direction: row; }
-.hcard .btn, .hbtns .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 18px; }
-.hbtns.row2 .btn { font-size: 16px; padding: 0 8px; line-height: 1.15; }
-.hcard .btn:not(.hprimary) { background: #f4f6fc; box-shadow: none; }
-.btn.hprimary { background: var(--brand); color: #fff; box-shadow: 0 5px 0 var(--brand-d); }
-.langpick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.langpick .btn { padding: 0 6px; }
-/* ---- voice ---- */
-.turnlog { position: fixed; left: 8px; bottom: 8px; z-index: 60; max-width: calc(100vw - 16px); max-height: 45dvh; overflow: auto; pointer-events: none; background: rgba(23, 26, 85, .86); color: #fff; border-radius: 10px; padding: 6px 8px; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; }
-.turnlog table { border-collapse: collapse; }
-.turnlog th, .turnlog td { padding: 1px 6px; text-align: right; white-space: nowrap; }
-.turnlog th { color: #c9cdf3; font-weight: 600; }
-.vsheet-back { position: fixed; inset: 0; z-index: 50; background: rgba(23, 26, 85, .35); display: flex; align-items: flex-end; justify-content: center; }
-.vsheet { width: 100%; max-width: 460px; max-height: 82dvh; overflow-y: auto; background: var(--bg); border-radius: 22px 22px 0 0; box-shadow: var(--shadow); padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
-.vsheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.vsheet-head h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--ink); }
-.vdone { min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 800; font-size: 16px; }
-.vpace { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 800; color: var(--muted); }
-.vpace > span { margin-right: 4px; }
-.vsheet .vchip { min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 16px; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); font-weight: 800; color: var(--ink); }
-.vsheet .vchip.on { background: var(--brand); color: #fff; }
-.vnote { font-size: 14px; color: var(--muted); font-weight: 700; }
-.vlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.vrow { display: flex; gap: 8px; align-items: stretch; }
-.vpick { flex: 1; min-width: 0; min-height: 56px; text-align: left; background: #fff; border-radius: 16px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(41,46,127,.06); display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-.vpick.on { background: var(--cream); outline: 3px solid var(--amber); }
-.vname { font-weight: 800; font-size: 17px; color: var(--ink); overflow-wrap: anywhere; }
-.vmeta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
-.vmeta em { font-style: normal; font-weight: 800; color: var(--green); }
-.vhear { flex: none; max-width: 42%; min-height: 56px; padding: 0 12px; border-radius: 16px; background: var(--cream); color: var(--brand); font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; text-align: left; }
-/* ---- catalogue ---- */
-.catalogue { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
-.cat-search { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 0 12px; color: var(--muted); box-shadow: var(--shadow); }
-.cat-search:focus-within { border-color: var(--brand); }
-.cat-search input { flex: 1; min-width: 0; min-height: 48px; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; color: var(--ink); }
-.cat-title { display: none; }
-.cat-list { display: flex; flex-direction: column; gap: 10px; }
-.cat-group { display: flex; flex-direction: column; gap: 6px; }
-.cat-group h3 { margin: 6px 4px 0; font-size: 14px; font-weight: 800; color: var(--muted); }
-/* every card looks the same, ready or not: whether a form can be filled yet is said after the tap, not shown on the card */
-.cat-item { position: relative; width: 100%; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); transition: border-color .2s, transform .15s var(--ease-out); }
-.cat-item:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-/* the card's status is still read out by a screen reader, though every card looks the same (kept inside its card, so it
-   never stretches the page) */
-.cat-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (hover: hover) { .cat-item:hover { border-color: var(--brand); } }
-.cat-name { font-size: 17px; font-weight: 800; color: var(--ink); }
-.cat-desc { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.3; }
-.cat-none { margin: 4px; font-size: 14px; color: var(--muted); text-align: center; }
-.cat-pick { background: var(--cream); border: 2px solid var(--amber); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.cat-pick-label { font-size: 13px; font-weight: 800; color: #8a5a00; }
-.cat-pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.cat-chip { min-height: 44px; border-radius: 99px; background: var(--brand); color: #fff; font-size: 15px; font-weight: 800; padding: 6px 16px; text-align: left; }
-.cat-item:active, .cat-chip:active { transform: scale(.98); }
-
-/* ---- privacy ---- */
-.wipe { position: fixed; inset: 0; z-index: 50; background: rgba(29, 32, 86, .45); display: grid; place-items: center; padding: 16px; }
-.wipebox { width: 100%; max-width: 420px; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 22px 16px; display: flex; flex-direction: column; gap: 20px; text-align: center; }
-.wipeq { font-size: 21px; font-weight: 800; line-height: 1.3; color: var(--ink); }
-.wipebtns { display: flex; justify-content: space-around; gap: 16px; }
-.wipeopt { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 45%; font-size: 16px; font-weight: 800; color: var(--ink); }
-.wipe .round { width: 84px; height: 84px; }
-/* ---- name corrections ---- */
-.nameparts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.namepart { flex: 1 1 30%; min-width: 96px; min-height: 64px; border-radius: 16px; background: #fff; border: 3px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 10px; }
-.namepart b { font-size: 22px; font-weight: 800; color: var(--ink); }
-.namepart small { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
-.namepart.on { border-color: var(--amber); background: var(--cream); }
-.namepart:active { transform: scale(.97); }
-
-/* ---- landing wide ---- */
+/* ---- Welcome on a tablet or laptop ---- */
 /* The welcome screen on a tablet or laptop. From 900 px it is voice first: the first screenful is only Mitra, the headline
    and the mic, with a hint at its foot ("or choose a form below"); every form follows below it, full width, and the page
    scrolls. Portrait tablet (600–899 px wide, 700 px or taller): the greeting on top, the cards below. The cards go into
@@ -467,30 +201,6 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
    the single column above. Type grows with the screen (clamp); Mitra and the mic shrink on short screens so the mic, its
    label and the hint stay in the first screenful. */
 @media (min-width: 600px) and (min-height: 700px), (min-width: 900px) {
-  .catalogue { container-type: inline-size; gap: 14px; }
-  .cat-title { display: block; margin: 0 4px; font-size: clamp(22px, 1.1vw + 12px, 30px); line-height: 1.2; font-weight: 800; color: var(--ink); }
-  .cat-search { gap: 12px; padding: 0 18px; border-radius: 20px; }
-  .cat-search svg { flex: none; width: 26px; height: 26px; }
-  .cat-search input { min-height: 60px; font-size: clamp(18px, .5vw + 13px, 22px); }
-  .cat-search input::placeholder { color: var(--muted); opacity: 1; }
-  .cat-group h3 { margin: 4px 4px 0; font-size: clamp(15px, .3vw + 12px, 18px); }
-  .cat-item { min-height: 88px; justify-content: center; gap: 4px; padding: 14px 18px; border-radius: 20px; }
-  .cat-name { font-size: clamp(19px, .4vw + 15px, 23px); line-height: 1.25; }
-  .cat-desc { font-size: clamp(15px, .2vw + 13px, 17px); line-height: 1.35; }
-  .cat-none { font-size: 18px; }
-  .cat-pick-label { font-size: 17px; }
-  .cat-chip { min-height: 56px; padding: 8px 20px; font-size: 18px; }
-  /* columns, not a grid: the groups are uneven (one has five forms, most have one), so whole groups flow on like a
-     newspaper, and every column starts with a group's heading */
-  @container (min-width: 480px) {
-    .cat-list { display: block; columns: 2; column-gap: 16px; }
-    .cat-group { display: block; break-inside: avoid; }
-    .cat-group:only-child { break-inside: auto; } /* one group left after a search: its cards share the columns */
-    .cat-group + .cat-group { margin-top: 6px; } /* a margin, so it is dropped where a group starts a column */
-    .cat-group h3 { margin: 0 4px 10px; break-after: avoid; }
-    .cat-item { margin-bottom: 14px; break-inside: avoid; }
-  }
-  @container (min-width: 1000px) { .cat-list { columns: 3; column-gap: 20px; } }
   .app.intro .sub { color: var(--ink); }
   .app.intro .askhint { font-size: clamp(15px, .3vw + 12px, 18px); }
   .app.intro .hello { padding: .24em .7em .2em; border-radius: 24px 24px 24px 6px; box-shadow: 0 8px 18px rgba(41, 46, 127, .18); }
@@ -557,32 +267,26 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .scrollhint.gone { opacity: 0; visibility: hidden; transition: opacity .3s var(--ease-out), visibility 0s .3s; }
 @keyframes hint-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
 @media (prefers-reduced-motion: reduce) { .scrollhint svg { animation: none; } }
-.changepick .namepart { flex-basis: 100%; }
-.changepick .namepart b { font-size: 18px; text-align: center; }
-.changepick .namepart small { letter-spacing: 0; text-align: center; }
-/* ---- print page ---- */
-/* Mitra, the countdown and the buttons sit above the sheet on a phone and beside it on a wide screen. Only the sheet prints. */
-.app.sheetpage { height: auto; min-height: 100dvh; overflow: visible; max-width: 860px; }
-.pp-side { display: flex; flex-direction: column; gap: 12px; flex: none; }
+/* Welcome: the greeting is sized by the halo, like Mitra herself (10% of it), so at every screen size it fits the space
+   right of her head (components/Mitra.css) instead of growing over her face when the type grows faster than she does.
+   On the narrowest phones the width caps it too, so it never runs off the screen. */
+.app .halo .hello { font-size: clamp(15px, min(calc(var(--d) * .1), 6vw), 40px); }
+/* The laptop welcome: the form list keeps at least a screen of height, so typing in its search box does not pull the page up. */
+@media (min-width: 900px) { .app.intro .catalogue { min-height: calc(100vh - 32px); align-content: start; } }
+
+/* ---- Print and token pages: Mitra beside her line ---- */
 .pp-stage { display: flex; align-items: center; gap: 10px; }
 .pp-stage .mitra { width: 76px; height: 76px; margin-left: 6px; }
-.pp-timer { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 10px 12px; }
-.pp-ring { position: relative; flex: none; width: 92px; height: 92px; }
-.pp-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
-.pp-ring circle { fill: none; stroke-width: 8; }
-.pp-track { stroke: #e3e8f5; }
-.pp-bar { stroke: var(--brand); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s; }
-.pp-timer.ending .pp-bar { stroke: var(--amber); }
-.pp-timer.paused .pp-bar { stroke: #9aa0cf; }
-.pp-clock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
-.pp-tside { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.pp-tlabel { font-size: 15px; font-weight: 800; line-height: 1.25; color: var(--muted); }
-.pp-now { min-height: 48px; padding: 6px 14px; border-radius: 16px; background: var(--cream); color: var(--brand); font-size: 16px; font-weight: 800; line-height: 1.2; }
-.pp-now:active { transform: scale(.97); }
-.pp-actions { display: flex; gap: 10px; }
-.pp-actions .pill { flex: 1; width: auto; }
-.pp-edit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 6px 12px; font-size: 17px; line-height: 1.2; }
-.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .pp-stage { grid-column: 1 / -1; }
+}
+@media (min-width: 900px) {
+  .pp-stage { flex-direction: column; gap: 16px; }
+  .pp-stage .mitra { width: 180px; height: 180px; margin: 0; }
+  .pp-stage .bubble { flex: none; width: 100%; font-size: 21px; }
+}
+
+/* ---- The paper sheet: the print page's form and the counter desk's record ---- */
 /* the sheet: an A4-wide page; the rotated watermark is clipped to it (no sideways scroll on a phone) and sized to it */
 .sheet { position: relative; overflow: hidden; container-type: inline-size; width: 100%; max-width: 794px; margin: 0 auto; padding: 28px; background: #fff; color: #000; border: 1px solid #ccc; }
 .sheet h1 { font-size: 22px; margin: 0 0 4px; }
@@ -609,25 +313,15 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   .sheet .qr img { width: 96px; height: 96px; }
   .sheet td { padding: 8px; font-size: 16px; }
 }
-@media (min-width: 600px) and (max-width: 899.98px) {
-  .pp-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .pp-stage { grid-column: 1 / -1; }
-  .pp-actions { flex-direction: column; }
-}
 @media (min-width: 900px) {
-  .app.sheetpage { max-width: 1240px; display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 794px); justify-content: center; align-items: start; column-gap: 40px; }
-  .pp-side { position: sticky; top: 22px; }
-  .pp-stage { flex-direction: column; gap: 16px; }
-  .pp-stage .mitra { width: 180px; height: 180px; margin: 0; }
-  .pp-stage .bubble { flex: none; width: 100%; font-size: 21px; }
-  .pp-actions { flex-direction: column; }
   .sheet { margin: 0; }
 }
+
+/* ---- Printing (every page) ---- */
 @page { margin: 12mm; }
 @media print {
   html, body { background: #fff !important; }
-  .noprint, .sheetpage > :not(.sheet) { display: none !important; }
-  .app.sheetpage { display: block; max-width: none; min-height: 0; height: auto; margin: 0; padding: 0; overflow: visible; }
+  .noprint { display: none !important; }
   .sheet { max-width: none; margin: 0; padding: 0; border: 0; animation: none !important; }
   /* a grey outline and a light fill: still plain on a black-and-white laser printer, and the values stay readable */
   .sheet .wm { color: rgba(0, 0, 0, .06); -webkit-text-stroke: 1.6px rgba(0, 0, 0, .38); }
@@ -635,50 +329,7 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   .sheet table, .sheet li, .sheet .signbox { break-inside: avoid; }
 }
 
-/* ---- haiku coverage ---- */
-.turnlog-sum { margin: 0 6px 4px; color: #c9cdf3; font-weight: 600; }
-.turnlog td.tl-code { text-align: left; }
-.turnlog td.tl-fast { color: #9ff0c4; }
-.turnlog td.tl-llm { color: #ffd88a; }
-.turnlog td.tl-local { color: #ffb0b0; }
-
-/* ---- r3: blocked gate ---- */
-/* The countdown on a failed rule check: a small ring that empties, and the time left, as on the print page. */
-.gs-timer { display: flex; align-items: center; gap: 10px; flex: none; background: #f4f6fc; border-radius: 16px; padding: 8px 12px; }
-.gs-ring { flex: none; width: 36px; height: 36px; }
-.gs-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
-.gs-ring circle { fill: none; stroke-width: 14; }
-.gs-track { stroke: #dfe4f3; }
-.gs-bar { stroke: var(--brand); transition: stroke-dashoffset 1s linear, stroke .3s; }
-.gs-tlabel { flex: 1; min-width: 0; font-size: 16px; font-weight: 800; line-height: 1.25; color: var(--muted); }
-.gs-clock { margin-left: 4px; font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.gs-timer.ending { background: var(--cream); }
-.gs-timer.ending .gs-bar { stroke: var(--amber); }
-@media (prefers-reduced-motion: reduce) { .gs-bar { transition: none; } }
-/* A phone already shows Mitra above the card: the card keeps its room for the rule, the time left and the buttons. */
-@media (max-width: 599.98px) {
-  .gstop .gfhead .mitra { display: none; }
-  .gstop { gap: 8px; }
-  .gs-timer { padding: 6px 10px; gap: 8px; }
-  .gs-ring { width: 28px; height: 28px; }
-  .gs-tlabel { font-size: 15px; }
-  .gs-clock { font-size: 18px; }
-}
-
-/* ---- r3: mitra layout ---- */
-/* Welcome: the greeting is sized by the halo, like Mitra herself (10% of it), so at every screen size it fits the space
-   right of her head (the Mitra block) instead of growing over her face when the type grows faster than she does.
-   On the narrowest phones the width caps it too, so it never runs off the screen. */
-.app .halo .hello { font-size: clamp(15px, min(calc(var(--d) * .1), 6vw), 40px); }
-/* Her line wraps evenly, without a lone last word. */
-.bubble { text-wrap: pretty; }
-/* Where her line sits right beside her (phone, tablet): she stays at its top, so she does not move up and down as the
-   line grows or shrinks from one question to the next. Her signs (sound waves, dots, question mark; the print page has
-   only the tick, which fits) are smaller and level with her head, so they stay in the gap and never cover the line. */
-@media (max-width: 899.98px) {
-  .stage .mitra, .pp-stage .mitra { align-self: flex-start; }
-  .stage .mi-x:not(.mi-check) { width: 26%; top: 0; right: -13%; }
-}
+/* ---- /start on a laptop: Mitra's column ---- */
 /* Conversation on a laptop: the left column is a size container. Mitra is sized by its height (so on a short screen
    she shrinks rather than pushing the question below the mic), and she keeps her place while the line under her
    changes length: a spacer above her, which gives way first when the column is full, takes the place of centring. */
@@ -705,16 +356,7 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   }
 }
 
-/* ---- r3: screens qa ---- */
-/* "Desk helper" and "Other language" look 36 px tall but take a 44 px tap (the extra is in the gap around the bar). */
-.hpill { position: relative; }
-.hpill::after { content: ''; position: absolute; inset: -4px 0; }
-/* "Helper needed" on a phone: the button goes under the text instead of squeezing it into a narrow column */
-@media (max-width: 459.98px) {
-  .helperbanner { flex-wrap: wrap; row-gap: 8px; }
-  .helperbanner .tx { flex-basis: calc(100% - 58px); }
-  .helperbanner button { margin-left: 58px; }
-}
+/* ---- /start: nothing is cut off; the question gives way to the keypad on a phone ---- */
 /* Nothing in the conversation is ever cut off below the mic: if a screen is too short for everything (the keypad on a
    small phone), the page scrolls instead of hiding the buttons. */
 .app.live { overflow: hidden auto; }
@@ -724,160 +366,12 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   .app.live:has(> .sheetpanel) > .talk { flex-shrink: 1; min-height: 0; -webkit-mask: linear-gradient(#000 calc(100% - 14px), transparent); mask: linear-gradient(#000 calc(100% - 14px), transparent); }
   .app.live:has(> .sheetpanel .keypad) > .main { display: none; }
 }
-/* On a short phone, and on a laptop where the keypad shares the form column, the keys are a little tighter (46 px). */
-@media (max-width: 899.98px) and (max-height: 860px), (min-width: 900px) {
-  .sheetpanel:has(> .keypad) { padding: 10px; gap: 8px; }
-  .keypad { gap: 6px; }
-  .key { min-height: 46px; }
-  .kdisplay { min-height: 44px; font-size: 24px; }
-  .sheetpanel:has(> .keypad) > .pill { min-height: 50px; }
-}
-/* The keypad on a tablet or laptop opens in the form column, over the lower part of the field card, so Mitra and her
-   question stay in view on the left; the picture above it scrolls clear of the keypad. */
-@media (min-width: 900px) {
-  .app.live > .sheetpanel:has(> .keypad) { grid-area: 5 / 2 / 8 / 3; align-self: end; margin: 12px 8px 16px; position: relative; z-index: 3; }
-  .app.live:has(> .sheetpanel .keypad) > .main { padding-bottom: 364px; }
-}
-/* scrolled into view with a little room around them (components/FieldBox.tsx, NameParts.tsx) */
-.fieldbox, .nameparts { scroll-margin: 10px; }
-/* The review on a tablet or laptop: the card is wide, so its type grows to be read from a step back. */
-@media (min-width: 900px) {
-  .app.live .form { padding: 18px; }
-  .app.live .form h3 { font-size: 18px; margin-bottom: 10px; }
-  .app.live .rrow { gap: 12px; padding: 10px 12px; }
-  .app.live .rrow .tx { font-size: 15px; gap: 1px; }
-  .app.live .rrow .tx b { font-size: 21px; line-height: 1.3; }
-  .app.live .rrow .tx small { font-size: 13px; }
-  .app.live .rrow .stat { width: 30px; height: 30px; }
-  .app.live .bring { margin-top: 14px; gap: 8px; font-size: 15px; }
-  .app.live .bring span.c { padding: 6px 12px; }
-}
 
-/* ---- r3: review fixes ---- */
-/* A failed rule on a phone: Mitra's line above already says the rule, so the card keeps its room for the time left and the buttons. */
-@media (max-width: 599.98px) { .gstop .gfhead p { display: none; } }
-/* The laptop welcome: the form list keeps at least a screen of height, so typing in its search box does not pull the page up. */
-@media (min-width: 900px) { .app.intro .catalogue { min-height: calc(100vh - 32px); align-content: start; } }
-
-/* ---- service notes: one quiet notice, one line per thing that is not working ---- */
-.notice .nline { display: block; }
-.notice .nline + .nline { margin-top: 4px; }
-.pp-side > .notice { margin: 4px 0; }
-.notice .nlong { display: none; }
-@media (min-width: 1200px) { .notice .nlong { display: inline; } .notice .nshort { display: none; } }
-
-/* ---- Papers help (round 4) ---- */
-/* Paper tiles: the tile still marks the paper missing; the "?" in its corner (its own 44 px button) opens the paper's panel. */
-.docslot { position: relative; display: grid; min-width: 0; }
-.docinfo { position: absolute; top: 0; left: 0; z-index: 2; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: none; border-radius: 50%; }
-.docinfo-mark { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: #fff; border: 2px solid #fff; font-size: 17px; font-weight: 900; line-height: 1; box-shadow: 0 2px 6px rgba(29, 32, 86, .3); }
-.docinfo:focus-visible { outline: none; }
-.docinfo:focus-visible .docinfo-mark { box-shadow: 0 0 0 3px var(--amber); }
-@media (hover: hover) { .docinfo:hover .docinfo-mark { background: var(--brand-d); } }
-/* The panel. It never blocks the conversation: its backdrop dims the screen, but the dock (mic, yes / no, the typing box)
-   stays above it and keeps working, and on a laptop so does Mitra's column. Taps go through the backdrop to the screen
-   beneath; the panel closes with its ×, Escape, or the next turn about something else. */
-@keyframes pp-fade { from { opacity: 0; } }
-@keyframes pp-up { from { opacity: 0; transform: translateY(40px); } }
-@keyframes pp-in { from { opacity: 0; transform: translateX(28px); } }
-.pp-back { position: fixed; inset: 0; z-index: 44; background: rgba(23, 26, 85, .38); pointer-events: none; animation: pp-fade var(--dur-fast) var(--ease-out) both; }
-.app.paper-open > .dock, .app.paper-open > .sheetpanel { position: relative; z-index: 47; }
-/* phone and tablet: a sheet from the bottom of the screen; the dock sits on its foot, and its content ends above the dock */
-.pp { position: fixed; z-index: 46; left: 0; right: 0; bottom: 0; margin: 0 auto; width: 100%; max-width: 600px; max-height: calc(100dvh - 64px); display: flex; flex-direction: column; background: var(--bg); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 34px rgba(23, 26, 85, .24); padding-bottom: calc(var(--pp-below, 0px) + 4px); outline: none; animation: pp-up var(--dur-in) var(--ease-out) both; }
-.pp-head { flex: none; display: flex; align-items: flex-start; gap: 10px; padding: 14px 14px 10px 18px; border-bottom: 1px solid var(--line); }
-.pp-title { flex: 1; min-width: 0; padding-top: 4px; }
-.pp-title h2 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
-.pp-title span { display: block; margin-top: 2px; font-size: 15px; font-weight: 700; color: var(--muted); }
-.pp-x { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: var(--brand); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(41, 46, 127, .12); }
-.pp-x:focus-visible, .pp-alt:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
-.pp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 18px; display: flex; flex-direction: column; gap: 10px; -webkit-mask: linear-gradient(#000 calc(100% - 14px), transparent); mask: linear-gradient(#000 calc(100% - 14px), transparent); }
-.pp-pic { flex: none; --pic-h: clamp(120px, 21dvh, 230px); display: flex; align-items: center; justify-content: center; padding: 12px; background: #e3e8f4; border-radius: 16px; }
-.pp-pic .docpic { border-radius: 6px; overflow: hidden; box-shadow: 0 2px 10px rgba(29, 32, 86, .18); }
-.pp-sec { flex: none; background: #fff; border-radius: 16px; padding: 12px 14px; }
-.pp-sec h3 { margin: 0 0 4px; font-size: 14px; line-height: 1.25; font-weight: 800; color: var(--muted); }
-.pp-sec p { margin: 0; font-size: 17px; line-height: 1.4; font-weight: 700; color: var(--ink); }
-.pp-alts.offered { background: var(--cream); box-shadow: inset 0 0 0 3px var(--amber); }
-.pp-alts h3 { font-size: 16px; color: var(--ink); }
-.pp-alts .pp-hint { margin-bottom: 10px; font-size: 14px; line-height: 1.35; color: var(--muted); }
-.pp-altgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
-.pp-alt { position: relative; container-type: inline-size; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; border: 3px solid transparent; background: #f4f6fc; font-size: 15px; line-height: 1.2; font-weight: 800; color: var(--ink); text-align: center; }
-button.pp-alt { background: #fff; box-shadow: 0 2px 8px rgba(41, 46, 127, .12); }
-button.pp-alt:active { transform: scale(.98); }
-.pp-alt .docbox { width: 100%; --pic-h: 64px; height: var(--pic-h); }
-@supports (width: 1cqw) { .pp-alt .docbox { --pic-h: min(66cqw, 110px); } }
-.pp-altname { overflow-wrap: anywhere; }
-.pp-alt.on { border-color: var(--green); }
-.pp-more { position: sticky; bottom: 16px; z-index: 1; align-self: center; flex: none; min-height: 44px; margin-top: -54px; padding: 0 16px 0 18px; border-radius: 99px; display: inline-flex; align-items: center; gap: 6px; background: var(--brand); color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 6px 16px rgba(23, 26, 85, .3); animation: pp-fade var(--dur-fast) var(--ease-out) both; }
-.pp-chosen { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; background: var(--green); color: #fff; font-size: 12px; }
-/* laptop: a card over the form column, so Mitra, her line and the mic stay in view (and usable) on the left */
-@media (min-width: 900px) {
-  .app.paper-open > .talk { position: relative; z-index: 47; }
-  .pp { left: auto; right: max(16px, calc((100vw - 1200px) / 2 + 32px)); top: 0; bottom: 0; margin: auto 0; height: fit-content; width: min(640px, calc(100vw - 540px)); max-width: none; max-height: calc(100dvh - 32px); border-radius: 24px; padding-bottom: 0; box-shadow: 0 14px 44px rgba(23, 26, 85, .3); animation-name: pp-in; }
-  .pp-head { padding: 16px 16px 12px 22px; }
-  .pp-title h2 { font-size: 26px; }
-  .pp-body { padding: 14px 18px 18px; gap: 12px; }
-  .pp-pic { --pic-h: clamp(170px, 30dvh, 300px); }
-  .pp-sec h3 { font-size: 15px; }
-  .pp-sec p { font-size: 19px; }
-  .pp-alts h3 { font-size: 18px; }
-  .pp-alts .pp-hint { font-size: 15px; }
-  .pp-altgrid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-  .pp-alt { font-size: 16px; }
-}
-@media (prefers-reduced-motion: reduce) { .pp, .pp-back, .pp-more { animation: none; } }
-
-/* ---------- papers help: the quiet "type instead" button at a yes / no question ---------- */
+/* ---- /start: the quiet keyboard button ("type instead") ---- */
 .controls { position: relative; }
 .kbquiet { position: absolute; right: -8px; bottom: -6px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: transparent; border: 2px solid var(--line); color: var(--muted); }
 .kbquiet:active { transform: scale(.94); }
 .kbquiet:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
-
-/* ---- Counter desk and token (round 4) ---- */
-/* The token page: Mitra and her line, the token in big digit tiles, the papers to bring and the countdown. On a phone they
-   stack in that order (the sections step aside with display: contents); on a laptop Mitra and the countdown sit left. */
-.app.tokenpage { height: auto; min-height: 100dvh; overflow: visible; max-width: 640px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
-.tk-side, .tk-main { display: contents; }
-.tokenpage .pp-stage { order: 1; }
-.tokenpage > .tk-side > .notice { order: 2; }
-.tokenpage .tk-card { order: 3; }
-.tokenpage .tk-papers { order: 4; }
-.tokenpage .pp-timer { order: 5; }
-.tk-card { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 20px 16px; }
-.tk-label { font-size: 18px; font-weight: 800; color: var(--muted); }
-/* four equal columns that always fit the card, however narrow the phone */
-.tk-digits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 2.5vw, 14px); width: 100%; max-width: 600px; }
-.tk-digit { min-width: 0; padding: .06em 0; text-align: center; border-radius: 18px; background: var(--cream); border: 3px solid var(--amber); box-shadow: 0 5px 0 #c98708; color: var(--ink); font-size: clamp(48px, 16vw, 104px); line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; animation: tk-pop .42s var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 90ms); }
-@keyframes tk-pop { from { opacity: 0; transform: translateY(10px) scale(.86); } to { opacity: 1; transform: none; } }
-.tk-note { margin: 0; max-width: 34em; font-size: 16px; line-height: 1.4; font-weight: 700; color: var(--muted); }
-.tk-actions { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
-.tk-actions .pill { flex: 1 1 220px; width: auto; }
-.tk-actions .btn { flex: 1 1 200px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; font-size: 17px; line-height: 1.2; padding: 6px 12px; }
-.tk-wait { flex-direction: row; justify-content: center; min-height: 140px; font-size: 20px; font-weight: 800; color: var(--ink); }
-.tk-spin { width: 28px; height: 28px; border-radius: 50%; border: 4px solid #dfe4f3; border-top-color: var(--brand); animation: tk-spin 1s linear infinite; }
-@keyframes tk-spin { to { transform: rotate(360deg); } }
-.tk-fail { align-items: stretch; text-align: left; border: 3px solid rgba(214, 69, 61, .45); background: #fff8f7; }
-.tk-fail p { margin: 0; font-size: 19px; line-height: 1.38; font-weight: 800; color: var(--ink); }
-.tk-papers h3 { margin: 0 0 10px; font-size: 17px; }
-.tk-papers ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.tk-papers li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; background: #f4f6fc; font-size: 17px; font-weight: 800; }
-.tk-papers li small { display: block; font-size: 14px; font-weight: 700; color: var(--muted); }
-.tk-papers li.miss { background: #fdeceb; box-shadow: inset 0 0 0 2px rgba(214, 69, 61, .4); }
-.tk-papers li.miss small { color: #a3241d; }
-.tk-pic { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #dfe4f3; color: #fff; }
-.tk-papers li.have .tk-pic { background: var(--green); }
-.tk-papers li.miss .tk-pic { background: var(--red); }
-@media (prefers-reduced-motion: reduce) { .tk-digit { animation: none; } .tk-spin { animation-duration: 3s; } }
-@media (min-width: 900px) {
-  .app.tokenpage { max-width: 1180px; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); column-gap: 40px; align-items: start; padding-top: 28px; }
-  .tk-side, .tk-main { display: flex; flex-direction: column; gap: 14px; }
-  .tk-side { position: sticky; top: 22px; }
-  .tokenpage .pp-stage .bubble { flex: none; width: 100%; font-size: 21px; }
-  .tk-card { padding: 28px 24px; }
-  .tk-digit { font-size: 128px; border-radius: 22px; }
-  .tk-papers li { font-size: 18px; }
-}
-/* The declaration the yes at the review stands for, in full under the form. */
-.form .review-decl { margin: 12px 2px 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 /* The quiet keyboard button sits just past the column edge, so on a 360 px phone it stays 14 px clear of Yes and well away
    from the mic. At the review it sits at the end of the Send / Print row, 8 px from the pill, and the pill's words shrink a
    little on a narrow phone so "Send to the counter" stays on one line where it fits (two lines otherwise, never cut off). */
@@ -886,3 +380,8 @@ button.pp-alt:active { transform: scale(.98); }
 .printrow .pill > svg { flex: none; }
 /* The words take a second line rather than being cut, at any width or text size; the icon stays. */
 .printrow .pill > .pl { min-width: 0; overflow: hidden; white-space: normal; line-height: 1.15; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* ---- The waiting spinner (token page and counter desk) ---- */
+.tk-spin { width: 28px; height: 28px; border-radius: 50%; border: 4px solid #dfe4f3; border-top-color: var(--brand); animation: tk-spin 1s linear infinite; }
+@keyframes tk-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tk-spin { animation-duration: 3s; } }

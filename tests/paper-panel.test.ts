@@ -48,7 +48,7 @@ describe('panel focus', () => {
 
 describe('panel backdrop', () => {
   it('lets taps through to the screen beneath', () => {
-    const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../components/PaperPanel.css', import.meta.url), 'utf8');
     const rule = css.match(/\.pp-back\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/pointer-events:\s*none/);
     const tsx = readFileSync(new URL('../components/PaperPanel.tsx', import.meta.url), 'utf8');

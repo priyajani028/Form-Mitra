@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Health, Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { onServiceChange, servicesDown, type Service } from '@/lib/status';
+import './ServiceNotes.css';
 
 /**
  * What is not working on this screen, in one quiet notice: no internet, the microphone blocked (`extra`), a service whose key
