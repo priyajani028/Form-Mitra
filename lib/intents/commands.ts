@@ -35,6 +35,9 @@ const COMMANDS: { intent: 'repeat' | 'slow' | 'back'; phrases: string[][]; max: 
 /** Every word of the three commands. */
 const COMMAND_TOKENS = new Set(COMMANDS.flatMap((c) => c.phrases.flat()));
 
+/** True when every word is a command word or a word that goes with one. */
+export const onlyCommandWords = (toks: string[]): boolean => toks.length > 0 && toks.every((tk) => COMMAND_TOKENS.has(tk) || COMMAND_COMPANION_TOKENS.has(tk));
+
 /**
  * Which command a short sentence gives (repeat, slowly or back), matched as whole words, within each command's word limit.
  * Where a name is asked for or read back, a command word beside any other word ("ધીરે Patel") may be part of the name, so it
@@ -45,9 +48,6 @@ export function commandIn(toks: string[], nameField = false): 'repeat' | 'slow' 
   if (!c) return null;
   return nameField && !onlyCommandWords(toks) ? null : c.intent;
 }
-
-/** True when every word is a command word or a word that goes with one. */
-export const onlyCommandWords = (toks: string[]): boolean => toks.length > 0 && toks.every((tk) => COMMAND_TOKENS.has(tk) || COMMAND_COMPANION_TOKENS.has(tk));
 
 /**
  * The command the sentence gives when it holds nothing but a command and the words that go with one: "repeat", "please say

@@ -99,6 +99,13 @@ function hearingTakenAsAnswer(i: Interp, raw: string): boolean {
 }
 
 /**
+ * "No wait", "wait no", "nahi ruko", "no, wait" where a value is read back or at the review: the no ("which part is
+ * wrong?", "what should change?"), which only asks, with no pause. Elsewhere a no may fail a rule or mark a paper missing:
+ * there it is the wait.
+ */
+const noWaitIsNo = (ctx: IntentCtx): boolean => ctx.step === 'REVIEW' || (ctx.step === 'FIELDS' && !ctx.inField && ctx.expectYesNo);
+
+/**
  * The sentence as a check-in (a question with its prepared answer), or null. "I didn't understand" is the repeat command:
  * the question again, never a "no". Not after printing, where nothing is asked.
  */
@@ -110,13 +117,6 @@ function checkInSaid(raw: string, ctx: IntentCtx): Interp | null {
   if (no) return { text: no, intent: 'no' };
   return id ? { text: raw, intent: 'question', faq: id } : null;
 }
-
-/**
- * "No wait", "wait no", "nahi ruko", "no, wait" where a value is read back or at the review: the no ("which part is
- * wrong?", "what should change?"), which only asks, with no pause. Elsewhere a no may fail a rule or mark a paper missing:
- * there it is the wait.
- */
-const noWaitIsNo = (ctx: IntentCtx): boolean => ctx.step === 'REVIEW' || (ctx.step === 'FIELDS' && !ctx.inField && ctx.expectYesNo);
 
 /* ---- an answer and a question in one sentence ---- */
 
