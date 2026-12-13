@@ -5,7 +5,7 @@
  */
 import { LLM_TIMEOUT_DEFAULT_MS } from './thresholds';
 import { TRUST_PROXY_MAX } from './forwarded';
-import { DEFAULT_VOICES, findVoice } from './voices';
+import { DEFAULT_VOICES, findVoice } from './voiceCatalog';
 import type { Lang } from './types';
 
 export type LlmProvider = 'none' | 'gemini' | 'groq' | 'anthropic';
@@ -307,8 +307,16 @@ export interface Capabilities {
   llm: boolean;
 }
 
+/** The model provider in use: the one LLM_PROVIDER names, if its key is set; otherwise null (the offline rules answer). */
+export function activeLlm(e: Env): Exclude<LlmProvider, 'none'> | null {
+  if (e.llmProvider === 'gemini' && e.geminiKey) return 'gemini';
+  if (e.llmProvider === 'groq' && e.groqKey) return 'groq';
+  if (e.llmProvider === 'anthropic' && e.anthropicKey) return 'anthropic';
+  return null;
+}
+
+/** Which optional upgrades are on, for /api/health. */
 export function capabilities(e: Env): Capabilities {
   const sarvam = !!e.sarvamKey;
-  const llm = (e.llmProvider === 'gemini' && !!e.geminiKey) || (e.llmProvider === 'groq' && !!e.groqKey) || (e.llmProvider === 'anthropic' && !!e.anthropicKey);
-  return { stt: sarvam, tts: sarvam, llm };
+  return { stt: sarvam, tts: sarvam, llm: activeLlm(e) !== null };
 }

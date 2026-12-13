@@ -3,7 +3,7 @@ import { readEnv } from '@/lib/env';
 import { isLang } from '@/lib/i18n';
 import { rateLimited } from '@/lib/rateLimit';
 import { clientIp, errorResponse, timed } from '@/lib/server';
-import { findVoice, isPace } from '@/lib/voices';
+import { findVoice, isPace } from '@/lib/voiceCatalog';
 
 export const dynamic = 'force-dynamic';
 

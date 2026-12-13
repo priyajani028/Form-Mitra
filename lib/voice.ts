@@ -2,7 +2,7 @@ import type { Health, Lang, Say } from './types';
 import { Lru } from './lru';
 import { MAX_TURN_MS, NO_SPEECH_MS, SILENCE_MS, VOICE_RMS } from './thresholds';
 import { turnLog, type AudioVia, type HeardTiming } from './turnlog';
-import { browserRate, clipRate, rankBrowserVoices, sanitizePrefs, ttsPace, type Pace, type VoicePrefs } from './voices';
+import { browserRate, clipRate, rankBrowserVoices, sanitizePrefs, ttsPace, type Pace, type VoicePrefs } from './voiceCatalog';
 import { markService } from './status';
 import { breakers } from './breaker';
 

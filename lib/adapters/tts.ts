@@ -4,7 +4,7 @@
  */
 import type { Env } from '../env';
 import { LOCALE } from '../i18n';
-import { findVoice, ttsPace } from '../voices';
+import { findVoice, ttsPace } from '../voiceCatalog';
 import { KeyNotSet, UpstreamError, failFrom, isTimeout, type FetchLike, type TtsAdapter } from './types';
 
 export const MAX_TTS_CHARS = 500;

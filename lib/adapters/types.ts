@@ -1,5 +1,5 @@
 import type { AckId, FaqId, Interp, Lang } from '../types';
-import type { Pace } from '../voices';
+import type { Pace } from '../voiceCatalog';
 
 /** Thrown when a feature needs an API key that is not set. The app falls back to the browser. */
 export class KeyNotSet extends Error {
@@ -62,9 +62,9 @@ export interface SttAdapter {
   transcribe(audio: Blob, lang: Lang): Promise<string>;
 }
 
-/** Optional choices for one sentence. Both are checked against lib/voices.ts before anything reaches the vendor. */
+/** Optional choices for one sentence. Both are checked against lib/voiceCatalog.ts before anything reaches the vendor. */
 export interface TtsOptions {
-  /** A voice id from lib/voices.ts. Unset means the server's own default (SARVAM_TTS_MODEL / SARVAM_TTS_SPEAKER). */
+  /** A voice id from lib/voices.json. Unset means the server's own default (SARVAM_TTS_MODEL / SARVAM_TTS_SPEAKER). */
   voice?: string;
   pace?: Pace;
 }
