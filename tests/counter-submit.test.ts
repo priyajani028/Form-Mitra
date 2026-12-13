@@ -9,10 +9,10 @@ import { getSkill } from '../lib/skills';
 import type { Lang } from '../lib/types';
 import { t } from '../lib/i18n';
 import { kindLabel } from '../lib/papers';
-import { SESSION_KEY, wipeStored } from '../lib/tabStorage';
+import { SESSION_KEY, SUBMIT_KEY, wipeStored } from '../lib/tabStorage';
 import {
   buildPayload, checkSubmission, loadSubmitState, newSubmissionId, paperCounts, paperLabel, papersForRecord, payloadSig,
-  saveSubmitState, editOpen, EDIT_WINDOW_SECS, sendForm, sendSession, spacedToken, spokenToken, SUBMIT_KEY, TOKEN_RE,
+  saveSubmitState, editOpen, EDIT_WINDOW_SECS, sendForm, sendSession, spacedToken, spokenToken, TOKEN_RE,
   type SubmitPayload,
 } from '../lib/submit';
 import { TOKEN_RETURN_MS } from '../lib/thresholds';
