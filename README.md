@@ -7,7 +7,7 @@ Speak in Gujarati, Hindi or English. Mitra asks one question at a time, shows yo
 
 [**Try it live**](https://form-mitra-alpha.vercel.app/) · [Demo video](https://youtu.be/jXG3mmYQz1Q) · [Pitch deck (PDF)](docs/Form-Mitra-Pitch-Deck.pdf) · [Run it in one command](#run-it-in-one-command)
 
-![Next.js 14](https://img.shields.io/badge/Next.js-14-000?logo=nextdotjs) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white) ![Tests](https://img.shields.io/badge/tests-1068%20passing-2ea44f) ![Docker](https://img.shields.io/badge/docker%20compose-up-2496ed?logo=docker&logoColor=white) ![No keys needed](https://img.shields.io/badge/keys-none%20required-f5a623)
+![Next.js 14](https://img.shields.io/badge/Next.js-14-000?logo=nextdotjs) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white) ![Tests](https://img.shields.io/badge/tests-2538%20passing-2ea44f) ![Docker](https://img.shields.io/badge/docker%20compose-up-2496ed?logo=docker&logoColor=white) ![No keys needed](https://img.shields.io/badge/keys-none%20required-f5a623)
 
 <img src="docs/images/welcome.jpg" alt="Form Mitra welcome screen in Gujarati: Mitra says Namaste, with one large microphone button" width="820">
 
@@ -53,26 +53,26 @@ Every question, help text, read-back and printout follows the citizen's language
 
 The clerk keeps the **counter desk** open on a laptop or tablet: a box to type the token, the waiting forms newest first (new ones appear within seconds, with an optional soft chime), and each form in full with its papers marked has / bringing another / missing, the applicant's language and the time. **Mark done** and **Print** are one tap each. The desk is in English, Gujarati or Hindi and needs a staff sign-in. It lives at an unlisted address that each centre picks (`COUNTER_PATH`), is linked from nowhere, and does not exist at all unless both `COUNTER_USERS` and `COUNTER_PATH` are set: until then its address answers exactly like any unknown page.
 
-## Services: 2 working today, 10 planned
+## Services: all 12 forms work
 
-**Working end to end today:** birth-certificate name correction and income certificate. The other 10 are in the catalogue as the plan and will be added next.
+Every form in the catalogue is filled end to end, in all three languages.
 
-| Area | Service | Where | Status |
+| Area | Service | Where | Form pack |
 |---|---|---|---|
-| Birth and death | Birth certificate name correction | Civic centre | ✅ Working |
-| State | Income certificate | Jan Seva Kendra | ✅ Working |
-| Birth and death | Copy of a birth certificate | Civic centre | 🔜 Planned |
-| | Add a child's name to a birth certificate | Civic centre | 🔜 Planned |
-| | Copy of a death certificate | Civic centre | 🔜 Planned |
-| | Non-availability certificate | Civic centre | 🔜 Planned |
-| Property | Property tax name transfer | Civic centre | 🔜 Planned |
-| | Property tax payment | Civic centre | 🔜 Planned |
-| Water | Water or drainage connection | Civic centre | 🔜 Planned |
-| Licences | Shop registration (Gumasta) | Civic centre | 🔜 Planned |
-| Marriage | Marriage registration | Ward office | 🔜 Planned |
-| Welfare | Old-age pension | Seva Setu | 🔜 Planned |
+| Birth and death | Birth certificate name correction | Civic centre | [`birth-cert-name-correction`](skills/birth-cert-name-correction.json) |
+| | Copy of a birth certificate | Civic centre | [`birth-certificate-copy`](skills/birth-certificate-copy.json) |
+| | Add a child's name to a birth certificate | Civic centre | [`birth-cert-add-name`](skills/birth-cert-add-name.json) |
+| | Copy of a death certificate | Civic centre | [`death-certificate-copy`](skills/death-certificate-copy.json) |
+| | Non-availability certificate | Civic centre | [`non-availability-certificate`](skills/non-availability-certificate.json) |
+| Property | Property tax name transfer | Civic centre | [`property-name-transfer`](skills/property-name-transfer.json) |
+| | Property tax payment | Civic centre | [`property-tax-payment`](skills/property-tax-payment.json) |
+| Water | Water or drainage connection | Civic centre | [`water-drainage-connection`](skills/water-drainage-connection.json) |
+| Licences | Shop registration (Gumasta) | Civic centre | [`shop-establishment-registration`](skills/shop-establishment-registration.json) |
+| Marriage | Marriage registration | Ward office | [`marriage-registration`](skills/marriage-registration.json) |
+| Welfare | Old-age pension | Seva Setu | [`welfare-schemes`](skills/welfare-schemes.json) |
+| State | Income certificate | Jan Seva Kendra | [`income-certificate`](skills/income-certificate.json) |
 
-Each service is a file in [`skills/`](skills) (rules, papers, fields, help texts, print layout) plus its sentences in [`i18n/`](i18n). Adding a form needs no change to the engine or the screens. Services and offices follow public Ahmedabad (AMC) and Surat (SMC) information from November 2026 and must be checked with the corporation before real use.
+Each service is a pack in [`skills/`](skills) (rules, papers, fields, help texts, print layout) plus its sentences in [`i18n/`](i18n). Adding a form needs no change to the engine or the screens. Services and offices follow public Ahmedabad (AMC) and Surat (SMC) information from November 2026 and must be checked with the corporation before real use.
 
 ## Run it in one command
 
@@ -105,7 +105,7 @@ After one visit the first screen opens even with no internet; listening, Mitra's
 
 ## What it depends on, and what happens if it goes away
 
-Every vendor is an optional upgrade behind an adapter in [`lib/adapters`](lib/adapters). **The default is the fallback**, so a missing key, an expired quota or an outage never stops a citizen mid-form.
+Every vendor is an optional upgrade behind an adapter in [`lib/adapters/`](lib/adapters). **The default is the fallback**, so a missing key, an expired quota or an outage never stops a citizen mid-form.
 
 | Job | With no keys (default) | With an optional key | If the vendor fails or gets costly |
 |---|---|---|---|
@@ -119,7 +119,7 @@ A vendor that hangs rather than failing fast would make every turn wait the full
 
 **Keys in practice.** The [live demo](https://form-mitra-alpha.vercel.app/) runs with the Sarvam and model keys set in the host's environment, and the team uses a local `.env` with real values. Neither is ever committed: git ignores `.env`, a pre-commit check blocks secrets, and [`.env.example`](.env.example) lists every variable with an empty placeholder. To turn the upgrades on, copy it to `.env` and fill in your own keys.
 
-**The model never decides.** It may label a sentence, copy out what was said and reword prepared answers it cites. Eligibility, validation, every state change, the read-backs and the printout are plain, tested code in [`lib/engine.ts`](lib/engine.ts). Model output is checked by [`sanitize()`](lib/adapters/prompt.ts) and the [guards](lib/adapters/guards.ts) before anything is said.
+**The model never decides.** It may label a sentence, copy out what was said and reword prepared answers it cites. Eligibility, validation, every state change, the read-backs and the printout are plain, tested code in [`lib/engine/`](lib/engine). Model output is checked by [`sanitize()`](lib/adapters/sanitize.ts) and the [guards](lib/adapters/guards.ts) before anything is said.
 
 ## How it is built
 
@@ -130,7 +130,7 @@ flowchart LR
   F -- yes --> E
   F -- no --> M["Model labels and copies<br/>Claude / Gemini / Groq<br/>or local rules"]
   M --> G["Sanitize and guard<br/>known ids only"]
-  G --> E["Engine: validate in code<br/>lib/engine.ts"]
+  G --> E["Engine: validate in code<br/>lib/engine/"]
   E --> R["Read back and spell<br/>from language files"]
   R --> S["Speak<br/>Sarvam or browser"]
   S --> P
@@ -143,8 +143,8 @@ flowchart LR
 | | |
 |---|---|
 | **Stack** | Next.js 14 (App Router), TypeScript, plain CSS. Supabase (optional, over its REST API) holds forms waiting at the counter; without it they are kept in the server's memory |
-| **Tests** | 1425 tests in 65 files: engine, parsers, speller, every form pack, translation completeness, adapter contracts (the Supabase store against exact PostgREST requests), the counter's sign-in and routes, privacy, routing, paper help and alternatives, keyboard mode. A 509-phrase Gujarati/Hindi/English set must pass 90% (passes 508) |
-| **CI** | Typecheck, lint, tests, a production build with no environment, and the Docker container started with no `.env` |
+| **Tests** | 2538 tests in 106 files: engine, parsers, speller, every form pack, translation completeness, adapter contracts (the Supabase store against exact PostgREST requests), the counter's sign-in and routes, privacy, routing, paper help and alternatives, keyboard mode. A 670-phrase Gujarati/Hindi/English set must pass 90% (668 pass) |
+| **CI** | Typecheck, lint, tests, a production build with no environment, a check that no browser file carries the encryption code (or, on the applicant's pages, the desk's texts), and the Docker container started with no `.env` |
 | **Privacy** | The conversation lives in `sessionStorage`, wiped after the token or print screen, after 5 idle minutes or for a new applicant. Only the confirmed answers and the papers list go to the counter, encrypted on the server before they are stored (AES-256-GCM, `FORM_DATA_KEY`) and decrypted only for a signed-in clerk, and they are deleted within 24 hours (an hour after the clerk marks them done). Audio, transcripts and personal values are never logged. Aadhaar and mobile numbers are keypad-only and never sent to the counter, put in the QR or URL, or logged. The service worker keeps only the app's static files and pages, the same for everyone: no answers, no API replies, nothing of the desk |
 | **Security** | Keys only on the server, an origin check on API routes, per-route rate limits, CSP and a microphone-only permissions policy. Every sent form is checked again on the server. The counter desk needs a staff sign-in (scrypt or constant-time password check, rate-limited, a signed httpOnly cookie), and its table has row level security with no policies, so only the server's key can read it |
 
@@ -192,10 +192,10 @@ One Next.js app. The browser does the conversation; the server wraps optional ve
 ```mermaid
 flowchart LR
   subgraph browser["Browser (phone or tablet)"]
-    ui["Screens<br/>app/start/page.tsx, components"]
-    engine["Conversation engine<br/>lib/engine.ts (state machine)"]
-    local["Local understanding<br/>intents, parsers, speller"]
-    voice["Voice layer<br/>lib/voice.ts"]
+    ui["Screens<br/>app/start/page.tsx, components/start"]
+    engine["Conversation engine<br/>lib/engine/ (state machine)"]
+    local["Local understanding<br/>lib/intents/, parsers, speller"]
+    voice["Voice layer<br/>lib/voice/"]
     store[("sessionStorage<br/>wiped after the token screen")]
   end
   subgraph server["Next.js server"]
@@ -203,7 +203,7 @@ flowchart LR
     api["API routes<br/>health, stt, say, interpret"]
     sub["/api/submit<br/>checks the form again"]
     capi["/COUNTER_PATH/api/*<br/>staff sign-in"]
-    ad["Adapters<br/>lib/adapters"]
+    ad["Adapters<br/>lib/adapters/"]
   end
   desk["Counter desk at /COUNTER_PATH<br/>app/[desk] (staff)"]
   ui --> engine
@@ -225,13 +225,13 @@ flowchart LR
 
 | Part | Where | Job |
 |---|---|---|
-| Engine | `lib/engine.ts` | The fixed state machine `WELCOME → REQUEST → GATES → DOCS → FIELDS → REVIEW → PRINT`. The only place conversation state changes |
+| Engine | `lib/engine/` | The fixed state machine `WELCOME → REQUEST → GATES → DOCS → FIELDS → REVIEW → PRINT`. The only place conversation state changes |
 | Skills | `skills/*.json` | Each form is data: gates, documents, fields, validators, print layout. No form-specific app code |
 | Text | `i18n/{gu,hi,en}.json` | Every spoken and shown sentence |
-| Understanding | `lib/intents.ts`, `lib/parsers.ts`, `lib/speller.ts` | Offline matching and the Gujarati/Hindi to Latin name speller |
-| Voice | `lib/voice.ts` | Browser listening and speaking, with the server voices as an upgrade and the browser as the fallback |
-| Adapters | `lib/adapters` | One file per vendor job (`stt`, `tts`, `interpret`, `store`), each with an interface, a no-key version and a test double |
-| Counter | `lib/submission.ts`, `lib/adapters/store.ts`, `app/token`, `app/[desk]`, `app/api/submit`, `lib/counter.ts` | The payload and its server check, the token, the store (Supabase over PostgREST, or memory), the token screen, and the staff desk with its sign-in (`lib/counterauth.ts`). The desk is one top-level segment, `app/[desk]`, that answers 404 unless it equals `COUNTER_PATH`; its API is under it (`app/[desk]/api`) and its words are in `i18n/desk.{gu,hi,en}.json`, loaded only there |
+| Understanding | `lib/intents/`, `lib/parsers.ts`, `lib/speller.ts` | Offline matching and the Gujarati/Hindi to Latin name speller |
+| Voice | `lib/voice/` | Browser listening and speaking, with the server voices as an upgrade and the browser as the fallback |
+| Adapters | `lib/adapters/` | One module per vendor job (`stt.ts`, `tts.ts`, `interpret.ts`, `store/`), each with an interface, a no-key version and a test double |
+| Counter | `lib/submit/`, `lib/adapters/store/`, `app/token`, `app/[desk]`, `app/api/submit`, `lib/desk/` | The payload and its server check, the token, the store (Supabase over PostgREST, or memory), the token screen, and the staff desk with its sign-in (`lib/desk/auth.ts`). The desk is one top-level segment, `app/[desk]`, that answers 404 unless it equals `COUNTER_PATH`; its API is under it (`app/[desk]/api`) and its words are in `i18n/desk.{gu,hi,en}.json`, loaded only there |
 | Config | `lib/env.ts` | Typed, validated environment. Every value optional |
 | Guard | `middleware.ts`, `next.config.mjs` | Origin check on API calls; CSP, HSTS and a microphone-only permission policy |
 
@@ -239,15 +239,15 @@ flowchart LR
 
 1. **Listen.** One tap opens the microphone. Silence ends the turn: 0.6 s for a yes/no question, 0.8 s by default, 1.5 s while a name is spoken, or a field's own `silenceMs` (all in `lib/thresholds.ts`). Browser recognition decides its own end of speech.
 2. **Hear.** Browser recognition, or Sarvam when its key is set. The language is always sent explicitly, because letting a vendor guess can pick the wrong script.
-3. **Fast path: no model call.** Code answers at once (`lib/turn.ts` `routeTurn`): a plain yes or no where one is expected ("haan ji", "ના"; not "no, it is Aarav"), a bare language name ("Hindi", "ગુજરાતીમાં"; not "English medium school"), a command and nothing else (repeat, slowly, back, matched as whole words, so ધીરેન, धीरेंद्र, ફરીદા and "Backer" are names, not commands), start again, "I didn't understand" (a repeat, never a "no"), a check-in said to Mitra herself ("can you hear me?", "thank you", "ek minute"; see [Check-ins](#check-ins)), a request for the desk helper, print said plainly at the review (not "don't print yet"), keypad entries and taps (yes/no buttons, date picker), and a registration number, digit string, date or amount in digits that the field's parser accepts with only filler words around it ("B 2019 04821", "my number is B 2019 04821", "15 August 2019", "1,20,000"). Anything a person would call unclear goes to the model: names, free text, amounts in words, a value with anything else in the sentence, corrections, questions, papers talk. A sentence with a hidden Aadhaar or mobile number is never sent. `npm run doctor -- --routing` shows the path of about 100 sample sentences at every step.
-4. **Everything else goes to the model** when a key is set (LLM-first): requests, names, free-form answers, mixed sentences, corrections, questions and papers talk, typed or spoken. The server builds the instruction from ids only: the catalogue, the chosen form's fields, papers and rule questions, and its prepared texts, in the session language. The model picks the form (from the whole catalogue, ready and planned), copies out the value for the current field and for other fields said in the same breath, and for a question writes a short answer that rewords only the prepared texts, citing their keys. Its output is untrusted (`sanitize()` in `lib/adapters/prompt.ts`): only known intents and ids are kept; an answer only if every cited key was supplied in that request and it passes the guards in `lib/adapters/guards.ts` (at most 45 words, in the session's script, no web address, no number the cited texts lack), else the prepared text is said (the guard also blocks money, time, date and verdict words by stem, loanwords included, and more than two words the cited texts lack); an acknowledgement is only an id from a fixed list (`ok`, `thanks`, `got_it`, `noted`, `good`), said from the language files. A sentence that answers and asks at once carries the question in `extra`, under the same guards; a change names its targets and new values in `fields`. With no key, on a timeout, an error or a refusal, or below a confidence of 0.6, the offline rules decide as before.
-5. **Validate in code.** Registration numbers, dates (real, not in the future; also said in words in any of the three languages, such as "Pandar August, two thousand nineteen" or "પંદર ઓગસ્ટ બે હજાર ઓગણીસ", via `lib/numwords.ts`) and names are parsed and checked by code, including every value the model copied out. The model never fills, corrects or invents a value, and never moves the conversation: only `step()` in `lib/engine.ts` changes state.
+3. **Fast path: no model call.** Code answers at once (`routeTurn` in `lib/turn/route.ts`): a plain yes or no where one is expected ("haan ji", "ના"; not "no, it is Aarav"), a bare language name ("Hindi", "ગુજરાતીમાં"; not "English medium school"), a command and nothing else (repeat, slowly, back, matched as whole words, so ધીરેન, धीरेंद्र, ફરીદા and "Backer" are names, not commands), start again, "I didn't understand" (a repeat, never a "no"), a check-in said to Mitra herself ("can you hear me?", "thank you", "ek minute"; see [Check-ins](#check-ins)), a request for the desk helper, print said plainly at the review (not "don't print yet"), keypad entries and taps (yes/no buttons, date picker), and a registration number, digit string, date or amount in digits that the field's parser accepts with only filler words around it ("B 2019 04821", "my number is B 2019 04821", "15 August 2019", "1,20,000"). Anything a person would call unclear goes to the model: names, free text, amounts in words, a value with anything else in the sentence, corrections, questions, papers talk. A sentence with a hidden Aadhaar or mobile number is never sent. `npm run doctor -- --routing` shows the path of about 100 sample sentences at every step.
+4. **Everything else goes to the model** when a key is set (LLM-first): requests, names, free-form answers, mixed sentences, corrections, questions and papers talk, typed or spoken. The server builds the instruction from ids only: the catalogue, the chosen form's fields, papers and rule questions, and its prepared texts, in the session language. The model picks the form (from the whole catalogue, ready and planned), copies out the value for the current field and for other fields said in the same breath, and for a question writes a short answer that rewords only the prepared texts, citing their keys. Its output is untrusted (`sanitize()` in `lib/adapters/sanitize.ts`): only known intents and ids are kept; an answer only if every cited key was supplied in that request and it passes the guards in `lib/adapters/guards.ts` (at most 45 words, in the session's script, no web address, no number the cited texts lack), else the prepared text is said (the guard also blocks money, time, date and verdict words by stem, loanwords included, and more than two words the cited texts lack); an acknowledgement is only an id from a fixed list (`ok`, `thanks`, `got_it`, `noted`, `good`), said from the language files. A sentence that answers and asks at once carries the question in `extra`, under the same guards; a change names its targets and new values in `fields`. With no key, on a timeout, an error or a refusal, or below a confidence of 0.6, the offline rules decide as before.
+5. **Validate in code.** Registration numbers, dates (real, not in the future; also said in words in any of the three languages, such as "Pandar August, two thousand nineteen" or "પંદર ઓગસ્ટ બે હજાર ઓગણીસ", via `lib/numwords.ts`) and names are parsed and checked by code, including every value the model copied out. The model never fills, corrects or invents a value, and never moves the conversation: only `step()` in `lib/engine/step.ts` changes state.
 6. **Read back and confirm.** Every value is spoken and shown from the language file's template (never in the model's words), and kept only after a yes. After two failed tries the screen offers large yes/no buttons or the keypad. Recognition confidence: Sarvam's REST speech to text returns none, so for spoken words with no recogniser confidence the model's confidence on a value turn stands in; below 0.85 the read-back is asked as "Did you say …?", then "please say it slowly", then typing or the desk helper. Typed text counts as sure.
 7. **Speak the next question.** After an answer the model understood, the line may start with the acknowledgement it picked by id ("Got it.", "સમજાઈ ગયું.", from `ack.*` in the language files, so its audio is a fixed line); `LLM_ACK` in `lib/thresholds.ts` turns that off. Pre-recorded clip if present, else the server voice, else the browser voice, in the voice and speed picked in the top bar's voice sheet (saved on the device; with none picked, each language has its own default voice). The server audio for every line is requested at once and kept in memory, so the next line and repeated prompts start without waiting. Likely lines are made ready before they are needed: both replies to a yes/no question while the person answers, the reply the offline rules expect while the model works, and the greeting, the holding line and the five acknowledgements. A reply that follows the holding line does not open with another acknowledgement. Fixed lines (no value of the applicant's in them) stay in memory for the next applicant; every other line is forgotten on a wipe. A line of server voice that takes too long (2.5 s plus 15 ms a character, at most 8 s) is said in the browser voice.
 
 Each turn's timings (end of speech, speech to text, interpretation, holding line, first sound) print as one `[turn]` line in the browser console in development, with the path the turn took and a reason code: `interpret=…ms(fast:yes_no)` when code answered at once (the rule: `yes_no`, `value`, `repeat`, `lang`, `tap`, …), `(llm:name)` when the model's label was used (why it was asked: `name`, `request`, `question`, `papers`, …), or `(local:timeout)` when the offline rules answered a turn the model was needed for (`no_model`, `masked`, `timeout`, `error`, `http`, `bad_reply`, `unknown`, `unsure`, `unfit`, or `skipped` while a model that hung is skipped). Open the app with `?debug=1` to see the last 20 on screen, with the step and a count of each path since the page opened. Codes and numbers only, never what was said. The server logs only route, status and duration, and for a model call its token counts (`[llm] in=… out=… cache_read=… cache_write=…`), never the prompt or the answer.
 
-**Latency.** One model call took a median of about 1.6 s warm on Claude Haiku 5.5 (3.7 to 4.8 s cold); the fast path takes none. Mitra shows its thinking face as soon as the person stops speaking (not once the words are back), and when a model call is still running after a moment (`HOLD_AFTER_MS` in `lib/turn.ts`) it says a short holding line once ("ઠીક છે…", "ठीक है…", "Okay…"), from memory, so the wait is not silent. The browser gives up on speech to text after 6 s and listens with its own recogniser instead. The instruction depends only on the form and the language, so Claude reads it from the prompt cache: it is sent as two cached system blocks (the rules and catalogue per language, then the chosen form), so choosing a form rewrites only the second; the cache lives an hour, so the next person's first turn is not cold; and `warmModel()` in `lib/llm.ts` loads a form's instruction when it is chosen (`{ warm: true }` on `/api/interpret`, rate-limited, at most once per form and language per cache lifetime). The step, field, value read back and sentence go in the turn message. The answer is a small fixed JSON schema at low effort, with thinking set by `ANTHROPIC_THINKING`.
+**Latency.** One model call took a median of about 1.6 s warm on Claude Haiku 5.5 (3.7 to 4.8 s cold); the fast path takes none. Mitra shows its thinking face as soon as the person stops speaking (not once the words are back), and when a model call is still running after a moment (`HOLD_AFTER_MS` in `lib/turn/modelCall.ts`) it says a short holding line once ("ઠીક છે…", "ठीक है…", "Okay…"), from memory, so the wait is not silent. The browser gives up on speech to text after 6 s and listens with its own recogniser instead. The instruction depends only on the form and the language, so Claude reads it from the prompt cache: it is sent as two cached system blocks (the rules and catalogue per language, then the chosen form), so choosing a form rewrites only the second; the cache lives an hour, so the next person's first turn is not cold; and `warmModel()` in `lib/turn/warm.ts` loads a form's instruction when it is chosen (`{ warm: true }` on `/api/interpret`, rate-limited, at most once per form and language per cache lifetime). The step, field, value read back and sentence go in the turn message. The answer is a small fixed JSON schema at low effort, with thinking set by `ANTHROPIC_THINKING`.
 
 ## Why it is built this way
 
@@ -290,7 +290,7 @@ Nothing is required. To turn on the optional upgrades, copy `.env.example` to `.
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_THINKING` | Gemini understanding of every sentence but the fast path. Use a fast model (`npm run doctor -- --models` times them) | `gemini-flash-lite-latest` |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq understanding of every sentence but the fast path | `openai/gpt-oss-20b` |
 | `LLM_TIMEOUT_MS` | How long the server waits for the model before falling back to local matching. The browser reads it from `/api/health` and waits 1 s longer | `6000` |
-| `RATE_LIMIT_STT_PER_MIN`, `RATE_LIMIT_SAY_PER_MIN`, `RATE_LIMIT_INTERPRET_PER_MIN` | Calls per minute per address, each route with its own bucket: listening (`/api/stt`), the server voice (`/api/say`, one call per line Mitra says) and the model (`/api/interpret`). The defaults cover one fast session on a tablet behind a shared address. The old shared `RATE_LIMIT_PER_MIN` is no longer read | `60`, `240`, `120` |
+| `RATE_LIMIT_STT_PER_MIN`, `RATE_LIMIT_SAY_PER_MIN`, `RATE_LIMIT_INTERPRET_PER_MIN` | Calls per minute per address, each route with its own bucket: listening (`/api/stt`), the server voice (`/api/say`, one call per line Mitra says) and the model (`/api/interpret`). The defaults cover one fast session on a tablet behind a shared address. A single `RATE_LIMIT_PER_MIN` for every route is not read (`npm run doctor` says so if it is set) | `60`, `240`, `120` |
 | `TRUST_PROXY` | How many proxies in front of the app add themselves to `X-Forwarded-For`, 0 to 5. The per-address limits count the address that many hops from the right, never the left one a client can write; see [Behind a proxy](#behind-a-proxy) | `1` on Vercel, else `0` |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Keeping forms sent to the counter in a Supabase table (both or neither). The URL is `https://<project>.supabase.co`; the key is the project's secret (service-role) key, server only | none: kept in the server's memory |
 | `FORM_DATA_KEY` | The key every form kept for the counter is encrypted with: 32 random bytes in base64, made with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. **Required with Supabase**: without a valid one nothing is saved (the person is told the form could not be saved), so no form is ever stored unencrypted. See [Encryption at rest](#encryption-at-rest) | none: the in-memory store makes a random key at start |
@@ -315,7 +315,7 @@ The token screen and the counter desk work with no setup: forms are kept in the 
 
 ### Encryption at rest
 
-Every form kept for the counter is encrypted on the server before it is stored, in Supabase and in memory alike (`lib/seal.ts`, used only by `lib/adapters/store.ts`):
+Every form kept for the counter is encrypted on the server before it is stored, in Supabase and in memory alike (`lib/seal.ts`, used only by `lib/adapters/store/sealing.ts`):
 
 - **What is sealed:** everything about the person, as one AES-256-GCM envelope per form: which form it is, the language, every answer (both spellings of a name) and the papers. A fresh random IV for every write; the envelope names its key by a short fingerprint (`kid`) and is bound to its row's submit key, so it cannot be moved to another row. Two keys are derived from `FORM_DATA_KEY` with HKDF: one encrypts, one makes the content MAC.
 - **What stays plain:** only what the database needs to work: the row id, the submit key (a SHA-256 of the browser's random id), the 4-digit token (random, to find the form), the status, the times, the clerk's name (staff, not the applicant), "sent again", and `content_mac`, a keyed HMAC of the sealed content with which the database tells "the same form sent again" from a changed one without decrypting. The form and language are sealed too: the desk's list is decrypted on the server (at most 300 rows), so nothing needs them in the clear.
@@ -354,21 +354,24 @@ npm run doctor -- --turns    # sends 13 dummy sentences (gu/hi/en) through the a
 npm run doctor -- --turns --compare   # about 25 labelled dummy turns on several Claude setups, interleaved, after a warm-up:
                              # accuracy, median and p90 time, answers kept, tokens and cache reads per setup, side by side
                              # --configs "haiku:off:low,sonnet:adaptive:low,haiku:off:low+sonnet" picks the setups; --repeat 3; --no-warm
-                             # --set hard: about 30 messy turns from the audit (or --set all); --show-answers prints each setup's
+                             # --set hard: about 30 messy turns (or --set all); --show-answers prints each setup's
                              # answers and acknowledgement ids per turn, and what the guards dropped and why
 npm run hash-password        # asks for a counter password and prints the scrypt hash to put in COUNTER_USERS
 npm run typecheck
 npm run lint
 npm test
+npm run eval                 # the phrase set alone, with each miss listed
 ```
 
-`npm test` runs the logic tests, the translation checks (every key present in all three languages, with the same placeholders, and every text a skill refers to), the adapter contract tests with a fake network (the Supabase store against exact PostgREST requests), the counter's sign-in and routes, the origin check, and the phrase set. CI runs these plus a production build with no environment, and starts the container.
+`npm test` runs the logic tests, the translation checks (every key present in all three languages, with the same placeholders, and every text a skill refers to), the adapter contract tests with a fake network (the Supabase store against exact PostgREST requests), the counter's sign-in and routes, the origin check, and the phrase set. CI runs these plus a production build with no environment and `npm run check:chunks` on it, and starts the container.
+
+The doctor's code is in `scripts/doctor.mjs`, with `scripts/doctor-routing.ts` and `scripts/doctor-turns.ts`.
 
 ### The phrase set
 
-`tests/phrases.json` holds 509 phrases in Gujarati, Hindi and English with what each should produce: requests, yes/no, interruptions, language switches, registration numbers (typed, spoken, keyed, in Gujarati and Devanagari digits), dates and names. It must pass at least 90%, and passes 508 of 509 today. `npm run eval` runs it alone and lists each miss. The phrases are typed, so grow them from real recordings.
+`tests/phrases.json` holds 670 phrases in Gujarati, Hindi and English with what each should produce: requests, yes/no, interruptions, language switches, papers, registration numbers (typed, spoken, keyed, in Gujarati and Devanagari digits), dates and names. It must pass at least 90%, and 668 of 670 pass today. `npm run eval` runs it alone and lists each miss. The phrases are typed, so grow them from real recordings.
 
-Two git hooks switch on with `npm install`: a secret check before each commit, and the three checks above before each push.
+Two git hooks switch on with `npm install`: a secret check before each commit, and typecheck, lint and tests before each push.
 
 ## Add a form
 
@@ -396,7 +399,7 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 `public/sw.js` makes the app installable and quick to open, and opens it offline after one visit. It is registered only by a production build, only over https or on localhost, and only from the app's first screen (`components/ServiceWorker.tsx`, inside `components/InstallApp.tsx`). The rules (tested on the real file in `tests/service-worker.test.ts`):
 
 - **It answers only what it knows:** GET requests from this site for the applicant's pages, opened directly (`/start`, `/token`, `/print`), and the static files under `/_next/static` (code, styles, fonts), `/icons`, `/mitra`, `/audio` and `/docs`.
-- **Everything else goes straight to the network, untouched:** every POST, `/api/...`, the counter desk at `/<COUNTER_PATH>` and its API, the landing page `/`, `/desk-demo`, and any request marked no-store or for a byte range. No address the worker answers can be a `COUNTER_PATH` (lib/env.ts refuses them).
+- **Everything else goes straight to the network, untouched:** every POST, `/api/...`, the counter desk at `/<COUNTER_PATH>` and its API, the landing page `/`, `/desk-demo`, and any request marked no-store or for a byte range. No address the worker answers can be a `COUNTER_PATH` (`lib/env.ts` refuses them).
 - **Only files that are the same for everyone are kept:** a reply is kept only if it is a 200 from this site, not redirected and not marked no-store, and only if one of the applicant's pages asked for it, so the landing page's and the desk's own files never enter Cache Storage. The pages are static and kept without their query; the person's answers live in `sessionStorage` and never pass through the worker.
 - **Pages: the network first.** If it fails, or is slower than 4 seconds while a copy is kept, the kept copy opens; a page never kept opens the kept `/start`. **Static files: the cache first.**
 - **One cache per build** (`form-mitra-<build id>`, from `/sw.js?v=<build id>`, set in `next.config.mjs`). A new build's worker waits while the old one serves open pages, so nobody is cut off mid-form; the next fresh load of `/start` lets it take over, and the old caches are deleted. `sw.js` is served with `no-cache`, and the CSP allows it (`worker-src 'self'`).
@@ -420,15 +423,16 @@ app/               landing (page.tsx), the app (start/, token/, print/), the dem
 components/landing/ the landing page's scenes, art placement and scroll story
 components/        Mitra character, Waveform, field and document widgets, shared UI, icons
 public/sw.js       the service worker (offline first screen, see Service worker and privacy)
-lib/engine.ts      the state machine
-lib/intents.ts     offline intent matching          lib/parsers.ts   numbers, dates, names
-lib/turn.ts        fast path and the model call     lib/adapters/guards.ts  checks on model-written text
-lib/speller.ts     Gujarati/Hindi to Latin          lib/voice.ts     browser voice layer
-lib/adapters/      one file per vendor job          lib/env.ts       typed environment
+lib/engine/        the state machine
+lib/intents/       offline intent matching          lib/parsers.ts   numbers, dates, names
+lib/turn/          fast path and the model call     lib/adapters/guards.ts  checks on model-written text
+lib/speller.ts     Gujarati/Hindi to Latin          lib/voice/       browser voice layer
+lib/adapters/      one module per vendor job        lib/env.ts       typed environment
+lib/submit/        the form sent to the counter     lib/desk/        the counter desk's server side
 skills/            one JSON file per form           i18n/            sentences per language
 tests/             unit, contract and phrase-set tests
-scripts/           commit guard, doctor, hashing    docs/            build spec and plan
-supabase/          the counter table's migration
+scripts/           commit guard, doctor, hashing    docs/            papers' sources, diagram, pitch deck, history
+supabase/          the counter table's migrations
 ```
 
 ## Rules that hold everywhere
@@ -440,22 +444,22 @@ supabase/          the counter table's migration
 - What the counter keeps is deleted within 24 hours, and only the server can read the table.
 - Each vendor sits behind one adapter, so a fallback or a test double is a one-file swap.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for commits and branches, and [docs/](docs) for the build spec and the plan.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for commits and branches, and [docs/](docs) for the papers' sources, the diagram and the project's history.
 
 ## Questions at any time
 
 A person can ask anything at any step: "which papers do I need?", "is my data safe?", "how much is the fee?". The app answers and then asks the waiting question again (at the review only its last line; at the start "Which form do you need?"); nothing else changes. A question is never kept as a value ("kyon chahiye?" at the name question), and a question that holds a yes or no ("can I apply if the name is wrong?") is never taken as the answer. An answer and a question in one sentence ("yes, but why do you need it?", "Rudra Patel, is my data safe?", "હા, પણ આ કેમ જોઈએ?") are both handled: the answer as usual, and the question's answer is said before the next question (the model returns it as `extra`; offline the sentence is split at punctuation or "but").
 
-The answers come from prepared texts in `i18n/`: the prepared answers (`faq.*`), the form's field help and paper texts, its rule texts and the catalogue's descriptions (`lib/adapters/sources.ts`). With a key, the model may reword the ones that fit into a short answer to the exact question, in the session language, and must cite their keys; the server keeps it only if every key was supplied and it passes the guards, otherwise the prepared text is said as written. Questions only the counter can answer truthfully (the fee, time taken, office hours, where exactly to go, an application's status, applying online, someone else applying, anything else) each get an honest prepared line that sends the person to the employee, said exactly as written, never in a model's words (`COUNTER_FAQ` in `lib/faq.ts`). Without a key, word lists in Gujarati, Hindi, English and Hinglish choose the prepared text.
+The answers come from prepared texts in `i18n/`: the prepared answers (`faq.*`), the form's field help and paper texts, its rule texts and the catalogue's descriptions (`lib/adapters/citableTexts.ts`). With a key, the model may reword the ones that fit into a short answer to the exact question, in the session language, and must cite their keys; the server keeps it only if every key was supplied and it passes the guards, otherwise the prepared text is said as written. Questions only the counter can answer truthfully (the fee, time taken, office hours, where exactly to go, an application's status, applying online, someone else applying, anything else) each get an honest prepared line that sends the person to the employee, said exactly as written, never in a model's words (`COUNTER_FAQ` in `lib/faq.ts`). Without a key, word lists in Gujarati, Hindi, English and Hinglish choose the prepared text.
 
 ### Check-ins
 
 People check in with Mitra herself, at any moment: "can you hear me?" ("meri awaaz aa rahi hai kya?", "mari avaj aave che?", "tame mane sambhlo cho?"), "are you there?" ("hello?", "Mitra?", "kya aap wahan ho?"), "samjha?", "thank you" ("dhanyavad", "shukriya", "aabhar"), "what is your name?", "how are you?" ("kem cho"), a greeting ("namaste"), "I can't hear you" ("awaaz kam hai", "zor se bolo") and "wait" ("ek minute", "ruko", "થોભો"). Each gets a short, fixed line (`faq.<id>` in `i18n/`, said as written and never reworded by a model: `CHECKIN_FAQ` in `lib/faq.ts`), and then the question that was waiting is asked again (the rule, the paper offer, the read-back, the last line of the review); nothing else changes. "Yes, I can hear you clearly" is true: it is said only when words came in (no words get "I didn't hear that"). "I can't hear you" asks the person to turn up the volume (on a phone, a tablet or the centre's laptop) or tap the speaker button to hear it again, then says the question again, like a repeat.
 
-They are recognised offline (`lib/checkin.ts`), so the reply is immediate and no model is called, when every word of the sentence is a check-in word: "Rudra Patel" or "school admission" is never one, and a check-in is never kept as a name or an address (the engine checks again if a model labels one a value). A check-in is also answered alone when the rest of the sentence says nothing where the person is ("this is Pooja, can you hear me?" at a rule question); when the rest does say something ("naam galat hai, samjha?"), the whole sentence is read as usual. A yes or no said with one ("haan, sun rahe ho?", "ok wait") is not taken as the answer, because it may confirm a value, pass a rule or send the form; the check-in is answered and the same question asked again. Thanks or a greeting with an answer ("yes, thank you", "Rudra Patel, thank you") is just the answer. An answer with another check-in ("Rudra Patel, can you hear me?") is both: the answer as usual, the check-in's line before the read-back. "Mitra" or "Mike" alone where a name is asked may be the name, so there it is left to the usual read-back ("Mike Patel" and "voice training course" are a name and a purpose like any other). A "na", "ne" or "ki nahi" at the end asks "right?" and is not a no ("awaaz aa rahi hai na?", "aap ho na?", "avaj aave che ke nahi?"); mic checks count too ("mic chal raha hai?", "is the mic working?", "testing testing"). A sentence about hearing, the voice or the mic that the check-in words miss ("mic mein kuch problem hai?") is no answer either: its "hai" or "che" is never "I have the papers" or a yes, and it is never a name or a text; it goes to the model, or offline to "I didn't catch that". On the same grounds a "no" that is only that tag ("theek hai na?") no longer fails a rule or refuses a value. "I didn't understand" ("samajh nahi aaya", "સમજાયું નહીં") says the question again; it used to be taken as a "no", which could fail a rule question. "Who are you?" and "are you a robot?" keep the `capability` answer.
+They are recognised offline (`lib/checkin.ts`), so the reply is immediate and no model is called, when every word of the sentence is a check-in word: "Rudra Patel" or "school admission" is never one, and a check-in is never kept as a name or an address (the engine checks again if a model labels one a value). A check-in is also answered alone when the rest of the sentence says nothing where the person is ("this is Pooja, can you hear me?" at a rule question); when the rest does say something ("naam galat hai, samjha?"), the whole sentence is read as usual. A yes or no said with one ("haan, sun rahe ho?", "ok wait") is not taken as the answer, because it may confirm a value, pass a rule or send the form; the check-in is answered and the same question asked again. Thanks or a greeting with an answer ("yes, thank you", "Rudra Patel, thank you") is just the answer. An answer with another check-in ("Rudra Patel, can you hear me?") is both: the answer as usual, the check-in's line before the read-back. "Mitra" or "Mike" alone where a name is asked may be the name, so there it is left to the usual read-back ("Mike Patel" and "voice training course" are a name and a purpose like any other). A "na", "ne" or "ki nahi" at the end asks "right?" and is not a no ("awaaz aa rahi hai na?", "aap ho na?", "avaj aave che ke nahi?"); mic checks count too ("mic chal raha hai?", "is the mic working?", "testing testing"). A sentence about hearing, the voice or the mic that the check-in words miss ("mic mein kuch problem hai?") is no answer either: its "hai" or "che" is never "I have the papers" or a yes, and it is never a name or a text; it goes to the model, or offline to "I didn't catch that". On the same grounds a "no" that is only that tag ("theek hai na?") never fails a rule or refuses a value. "I didn't understand" ("samajh nahi aaya", "સમજાયું નહીં") says the question again; it is never taken as a "no", which could fail a rule question. "Who are you?" and "are you a robot?" get the `capability` answer.
 
-**Wait.** After "ek minute", "ruko" or "hold on", Mitra says "Of course, take your time. Tap the mic or type when you're ready." and stops listening (`Out.pause`). Listening on would end in "I didn't hear that" after a few seconds of silence, and the room's voices could be taken as an answer while the person looks for a paper. A tap on the mic brings her back: she asks the waiting question again (`askedAgain` in `lib/engine.ts`) and listens. Typing or tapping Yes or No goes on directly. The five-minute idle wipe still applies. While she waits, the mic's label says "Tap and speak", not the question's "Say yes or no". A check-in leaves an open paper panel open.
+**Wait.** After "ek minute", "ruko" or "hold on", Mitra says "Of course, take your time. Tap the mic or type when you're ready." and stops listening (`Out.pause`). Listening on would end in "I didn't hear that" after a few seconds of silence, and the room's voices could be taken as an answer while the person looks for a paper. A tap on the mic brings her back: she asks the waiting question again (`askedAgain` in `lib/engine/prompts.ts`) and listens. Typing or tapping Yes or No goes on directly. The five-minute idle wipe still applies. While she waits, the mic's label says "Tap and speak", not the question's "Say yes or no". A check-in leaves an open paper panel open.
 
-A wait, or "Mitra", that opens a longer sentence is how people begin, not a request: "wait, change the name", "ek minute, aadhaar nahi hai", "hold on, the spelling is wrong", "Mitra, naam Rudra Patel hai" are read as "change the name", "aadhaar nahi hai" and so on, with no "take your time", no pause and no "I'm here" (`waitOpener` in `lib/checkin.ts`; a model's wait label for such a sentence is not followed, `lib/turn.ts`). A wait said alone, or after an answer ("Rudra Patel, ek minute"), is a wait. Words that also say other things do not open a sentence ("waiting for admission", "I hold a ration card", "main rah raha hoon"), nor does a span of time tied to what follows ("one minute walk from the station", "ek minute ka kaam", "be minute no kaam"); a no that ends it is said with the wait ("ek minute, no", "one second no"). Where a value is read back, and at the review, "no wait", "wait no", "nahi ruko" and "no, wait" are that "no" (Mitra asks which part is wrong, or what should change), with no pause; at a rule question or the papers they stay a wait, so a rule is never failed and a paper never marked missing on them. The "na" that softens a wait ("ruko na", "ek minute na bhai", "થોભો ના") is no "no": it stays a wait everywhere. "Listen, no" and "suno nahi" are a no, not "I can't hear you"; "listen, too soft" and "suno, dheemi hai" still ask to turn up the volume.
+A wait, or "Mitra", that opens a longer sentence is how people begin, not a request: "wait, change the name", "ek minute, aadhaar nahi hai", "hold on, the spelling is wrong", "Mitra, naam Rudra Patel hai" are read as "change the name", "aadhaar nahi hai" and so on, with no "take your time", no pause and no "I'm here" (`waitOpener` in `lib/checkin.ts`; a model's wait label for such a sentence is not followed, `lib/turn/merge.ts`). A wait said alone, or after an answer ("Rudra Patel, ek minute"), is a wait. Words that also say other things do not open a sentence ("waiting for admission", "I hold a ration card", "main rah raha hoon"), nor does a span of time tied to what follows ("one minute walk from the station", "ek minute ka kaam", "be minute no kaam"); a no that ends it is said with the wait ("ek minute, no", "one second no"). Where a value is read back, and at the review, "no wait", "wait no", "nahi ruko" and "no, wait" are that "no" (Mitra asks which part is wrong, or what should change), with no pause; at a rule question or the papers they stay a wait, so a rule is never failed and a paper never marked missing on them. The "na" that softens a wait ("ruko na", "ek minute na bhai", "થોભો ના") is no "no": it stays a wait everywhere. "Listen, no" and "suno nahi" are a no, not "I can't hear you"; "listen, too soft" and "suno, dheemi hai" still ask to turn up the volume.
 
 The same holds for papers. "I have only two of the three" makes Mitra ask which one is missing; "I don't have the old certificate" is understood in one go; a tap on a paper tile marks it missing, and the tick confirms the rest. "Why do you need the light bill?", "what is the income proof?", "where do I get it?" and "what is an index copy?" are answered from the paper's prepared texts, and the paper's panel opens beside the conversation (picture, what it is, why, where, and what may be brought instead). "I don't have the bill, what else?", "is there any other option?" and "રેશન કાર્ડ ચાલશે?" are about what can be brought instead: at the papers step Mitra offers those alternatives, once, whatever label the model gave the sentence (one paper just said to be missing gets the same offer in one short line; several at once are only noted); at a rule question, a detail or the review it says them and asks the waiting question again, and the tiles can be tapped there too. "I have a ration card instead" is noted in place of that paper. Only what `docs/papers-sources.md` lists is offered, always with "the counter decides"; a paper with nothing listed says so plainly. The model sends the kind of paper as `alt` (an id from `skills/papers.json`, or `any` for "what else?"), checked like every other id; offline, word lists in all three languages find the same. "I have a voter ID instead of the light bill", with the voter ID not on its list, is said to be not on the list and never marks the bill as had; a question never changes what is marked. On every step a small, unhighlighted keyboard button in the corner of the dock opens and closes the typing box, so every answer and question can be typed too; the panel never takes focus from it, and taps go through the panel's backdrop.
