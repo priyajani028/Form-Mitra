@@ -15,7 +15,7 @@ import { t } from '@/lib/i18n';
 import { changeChoices, currentField, expectsYesNo, failedGate, missingFields, paperStop, pickAlt, pickNamePart, skillOf, step, toggleDoc } from '@/lib/engine';
 import { getHealth, prefetchSpeech } from '@/lib/voice';
 import { hasPersonalData } from '@/lib/privacy';
-import { warmModel } from '@/lib/llm';
+import { warmModel } from '@/lib/turn';
 import { faceFor, micLabelKey, reviewLine, sceneKey, usesKeypad } from '@/lib/screen';
 import { dateInputToText } from '@/lib/typing';
 import { Scene } from '@/components/Motion';

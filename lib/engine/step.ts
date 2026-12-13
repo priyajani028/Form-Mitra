@@ -7,7 +7,7 @@ import type { Interp, Out, Say, Session, Skill } from '../types';
 import { isCheckIn } from '../faq';
 import { t } from '../i18n';
 import { asksIfLacking, saysDontKnow, saysWrong, takesBackAnswer } from '../intents';
-import { isAckId } from '../llm';
+import { isAckId } from '../modelReply';
 import { altsOf } from '../papers';
 import { catalogueEntry, routeRequest } from '../catalogue';
 import { LLM_ACK } from '../thresholds';

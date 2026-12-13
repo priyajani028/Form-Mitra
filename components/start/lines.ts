@@ -4,7 +4,7 @@
  */
 import type { Lang, Say } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { ACK_IDS } from '@/lib/llm';
+import { ACK_IDS } from '@/lib/modelReply';
 
 export const greetLine = (l: Lang): Say => ({ key: 'greet', text: t(l, 'greet'), fixed: true });
 /** Said once while the model is still working on a turn (lib/turn.ts HOLD_AFTER_MS). */
