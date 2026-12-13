@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { t, tl } from '@/lib/i18n';
 import { SERVICES_PLANNED, SERVICES_WORKING, type StoryStep } from '@/lib/landing';

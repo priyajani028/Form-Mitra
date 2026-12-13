@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { t } from '@/lib/i18n';
 import { STEP_CARD, STORY_STEPS, nextStep, startHref, type StoryStep } from '@/lib/landing';

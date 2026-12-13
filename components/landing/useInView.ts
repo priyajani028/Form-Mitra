@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState, type RefObject } from 'react';
 
 /** True once the element has entered the viewport, then stays true. True at once where there is no IntersectionObserver. */

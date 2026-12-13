@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { t } from '@/lib/i18n';
 import { startHref } from '@/lib/landing';
