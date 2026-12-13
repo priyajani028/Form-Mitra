@@ -1,3 +1,7 @@
+/**
+ * The app's line icons: 24 x 24 strokes in the current text colour, hidden from screen readers (the button around an
+ * icon carries the label). Each takes an optional `size` in pixels (24 by default).
+ */
 import type { ReactNode } from 'react';
 
 const S = (p: { size?: number; children: ReactNode; vb?: string; fill?: string }) => (
@@ -9,9 +13,6 @@ type P = { size?: number };
 
 export const MicIcon = ({ size }: P) => (
   <S size={size}><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></S>
-);
-export const BarsIcon = ({ size }: P) => (
-  <S size={size}><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" strokeWidth="2.8" /></S>
 );
 export const GridIcon = ({ size }: P) => (
   <S size={size} fill="currentColor"><circle cx="6" cy="6" r="1.6" /><circle cx="12" cy="6" r="1.6" /><circle cx="18" cy="6" r="1.6" /><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /><circle cx="6" cy="18" r="1.6" /><circle cx="12" cy="18" r="1.6" /><circle cx="18" cy="18" r="1.6" /></S>

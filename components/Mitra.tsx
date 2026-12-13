@@ -13,7 +13,7 @@ import { isSpeaking, speechLevel } from '@/lib/voice';
  * the open one. While her voice sounds (anywhere in the app: lib/voice's isSpeaking), her lips follow how loud it is
  * (speechLevel) and her brows lift on stressed words; she nods, and in the conversation a ring pulses.
  *
- * Moods are body language plus a small sign beside her, as the old paper-form Mitra had:
+ * Moods are body language plus a small sign beside her:
  *   listening: leans in, lips closed, brows up, sound waves · thinking: tilts back, lips closed, brows up, dots ·
  *   pointing: leans towards the content · thumbs / happy: a small lift and a green tick ·
  *   confused: rocks, brows up, a question mark · hello, idle, asking: her open smile.

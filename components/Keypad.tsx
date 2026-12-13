@@ -6,7 +6,7 @@ import {
   KEY_DELETE, KEY_TO_LETTERS, KEY_TO_NUMBERS, keypadClean, keypadEdit, keypadExample, keypadFirstView, keypadRows, keypadSpec, keypadStroke, keypadViewAt,
   type KeypadView,
 } from '@/lib/keypad';
-import { isTyping } from './PaperPanel';
+import { isTyping } from '@/lib/dom';
 import { CheckIcon } from './Icons';
 import './keypad.css';
 

@@ -107,7 +107,7 @@ export function Handoffs({ s, say, onAct, onBack, onRestart, onType, onPickLang,
 }
 
 /**
- * Stopped at a failed rule check: the rule, the countdown back to the start (components/useGateCountdown.ts) and every way on,
+ * Stopped at a failed rule check: the rule, the countdown back to the start (components/hooks/useGateCountdown.ts) and every way on,
  * which all stay after the helper is called: change the answer (that rule question again), call the helper, start again.
  * On a phone the card may not fit below Mitra's words, so its buttons are scrolled into view when it opens and when the
  * helper banner appears above it.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { isTyping, openPaper, paperAfterTurn, takesFocus } from '../components/PaperPanel';
+import { openPaper, paperAfterTurn, takesFocus } from '../components/PaperPanel';
+import { isTyping } from '../lib/dom';
 import { getSkill } from '../lib/skills';
 import { newSession, step } from '../lib/engine';
 import type { Interp, Session } from '../lib/types';
