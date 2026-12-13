@@ -85,7 +85,8 @@ describe('landing page (still story)', () => {
     expect(button).toContain('aria-haspopup="dialog"');
     // The picker is a closed dialog until the button opens it; each story links to /start in demo mode.
     expect(foot).toMatch(/<dialog[^>]*class="lp-demo"(?![^>]*\bopen\b)/);
-    expect(foot).toContain('href="/start?lang=gu&amp;demo=birth"');
+    // Every story, in each of the three languages.
+    for (const id of ['birth', 'income', 'tax']) for (const l of ['gu', 'hi', 'en']) expect(foot).toContain(`href="/start?lang=${l}&amp;demo=${id}"`);
   });
 
   it('does not import the desk words', () => {

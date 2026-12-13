@@ -95,7 +95,7 @@ COUNTER_USERS='desk1:scrypt:<salt>:<hash>' COUNTER_PATH='<your-own-segment>' doc
 
 To see the desk without setting anything up, open **http://localhost:3000/desk-demo**: sample forms, any sign-in works, and nothing is saved.
 
-To show the citizen's side live, press **Demo** in the landing page's top bar (or the round demo button in the footer) and pick a story: a Gujarati name correction, a Hindi income certificate or an English property tax payment. The app opens with a bar above the mic; each **Next** says the applicant's next line, and the real engine answers. In demo mode Mitra does not open the mic by herself and uses only the offline rules, so a story goes the same way every time. The stories are in [`lib/demo.ts`](lib/demo.ts), with dummy data.
+To show the citizen's side live, press **Demo** in the landing page's top bar (or the round demo button in the footer) and pick a story (a birth certificate name correction, an income certificate or a property tax payment) and its language (Gujarati, Hindi or English). The app opens with a bar above the mic; each **Next** says the applicant's next line, and the real engine answers. Next cuts Mitra off if she is still speaking, so a presenter can move on at once. In demo mode Mitra does not open the mic by herself and uses only the offline rules, so a story goes the same way every time. The stories are in [`lib/demo.ts`](lib/demo.ts), with dummy data.
 
 ## Install on a phone
 

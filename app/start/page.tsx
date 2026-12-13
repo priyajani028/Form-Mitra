@@ -44,7 +44,7 @@ import { ReviewCard, useReadingRowScroll } from '@/components/start/ReviewCard';
 import { TypingSheet } from '@/components/start/TypingSheet';
 import { Dock } from '@/components/start/Dock';
 import { DemoBar } from '@/components/start/DemoBar';
-import { demoFromSearch, type DemoStory } from '@/lib/demo';
+import { demoFromSearch, type DemoRun } from '@/lib/demo';
 
 export default function StartPage() {
   const router = useRouter();
@@ -57,7 +57,7 @@ export default function StartPage() {
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [typed, setTyped] = useState('');
   // Demo mode (lib/demo.ts): the story from ?demo=, and the place of its next line.
-  const [story, setStory] = useState<DemoStory | null>(null);
+  const [demo, setDemo] = useState<DemoRun | null>(null);
   const [demoIdx, setDemoIdx] = useState(0);
 
   const loop = useTurnLoop({ router, setPaper, setNotice });
@@ -76,7 +76,7 @@ export default function StartPage() {
     const d = demoFromSearch(window.location.search);
     if (!d) return;
     loop.demoRef.current = true;
-    setStory(d);
+    setDemo(d);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -96,7 +96,7 @@ export default function StartPage() {
   };
   // Demo mode's Next: the story's next line, sent like typed text.
   const demoNext = () => {
-    const text = story?.lines[demoIdx];
+    const text = demo?.lines[demoIdx];
     if (!text) return;
     setDemoIdx((i) => i + 1);
     setStarted(true);
@@ -199,7 +199,7 @@ export default function StartPage() {
         <TypingSheet lang={lang} field={f} keypadField={keypadField} kb={kb} typed={typed} inputKind={keyboard.inputKind} inputRef={keyboard.inputRef} onType={keyboard.onType} onSend={keyboard.sendTyped} />
       )}
 
-      {story && <DemoBar lang={lang} story={story} idx={demoIdx} phase={phase} onNext={demoNext} onExit={() => router.push('/')} />}
+      {demo && <DemoBar lang={lang} run={demo} idx={demoIdx} phase={phase} onNext={demoNext} onExit={() => router.push('/')} />}
       <Dock
         lang={lang} isReview={isReview} started={started} phase={phase} yesNo={yn} keypadField={keypadField} micLabel={micLabel} kb={kb}
         missing={missingFields(s).length > 0}

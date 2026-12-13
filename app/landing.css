@@ -521,14 +521,16 @@ div.lp-how-step:hover { background: transparent; }
 .lp-demo-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff6e4; color: var(--lp-ink); font-size: 26px; line-height: 1; cursor: pointer; }
 .lp-demo-lead { margin: 6px 0 14px; font-size: 15px; line-height: 1.4; }
 .lp-demo-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.lp-demo-list a { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 14px 16px; border-radius: 16px; background: #fff; color: var(--lp-ink);
-  text-decoration: none; box-shadow: 0 0 0 1px rgba(167, 120, 99, .25), 0 4px 12px rgba(31, 27, 22, .08); transition: transform .15s, box-shadow .15s; }
-.lp-demo-list a:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--lp-cobalt), 0 6px 16px rgba(31, 27, 22, .12); }
+.lp-demo-card { display: grid; gap: 4px; padding: 14px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(167, 120, 99, .25), 0 4px 12px rgba(31, 27, 22, .08); }
 .lp-demo-name { font-size: 18px; font-weight: 800; line-height: 1.25; }
-.lp-demo-lang { align-self: start; padding: 2px 10px; border-radius: 999px; background: var(--lp-mustard); font-size: 14px; font-weight: 700; font-family: system-ui, sans-serif; }
-.lp-demo-blurb { grid-column: 1 / -1; font-size: 15px; line-height: 1.35; }
+.lp-demo-blurb { font-size: 15px; line-height: 1.35; }
+/* one pill per language: each opens the story in that language */
+.lp-demo-langs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.lp-demo-langs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--lp-mustard); color: var(--lp-ink);
+  font-family: system-ui, sans-serif; font-size: 16px; font-weight: 700; text-decoration: none; transition: transform .15s, background-color .15s; }
+.lp-demo-langs a:hover { background: #f1cd7c; transform: translateY(-2px); }
 .lp-demo a:focus-visible, .lp-demo button:focus-visible { outline: 3px solid var(--lp-cobalt-d); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .lp-demo-list a { transition: none; } .lp-demo-list a:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lp-demo-langs a { transition: none; } .lp-demo-langs a:hover { transform: none; } }
 @media (min-width: 900px) {
   .lp-footer { display: block; min-height: 100vh; min-height: 100svh; overflow: hidden; padding-top: 120px; }
 }
