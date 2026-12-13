@@ -271,8 +271,8 @@ describe('a check-in is never a value, and a real answer still wins', () => {
 });
 
 describe('"is my voice coming?" is never "I have them" or a yes', () => {
-  // Found on main: at "Do you have these papers?" the offline rules read "meri awaaz aa rahi hai?" as "I have everything"
-  // (its "hai" is a have-word) and the papers step moved on. Same for "mic chal raha hai?"; "aap ho na?" was a no.
+  // At the papers step, "meri awaaz aa rahi hai?" and "mic chal raha hai?" are not "I have everything" (their "hai" is a
+  // have-word), and "aap ho na?" is not a no.
   const PAPERS: [string, (lang?: Lang) => Session][] = [
     ['the papers', atDocs],
     ['the papers, alternatives on offer', atAltOffer],
@@ -379,7 +379,7 @@ describe('"is my voice coming?" is never "I have them" or a yes', () => {
 });
 
 describe('a wait or "Mitra" that opens a longer sentence is how it begins: the rest is read, with no pause', () => {
-  // Found in review: "wait, change the name" was answered "take your time" and Mitra stopped listening, the change lost.
+  // "wait, change the name" opens with a wait but is the change; Mitra reads the rest and does not stop listening.
   const OPENED: [string, () => Session, string, string][] = [
     ['the purpose', atPurpose, 'wait, change the name', 'change the name'],
     ['the review', atReview, 'wait, change the name', 'change the name'],

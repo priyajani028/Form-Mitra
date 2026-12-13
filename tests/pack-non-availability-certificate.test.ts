@@ -156,7 +156,7 @@ describe('non-availability certificate, end to end', () => {
 describe('non-availability certificate: the proof fits a birth and a death', () => {
   const sk = getSkill(ID)!;
   const proof = sk.documents.find((d) => d.id === 'nac_proof')!;
-  it('lists nothing in its place, so a death is never offered the hospital record of a birth; the event is asked later', () => {
+  it('lists nothing in its place, so a death is never offered the hospital record of a birth', () => {
     expect(proof.alternatives ?? []).toEqual([]);
     for (const lang of LANGS) {
       const o = step(atPapers(lang), { intent: 'doc', text: '', docs: { nac_proof: false } });

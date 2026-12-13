@@ -84,7 +84,7 @@ describe('"what is …?" about something else is not help with the question on s
     });
   }
 
-  it('the amount question and the papers, as reported', () => {
+  it('at the amount question and the papers', () => {
     for (const point of ['docs', 'field:annual_income']) {
       for (const text of ['what is the weather today?', 'what is the cricket score']) {
         const k = keys(offline(at('income-certificate', 'en', point), text));

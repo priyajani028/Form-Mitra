@@ -24,7 +24,10 @@ const say = (s: Session, text: string): Out => step(s, localInterpret(text, ctxO
 const keys = (o: Out) => o.say.map((x) => x.key);
 const texts = (o: Out) => o.say.map((x) => x.text).join(' ');
 
-/** The papers that ended the form before, what proves the same in their place now, and the proof said when nothing does. */
+/**
+ * Each form's paper that values are read from, the papers that prove the same in its place, and the proof named when
+ * nothing does.
+ */
 const CASES: { form: string; doc: string; alts: string[]; prove: string }[] = [
   { form: 'birth-cert-add-name', doc: 'old_certificate', alts: [], prove: 'prove.birth_record' },
   { form: 'birth-cert-name-correction', doc: 'old_certificate', alts: [], prove: 'prove.birth_record' },
@@ -75,7 +78,7 @@ function without(form: string, lang: Lang, doc: string): { s: Session; said: Out
 
 const docOf = (form: string, id: string): SkillDoc => getSkill(form)!.documents.find((d) => d.id === id)!;
 
-describe('the papers that ended the form: what proves the same in their place', () => {
+describe('the papers values are read from: what proves the same in their place', () => {
   it('lists exactly the agreed alternatives', () => {
     for (const c of CASES) {
       const d = docOf(c.form, c.doc);
