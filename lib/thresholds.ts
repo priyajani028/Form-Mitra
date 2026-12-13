@@ -3,20 +3,6 @@ export const ASK_BELOW = 0.6;
 export const FLAG_BELOW = 0.85;
 
 /**
- * The only intents a model may return. Anything else is discarded. The model only labels what was said:
- * the conversation engine decides what happens, and every value is re-checked by the same parsers as typed input.
- */
-export const LLM_INTENTS = [
-  'yes', 'no', 'repeat', 'slow', 'back', 'why', 'what', 'where', 'dont_have', 'skip', 'change',
-  'question', 'doc', 'service', 'value', 'partial', 'spell',
-] as const;
-export type LlmIntent = (typeof LLM_INTENTS)[number];
-
-export function isLlmIntent(v: unknown): v is LlmIntent {
-  return typeof v === 'string' && (LLM_INTENTS as readonly string[]).includes(v);
-}
-
-/**
  * The model's short acknowledgement ("Got it.", "સમજાઈ ગયું.") before the next question, after an answer it understood.
  * It is dropped whenever it fails the guards (lib/adapters/guards.ts) or the turn did not move forward. false turns it off.
  */

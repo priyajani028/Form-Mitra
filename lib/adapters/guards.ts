@@ -1,5 +1,5 @@
 import type { AckId, Lang } from '../types';
-import { isAckId } from '../llm';
+import { isAckId } from '../modelReply';
 import { normalizeDigits, WORD_DIGITS } from '../parsers';
 
 /**

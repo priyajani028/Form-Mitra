@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ACK_IDS, WARM_AGAIN_MS, isAckId, readExtra, resetWarmed, warmModel } from '../lib/llm';
+import { ACK_IDS, isAckId, readExtra } from '../lib/modelReply';
+import { WARM_AGAIN_MS, resetWarmed, warmModel } from '../lib/turn/warm';
 
 /** lib/llm.ts: the browser's side of the model contract (C3 ack ids, C6 extra) and the fire-and-forget warm-up. */
 

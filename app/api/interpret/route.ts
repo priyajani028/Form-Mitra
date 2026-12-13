@@ -36,7 +36,7 @@ const warmAgainMs = (ttl: '5m' | '1h'): number => (ttl === '1h' ? 50 : 4) * 60_0
 
 /**
  * `{ warm: true, ctx: { lang, skillId } }`: loads that form's instruction into the model's prompt cache before the person's
- * first sentence about it (lib/llm.ts warmModel). Only ids are read; no sentence. Rate-limited like any call to this route,
+ * first sentence about it (lib/turn/warm.ts warmModel). Only ids are read; no sentence. Rate-limited like any call to this route,
  * and at most once per form and language per cache lifetime on this server. Answers { warmed } and nothing of the model's.
  */
 async function warm(c: Record<string, unknown>): Promise<Response> {

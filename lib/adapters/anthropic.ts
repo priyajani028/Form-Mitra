@@ -14,8 +14,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import type { AnthropicCacheTtl, AnthropicEffort, AnthropicThinking, Env } from '../env';
-import { LLM_INTENTS } from '../thresholds';
-import { ACK_IDS, EXTRA_INTENTS } from '../llm';
+import { ACK_IDS, LLM_INTENTS, QUESTION_INTENTS } from '../modelReply';
 import { localInterpret } from '../intents';
 import { getSkill } from '../skills';
 import type { Step } from '../types';
@@ -68,7 +67,7 @@ export const ANTHROPIC_SCHEMA = item({
   answer: { type: 'string' },
   ack: { type: 'string', enum: ['', ...ACK_IDS] },
   extra: item({
-    intent: { type: 'string', enum: ['', ...EXTRA_INTENTS] },
+    intent: { type: 'string', enum: ['', ...QUESTION_INTENTS] },
     faq: { type: 'string' },
     sources: { type: 'array', items: { type: 'string' } },
     answer: { type: 'string' },
@@ -117,7 +116,7 @@ export function systemBlocks(ctx: Pick<InterpretContext, 'lang' | 'skillId'>, tt
 }
 
 const expectsYesNoAt = (step: string, awaiting: string) => ['REQUEST', 'GATES', 'DOCS', 'REVIEW'].includes(step) || (step === 'FIELDS' && awaiting === 'confirm');
-const SMART_KINDS = new Set(['question', 'why', 'what', 'where', 'change']);
+const SMART_KINDS = new Set<string>([...QUESTION_INTENTS, 'change']);
 
 /**
  * Whether a turn goes to the smart model, decided before the call from the sentence and the moment: a question to answer

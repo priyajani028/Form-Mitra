@@ -1,8 +1,7 @@
 import { CHECKIN_FAQ, FAQ_IDS, FAQ_MEANING, isFaqId, OFF_TOPIC, saidAsWritten } from '../faq';
 import { t } from '../i18n';
-import { LLM_INTENTS, isLlmIntent } from '../thresholds';
 import { CATALOGUE, PAPER_KINDS, READY_SKILLS, catalogueEntry, getSkill, paperKind } from '../skills';
-import { ACK_IDS, EXTRA_INTENTS } from '../llm';
+import { ACK_IDS, LLM_INTENTS, isLlmIntent, isQuestionIntent } from '../modelReply';
 import type { FaqId, Lang } from '../types';
 import { guardAck, guardAnswer } from './guards';
 import { sourcesFor } from './sources';
@@ -10,8 +9,6 @@ import type { InterpretContext, InterpretResult } from './types';
 
 export const LANG_NAME: Record<Lang, string> = { gu: 'Gujarati', hi: 'Hindi', en: 'English' };
 
-/** Intents whose turn may carry an answer the model wrote from prepared texts. */
-export const ANSWER_INTENTS = ['question', 'why', 'what', 'where'];
 /** Intents whose turn may carry a short acknowledgement: the person answered something. */
 export const ACK_INTENTS = ['value', 'doc', 'partial', 'service', 'yes', 'no'];
 /** Intents that may carry a question asked in the same sentence (a mixed turn): an answer, or a change to one. */
@@ -200,7 +197,7 @@ const clip = (v: unknown, n = 80): string => (typeof v === 'string' ? v.slice(0,
 function extraOf(raw: unknown, intent: string, supplied: Record<string, string>, lang: Lang): InterpretResult['extra'] {
   if (!EXTRA_HOSTS.includes(intent) || !raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
-  const kind = (EXTRA_INTENTS as readonly string[]).includes(r.intent as string) ? (r.intent as (typeof EXTRA_INTENTS)[number]) : null;
+  const kind = isQuestionIntent(r.intent) ? r.intent : null;
   if (!kind) return undefined;
   const faq: FaqId | '' = isFaqId(r.faq) && (r.faq !== OFF_TOPIC || kind === 'question') ? r.faq : '';
   const answer = !saidAsWritten(faq) ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
@@ -226,7 +223,7 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
   // "What is the weather today?" labelled what (or why, where) off the forms is a question off the forms: never help with the
   // question on screen.
   const said = isLlmIntent(r.intent) ? r.intent : 'unknown';
-  const intent = r.faq === OFF_TOPIC && ANSWER_INTENTS.includes(said) ? 'question' : said;
+  const intent = r.faq === OFF_TOPIC && isQuestionIntent(said) ? 'question' : said;
   const fields: Record<string, string> = {};
   if (r.fields && typeof r.fields === 'object') {
     for (const [k, v] of Object.entries(r.fields as Record<string, unknown>)) {
@@ -247,11 +244,11 @@ export function sanitize(raw: unknown, ctx?: Partial<Pick<InterpretContext, 'ski
   const supplied = sourcesFor(skill?.id ?? null, lang);
   // A question no prepared text answers gets the prepared "please ask the employee", never the model's words.
   // A question only the counter can answer (fees, time, hours, status...) gets its prepared line, never the model's words.
-  const answer = ANSWER_INTENTS.includes(intent) && !saidAsWritten(faq) ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
+  const answer = isQuestionIntent(intent) && !saidAsWritten(faq) ? guardAnswer(r.answer, r.sources, supplied, lang) : null;
   const ack = ACK_INTENTS.includes(intent) ? guardAck(r.ack) : '';
   const extra = extraOf(r.extra, intent, supplied, lang);
   // A kind of paper brought instead: a known kind id, or "any" with a question. Anything else is dropped.
-  const alt = r.alt === 'any' ? (ANSWER_INTENTS.includes(intent) ? 'any' : '') : typeof r.alt === 'string' && paperKind(r.alt) ? r.alt : '';
+  const alt = r.alt === 'any' ? (isQuestionIntent(intent) ? 'any' : '') : typeof r.alt === 'string' && paperKind(r.alt) ? r.alt : '';
   const c = Number(r.confidence);
   const value = clip(r.value);
   const target = Object.keys(fields).find((k) => k !== '');

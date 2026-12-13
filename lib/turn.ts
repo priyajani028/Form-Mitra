@@ -1,14 +1,15 @@
-import type { FaqId, Interp, Say, Session } from './types';
+import type { Interp, Say, Session } from './types';
 import { currentField, expectsYesNo, skillOf } from './engine';
 import { asksForForm, asksWithoutYes, docsFromText, formsNamed, hearsYesNo, localInterpret, notAllPapers, plainYesNo, pureCommand, saysDontKnow, saysHaveAll, saysOtherPaper, sendCheck, softYesAsked } from './intents';
 import { monthFromToken, normalizeDigits, parseByType, WORD_DIGITS } from './parsers';
 import { keypadOnly, maskPrivateNumbers } from './privacy';
-import { ASK_BELOW, isLlmIntent } from './thresholds';
-import { COUNTER_FAQ, isCheckIn, isFaqId, OFF_TOPIC } from './faq';
+import { ASK_BELOW } from './thresholds';
+import { COUNTER_FAQ, isCheckIn, OFF_TOPIC } from './faq';
 import { groundedIn } from './grounding';
 import { isNumberWord } from './numwords';
 import type { TurnVia } from './turnlog';
-import { readExtra } from './llm';
+import { isLlmIntent, readReply, type ModelReply } from './modelReply';
+export { readReply, type ModelReply };
 import { notUnderstood, waitOpener } from './checkin';
 import type { Breaker } from './breaker';
 
@@ -331,57 +332,6 @@ export function modelContext(s: Session): Record<string, unknown> {
     ...(confirming ? { readback: maskPrivateNumbers(s.pending ?? '', { allowLong: !!f?.allowLongNumbers }).text } : {}),
     ...(s.step === 'WELCOME' && s.choices?.length ? { choices: s.choices } : {}),
     ...(s.step === 'DOCS' && s.altAsk ? { altFor: s.altAsk.doc } : {}),
-  };
-}
-
-/** The server's answer, re-checked for shape: it is the model's output, already sanitized, but still untrusted here. */
-export interface ModelReply {
-  intent: string;
-  value: string;
-  fields: Record<string, string>;
-  docs: Record<string, boolean>;
-  /** A kind of paper brought instead (skills/papers.json), or "any" with a question. Checked again by the engine. */
-  alt?: string;
-  service: string;
-  choices: string[];
-  faq: FaqId | '';
-  answer: string;
-  sources: string[];
-  ack: string;
-  /** A question asked in the same sentence as an answer (a mixed turn), already guarded by the server. */
-  extra?: Interp['extra'];
-  confidence: number;
-}
-
-const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
-const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 6) : []);
-function record<T>(v: unknown, ok: (x: unknown) => x is T): Record<string, T> {
-  const out: Record<string, T> = {};
-  if (v && typeof v === 'object' && !Array.isArray(v)) for (const [k, x] of Object.entries(v)) if (ok(x)) out[k] = x;
-  return out;
-}
-
-export function readReply(raw: unknown): ModelReply | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const j = raw as Record<string, unknown>;
-  const c = Number(j.confidence);
-  const sources = strings(j.sources);
-  const answer = str(j.answer, 400);
-  return {
-    intent: str(j.intent, 20),
-    value: str(j.value, 80),
-    fields: record(j.fields, (x): x is string => typeof x === 'string'),
-    docs: record(j.docs, (x): x is boolean => typeof x === 'boolean'),
-    ...(str(j.alt, 40) ? { alt: str(j.alt, 40) } : {}),
-    service: str(j.service, 60),
-    choices: strings(j.choices).slice(0, 3),
-    faq: isFaqId(j.faq) ? j.faq : '',
-    // An answer without its sources is not one the server kept.
-    answer: sources.length ? answer : '',
-    sources: answer ? sources : [],
-    ack: str(j.ack, 40),
-    extra: readExtra(j.extra),
-    confidence: Number.isFinite(c) ? Math.min(1, Math.max(0, c)) : 0,
   };
 }
 
