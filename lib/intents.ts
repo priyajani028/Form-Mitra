@@ -1359,12 +1359,63 @@ function answerAndQuestion(raw: string, ctx: IntentCtx): Interp | null {
   return { ...a, extra: extraOf(q, a, ctx.skill) };
 }
 
-/** One sentence (or one part of it), offline. */
+/** What one sentence holds, worked out once and read by each step of interpretOne. */
+interface Heard {
+  raw: string;
+  /** Lower case, NFC. */
+  low: string;
+  toks: string[];
+  /** A yes word, or a soft yes in a short reply ("theek hai"), with no yes turned into a no. */
+  tokYes: boolean;
+  /** A no word, or a yes word turned by a no ("ठीक नहीं", "not correct"). */
+  tokNo: boolean;
+  /** A soft yes that asks instead of answering ("ઝેરોક્ષ ચાલશે?", "theek hai?"). */
+  softAsk: { asked: boolean; bare: boolean };
+  /** "Kahaan Patel" at a name question: a name, not "where". */
+  nameOnly: boolean;
+  /** At the review, what the sentence says about sending the form; null at the other steps. */
+  review: SendCheck | null;
+  /** A value, or a yes or no at a detail, is expected: only an explicit request calls the desk helper. */
+  answering: boolean;
+}
+
+function hear(raw: string, low: string, toks: string[], ctx: IntentCtx): Heard {
+  const negated = toks.some((tk) => TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
+  // "ठीक नहीं" is a no. A plain yes word with a no-word ("haan, nahi") stays undecided.
+  const plainYes = toks.some((tk) => YES.has(tk) && !TURNED_BY_NO.has(tk));
+  const turned = negated && !plainYes && toks.some((tk) => TURNED_BY_NO.has(tk) || SOFT_YES.has(tk));
+  const tokNo = toks.some((tk) => NO.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']) || turned;
+  // Not at a rule check: a factual question ("is the child under 15?") takes only a plain yes or no. Never when it asks:
+  // "ઝેરોક્ષ ચાલશે?", "photocopy chalega", "theek hai?" ask whether something will do.
+  const softAsk = softYesAsked(raw);
+  const softYes = ctx.step !== 'GATES' && !softAsk.asked && toks.length <= 4 && toks.some((tk) => SOFT_YES.has(tk)) && !toks.some((tk) => NO.has(tk) || NEG.has(tk));
+  const tokYes = !turned && (toks.some((tk) => YES.has(tk)) || softYes);
+  // "Kahaan" is also a name: "Kahaan Patel" at a name question is a name, not "where".
+  const nameOnly = ctx.inField && /^kahaa?n$/.test(toks[0] ?? '') && toks.length <= 3 && !asksInWords(toks.slice(1).join(' ')) && !askKindOf(toks.slice(1).join(' '));
+  const review = ctx.step === 'REVIEW' ? sendCheck(raw) : null;
+  const answering = ctx.inField || (ctx.step === 'FIELDS' && ctx.expectYesNo);
+  return { raw, low, toks, tokYes, tokNo, softAsk, nameOnly, review, answering };
+}
+
+/**
+ * One sentence (or one part of it), offline. The steps run in this order, and the first that gives a reading wins:
+ * what holds at any step, then before a form is chosen, the review and the handoffs, a question about a paper or a
+ * field, an answer at the papers step, and the general rules.
+ */
 function interpretOne(raw: string, ctx: IntentCtx): Interp {
   const low = raw.toLowerCase().normalize('NFC');
   const toks = tokenize(raw);
+  if (!toks.length) return { text: raw, intent: 'unknown' };
+  const any = atAnyStep(raw, low, toks, ctx);
+  if (any) return any;
+  const heard = hear(raw, low, toks, ctx);
+  if (ctx.step === 'WELCOME' || ctx.step === 'REQUEST') return startStep(heard, ctx);
+  return reviewAndHandoffs(heard, ctx) ?? paperOrFieldQuestion(heard, ctx) ?? papersAnswer(heard, ctx) ?? generalAnswer(heard, ctx);
+}
+
+/** What holds at every step: a language Mitra does not speak, a check-in, "I don't know", a language, another form, something off the forms. */
+function atAnyStep(raw: string, low: string, toks: string[], ctx: IntentCtx): Interp | null {
   const base = { text: raw };
-  if (!toks.length) return { ...base, intent: 'unknown' };
   // A language Mitra does not speak: never guess, never switch silently.
   if (otherScript(raw)) return { ...base, intent: 'unsupported_lang' };
   // The question part of a sentence that also answers ("Rudra Patel, can you hear me?"): a check-in like any other.
@@ -1372,140 +1423,152 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
   if (said) return said;
 
   // "I don't know", "पता नहीं", "ખબર નથી": where a yes or no is asked it decides nothing, and the engine asks again with the desk
-  // helper offered; where a value is asked it is left for the employee (QA-05).
+  // helper offered; where a value is asked it is left for the employee.
   if (ctx.inField ? saysDontKnow(raw, false) : ctx.expectYesNo && saysDontKnow(raw)) return { ...base, intent: ctx.inField ? 'dont_have' : 'unknown' };
 
-  // Language switch: a language's name in any script, alone or asked for (QA-06).
+  // Language switch: a language's name in any script, alone or asked for.
   const asked = langAsked(low, toks);
   if (asked) return { ...base, intent: 'lang', lang: asked };
 
-  // "Actually I want a death certificate copy" part-way through a form: a request for that form, never an answer (QA-03).
+  // "Actually I want a death certificate copy" part-way through a form: a request for that form, never an answer.
   const other = formAsked(raw, ctx);
   if (other) return { ...base, intent: 'service', value: other.pick ?? '', ...(other.choices.length ? { choices: other.choices } : {}) };
 
   // "What is the weather today?", "tell me a joke", "I like mangoes": about something else, never an answer.
   if (offTopic(raw, ctx)) return { ...base, intent: 'question', faq: 'off_topic' };
+  return null;
+}
 
-  const negated = toks.some((tk) => TURNERS.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']);
-  // "ठीक नहीं" is a no. A plain yes word with a no-word ("haan, nahi") stays undecided, as before.
-  const plainYes = toks.some((tk) => YES.has(tk) && !TURNED_BY_NO.has(tk));
-  const turned = negated && !plainYes && toks.some((tk) => TURNED_BY_NO.has(tk) || SOFT_YES.has(tk));
-  const tokNo = toks.some((tk) => NO.has(tk)) || has(low, ['નહીં હોય', 'नहीं है']) || turned;
-  // Not at a rule check: a factual question ("is the child under 15?") takes only a plain yes or no. Never when it asks:
-  // "ઝેરોક્ષ ચાલશે?", "photocopy chalega", "theek hai?" ask whether something will do (QA-04).
-  const softAsk = softYesAsked(raw);
-  const softYes = ctx.step !== 'GATES' && !softAsk.asked && toks.length <= 4 && toks.some((tk) => SOFT_YES.has(tk)) && !toks.some((tk) => NO.has(tk) || NEG.has(tk));
-  const tokYes = !turned && (toks.some((tk) => YES.has(tk)) || softYes);
-  // "Kahaan" is also a name: "Kahaan Patel" at a name question is a name, not "where".
-  const nameOnly = ctx.inField && /^kahaa?n$/.test(toks[0] ?? '') && toks.length <= 3 && !asksInWords(toks.slice(1).join(' ')) && !askKindOf(toks.slice(1).join(' '));
-
-  if (ctx.step === 'WELCOME' || ctx.step === 'REQUEST') {
-    // "Say that again" or "slowly" before a form is chosen: the same question again (the engine handles both there).
-    const cmd = onlyCommandWords(toks) ? commandIn(toks) : null;
-    if (cmd === 'repeat' || cmd === 'slow') return { ...base, intent: cmd };
-    // "Is it free?", "can I do this online?": a question, never taken as the yes or no it may hold ("no" in "no fee?").
-    const asks = asksInWords(raw) && !plainYesNo(raw);
-    if (ctx.step === 'REQUEST' && !asks) {
-      if (tokNo && !tokYes) return { ...base, intent: 'no' };
-      if (tokYes) return { ...base, intent: 'yes' };
-    }
-    // A sentence that names a form (one, or several equally) is a request for it, even with "help" in it.
-    const route = routeRequest(raw);
-    if (!route.pick && route.choices.length === 0) {
-      if (wantsHelper(low, toks, 'start')) return { ...base, intent: 'human_help' };
-      // A bare "help" or "madad" at the start means "what can you do?": the options (and the form routing), not a call.
-      if (wordHit(low, toks, HELP_WORDS) && askKind(low, toks) === null) {
-        return ctx.step === 'REQUEST' ? { ...base, intent: 'question', faq: 'services' } : { ...base, intent: 'service', value: '' };
-      }
-    }
-    if (looksLikeQuestion(raw)) {
-      const topic = faqTopic(raw);
-      // "What is this?" when a form is offered: about that form.
-      if (!topic && ctx.step === 'REQUEST' && askKind(low, toks) === 'what') return { ...base, intent: 'what' };
-      return { ...base, intent: 'question', faq: topic ?? 'unknown' };
-    }
-    // At the form question, words about a prepared answer with no yes or no in them ("ઓનલાઇન થાય") are that question.
-    const about = ctx.step === 'REQUEST' && !tokYes && !tokNo && !route.pick ? faqTopic(raw) : null;
-    if (about) return { ...base, intent: 'question', faq: about };
-    // One clear form gives its id; several equal matches leave it empty and the engine asks which one.
-    return { ...base, intent: 'service', value: route.pick ?? '' };
+/** Before a form is chosen (WELCOME, REQUEST): a repeat, a yes or no to the form offered, the helper, a question, or the form asked for. */
+function startStep(heard: Heard, ctx: IntentCtx): Interp {
+  const { raw, low, toks } = heard;
+  const base = { text: raw };
+  // "Say that again" or "slowly" before a form is chosen: the same question again (the engine handles both there).
+  const cmd = onlyCommandWords(toks) ? commandIn(toks) : null;
+  if (cmd === 'repeat' || cmd === 'slow') return { ...base, intent: cmd };
+  // "Is it free?", "can I do this online?": a question, never taken as the yes or no it may hold ("no" in "no fee?").
+  const asks = asksInWords(raw) && !plainYesNo(raw);
+  if (ctx.step === 'REQUEST' && !asks) {
+    if (heard.tokNo && !heard.tokYes) return { ...base, intent: 'no' };
+    if (heard.tokYes) return { ...base, intent: 'yes' };
   }
+  // A sentence that names a form (one, or several equally) is a request for it, even with "help" in it.
+  const route = routeRequest(raw);
+  if (!route.pick && route.choices.length === 0) {
+    if (wantsHelper(low, toks, 'start')) return { ...base, intent: 'human_help' };
+    // A bare "help" or "madad" at the start means "what can you do?": the options (and the form routing), not a call.
+    if (wordHit(low, toks, HELP_WORDS) && askKind(low, toks) === null) {
+      return ctx.step === 'REQUEST' ? { ...base, intent: 'question', faq: 'services' } : { ...base, intent: 'service', value: '' };
+    }
+  }
+  if (looksLikeQuestion(raw)) {
+    const topic = faqTopic(raw);
+    // "What is this?" when a form is offered: about that form.
+    if (!topic && ctx.step === 'REQUEST' && askKind(low, toks) === 'what') return { ...base, intent: 'what' };
+    return { ...base, intent: 'question', faq: topic ?? 'unknown' };
+  }
+  // At the form question, words about a prepared answer with no yes or no in them ("ઓનલાઇન થાય") are that question.
+  const about = ctx.step === 'REQUEST' && !heard.tokYes && !heard.tokNo && !route.pick ? faqTopic(raw) : null;
+  if (about) return { ...base, intent: 'question', faq: about };
+  // One clear form gives its id; several equal matches leave it empty and the engine asks which one.
+  return { ...base, intent: 'service', value: route.pick ?? '' };
+}
 
+/** The send at the review, the desk helper, "I said it wrong" at a rule question, and "start again". */
+function reviewAndHandoffs(heard: Heard, ctx: IntentCtx): Interp | null {
+  const { raw, low, toks, review } = heard;
+  const base = { text: raw };
   // At the review, "send it to the counter", "submit", "done", "print", "મોકલી દો", "जमा कर दो", "no changes, send it": the
   // form goes (sendCheck says when it does not). Checked before the helper and the prepared answers, so "counter" or
   // "employee" in it is not taken as a question or a call. "Read it again before you send it" reads the form out again;
   // "ok, let me check first" is not a yes.
-  const review = ctx.step === 'REVIEW' ? sendCheck(raw) : null;
   if (review?.send) return { ...base, intent: 'print' };
   if (review?.read && !changeCue(raw) && !saysWrong(raw)) return { ...base, intent: 'repeat' };
   // The desk helper, at any moment. "I said it wrong" at a rule question goes back to it.
-  const answering = ctx.inField || (ctx.step === 'FIELDS' && ctx.expectYesNo);
-  if (wantsHelper(low, toks, answering ? 'answer' : 'other', !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
+  if (wantsHelper(low, toks, heard.answering ? 'answer' : 'other', !!ctx.skill && Object.keys(docsFromText(ctx.skill, raw)).length > 0)) return { ...base, intent: 'human_help' };
   // "What if I make a mistake?" asks; "I made a mistake", "change my answer" (or "mistake, go back") goes back.
   if (ctx.step === 'GATES' && takesBackAnswer(raw)) return { ...base, intent: 'back' };
   if (has(low, RESTART)) return { ...base, intent: 'restart' };
+  return null;
+}
 
+/** Something brought instead of a paper, or a question about a paper or a field, at any step of a form. */
+function paperOrFieldQuestion(heard: Heard, ctx: IntentCtx): Interp | null {
+  const { raw, low, toks, nameOnly } = heard;
+  const base = { text: raw };
+  const skill = ctx.skill;
+  if (!skill) return null;
   // Something brought instead of one of the form's papers: asked about, or said as had (see altSaid).
-  if (ctx.skill && (ctx.step === 'GATES' || ctx.step === 'DOCS' || ctx.step === 'FIELDS' || ctx.step === 'REVIEW') && !nameOnly) {
-    const alt = altSaid(ctx.skill, raw, ctx);
+  if ((ctx.step === 'GATES' || ctx.step === 'DOCS' || ctx.step === 'FIELDS' || ctx.step === 'REVIEW') && !nameOnly) {
+    const alt = altSaid(skill, raw, ctx);
     if (alt) return alt;
   }
 
   // A question about a paper or a field, at any moment: answered from prepared texts, never taken as an answer.
-  if (ctx.skill && ctx.step !== 'PRINT') {
-    const docHits = Object.keys(docsFromText(ctx.skill, raw));
-    // "Is a photocopy of the Aadhaar fine?", "the name on it is different", "what if the bill is lost?": a question about one
-    // paper that the knowledge base answers (lib/kb.ts). Photocopy and name words ask by themselves, unless a value or a
-    // correction is being given ("no, the spelling is as on the Aadhaar"); the others need a question.
-    // A kind of paper named that is not one of the form's own ("what is an index copy?"): its words name no paper and no topic.
-    const skill = ctx.skill;
-    const kindHit = kindsHeard(raw, allKinds()).find((h) => !skill.documents.some((d) => (d.picture ?? d.id) === h.kind.id));
-    const kb = kbMatch(ctx.skill, kindHit ? without(raw, kindHit.kind.aliases.map((a) => a.toLowerCase())) : raw);
-    const extra = kb && (KB_EXTRA.includes(kb.topic) || kb.accept) && ((kb.sure && !answering) || asksQuestion(raw)) ? kb : null;
-    const kind = nameOnly ? null : askKind(low, toks) ?? (extra ? 'what' : null);
-    const aboutPlace = /\b(?:office|offices|address|counter|centre|center|branch|timing|timings)\b|ઓફિસ|સરનામ|કાઉન્ટર|ऑफिस|दफ्तर|पता |काउंटर|ऑफ़िस/u.test(low);
-    // "When will I get it?" ("kab milega", "ક્યારે મળશે") is about time, not where to get a paper: only the counter knows.
-    const topic = faqTopic(raw);
-    const counterOnly = !extra && !!topic && topic !== 'place' && COUNTER_FAQ.includes(topic);
-    if (kind && !counterOnly && !(aboutPlace && !docHits.length && !extra)) {
-      // The paper's own name must not count as a field word: "income proof" is a paper, not the income field.
-      let rest = low;
-      for (const d of ctx.skill.documents.filter((x) => docHits.includes(x.id))) for (const a of [...d.aliases].sort((x, y) => y.length - x.length)) rest = rest.split(a.toLowerCase()).join(' ');
-      const field = extra ? undefined : fieldByWords(ctx.skill, rest);
-      // "What is a ration card?": about that kind of paper, even if one of the form's papers lists the same words.
-      const aboutKind = !field && !extra && kindHit;
-      const doc = extra?.doc.id ?? (aboutKind ? undefined : docHits[0]);
-      // Not about one paper or field, but about a prepared answer ("what if I make a mistake?", "what are the rules?"): that answer.
-      if (!field && !doc && !aboutKind && topic && topic !== 'docs' && topic !== 'services') return { ...base, intent: 'question', faq: topic };
-      // "What is the capital of France?": nothing of the form in it, so not the help for the question on screen.
-      if (!field && !doc && !aboutKind && !topic && kind !== 'why' && asksAboutElse(raw, ctx)) return elseAsked(raw);
-      return { ...base, intent: kind, ...(field ? { field } : {}), ...(doc ? { doc } : {}), ...(aboutKind && !doc ? { alt: kindHit.kind.id } : {}) };
-    }
-  }
+  if (ctx.step === 'PRINT') return null;
+  const docHits = Object.keys(docsFromText(skill, raw));
+  // "Is a photocopy of the Aadhaar fine?", "the name on it is different", "what if the bill is lost?": a question about one
+  // paper that the knowledge base answers (lib/kb.ts). Photocopy and name words ask by themselves, unless a value or a
+  // correction is being given ("no, the spelling is as on the Aadhaar"); the others need a question.
+  // A kind of paper named that is not one of the form's own ("what is an index copy?"): its words name no paper and no topic.
+  const kindHit = kindsHeard(raw, allKinds()).find((h) => !skill.documents.some((d) => (d.picture ?? d.id) === h.kind.id));
+  const kb = kbMatch(skill, kindHit ? without(raw, kindHit.kind.aliases.map((a) => a.toLowerCase())) : raw);
+  const extra = kb && (KB_EXTRA.includes(kb.topic) || kb.accept) && ((kb.sure && !heard.answering) || asksQuestion(raw)) ? kb : null;
+  const kind = nameOnly ? null : askKind(low, toks) ?? (extra ? 'what' : null);
+  const aboutPlace = /\b(?:office|offices|address|counter|centre|center|branch|timing|timings)\b|ઓફિસ|સરનામ|કાઉન્ટર|ऑफिस|दफ्तर|पता |काउंटर|ऑफ़िस/u.test(low);
+  // "When will I get it?" ("kab milega", "ક્યારે મળશે") is about time, not where to get a paper: only the counter knows.
+  const topic = faqTopic(raw);
+  const counterOnly = !extra && !!topic && topic !== 'place' && COUNTER_FAQ.includes(topic);
+  if (!kind || counterOnly || (aboutPlace && !docHits.length && !extra)) return null;
+  // The paper's own name must not count as a field word: "income proof" is a paper, not the income field.
+  let rest = low;
+  for (const d of skill.documents.filter((x) => docHits.includes(x.id))) for (const a of [...d.aliases].sort((x, y) => y.length - x.length)) rest = rest.split(a.toLowerCase()).join(' ');
+  const field = extra ? undefined : fieldByWords(skill, rest);
+  // "What is a ration card?": about that kind of paper, even if one of the form's papers lists the same words.
+  const aboutKind = !field && !extra && kindHit;
+  const doc = extra?.doc.id ?? (aboutKind ? undefined : docHits[0]);
+  // Not about one paper or field, but about a prepared answer ("what if I make a mistake?", "what are the rules?"): that answer.
+  if (!field && !doc && !aboutKind && topic && topic !== 'docs' && topic !== 'services') return { ...base, intent: 'question', faq: topic };
+  // "What is the capital of France?": nothing of the form in it, so not the help for the question on screen.
+  if (!field && !doc && !aboutKind && !topic && kind !== 'why' && asksAboutElse(raw, ctx)) return elseAsked(raw);
+  return { ...base, intent: kind, ...(field ? { field } : {}), ...(doc ? { doc } : {}), ...(aboutKind && !doc ? { alt: kindHit.kind.id } : {}) };
+}
 
-  if (ctx.step === 'DOCS' && ctx.skill) {
-    const docs = docsFromText(ctx.skill, raw);
-    const negated = toks.some((tk) => NEG.has(tk));
-    // A question that names a paper ("which documents do I need?", "આધાર પણ જોઈએ?") says nothing about having it.
-    const question = toks.length > 1 && !negated && !toks.some((tk) => DOC_YES.has(tk)) && (asksQuestion(raw) || asksInWords(raw) || has(low, NEED));
-    if (Object.keys(docs).length && question) return { ...base, intent: 'question', faq: faqTopic(raw) ?? 'docs' };
-    if (Object.keys(docs).length) return { ...base, intent: 'doc', docs };
-    if ((COUNT.test(low) && PARTIAL.test(low)) || onlySome(raw, ctx.skill.documents.length)) return { ...base, intent: 'partial' };
-    // "છે" and "है" say "I have them", but not in "ફી કેટલી છે?", "ડેટા સુરક્ષિત છે?" or "फीस कितनी है?".
-    const topic = faqTopic(raw);
-    // Only with nothing else said ("मेरे पास तीनों हैं"), or with "all" ("badha document lai ne aavyo chu"): "मुझे आम पसंद है",
-    // "અહીં પાર્કિંગ છે?" or "I have the wedding photo" hold a "है", "છે" or "have" too, but are not "I have them".
-    if (!negated && !asksInWords(raw) && !softAsk.asked && (!topic || topic === 'docs') && toks.some((tk) => DOC_YES.has(tk) || tk === 'हैं' || tk === 'hain')) {
-      const them = toks.some((tk) => THE_PAPERS.has(tk)) && saysHave(raw);
-      if (papersYesOnly(raw) || them || (saysAll(raw) && !onlySome(raw, ctx.skill.documents.length) && !SAVE_FOR.test(raw.normalize('NFC')))) return { ...base, intent: 'yes' };
-    }
+/** At the papers step: which papers are had or missing, a question about one, "only some", or "yes, I have them all". */
+function papersAnswer(heard: Heard, ctx: IntentCtx): Interp | null {
+  if (ctx.step !== 'DOCS' || !ctx.skill) return null;
+  const { raw, low, toks, softAsk } = heard;
+  const base = { text: raw };
+  const docs = docsFromText(ctx.skill, raw);
+  const negated = toks.some((tk) => NEG.has(tk));
+  // A question that names a paper ("which documents do I need?", "આધાર પણ જોઈએ?") says nothing about having it.
+  const question = toks.length > 1 && !negated && !toks.some((tk) => DOC_YES.has(tk)) && (asksQuestion(raw) || asksInWords(raw) || has(low, NEED));
+  if (Object.keys(docs).length && question) return { ...base, intent: 'question', faq: faqTopic(raw) ?? 'docs' };
+  if (Object.keys(docs).length) return { ...base, intent: 'doc', docs };
+  if ((COUNT.test(low) && PARTIAL.test(low)) || onlySome(raw, ctx.skill.documents.length)) return { ...base, intent: 'partial' };
+  // "છે" and "है" say "I have them", but not in "ફી કેટલી છે?", "ડેટા સુરક્ષિત છે?" or "फीस कितनी है?".
+  const topic = faqTopic(raw);
+  // Only with nothing else said ("मेरे पास तीनों हैं"), or with "all" ("badha document lai ne aavyo chu"): "मुझे आम पसंद है",
+  // "અહીં પાર્કિંગ છે?" or "I have the wedding photo" hold a "है", "છે" or "have" too, but are not "I have them".
+  if (!negated && !asksInWords(raw) && !softAsk.asked && (!topic || topic === 'docs') && toks.some((tk) => DOC_YES.has(tk) || tk === 'हैं' || tk === 'hain')) {
+    const them = toks.some((tk) => THE_PAPERS.has(tk)) && saysHave(raw);
+    if (papersYesOnly(raw) || them || (saysAll(raw) && !onlySome(raw, ctx.skill.documents.length) && !SAVE_FOR.test(raw.normalize('NFC')))) return { ...base, intent: 'yes' };
   }
+  return null;
+}
 
+/**
+ * Everything else, at a rule, a detail, a read-back or the review: a command, a question (never taken as the yes or no it
+ * holds), a yes or no, a spelling, a change, a skip or "I don't have it", else the value or nothing understood.
+ */
+function generalAnswer(heard: Heard, ctx: IntentCtx): Interp {
+  const { raw, low, toks, tokYes, tokNo, softAsk, nameOnly, review } = heard;
+  const base = { text: raw };
   const cmd = commandIn(toks, ctx.nameField);
   if (cmd === 'repeat' || cmd === 'slow') return { ...base, intent: cmd };
 
   // "ઝેરોક્ષ ચાલશે?", "photocopy chalega", "xerox chalse?": whether something will do, a question, never the yes it sounds
-  // like (it used to send the form at the review). With nothing else in it ("ચાલશે?", "theek hai?") it answers nothing:
+  // like (at the review that would send the form). With nothing else in it ("ચાલશે?", "theek hai?") it answers nothing:
   // no yes or no was heard, and where a value is asked it is about the question on screen.
   if (softAsk.asked && !tokNo) {
     if (softAsk.bare) return { ...base, intent: ctx.inField ? 'what' : 'unknown' };
@@ -1547,7 +1610,7 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
   }
 
   // "What is the fee?", "why does it take so long?": what the counter answers (the fee, the time, the hours, …), not help
-  // with the field or the rule on screen (QA-13).
+  // with the field or the rule on screen.
   const counter = faqTopic(raw);
   if (counter && counter !== 'place' && counter !== 'unknown' && COUNTER_FAQ.includes(counter) && (asksInWords(raw) || looksLikeQuestion(raw))) {
     return { ...base, intent: 'question', faq: counter };
@@ -1567,12 +1630,8 @@ function interpretOne(raw: string, ctx: IntentCtx): Interp {
   if (ctx.inField && has(low, SKIP)) return { ...base, intent: 'skip' };
   if (has(low, DONT_HAVE)) return { ...base, intent: 'dont_have' };
   if (cmd === 'back') return { ...base, intent: 'back' };
-
-  if (ctx.inField) return { ...base, intent: 'value' };
-  if (ctx.expectYesNo) return { ...base, intent: 'unknown' };
-  return { ...base, intent: 'unknown' };
+  return { ...base, intent: ctx.inField ? 'value' : 'unknown' };
 }
-
 
 /** Words that may sit around a plain yes or no without adding anything: "yes sir", "haan ji", "હા બરાબર છે", "no, that's wrong". */
 const YES_NO_FILLER = new Set([
