@@ -91,7 +91,7 @@ const MULTIPLIER = new Map<string, number>(
 /** "two thousand and nineteen" */
 const JOINERS = new Set(['and']);
 
-/** True for a word that can be part of a date's number said in words (the fast path, lib/turn.ts, counts these as part of a value). */
+/** True for a word that can be part of a date's number said in words (the fast path, lib/turn/route.ts, counts these as part of a value). */
 export function isNumberWord(token: string): boolean {
   const t = token.normalize('NFC').toLowerCase();
   return NUMBERS.has(t) || MULTIPLIER.has(t) || JOINERS.has(t);

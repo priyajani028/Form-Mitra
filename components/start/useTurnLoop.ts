@@ -3,7 +3,7 @@
  * The conversation's turn loop on /start: listen → handleText → apply, and round again.
  *
  * - `listen()` opens the microphone and hands what was heard to `handleText()`.
- * - `handleText()` hides private numbers, asks the model when the offline rules cannot decide (lib/turn.ts), and lets the
+ * - `handleText()` hides private numbers, asks the model when the offline rules cannot decide (lib/turn), and lets the
  *   engine take the turn; typed text and taps start here too.
  * - `apply()` shows and says the engine's reply, then listens again, opens the keypad or waits (lib/typing.ts afterSpeech).
  *
@@ -198,7 +198,7 @@ export function useTurnLoop({ router, setPaper, setNotice }: TurnLoopDeps) {
     setPad(false);
     const cur = sRef.current;
     const turn = turnLog.begin(opts.heard?.timing, stepCode(cur));
-    // Private numbers are hidden first; then the offline rules label the sentence and decide whether the model is needed (lib/turn.ts).
+    // Private numbers are hidden first; then the offline rules label the sentence and decide whether the model is needed (lib/turn).
     const p = prepareTurn(cur, raw, { source: opts.source ?? (opts.heard ? 'voice' : 'typed'), confidence: opts.heard?.confidence });
     setPhase('processing');
     setMood('thinking');

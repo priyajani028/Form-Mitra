@@ -51,7 +51,7 @@ interface Row {
 
 /**
  * Voice settings: pick a voice for the current language and a speed, and hear a sample first.
- * With the Sarvam key on, lists the voices from lib/voices.ts; without it, this device's own voices.
+ * With the Sarvam key on, lists the voices from lib/voiceCatalog.ts; without it, this device's own voices.
  * The choice is saved on this device only.
  */
 export default function VoiceSheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {

@@ -6,7 +6,7 @@
  * The conversation is a loop (components/start/useTurnLoop.ts): listen → handleText → apply, and round again. `runId` is
  * its cancel token: a tap, a new turn or a wipe bumps it, and async work that finds it changed stops. sRef, phRef and
  * kbRef mirror the session, the phase and keyboard mode for that async code. Taps reach the engine like spoken turns
- * (`tap`); keyboard mode and the typing box are in useKeyboardMode.ts. State changes only in lib/engine.ts.
+ * (`tap`); keyboard mode and the typing box are in components/start/useKeyboardMode.ts. State changes only in lib/engine/.
  */
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';

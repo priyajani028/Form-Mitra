@@ -34,7 +34,7 @@ function modelAnswer(i: Interp): Say[] | null {
   return [{ key: 'answer', text: i.answer, fixed: false }];
 }
 
-/** Prepared texts named by key and said as written: the offline answer to a question about one paper or field (lib/intents.ts). */
+/** Prepared texts named by key and said as written: the offline answer to a question about one paper or field (lib/intents/index.ts). */
 function preparedSays(lang: Lang, keys: string[] | undefined): Say[] | null {
   const ok = (keys ?? []).filter((k) => /^(?:help|doc|faq)\./.test(k) && t(lang, k) !== k && !t(lang, k).includes('{'));
   return ok.length ? ok.map((k) => line(lang, k)) : null;

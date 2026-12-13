@@ -2,7 +2,7 @@
  * Reading a value out of what was said or typed, one parser per kind of field: a registration number (parseRegNo), a
  * number read digit by digit (parseDigits), a date (parseDate), an amount in rupees (parseAmount), a name (parseName)
  * and a short free text (parseText). parseByType picks the parser for a field's type; the engine and the fast path
- * (lib/turn.ts) call it, and validate every value a model copied out the same way. Numbers said in words come from
+ * (lib/turn/route.ts) call it, and validate every value a model copied out the same way. Numbers said in words come from
  * lib/numwords.ts, the two spellings of a name from lib/speller.ts. Each parser returns null when the text does not
  * fit, so the person is asked again rather than a value guessed. Plain code, no model, no network.
  */

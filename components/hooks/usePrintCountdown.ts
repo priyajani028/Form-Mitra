@@ -5,7 +5,7 @@ import { nextCountdown, remainingMs, restoreCountdown, secondsLeft, type Countdo
 import { loadCountdown, saveCountdown } from '@/lib/tabStorage';
 
 /**
- * The print page's countdown (rules in lib/printpage.ts). Runs while `active`; calls `onDone` once when the time is up.
+ * The print page's countdown (rules in lib/countdown.ts). Runs while `active`; calls `onDone` once when the time is up.
  * It pauses while the print dialog is open (and starts again from the full time when it closes) and while the page is
  * hidden (and carries on when it is shown), never longer than the countdown's own length. Every change is kept in
  * sessionStorage, so a reload carries on with the time that was left rather than starting again.

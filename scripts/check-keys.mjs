@@ -175,7 +175,7 @@ async function checkGroq() {
   if (cfg.groqModel === 'llama-3.1-8b-instant') note('llama-3.1-8b-instant was retired on the free and developer tiers on 16 Aug 2026. Leave GROQ_MODEL empty to use openai/gpt-oss-20b.');
   const t0 = Date.now();
   try {
-    // The same request shape as lib/adapters/interpret.ts.
+    // The same request shape as lib/adapters/groq.ts.
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { Authorization: `Bearer ${cfg.groqKey}`, 'Content-Type': 'application/json' },

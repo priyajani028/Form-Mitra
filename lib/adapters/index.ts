@@ -1,6 +1,6 @@
 /**
  * The vendor adapters the API routes use: speech to text, text to speech and the model, each picked from the environment
- * (a no-key version when its key is not set). The submission store is lib/adapters/store.ts. Server only.
+ * (a no-key version when its key is not set). The submission store is lib/adapters/store/. Server only.
  */
 // Server only: a Client Component that imports this fails the build (Next resolves 'server-only' itself).
 import 'server-only';

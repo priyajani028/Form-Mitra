@@ -6,7 +6,7 @@ import { CHANGE_PHRASES, CHANGE_TOKENS } from './fields';
 
 /*
  * Commands and handoffs: repeat, slowly, back, skip, spell, start again, a language asked for, the desk helper, "I said
- * it wrong" at a rule question, and a language Mitra does not speak. pureCommand is a fast path in lib/turn.ts: a sentence
+ * it wrong" at a rule question, and a language Mitra does not speak. pureCommand is a fast path in lib/turn/route.ts: a sentence
  * that is only a command needs no model call.
  */
 
@@ -52,7 +52,7 @@ export function commandIn(toks: string[], nameField = false): 'repeat' | 'slow' 
 /**
  * The command the sentence gives when it holds nothing but a command and the words that go with one: "repeat", "please say
  * it again", "थोड़ा धीरे बोलिए", "પાછળ જાઓ". Null for anything with other content ("ધીરેન પટેલ", "go back to the name").
- * These are the commands the app answers with no model call (lib/turn.ts).
+ * These are the commands the app answers with no model call (lib/turn/route.ts).
  */
 export function pureCommand(text: string): 'repeat' | 'slow' | 'back' | null {
   const toks = tokenize(text);

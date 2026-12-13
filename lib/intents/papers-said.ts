@@ -13,7 +13,7 @@ import type { IntentCtx } from './index';
  * What a sentence says about the form's papers: which are had or missing (docsFromText, clause by clause), "all of them",
  * "only some", "that's all", "what if I don't have it?", and something brought in place of a paper.
  *
- * Papers are found by their names in the pack (papersHeard in lib/kb.ts, kindsHeard in lib/papers.ts). The _TERMS lists
+ * Papers are found by their names in the pack (papersHeard in lib/heard.ts, kindsHeard in lib/papers.ts). The _TERMS lists
  * use saysAny (Latin as whole words, Gujarati and Devanagari anywhere); the _TOKENS sets hold whole words.
  */
 

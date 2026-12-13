@@ -1,7 +1,7 @@
 /**
  * Which things a sentence names by their words: a form's papers (papersHeard), or any list with `aliases`, such as the kinds
  * of paper in skills/papers.json (namesHeard). Used to find the paper a question is about (lib/kb.ts), the papers a person
- * says they have or lack (lib/intents.ts), and the kinds of paper named (lib/papers.ts).
+ * says they have or lack (lib/intents/papers-said.ts), and the kinds of paper named (lib/papers.ts).
  *
  * Every form lists the words people use for each paper (`aliases` in skills/*.json). A Latin word matches a whole word, or
  * the start of one for words over three letters; Gujarati and Devanagari words, and phrases, match anywhere in the sentence.

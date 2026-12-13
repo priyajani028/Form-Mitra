@@ -184,7 +184,7 @@ export function reviewSays(s: Session): Say[] {
  * A failed rule check is never a dead end: the pack's own text explains the rule and ends with "the counter decides",
  * then Mitra offers the desk helper and a way back ("change my answer"). It never gives a verdict. The first time, Mitra
  * also says that the screen goes back to the start by itself: its two-minute countdown starts once these lines are said
- * (components/useGateCountdown.ts). Said again later (repeat, why), that line is left out, as the time left is on screen.
+ * (components/hooks/useGateCountdown.ts). Said again later (repeat, why), that line is left out, as the time left is on screen.
  */
 export function blockedSays(s: Session, first = false): Say[] {
   const p = paperStop(s);

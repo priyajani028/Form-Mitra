@@ -11,7 +11,7 @@ import type { IntentCtx } from './index';
  * like "or not"), and whether a "what is …?" is about the form on screen or about something else.
  *
  * ASK_TOKENS are Latin whole words, ASK_PHRASES Gujarati and Devanagari found anywhere, ASK_PATTERNS English and Latin
- * phrases as patterns. Used by the readings in ./index.ts and by lib/engine.ts (askKindOf).
+ * phrases as patterns. Used by the readings in ./index.ts and by lib/engine/questions.ts (askKindOf).
  */
 
 /** The help a question asks for: where to get something, why it is needed, or what it is. */

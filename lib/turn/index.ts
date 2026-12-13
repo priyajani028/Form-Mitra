@@ -9,7 +9,7 @@
  *   → interpretTurn()   modelCall.ts   POST /api/interpret, skipped on the fast path
  *       → app/api/interpret → lib/adapters (Claude, Gemini or Groq) → sanitize() (lib/adapters/sanitize.ts)
  *   → mergeReply()      merge.ts       the model's label where it fits, else the offline one
- *   → step()            lib/engine.ts  validates, reads back, moves the conversation
+ *   → step()            lib/engine     validates, reads back, moves the conversation
  *   → speakAll()        lib/voice      says the reply
  */
 export {

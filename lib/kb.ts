@@ -8,7 +8,7 @@
  *   marked as examples, and each text ends with "the counter decides".
  * - A form that needs a paper for its own reason says so in its skill file: `"kb": { "why": "<key>" }` on the paper.
  *
- * The texts are what the model may reword for an answer (kbSources, via lib/adapters/sources.ts), and what the app says
+ * The texts are what the model may reword for an answer (kbSources, via lib/adapters/citableTexts.ts), and what the app says
  * itself when there is no model or its answer fails the guards (kbMatch / kbAnswer: a paper and a topic heard in the words).
  * tests/kb.test.ts checks that every paper of every ready form has every topic in all three languages.
  * Which paper a sentence names is in lib/heard.ts.

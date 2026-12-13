@@ -4,9 +4,9 @@ import type { CheckInId } from './types';
  * Check-ins: things said to Mitra herself rather than about the form, at any moment. "Can you hear me?", "are you there?",
  * "samjha?", "thank you", "what is your name?", "how are you?", "I can't hear you", "ek minute". Each has a prepared
  * answer (faq.<id> in i18n/, said as written: CHECKIN_FAQ in lib/faq.ts), and then the question that was waiting is asked
- * again with nothing changed (lib/engine.ts). "Wait" is the one exception: Mitra stops listening until the mic is tapped.
+ * again with nothing changed (lib/engine/). "Wait" is the one exception: Mitra stops listening until the mic is tapped.
  *
- * The offline rules recognise them here, so the answer comes at once with no model call (lib/turn.ts, reason "checkin").
+ * The offline rules recognise them here, so the answer comes at once with no model call (lib/turn/route.ts, reason "checkin").
  * A sentence is a check-in only when EVERY word in it belongs to the words below and the words say one of the check-ins.
  * Any other word ("Rudra", "Patel", "school", "fee") makes it something else, and the usual rules decide: so a check-in
  * is never kept as a name or an address, and a real answer is never taken for a check-in.

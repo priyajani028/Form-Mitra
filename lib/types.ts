@@ -276,7 +276,7 @@ export type FaqId = (typeof FAQ_IDS)[number];
 
 /**
  * The model's acknowledgement, chosen by id from a fixed list and said from i18n `ack.<id>`: never the
- * model's own words, so it can carry no name, value, fee or verdict, and its audio can be cached. See ACK_IDS in lib/llm.ts.
+ * model's own words, so it can carry no name, value, fee or verdict, and its audio can be cached. See ACK_IDS in lib/modelReply.ts.
  */
 export type AckId = 'ok' | 'thanks' | 'got_it' | 'noted' | 'good';
 

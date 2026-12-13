@@ -229,7 +229,7 @@ export function faqSays(lang: Lang, skill: Skill | null, id: FaqId, serviceId?: 
 }
 
 /**
- * The prepared answers a model may reword for this form, filled in, by key (lib/adapters/sources.ts). The papers and the
+ * The prepared answers a model may reword for this form, filled in, by key (lib/adapters/citableTexts.ts). The papers and the
  * rule questions need a chosen form; the COUNTER_FAQ answers are never offered.
  */
 export function citableFaq(lang: Lang, skill: Skill | null): Say[] {

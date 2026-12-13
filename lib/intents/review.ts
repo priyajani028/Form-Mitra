@@ -6,7 +6,7 @@ import { CALL_TERMS } from './commands';
 
 /*
  * Sending the form at the review: sendCheck says whether a sentence sends it now, asks for it to be read out again, or
- * holds a "not yet" that stops a yes too. lib/turn.ts sends a plain send with no model call.
+ * holds a "not yet" that stops a yes too. lib/turn/route.ts sends a plain send with no model call.
  *
  * Every list here holds whole words (nfcSet), so a send word inside a name ("Jamalpur", "જમાઈ") never sends.
  */

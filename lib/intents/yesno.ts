@@ -7,7 +7,8 @@ import { asksQuestion } from './questions';
  * hai", "ચાલશે") and when it asks instead of answering, a reply that only says "wrong", and "I don't know".
  *
  * The _TOKENS sets hold whole words, compared with the words of the sentence (tokenize in ./text.ts); IS_NOT_PHRASES are
- * found anywhere. plainYesNo and stripPolarity are the fast path in lib/turn.ts: a plain yes or no needs no model call.
+ * found anywhere. plainYesNo is the fast path in lib/turn/route.ts: a plain yes or no needs no model call. stripPolarity
+ * takes the yes or no words off a correction for the engine (lib/engine/fields.ts).
  */
 
 /** Yes words: "હા", "हाँ", "yes", "haan", "ok". */

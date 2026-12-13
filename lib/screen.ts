@@ -4,7 +4,7 @@ import { keypadOnly } from './privacy';
 
 /**
  * Pure helpers that turn the session into what the screen shows. Nothing here changes state:
- * that happens only in lib/engine.ts.
+ * that happens only in lib/engine/.
  */
 
 /**

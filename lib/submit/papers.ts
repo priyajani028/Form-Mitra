@@ -30,7 +30,7 @@ export const PAPER_STATUSES: readonly PaperStatus[] = ['have', 'alt', 'missing',
 export function papersForRecord(s: Session): PaperRecord[] {
   const sk = getSkill(s.skillId);
   if (!sk) return [];
-  // The papers step's own view (lib/engine.ts paperStatus): has it, brings a listed alternative instead, missing, or never asked.
+  // The papers step's own view (lib/engine/view.ts paperStatus): has it, brings a listed alternative instead, missing, or never asked.
   const byId = new Map(paperStatus(s).map((p) => [p.id, p]));
   return sk.documents.map((d) => {
     const p = byId.get(d.id);

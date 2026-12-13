@@ -11,7 +11,7 @@ import type { IntentCtx } from './index';
 /*
  * Another form asked for part-way through one ("actually I want a death certificate copy"), and a sentence about
  * something other than the forms ("what is the weather today?"). Both are checked at every step, before any answer.
- * Forms are named by their own words (routeRequest in lib/skills.ts); off-topic words come from lib/faq.ts.
+ * Forms are named by their own words (routeRequest in lib/catalogue.ts); off-topic words come from lib/offtopic.ts.
  */
 
 /** The steps of a form being filled, where another form can be asked for. */
@@ -91,7 +91,7 @@ const NO_VALUE_STEPS = new Set<Step>(['WELCOME', 'REQUEST', 'GATES', 'DOCS']);
 
 /**
  * A sentence about something other than the forms here: "what is the weather today?", "tell me a joke", "I like mangoes",
- * "एक चुटकुला सुनाओ", "આજે હવામાન કેવું છે?", "ક્રિકેટનો સ્કોર શું છે?" (lib/faq.ts offTopicHits). Mitra says she helps only
+ * "एक चुटकुला सुनाओ", "આજે હવામાન કેવું છે?", "ક્રિકેટનો સ્કોર શું છે?" (lib/offtopic.ts offTopicHits). Mitra says she helps only
  * with this civic centre's forms and asks the waiting question again; it is never an answer. Not when it names a form, one of
  * the form's papers or a kind of paper. Where a value may be said (a detail, a read-back, the review) it must also ask, ask
  * for something ("tell", "book", "सुनाओ") or say a liking: "near Hotel Taj" may be an address, "for cricket coaching" a

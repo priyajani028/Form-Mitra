@@ -85,14 +85,14 @@ export interface Env {
   /** Calls per minute per address on each vendor route (RATE_LIMIT_STT_PER_MIN, RATE_LIMIT_SAY_PER_MIN, RATE_LIMIT_INTERPRET_PER_MIN). */
   rateLimits: Record<RateRoute, number>;
   /**
-   * Where confirmed forms are kept for the counter (lib/adapters/store.ts): SUPABASE_URL (https://<project>.supabase.co) and
+   * Where confirmed forms are kept for the counter (lib/adapters/store/): SUPABASE_URL (https://<project>.supabase.co) and
    * SUPABASE_SERVICE_ROLE_KEY, used by the server only. Both empty: an in-memory store in the server process (lost on restart).
    */
   supabaseUrl: string;
   supabaseServiceKey: string;
   /**
    * The counter staff who may sign in, as COUNTER_USERS="desk1:scrypt:...,desk2:scrypt:..." (hashes from `npm run
-   * hash-password`; a written-out password of 12 or more characters also works). Parsed in lib/counterauth.ts.
+   * hash-password`; a written-out password of 12 or more characters also works). Parsed in lib/desk/auth.ts (counterUsers).
    */
   counterUsers: string;
   /**
