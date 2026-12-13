@@ -1,8 +1,13 @@
 import type { EntryDetail } from '@/lib/desk/entry';
 import type { Lang } from '@/lib/types';
 
-/** Sample forms for the demo desk. Made-up names and values only: no Aadhaar, no phone numbers. Newest first. */
+/**
+ * Sample forms for the demo desk (/desk-demo). Made-up names and values only: no Aadhaar, no phone numbers. Each was
+ * sent `agoMin` minutes before the page opened; newest first.
+ */
+
 const HOUR = 3_600_000;
+const MINUTE = 60_000;
 
 type Sample = {
   id: string;
@@ -70,10 +75,11 @@ const SAMPLES: Sample[] = [
   },
 ];
 
+/** The samples as the desk would get them, with times counted back from `now`. */
 export function demoEntries(now: Date = new Date()): EntryDetail[] {
   const t = now.getTime();
   return SAMPLES.map((s) => {
-    const created = new Date(t - s.agoMin * 60_000).toISOString();
+    const created = new Date(t - s.agoMin * MINUTE).toISOString();
     return {
       id: s.id,
       token: s.token,
