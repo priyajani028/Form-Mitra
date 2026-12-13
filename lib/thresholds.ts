@@ -1,5 +1,17 @@
-/** Shared by the browser and the server. Below ASK_BELOW the app ignores the model; below FLAG_BELOW it asks the person to confirm. */
+/**
+ * The numbers the app's behaviour is tuned by, shared by the browser and the server: how sure a heard answer must be, how
+ * many tries before typing is offered, the model's acknowledgement, the idle and countdown timers, the model's timeout, and
+ * how long a silence ends a spoken turn.
+ */
+
+/**
+ * How sure (0 to 1) a heard answer must be to act on. It has two uses:
+ * - the model's label: below this, the app ignores the model and the offline rules decide (lib/turn.ts);
+ * - a yes or no to a value read back: below this, the engine asks again and the value keeps waiting (confirmUnsure in
+ *   lib/engine/fields.ts).
+ */
 export const ASK_BELOW = 0.6;
+/** A value heard by speech below this is read back as "Did you say …?" so the person confirms it. */
 export const FLAG_BELOW = 0.85;
 
 /**
