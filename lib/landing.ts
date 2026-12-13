@@ -33,7 +33,10 @@ export type NavSection = (typeof NAV_SECTIONS)[number];
 export const NAV_TARGET: Record<NavSection, string> = { how: 'inhand', proof: 'proof', services: 'services' };
 export const NAV_KEY: Record<NavSection, string> = { how: 'landing.nav_how', proof: 'landing.nav_privacy', services: 'landing.nav_services' };
 
-/** Every landing.* text, in page order. Those marked [n] are lists of n lines; the rest are single strings. */
+/**
+ * Every landing.* text, in page order. Those marked [n] are lists of n lines; the rest are single strings. The page
+ * does not read this list: it exists for the tests, which check that every language has each text.
+ */
 export const LANDING_KEYS: readonly string[] = [
   'landing.nav_start', 'landing.nav_staff', 'landing.nav_lang', 'landing.nav_how', 'landing.nav_privacy', 'landing.nav_services', 'landing.nav_sections',
   'landing.hero_title', 'landing.hero_lead', 'landing.hero_points' /* [3] */, 'landing.hero_tablet_greet', 'landing.hero_heard', 'landing.hero_reply', 'landing.hero_card_heard', 'landing.hero_card_ready',
@@ -78,7 +81,10 @@ export function nextStep(s: StoryStep, dir: 1 | -1): StoryStep {
 /** The moving story (pinned, scrubbed scenes) runs only where this matches; elsewhere the page is the still story. */
 export const FULL_MQ = '(min-width: 900px) and (prefers-reduced-motion: no-preference)';
 
-/** The step at a position (0 to 1) across the in-hand scene: six equal parts; out of range is clamped. */
+/**
+ * The step at a position (0 to 1) across the in-hand scene: six equal parts; out of range is clamped. Only the tests
+ * use it; the moving story uses activeStepAt.
+ */
 export function stepAt(progress: number): StoryStep {
   const i = Math.floor(progress * STORY_STEPS.length);
   return STORY_STEPS[Math.min(STORY_STEPS.length - 1, Math.max(0, i))];

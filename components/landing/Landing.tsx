@@ -27,6 +27,8 @@ const VIEW: Record<SceneId, (p: ViewProps) => JSX.Element> = {
  * The landing page. The server markup is the still story (every scene at its final frame), so it reads with no
  * JavaScript, on phones and with reduced motion. The language is the saved choice, else the browser's, else English.
  * On wide screens with motion allowed, the moving story (story.ts) pins and scrubs the same markup with the scroll.
+ * `initialLang` is the first render's language: the app passes none (English), and the tests pass one to render the
+ * page in another language.
  */
 export default function Landing({ initialLang = 'en' }: { initialLang?: Lang }) {
   const [lang, setLang] = useState<Lang>(initialLang);

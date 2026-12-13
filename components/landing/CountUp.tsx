@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { Lang } from '@/lib/types';
 import { useInView } from './useInView';
 
 const DURATION = 600;
 
-/** Latin digits with thousands commas, as every language's strings write them today. */
-export function formatCount(n: number, _lang: Lang): string {
+/** Latin digits with thousands commas, as every language's strings write them. */
+export function formatCount(n: number): string {
   return Math.round(n).toLocaleString('en-US');
 }
 
@@ -48,7 +47,7 @@ function useTurn(ref: RefObject<HTMLElement>): Turn {
  * render, reduced motion, and a visitor who arrives already at or past it all show the final value; only a number
  * still below the fold resets to `from` and counts. A step jumped over (a fast scroll) shows its final value too.
  */
-export default function CountUp({ to, from = 0, suffix = '', lang }: { to: number; from?: number; suffix?: string; lang: Lang }) {
+export default function CountUp({ to, from = 0, suffix = '' }: { to: number; from?: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [armed, setArmed] = useState(false);
   const [value, setValue] = useState(to);
@@ -84,8 +83,8 @@ export default function CountUp({ to, from = 0, suffix = '', lang }: { to: numbe
   // assistive tech reads the final number only; the moving digits are hidden from it
   return (
     <span ref={ref} className="lp-count">
-      <span className="lp-count-final">{`${formatCount(to, lang)}${suffix}`}</span>
-      <span aria-hidden="true">{`${formatCount(value, lang)}${suffix}`}</span>
+      <span className="lp-count-final">{`${formatCount(to)}${suffix}`}</span>
+      <span aria-hidden="true">{`${formatCount(value)}${suffix}`}</span>
     </span>
   );
 }

@@ -11,13 +11,13 @@ import { ArtImg, Frame } from '../Frame';
 /** The figures worth counting up: thousands with commas, and percentages. Other numbers in a sentence stay plain. */
 const FIGURE = /(\d{1,3}(?:,\d{3})+|\d+%)/;
 
-function Figures({ text, lang }: { text: string; lang: Lang }) {
+function Figures({ text }: { text: string }) {
   return (
     <>
       {text.split(FIGURE).map((part, i) => {
         if (i % 2 === 0) return <Fragment key={i}>{part}</Fragment>;
         const pct = part.endsWith('%');
-        return <CountUp key={i} to={Number(part.replace(/[,%]/g, ''))} suffix={pct ? '%' : ''} lang={lang} />;
+        return <CountUp key={i} to={Number(part.replace(/[,%]/g, ''))} suffix={pct ? '%' : ''} />;
       })}
     </>
   );
@@ -68,7 +68,7 @@ function Steps({ lang, facts }: { lang: Lang; facts: [string, string][] }) {
     <ol className="lp-steps" ref={list} data-io={io ? 'true' : undefined}>
       {facts.map(([k, note], i) => (
         <li key={k} data-active={i === active ? 'true' : 'false'}>
-          <strong><Figures text={t(lang, k)} lang={lang} /></strong><span>{t(lang, note)}</span>
+          <strong><Figures text={t(lang, k)} /></strong><span>{t(lang, note)}</span>
         </li>
       ))}
     </ol>
