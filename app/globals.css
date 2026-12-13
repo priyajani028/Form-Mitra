@@ -6,25 +6,6 @@
   --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in: cubic-bezier(.4, 0, 1, 1); --ease-spring: cubic-bezier(.3, 1.35, .5, 1);
   --dur-in: .3s; --dur-out: .16s; --dur-fast: .2s;
 }
-/* landing page / brand (lp-*): sampled from the backdrops in public/landing/, used only by the landing page.
-   Contrast (WCAG): ink on cream 12.5:1, ink-soft 6.8:1, cobalt 6.5:1, terracotta 5.6:1, crimson 6.0:1;
-   white on cobalt 7.5:1, on terracotta 6.5:1. Peach, sepia and mustard are fills and lines, not text colours
-   (ink on mustard 7.9:1). */
-:root {
-  --lp-cream: #fcecd0;      /* page and panels: hero sky highlight #fae4b8, lifted */
-  --lp-peach: #edc298;      /* hero sky, the most common colour in bg-hero */
-  --lp-sepia: #a77863;      /* hero shadows: borders and rules */
-  --lp-ink: #3b2318;        /* deep brown in place of black: counter room shadows */
-  --lp-ink-soft: #77452b;   /* secondary text: counter room wall in shade */
-  --lp-cobalt: #2d5686;     /* primary actions: booth canopy */
-  --lp-cobalt-d: #253b59;   /* cobalt hover and pressed: canopy in shade */
-  --lp-terracotta: #99452c; /* hero awnings */
-  --lp-mustard: #e8b853;    /* highlights: desk lamp and canopy trim */
-  --lp-crimson: #a3312a;    /* sparingly, e.g. a missing paper: counter red, deepened for text */
-  --lp-shadow: 0 10px 30px rgba(87, 53, 43, .14);
-  --lp-radius: 18px;
-  --lp-font: 'Anek Latin Variable', 'Anek Gujarati Variable', 'Anek Devanagari Variable', system-ui, sans-serif;
-}
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans Gujarati', 'Noto Sans Devanagari', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; cursor: pointer; border: 0; color: inherit; }
@@ -85,8 +66,6 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .vchip-wrap { display: inline-flex; align-items: center; gap: 6px; }
 .slash { font-weight: 800; color: var(--muted); font-size: 22px; }
 .vchip { background: var(--amber); color: #3a2a00; border-radius: 10px; padding: 6px 12px; font-size: 24px; font-weight: 800; box-shadow: 0 3px 0 #c98708; }
-.vtile { min-width: 38px; height: 46px; display: grid; place-items: center; background: var(--amber); color: #3a2a00; border-radius: 10px; font-size: 24px; font-weight: 800; box-shadow: 0 3px 0 #c98708; }
-.nameline { margin-top: 8px; font-weight: 800; font-size: 18px; white-space: pre-line; }
 
 /* review card */
 .form { padding: 14px; }
@@ -154,7 +133,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 @media (prefers-reduced-motion: reduce) { .wave i, .micring { animation: none !important; } }
 
 /* ---- motion: enter, scene cross-fade, view transition ---- */
-/* Any element that appears can take class="enter" (rise in) or "enter-pop" (pop in). Stagger with style="--i: 2". */
+/* Any element that appears can take class="enter" (rise in). Stagger with style="--i: 2". */
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } }
 @keyframes fade-in { from { opacity: 0; transform: translateY(3px); } }
 @keyframes pop { from { opacity: 0; transform: scale(.6); } }
@@ -164,7 +143,6 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 @keyframes chip-in { from { opacity: 0; transform: translateY(8px) scale(.94); } }
 @keyframes speak { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 .enter { animation: rise var(--dur-in) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
-.enter-pop { animation: pop var(--dur-fast) var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 40ms); }
 /* <Scene>: the old content is a static copy on top that fades out; the new content rises in underneath. */
 .scene { position: relative; min-width: 0; }
 .scene-ghosts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
@@ -358,10 +336,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
   /* the welcome screen (.app.intro) has its own layout: "landing wide" at the end */
 }
 
-/* ---- services, tappable papers, two-spelling names ---- */
-.svcs { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 14px; }
-.svc { min-height: 56px; border-radius: 18px; border: 2px solid var(--line); background: #fff; color: var(--navy); font: inherit; font-size: 18px; font-weight: 800; padding: 0 16px; box-shadow: var(--shadow); cursor: pointer; }
-.svc:active { transform: scale(.98); }
+/* ---- the welcome's hint, tappable papers, two-spelling names ---- */
 .askhint { margin-top: 10px; font-size: 14px; color: var(--muted); text-align: center; }
 button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .dochint { margin-top: 8px; font-size: 13px; color: var(--muted); text-align: center; }
