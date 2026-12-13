@@ -13,10 +13,6 @@ export interface Picture {
   height: number;
 }
 
-// TEMP re-export: callers move in the cross-area pass
-// (components/Widgets.tsx names the box type Box; it is WhereBox.)
-export type Box = WhereBox;
-
 type Entry = { file: string; width: number; height: number };
 const PICTURES = manifest as Record<string, Entry>;
 const DIR = '/docs/';

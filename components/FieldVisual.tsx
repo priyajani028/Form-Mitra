@@ -7,9 +7,9 @@
  * name. When they lack an optional paper and bring nothing for it, no picture: the value is said without it.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Lang, Session, Skill, SkillField } from '@/lib/types';
+import type { Lang, Session, Skill, SkillField, WhereBox } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { NO_ZOOM, cleanBox, getPicture, whereZoom, type Box, type Picture } from '@/lib/pictures';
+import { NO_ZOOM, cleanBox, getPicture, whereZoom, type Picture } from '@/lib/pictures';
 import { fieldSource, inline, kindLabel } from '@/lib/papers';
 import { DocIcon, SearchIcon } from './Icons';
 import { DocPicture } from './DocPicture';
@@ -55,7 +55,7 @@ export function FieldVisual({ lang, field, skill, s }: { lang: Lang; field: Skil
 }
 
 /** Shows the whole paper, then zooms gently towards the box. */
-function WherePicture({ pic, box, label }: { pic: Picture; box: Box; label: string }) {
+function WherePicture({ pic, box, label }: { pic: Picture; box: WhereBox; label: string }) {
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<[number, number] | null>(null);
   const [zoomed, setZoomed] = useState(false);
