@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { middleware } from '../middleware';
-import { rightHops } from '../lib/forwarded';
-import { clientIp, FORWARDED_COPY } from '../lib/server';
-import { TRUST_PROXY_MAX } from '../lib/env';
+import { FORWARDED_COPY, rightHops, TRUST_PROXY_MAX } from '../lib/forwarded';
+import { clientIp } from '../lib/server';
 
 const req = (method: string, origin?: string) =>
   new NextRequest('http://app.test/api/say', { method, headers: { host: 'app.test', ...(origin ? { origin } : {}) } });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { sourcesFor } from '../lib/adapters/sources';
+import { sourcesFor } from '../lib/adapters/citableTexts';
 import { ANSWER_MAX_WORDS, answerProblem, blockedStem, guardAck, guardAnswer, inScript } from '../lib/adapters/guards';
-import { ACK_IDS } from '../lib/llm';
+import { ACK_IDS } from '../lib/modelReply';
 import { t } from '../lib/i18n';
 
 /** The free text a model may write: an answer that rewords prepared texts, and a short acknowledgement (design D7, §6). */

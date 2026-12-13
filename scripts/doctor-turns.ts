@@ -12,7 +12,7 @@
  *                              tokens side by side. --model/--thinking/--effort keep only the matching configurations;
  *                              --configs "haiku:off:low,sonnet:adaptive:low,haiku:off:low+sonnet" names them instead
  *   --set easy|hard|all        which labelled set --compare runs: easy (the default, about 25 turns), hard (about 30 messy
- *                              turns from the audit: names holding command words, corrections at a read-back, mixed turns,
+ *                              turns: names holding command words, corrections at a read-back, mixed turns,
  *                              amounts and dates in words, fee and eligibility bait, garbled text, Hinglish), or both
  *   --show-answers             with --compare: every composed answer and acknowledgement, setup by setup, for each turn
  *                              (dummy content), and what the guards dropped and why
@@ -27,7 +27,7 @@ import { createInterpret } from '../lib/adapters/interpret';
 // Imported here rather than lazily (as the app does), because the loader that runs this file closes after loading it.
 import { anthropicInterpret } from '../lib/adapters/anthropic';
 import { answerProblem } from '../lib/adapters/guards';
-import { sourcesFor } from '../lib/adapters/sources';
+import { sourcesFor } from '../lib/adapters/citableTexts';
 import { maskPrivateNumbers } from '../lib/privacy';
 import { normalizeDigits } from '../lib/parsers';
 import type { FetchLike, InterpretContext, InterpretResult } from '../lib/adapters/types';
@@ -131,7 +131,7 @@ export const COMPARE_CASES: LabelledCase[] = [
 ];
 
 /**
- * About 30 messy dummy turns from the audit (Tier 1 #4–#7, #16; Tier 2), in Gujarati, Hindi, English and Hinglish: names
+ * About 30 messy dummy turns, in Gujarati, Hindi, English and Hinglish: names
  * holding command words, corrections at a read-back, a change with no new value, an answer and a question together,
  * amounts and dates in words, papers named in "which don't you have" talk, requests that fit several forms, fee, timing and
  * eligibility bait (only "ask at the counter" is right: faq unknown, or a prepared text), garbled recognition, a rule

@@ -3,11 +3,13 @@ import { capabilities, readEnv } from '../lib/env';
 import { KeyNotSet, UpstreamError, type FetchLike, type InterpretContext } from '../lib/adapters/types';
 import { createStt, mockStt, sarvamStt } from '../lib/adapters/stt';
 import { createTts, mockTts, sarvamTts } from '../lib/adapters/tts';
-import { createInterpret, mockInterpret, sanitize } from '../lib/adapters/interpret';
+import { createInterpret, mockInterpret } from '../lib/adapters/interpret';
+import { sanitize } from '../lib/adapters/sanitize';
 import { buildSystemPrompt } from '../lib/adapters/prompt';
 import { getAdapters } from '../lib/adapters';
-import { ASK_BELOW, FLAG_BELOW, isLlmIntent } from '../lib/thresholds';
-import { rateLimited } from '../lib/server';
+import { ASK_BELOW, FLAG_BELOW } from '../lib/thresholds';
+import { isLlmIntent } from '../lib/modelReply';
+import { rateLimited } from '../lib/rateLimit';
 
 const ctx: InterpretContext = { lang: 'gu', step: 'DOCS', awaiting: 'value', skillId: 'birth-cert-name-correction', fieldId: null };
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status });

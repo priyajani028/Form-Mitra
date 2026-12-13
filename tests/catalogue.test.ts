@@ -8,7 +8,8 @@ import { CATALOGUE, CATEGORIES, OFFICES, SKILLS, getSkill, matchSkill, officeKey
 import { HISTORY_KEY, catalogueView, categoryInHistory, groupCatalogue, isSearch, searchCatalogue, withCategory } from '../lib/catalogue';
 import Catalogue, { CATEGORY_ICONS } from '../components/Catalogue';
 import { localInterpret } from '../lib/intents';
-import { buildSystemPrompt, sanitize } from '../lib/adapters/prompt';
+import { buildSystemPrompt } from '../lib/adapters/prompt';
+import { sanitize } from '../lib/adapters/sanitize';
 import { expectsYesNo, newSession, promptFor, skillOf, step } from '../lib/engine';
 import { t } from '../lib/i18n';
 import type { Lang, Out, Session } from '../lib/types';

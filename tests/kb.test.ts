@@ -7,8 +7,8 @@ import { KB_EXTRA, KB_TOPICS, kbAnswer, kbKey, kbMatch, kbSources } from '../lib
 import { localInterpret } from '../lib/intents';
 import { t } from '../lib/i18n';
 import { currentField, expectsYesNo, newSession, skillOf, step } from '../lib/engine';
-import { sourcesFor } from '../lib/adapters/sources';
-import { sanitize } from '../lib/adapters/prompt';
+import { sourcesFor } from '../lib/adapters/citableTexts';
+import { sanitize } from '../lib/adapters/sanitize';
 import type { Interp, Lang, Out, Session } from '../lib/types';
 
 const dicts = { gu, hi, en } as unknown as Record<Lang, Record<string, unknown>>;

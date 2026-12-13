@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mockAnthropicFetch } from '../lib/adapters/anthropic';
 import { CASE_SETS, COMPARE_CASES, DEFAULT_CONFIGS, HARD_CASES, TURNS, parseConfigs, runTurns, scoreCase, type LabelledCase } from '../scripts/doctor-turns';
 import { maskPrivateNumbers } from '../lib/privacy';
-import { sanitize } from '../lib/adapters/prompt';
+import { sanitize } from '../lib/adapters/sanitize';
 
 /** `npm run doctor -- --turns`, run here against a fake network: it uses the app's own adapter and never prints a key. */
 

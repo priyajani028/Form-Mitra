@@ -5,8 +5,9 @@ import { aboutHearing, checkIn, notUnderstood, waitOpener } from '../lib/checkin
 import { CHECKIN_FAQ, FAQ_IDS, citableFaq, matchFaq, saidAsWritten } from '../lib/faq';
 import { getSkill } from '../lib/skills';
 import { t } from '../lib/i18n';
-import { buildSystemPrompt, sanitize } from '../lib/adapters/prompt';
-import { sourcesFor } from '../lib/adapters/sources';
+import { buildSystemPrompt } from '../lib/adapters/prompt';
+import { sanitize } from '../lib/adapters/sanitize';
+import { sourcesFor } from '../lib/adapters/citableTexts';
 import { interpretTurn, prepareTurn, type ModelDeps, type ModelReply } from '../lib/turn';
 import { afterSpeech } from '../lib/typing';
 import { openPaper, paperAfterTurn } from '../components/PaperPanel';

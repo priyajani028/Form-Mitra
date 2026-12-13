@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RATE_LIMIT_DEFAULTS, readEnv } from '../lib/env';
-import { clientIp, rateLimited } from '../lib/server';
+import { rateLimited } from '../lib/rateLimit';
+import { clientIp } from '../lib/server';
 
 /** Each vendor route has its own per-address bucket, so the voice for every line never uses up the model's or the listener's calls. */
 vi.mock('../lib/adapters', () => ({

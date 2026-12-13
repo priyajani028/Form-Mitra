@@ -1,16 +1,16 @@
 import type { AckId, Lang } from '../types';
-import { isAckId } from '../llm';
+import { isAckId } from '../modelReply';
 import { normalizeDigits, WORD_DIGITS } from '../parsers';
 
 /**
- * Guards for the two kinds of free text a model may write (design D7, §6). Anything that fails is dropped, and the app
+ * Guards for the two kinds of free text a model may write. Anything that fails is dropped, and the app
  * says its prepared text instead: the model's words are a nicety, never needed for the conversation to work.
  *
  * - An answer to a question may only reword prepared texts. It must cite them by key, every key must have been supplied in
  *   that request, and it must be short, in the session's script, with no web address, no number (in digits or words) the
  *   cited texts lack, no money, time, date or verdict word the cited texts lack (matched by stem, loanwords included), and
  *   mostly the cited texts' own words, with at most two content words they lack.
- * - An acknowledgement is an id from a fixed list (contract C3), said from the language files: no model text at all.
+ * - An acknowledgement is an id from a fixed list (ACK_IDS), said from the language files: no model text at all.
  */
 
 export const ANSWER_MAX_WORDS = 45;
@@ -93,6 +93,7 @@ const ENDINGS = new Set([
   'ा', 'े', 'ी', 'ो', 'ों', 'ें',
   'ા', 'ે', 'ી', 'ો', 'ું', 'ના', 'ની', 'નો', 'નું', 'નાં', 'માં', 'થી', 'ને', 'ઓ', 'ઓમાં',
 ]);
+/** Letters in a word; vowel signs and digits do not count. */
 const letterCount = (w: string) => (w.match(/\p{L}/gu) ?? []).length;
 const isLong = (stem: string) => letterCount(stem) >= (/\p{Script=Latin}/u.test(stem) ? 4 : 3);
 
@@ -114,7 +115,6 @@ const STOP = new Set([
   'चाहिए', 'होना', 'होनी', 'होने', 'सकते', 'सकती',
   'તમે', 'તમારું', 'તમારા', 'તમારી', 'તમને', 'અને', 'પણ', 'ફક્ત', 'માત્ર', 'કૃપા', 'કરીને', 'હોય', 'શકો', 'કરો', 'જોઈએ', 'હોવું', 'હોવી', 'હોવા',
 ]);
-const letters = (w: string) => (w.match(/\p{L}/gu) ?? []).length;
 /** The same word, or the same stem with a different ending ("child"/"children", "દાખલો"/"દાખલામાં"). */
 function sameWord(a: string, b: string): boolean {
   if (a === b) return true;
@@ -134,7 +134,7 @@ export type AnswerProblem =
 
 /**
  * The first guard an answer fails, or null when it passes them all. `supplied` is every prepared text given to the model in
- * this request, by key (lib/adapters/sources.ts).
+ * this request, by key (lib/adapters/citableTexts.ts).
  */
 export function answerProblem(answer: unknown, sources: unknown, supplied: Record<string, string>, lang: Lang): AnswerProblem | null {
   if (typeof answer === 'string' && hasControl(answer)) return 'control';
@@ -162,7 +162,7 @@ export function answerProblem(answer: unknown, sources: unknown, supplied: Recor
   if (text.includes('₹') && !keys.some((k) => supplied[k].includes('₹'))) return 'rupee';
   // Mostly the cited texts' own words: a rewording, not a new statement. At most ANSWER_MAX_NOVEL content words may be new.
   // Numbers were checked above, so digits and number words are left out here.
-  const content = said.filter((w) => letters(w) >= 3 && !STOP.has(w) && !/^\d+$/.test(w) && !NUMBER_WORDS[w]);
+  const content = said.filter((w) => letterCount(w) >= 3 && !STOP.has(w) && !/^\d+$/.test(w) && !NUMBER_WORDS[w]);
   if (!content.length) return 'no_content';
   const novel = content.filter((w) => !cited.some((c) => sameWord(w, c))).length;
   if (novel > ANSWER_MAX_NOVEL) return 'novel_words';
@@ -172,14 +172,14 @@ export function answerProblem(answer: unknown, sources: unknown, supplied: Recor
 
 /**
  * The answer and its sources, or null when any guard fails (answerProblem). `supplied` is every prepared text given to the
- * model in this request, by key (lib/adapters/sources.ts).
+ * model in this request, by key (lib/adapters/citableTexts.ts).
  */
 export function guardAnswer(answer: unknown, sources: unknown, supplied: Record<string, string>, lang: Lang): { text: string; sources: string[] } | null {
   if (answerProblem(answer, sources, supplied, lang)) return null;
   return { text: clean(answer), sources: Array.from(new Set(sources as string[])) };
 }
 
-/** The acknowledgement id (contract C3), or '' for anything else: the model never writes the words. */
+/** The acknowledgement id (ACK_IDS), or '' for anything else: the model never writes the words. */
 export function guardAck(ack: unknown): AckId | '' {
   return isAckId(ack) ? ack : '';
 }

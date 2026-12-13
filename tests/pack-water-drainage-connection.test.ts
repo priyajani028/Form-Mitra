@@ -7,7 +7,7 @@ import { localInterpret } from '../lib/intents';
 import { checklist, currentField, expectsYesNo, newSession, qrPayload, rowDisplay, skillOf, step } from '../lib/engine';
 import { kbAnswer, kbKey } from '../lib/kb';
 import { longNumbersAllowed } from '../lib/privacy';
-import { sourcesFor } from '../lib/adapters/sources';
+import { sourcesFor } from '../lib/adapters/citableTexts';
 import { getPicture, hasPicture, pictureOf } from '../lib/pictures';
 import type { Lang, Out, Session } from '../lib/types';
 

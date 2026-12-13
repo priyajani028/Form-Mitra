@@ -3,8 +3,9 @@ import { getSkill } from '../lib/skills';
 import { checklist, expectsYesNo, newSession, paperStatus, pickAlt, skillOf, step, toggleDoc } from '../lib/engine';
 import { localInterpret } from '../lib/intents';
 import { inline, insteadLabel } from '../lib/papers';
-import { buildSystemPrompt, sanitize, turnMessage } from '../lib/adapters/prompt';
-import { sourcesFor } from '../lib/adapters/sources';
+import { buildSystemPrompt, turnMessage } from '../lib/adapters/prompt';
+import { sanitize } from '../lib/adapters/sanitize';
+import { sourcesFor } from '../lib/adapters/citableTexts';
 import { mergeReply, modelContext, prepareTurn, readReply, stepCode } from '../lib/turn';
 import type { Interp, Lang, Out, Session } from '../lib/types';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VOICES, browserRate, clipRate, findVoice, isPace, rankBrowserVoices, sanitizePrefs, ttsPace, voicesFor, type BrowserVoiceLike } from '../lib/voices';
+import { VOICES, browserRate, clipRate, findVoice, isPace, rankBrowserVoices, sanitizePrefs, ttsPace, voicesFor, type BrowserVoiceLike } from '../lib/voiceCatalog';
 
 // Sarvam's bulbul:v3 speakers, copied from https://docs.sarvam.ai/api-reference/text-to-speech/convert (29 Nov 2026).
 const V3 = 'shubh aditya ritu priya neha rahul pooja rohan simran kavya amit dev ishita shreya ratan varun manan sumit roopa kabir aayan ashutosh advait anand tanya tarun sunny mani gokul vijay shruti suhani mohit kavitha rehan soham rupali'.split(' ');
