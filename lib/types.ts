@@ -157,7 +157,6 @@ export interface Session {
   answers: Record<string, Answer>;
   /** Mitra has already asked, this session, not to say Aadhaar or mobile numbers aloud. */
   privacyWarned?: boolean;
-  editing: boolean;
   retries: number;
   /** The "Helper needed" state: the person asked for the desk helper. Cleared by the helper on screen or a new applicant. */
   helper?: boolean;

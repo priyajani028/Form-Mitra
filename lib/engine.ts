@@ -45,7 +45,6 @@ export function newSession(lang: Lang): Session {
     pendingLocal: null,
     prefill: {},
     answers: {},
-    editing: false,
     retries: 0,
   };
 }
@@ -839,7 +838,6 @@ function enterField(s: Session): Say[] {
 function startFields(s: Session): Say[] {
   s.step = 'FIELDS';
   s.fieldIdx = 0;
-  s.editing = false;
   return enterField(s);
 }
 
@@ -858,7 +856,6 @@ function nextField(s: Session): Say[] {
   let next = s.fieldIdx + 1;
   while (next < sk.fields.length && s.answers[sk.fields[next].id]?.confirmed) next += 1;
   if (next >= sk.fields.length) {
-    s.editing = false;
     s.step = 'REVIEW';
     return reviewSays(s);
   }
@@ -1952,7 +1949,6 @@ function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Inte
     const offer = target.candidates.filter((id) => filled.includes(id));
     if (!filled.length) return { out: reply(s, [line(lang, 'change.none'), ...promptFor({ ...s, edit: null })]) };
     s.edit = { field: null, back: edit?.back ?? snapshot(s), offer: offer.length ? offer : filled, ...(edit?.field ? { from: edit.field } : edit?.from ? { from: edit.from } : {}) };
-    s.editing = false;
     return { out: reply(s, [line(lang, 'change.which')]) };
   }
   const idx = sk.fields.findIndex((f) => f.id === target.id);
@@ -1984,7 +1980,6 @@ function longAnswer(text: string, used: string[]): boolean {
 function startEdit(s: Session, sk: Skill, idx: number, i: Interp, used: string[]): Say[] {
   const f = sk.fields[idx];
   s.edit = { field: f.id, back: s.edit?.back ?? snapshot(s) };
-  s.editing = true;
   s.step = 'FIELDS';
   s.fieldIdx = idx;
   s.awaiting = 'value';
@@ -2073,7 +2068,6 @@ function applyChange(s: Session, sk: Skill, f: SkillField, i: Interp, used: stri
 function endEdit(s: Session, how: 'saved' | 'kept'): Say[] {
   const back = s.edit?.back;
   s.edit = null;
-  s.editing = false;
   s.retries = 0;
   s.fixing = null;
   if (!back || back.step === 'REVIEW') {
@@ -2389,7 +2383,6 @@ export function reopenReview(s0: Session): Out {
   const s = clone(s0);
   if (s.step !== 'PRINT' || !skillOf(s)) return reply(s, [], 'idle');
   s.step = 'REVIEW';
-  s.editing = false;
-  delete (s as Session & { edit?: unknown }).edit;
+  delete s.edit;
   return reply(s, [line(s.lang, 'review.change')]);
 }

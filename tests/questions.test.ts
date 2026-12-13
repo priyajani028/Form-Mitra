@@ -279,7 +279,7 @@ describe('a question that holds a yes or no is not taken as the answer', () => {
   });
 
   it('while requests put as questions stay requests', () => {
-    expect(say(atReview(), 'can I change the name?').session).toMatchObject({ step: 'FIELDS', editing: true });
+    expect(say(atReview(), 'can I change the name?').session).toMatchObject({ step: 'FIELDS', edit: { field: expect.any(String) } });
     expect(say(run(atGate(0), failing(birth.gates[0])), 'galat').session.blocked).toBe(false);
   });
 });
