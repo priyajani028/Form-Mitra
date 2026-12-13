@@ -1,4 +1,19 @@
-import type { Answer, EditReturn, FaqId, Interp, Lang, Mood, Out, Say, Session, Skill, SkillDoc, SkillField } from './types';
+/**
+ * The conversation engine: the one place where conversation state changes. A form moves through the steps
+ * WELCOME → REQUEST (is this the form?) → GATES (rule questions) → DOCS (papers) → FIELDS (details) → REVIEW → PRINT.
+ *
+ * Entry points: step() for a sentence (its label arrives as an Interp, from the offline rules or a model), and the taps
+ * toggleDoc, pickAlt, pickNamePart, helperDone and reopenReview. Each one clones the session, then mutates the copy.
+ * The rest of the exports are selectors the screens read (promptFor, progress, checklist, ...); they change nothing.
+ *
+ * step() runs one turn, then four passes over its reply, in this order:
+ *   turn → withAck (the model's "Got it") → withQuestion (a question asked along with the answer)
+ *        → withAlts (which paper's alternatives the screen shows) → withReason (remember a paper's reason was said).
+ *
+ * Short names: s / s0 Session (s0 is the one passed in, s its clone), i / i0 Interp, sk Skill, f a field, d a paper.
+ * mk() builds an Out; sayK() builds one Say from an i18n key.
+ */
+import type { Answer, EditReturn, FaqId, Interp, Lang, Mood, NameSpot, Out, Say, Session, Skill, SkillDoc, SkillField } from './types';
 import { t } from './i18n';
 import { catalogueEntry, getSkill, matchSkill, officeKey, paperKind, pickFromChoices, READY_SKILLS, routeRequest } from './skills';
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
@@ -10,7 +25,6 @@ import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
 import { isAckId } from './llm';
 import { correctDate, correctName, meansWholeName, nameWords, spellWord, type NameCorrection, type NameValue } from './corrections';
 import { groundedIn } from './grounding';
-import type { NameSpot } from './types';
 import { KB_EXTRA, kbKey, kbMatch } from './kb';
 import { allKinds, altsOf, choiceAsk, fieldSource, formAlts, inline, kindLabel, kindsHeard, mustHave, ownKind, papersTaking, paperStates, proofOf } from './papers';
 
@@ -86,7 +100,7 @@ export function describeValue(s: Session, field: SkillField, v: ValueLike): Valu
     return { display: `₹ ${g}`, spoken: `${g} ${t(lang, 'unit.rupees')}`, parts: [`₹ ${g}`] };
   }
   if (field.type === 'text') {
-    // A free text typed or heard in lower case ("scholarship", "birth") starts with a capital, as the other values do (QA-22e).
+    // A free text typed or heard in lower case ("scholarship", "birth") starts with a capital, as the other values do.
     const shown = /^[a-z]/.test(value) ? value.charAt(0).toUpperCase() + value.slice(1) : value;
     return { display: shown, spoken: shown, parts: [shown] };
   }
@@ -146,7 +160,7 @@ export function progress(s: Session): { n: number; total: number } {
 export function expectsYesNo(s: Session): boolean {
   // Stopped at a failed rule check, Mitra has just offered the desk helper: a "yes" takes the offer.
   if (s.blocked) return true;
-  // Mitra has offered to switch to another form (QA-03).
+  // Mitra has offered to switch to another form.
   if (s.switchTo) return true;
   if (s.step === 'REQUEST' || s.step === 'GATES' || s.step === 'DOCS' || s.step === 'REVIEW') return true;
   if (s.step === 'FIELDS' && s.awaiting === 'confirm') return true;
@@ -1028,7 +1042,7 @@ function questionInValue(f: SkillField, i: Interp): Interp | null {
   return topic ? { intent: 'question', text: said, faq: topic } : { intent: askKindOf(said) ?? 'what', text: said };
 }
 
-/** Which of the stored name spellings a typed or spoken correction replaces. */
+/** A parsed name with both spellings: a missing Latin or Gujarati spelling is filled in from the value. */
 function nameParsed(p: Parsed): Parsed {
   return p.latin && p.local ? p : { value: p.value, ...nameForms(p.value) };
 }
@@ -1071,7 +1085,7 @@ function withAlts(out: Out): Out {
 }
 
 /**
- * A question asked along with an answer (design C6: "yes, but why do you need it?", "Rudra Patel, is my data safe?"). The
+ * A question asked along with an answer ("yes, but why do you need it?", "Rudra Patel, is my data safe?"). The
  * answer is handled as usual; the question is answered before what comes next (after a short acknowledgement, if any). It
  * is answered about where the person was when they asked: the rule, field or paper they were looking at.
  */
@@ -1096,7 +1110,7 @@ function withQuestion(s0: Session, i: Interp, out: Out): Out {
 /**
  * The model's acknowledgement goes before the reply, but only when the turn moved forward: a value heard and read back
  * plainly, a value confirmed, a rule answered, papers noted, a form chosen. Never with a doubt, an error, an unclear
- * answer, a question or a hidden number, and never when LLM_ACK is off. The model picks an id (contract C3); the words are
+ * answer, a question or a hidden number, and never when LLM_ACK is off. The model picks an id; the words are
  * the language file's `ack.<id>`, a fixed line like any other, so its audio can be cached.
  */
 function withAck(s0: Session, i: Interp, out: Out): Out {
@@ -1117,7 +1131,7 @@ function turn(s0: Session, i0: Interp): Out {
   if (i0.intent === 'repeat' || i0.intent === 'slow' || i0.intent === 'lang') delete s.reasonSaid;
   const lang = s.lang;
   const sk = skillOf(s);
-  // ---- a private number was heard and hidden before it reached here (D9) ----
+  // ---- a private number was heard and hidden before it reached here ----
   // Nothing in that sentence is used. The first time Mitra explains why; after that it says a short line and asks again.
   if (i0.masked && s.step !== 'PRINT') {
     const f = s.step === 'FIELDS' && s.awaiting === 'value' && !s.blocked ? currentField(s) : null;
@@ -1128,7 +1142,7 @@ function turn(s0: Session, i0: Interp): Out {
   }
   let i = groundedAlt(s, i0);
   // Another form asked for part-way through this one ("actually I want a death certificate copy"): Mitra offers to switch.
-  // Its name or id is never kept as an answer, whatever the label (QA-03).
+  // Its name or id is never kept as an answer, whatever the label.
   const switchAsk = i.intent === 'service' && SWITCH_STEPS.has(s.step) ? switchTarget(i) : null;
   if (i.intent === 'service' && s.step !== 'WELCOME' && s.step !== 'REQUEST') i = { ...i, intent: 'unknown', value: undefined, choices: undefined };
   // Stopped at the papers step with no paper left to stop at (an old session): the papers step goes on.
@@ -1145,7 +1159,7 @@ function turn(s0: Session, i0: Interp): Out {
   // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made ("yes, I said it wrong" does not), and
   // Mitra says the answer can still be changed while the helper comes.
   // Stopped at a paper: "I have it after all", the paper brought in its place, or "go back" (lib/engine.ts stopTurn). Not
-  // while another form is asked for or offered: that offer's yes or no is its own (QA-03).
+  // while another form is asked for or offered: that offer's yes or no is its own.
   const stopped = sk ? paperStop(s) : null;
   if (sk && stopped && !switchAsk && !s.switchTo && i.intent !== 'human_help') {
     const out = stopTurn(s, sk, stopped, i);
@@ -1188,7 +1202,7 @@ function turn(s0: Session, i0: Interp): Out {
   if (s.blocked) return blockedStep(s, i);
   if (i.intent === 'repeat') return mk(s, promptFor(s));
   if (i.intent === 'slow') return mk(s, promptFor(s), 'speaking', { slow: true });
-  // "I don't know" ("पता नहीं", "ખબર નથી") where a yes or no is asked decides nothing (QA-05): the question again, with the
+  // "I don't know" ("पता नहीं", "ખબર નથી") where a yes or no is asked decides nothing: the question again, with the
   // desk helper offered. Never a no, which could fail a rule, refuse a value or mark the papers missing.
   if (i.intent === 'unknown' && expectsYesNo(s) && saysDontKnow(i.text)) return mk(s, [sayK(lang, 'yesno.dont_know'), ...resume(s, [])], 'confused');
 
@@ -1308,7 +1322,7 @@ function turn(s0: Session, i0: Interp): Out {
     }
 
     if (s.awaiting === 'confirm') {
-      // A question at a read-back ("આ શેના માટે જોઈએ?") is answered, never taken as a corrected value, whatever its label (QA-14).
+      // A question at a read-back ("આ શેના માટે જોઈએ?") is answered, never taken as a corrected value, whatever its label.
       const asked = i.intent === 'value' || i.intent === 'unknown' ? questionInValue(f, i) : null;
       if (asked) return isCheckIn(asked.faq) ? checkInTurn(s, asked) : mk(s, answered(s, asked));
       return confirmUnsure(s, f, i);
@@ -1560,7 +1574,7 @@ function offeredForms(i: Interp): string[] {
   return Array.from(new Set((i.choices ?? []).filter((id) => !!catalogueEntry(id) || !!getSkill(id)))).slice(0, 3);
 }
 
-/** Where another form can be asked for part-way through one, and Mitra offers to switch (QA-03). */
+/** Where another form can be asked for part-way through one, and Mitra offers to switch. */
 const SWITCH_STEPS = new Set<Session['step']>(['GATES', 'DOCS', 'FIELDS', 'REVIEW']);
 
 /** The forms a request made part-way through a form names: the one form (by id or by its words), or the forms it fits equally. */
@@ -1699,7 +1713,7 @@ function confirmStep(s: Session, f: SkillField, i0: Interp): Out {
 
 /**
  * A plain no to a read-back ("no", "No, that's wrong", "ના, ખોટું છે", "गलत है"): the value is asked for again. The second
- * time for the same field, Mitra offers the keypad or typing and the desk helper instead (the failure ladder, design §6).
+ * time for the same field, Mitra offers the keypad or typing and the desk helper instead (the failure ladder).
  */
 function plainNo(s: Session, f: SkillField): Out {
   s.awaiting = 'value';
@@ -1827,7 +1841,7 @@ interface Target {
 
 /**
  * Which field a change is about. A field's own words (its label or the pack's words for it: "buyer", "tenement") come first;
- * then a tap or the model's target (`field`, or the field id it put in `fields`, contract C1); then the kind of field ("the
+ * then a tap or the model's target (`field`, or the field id it put in `fields`); then the kind of field ("the
  * name", "the surname"), which picks the value being read back or changed now, or the only filled field of that kind.
  */
 function changeTarget(s: Session, sk: Skill, i: Interp): Target {
@@ -1846,7 +1860,7 @@ function changeTarget(s: Session, sk: Skill, i: Interp): Target {
   return { ...base, ...(filled.length === 1 ? { id: filled[0] } : {}), sure: false };
 }
 
-/** The new value the model copied out for a change (contract C1: `fields[id]`, or `value`), only if it is in what was said. */
+/** The new value the model copied out for a change (`fields[id]`, or `value`), only if it is in what was said. */
 function modelChangeValue(sk: Skill, f: SkillField, i: Interp): string {
   const v = i.fields?.[f.id] ?? (i.value && !sk.fields.some((x) => x.id === i.value) ? i.value : '');
   return v && (!i.text || groundedIn(f.type, v, i.text)) ? v : '';
@@ -1991,7 +2005,7 @@ function applyChange(s: Session, sk: Skill, f: SkillField, i: Interp, used: stri
         hold(r.name);
         const before = new Set(nameWords(was).map((w) => w.latin));
         const spelled = r.changed.map((w) => (before.has(w.latin) ? w.value : spellWord(w.latin) || w.value)).join(', ');
-        // Heard unsurely, the new name is asked as "Did you say …?" (design §6, check 1), with no "Got it".
+        // Heard unsurely, the new name is asked as "Did you say …?", with no "Got it".
         const heard = readbackHeard(s, f, i);
         return s.unsure?.field === f.id && s.unsure.pending ? heard : [sayK(lang, 'fix.got', { spelled }), ...readback(s, f, true)];
       }
@@ -2028,7 +2042,7 @@ function applyChange(s: Session, sk: Skill, f: SkillField, i: Interp, used: stri
 
 /**
  * The end of a change: back to exactly where the person was (the question or read-back they were on, or the review), never
- * an early jump to the review (audit Tier 1 #10). `kept` means it was called off and nothing changed.
+ * an early jump to the review. `kept` means it was called off and nothing changed.
  */
 function endEdit(s: Session, how: 'saved' | 'kept'): Say[] {
   const back = s.edit?.back;
@@ -2113,7 +2127,7 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
     // A paper the form cannot be done without, with nothing listed in its place: the form stops there, at once.
     const stop = now.find((d) => mustHave(sk, d) && !altsOf(d).length);
     if (stop) return stopAt(s, stop, lead);
-    // One paper just said to be missing: what can be brought in its place. Several: noted, as before; the person can ask about
+    // One paper just said to be missing: what can be brought in its place. Several: noted; the person can ask about
     // any. One of them a paper the form cannot be done without: its alternatives are offered first (the others noted).
     if (now.length === 1) return offerMissing(s, sk, now[0], lead);
     const noted = (ds: SkillDoc[]): Say[] => {
@@ -2160,7 +2174,7 @@ function docsStep(s: Session, sk: Skill, i: Interp): Out {
   if (s.docMode === 'each') {
     const d = sk.documents[s.docIdx];
     if (d) setDoc(s, d.id, yes);
-    // "No" to a needed paper: what can be brought in its place. "No" to an optional one: the next paper, as before.
+    // "No" to a needed paper: what can be brought in its place. "No" to an optional one: the next paper.
     if (d && !yes && !optionalDoc(d)) return offerMissing(s, sk, d, []);
     return docsNext(s, sk, []);
   }
@@ -2329,7 +2343,7 @@ export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {
   const data: Record<string, string> = {};
   for (const key of sk.print.qrFields) {
     if (key === 'service') data.service = sk.id;
-    // A private number never goes in the QR, even when a pack lists it there (D2).
+    // A private number never goes in the QR, even when a pack lists it there.
     else if (sk.fields.find((f) => f.id === key)?.sensitive) continue;
     else {
       const a = s.answers[key];
