@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { localInterpret } from '../lib/intents';
 import { currentField, expectsYesNo, newSession, skillOf, step } from '../lib/engine';
-import { CATALOGUE, getSkill, type CatalogueEntry } from '../lib/skills';
+import { CATALOGUE, type CatalogueEntry } from '../lib/catalogue';
+import { getSkill } from '../lib/skills';
 import { t } from '../lib/i18n';
 import { spellWord } from '../lib/corrections';
 import { afterHold, interpretTurn, mergeReply, modelContext, prepareTurn, readReply, type ModelDeps, type ModelReply, type TurnSource } from '../lib/turn';

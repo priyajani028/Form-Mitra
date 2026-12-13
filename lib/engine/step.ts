@@ -9,7 +9,7 @@ import { t } from '../i18n';
 import { asksIfLacking, saysDontKnow, saysWrong, takesBackAnswer } from '../intents';
 import { isAckId } from '../llm';
 import { altsOf } from '../papers';
-import { catalogueEntry, routeRequest } from '../skills';
+import { catalogueEntry, routeRequest } from '../catalogue';
 import { LLM_ACK } from '../thresholds';
 import { ASKING, clone, currentField, IN_FORM_STEPS, line, reply, skillOf } from './core';
 import { expectsYesNo, missingFields, paperStop } from './view';

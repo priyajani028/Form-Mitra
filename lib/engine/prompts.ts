@@ -8,7 +8,8 @@ import { nameWords, spellWord } from '../corrections';
 import { t } from '../i18n';
 import { kbKey } from '../kb';
 import { altsOf, choiceAsk, fieldSource, mustHave, proofOf } from '../papers';
-import { catalogueEntry, getSkill, officeKey, READY_SKILLS } from '../skills';
+import { catalogueEntry, officeKey } from '../catalogue';
+import { getSkill, READY_SKILLS } from '../skills';
 import { currentField, docIn, docName, docOf, kindIn, line, optionalDoc, pendingName, skillOf } from './core';
 import { activeFix, describeValue, failedGate, missingFields, paperStop, spokenValue } from './view';
 

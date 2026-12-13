@@ -1,6 +1,7 @@
 import type { FaqId, Lang, Say, Skill } from './types';
 import { t } from './i18n';
-import { READY_SKILLS, catalogueEntry, officeKey } from './skills';
+import { READY_SKILLS } from './skills';
+import { catalogueEntry, officeKey } from './catalogue';
 import { checkIn } from './checkin';
 
 /**

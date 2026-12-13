@@ -5,7 +5,8 @@
  */
 import type { Interp, Out, Session } from '../types';
 import { saysDontKnow } from '../intents';
-import { catalogueEntry, getSkill, MAX_FORM_CHOICES, pickFromChoices, routeRequest } from '../skills';
+import { catalogueEntry, MAX_FORM_CHOICES, pickFromChoices, routeRequest } from '../catalogue';
+import { getSkill } from '../skills';
 import { line, newSession, reply } from './core';
 import { officeNote, promptFor, resume, switchOffer, titleOf, welcomeOptions, whichOne } from './prompts';
 
