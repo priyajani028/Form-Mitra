@@ -1,13 +1,11 @@
 import type { Lang } from '@/lib/types';
-import { t } from '@/lib/i18n';
+import { LOCALE, t } from '@/lib/i18n';
 import { getSkill } from '@/lib/skills';
 
 /**
  * How the desk writes a time and a form's name, in the counter's language. Used by the list rows, the detail panel and
  * the form sheet, on the real desk and the demo.
  */
-
-const LOCALE: Record<Lang, string> = { en: 'en-IN', gu: 'gu-IN', hi: 'hi-IN' };
 
 /** "10:42", or "8 Dec, 10:42" when it was not today. */
 export function timeText(isoTime: string | null | undefined, lang: Lang, now = new Date()): string {

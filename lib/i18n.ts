@@ -15,7 +15,7 @@ const dict: Record<Lang, Dict> = {
   en: en as unknown as Dict,
 };
 
-/** The locale of each language, for the browser's and the vendor's speech services. */
+/** The locale of each language, for the browser's and the vendor's speech services and the desk's dates and times. */
 export const LOCALE: Record<Lang, string> = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' };
 
 /** True for a language the app speaks: the check every route makes on a `lang` it is sent. */
