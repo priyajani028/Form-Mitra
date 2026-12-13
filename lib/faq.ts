@@ -4,15 +4,23 @@ import { READY_SKILLS, catalogueEntry, officeKey } from './skills';
 import { checkIn } from './checkin';
 
 /**
+ * Check-ins said to Mitra herself (lib/checkin.ts): a short, fixed reply, then the question that was waiting again. Said
+ * exactly as written, like the counter's answers, so the line is always the same (and its audio can be kept), and never
+ * offered to a model to reword. CheckInId (lib/types.ts) is one of these.
+ */
+export const CHECKIN_FAQ = ['hear_me', 'cant_hear', 'are_you_there', 'hello', 'understood', 'thanks', 'your_name', 'how_are_you', 'wait'] as const;
+
+/**
  * Questions a person may ask at any moment, each with a prepared answer in i18n/ (faq.*). The answers are never written by
  * a model: a model (or the word lists below) only chooses which one fits, and may reword only the CITABLE_FAQ ones.
+ * FaqId (lib/types.ts) is one of these. The order is the order the model's instruction lists them in.
  */
-export const FAQ_IDS: FaqId[] = [
+export const FAQ_IDS = [
   'docs', 'eligibility', 'next', 'privacy', 'official', 'services', 'capability', 'how', 'mistake',
   'fees', 'time', 'hours', 'place', 'status', 'online', 'proxy', 'unknown', 'off_topic',
-  'hear_me', 'cant_hear', 'are_you_there', 'hello', 'understood', 'thanks', 'your_name', 'how_are_you', 'wait',
-];
-export const isFaqId = (v: unknown): v is FaqId => typeof v === 'string' && (FAQ_IDS as string[]).includes(v);
+  ...CHECKIN_FAQ,
+] as const;
+export const isFaqId = (v: unknown): v is FaqId => typeof v === 'string' && (FAQ_IDS as readonly string[]).includes(v);
 
 /** What each prepared answer is about, in plain words for a model's instruction (lib/adapters/prompt.ts). */
 export const FAQ_MEANING: Record<FaqId, string> = {
@@ -45,7 +53,7 @@ export const FAQ_MEANING: Record<FaqId, string> = {
   wait: 'they ask Mitra to wait a moment ("ek minute", "ruko", "one second")',
 };
 
-/** Prepared answers about the form or this app, which a model may reword into a shorter answer (design D7). */
+/** Prepared answers about the form or this app, which a model may reword into a shorter answer. */
 export const CITABLE_FAQ: FaqId[] = ['docs', 'eligibility', 'next', 'privacy', 'official', 'capability', 'how', 'mistake'];
 
 /**
@@ -55,13 +63,8 @@ export const CITABLE_FAQ: FaqId[] = ['docs', 'eligibility', 'next', 'privacy', '
  */
 export const COUNTER_FAQ: FaqId[] = ['fees', 'time', 'hours', 'place', 'status', 'online', 'proxy', 'unknown'];
 
-/**
- * Check-ins said to Mitra herself (lib/checkin.ts): a short, fixed reply, then the question that was waiting again. Said
- * exactly as written, like the counter's answers, so the line is always the same (and its audio can be kept), and never
- * offered to a model to reword.
- */
-export const CHECKIN_FAQ: FaqId[] = ['hear_me', 'cant_hear', 'are_you_there', 'hello', 'understood', 'thanks', 'your_name', 'how_are_you', 'wait'];
-export const isCheckIn = (id: FaqId | '' | undefined): boolean => !!id && CHECKIN_FAQ.includes(id);
+const isCheckInId = (id: FaqId): boolean => (CHECKIN_FAQ as readonly FaqId[]).includes(id);
+export const isCheckIn = (id: FaqId | '' | undefined): boolean => !!id && isCheckInId(id);
 
 /**
  * A sentence about something other than the forms here ("what is the weather today?", "tell me a joke", "I like mangoes"):
@@ -70,7 +73,7 @@ export const isCheckIn = (id: FaqId | '' | undefined): boolean => !!id && CHECKI
  */
 export const OFF_TOPIC: FaqId = 'off_topic';
 
-export const saidAsWritten = (id: FaqId | '' | undefined): boolean => !!id && (COUNTER_FAQ.includes(id) || CHECKIN_FAQ.includes(id) || id === OFF_TOPIC);
+export const saidAsWritten = (id: FaqId | '' | undefined): boolean => !!id && (COUNTER_FAQ.includes(id) || isCheckInId(id) || id === OFF_TOPIC);
 
 /**
  * The words that choose a prepared answer, most specific first: "how long" is about time, not about how to fill the form.

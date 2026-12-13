@@ -3,7 +3,7 @@
  * "which detail?". Finds the field, goes to it remembering where the person was, and reads back the new value, which needs a
  * yes like any other. Coming back afterwards is endEdit in fields.ts. Entry: changeStep.
  */
-import type { EditReturn, Interp, Out, Say, Session, Skill, SkillField } from '../types';
+import type { EditReturn, Interp, Out, Say, Session, Skill, SkillField, SpelledValue } from '../types';
 import { correctDate, correctName, meansWholeName, type NameValue, nameWords } from '../corrections';
 import { groundedIn } from '../grounding';
 import { t } from '../i18n';
@@ -179,7 +179,7 @@ function applyChange(s: Session, sk: Skill, f: SkillField, i: Interp, used: stri
     .split(/\s+/)
     .filter((w) => !used.includes(w.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}']+/gu, '')))
     .join(' ');
-  const hold = (v: { value: string; latin?: string | null; local?: string | null }) => {
+  const hold = (v: SpelledValue<null>) => {
     s.awaiting = 'confirm';
     holdPending(s, v);
     s.fixing = null;

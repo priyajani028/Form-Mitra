@@ -3,7 +3,7 @@
  * whether a yes or no is expected, the stops (a failed rule, a paper the form cannot do without), the name being corrected,
  * the change chips, the papers checklist and the QR code.
  */
-import type { Answer, NameSpot, Session, Skill, SkillDoc, SkillField } from '../types';
+import type { NameSpot, Session, Skill, SkillDoc, SkillField, SkillGate, SpelledValue } from '../types';
 import { nameWords } from '../corrections';
 import { t } from '../i18n';
 import { altsOf, mustHave, paperStates, type PaperState } from '../papers';
@@ -27,10 +27,8 @@ export interface ValueView {
   names?: { local: string; latin: string };
 }
 
-type ValueLike = Pick<Answer, 'value'> & { latin?: string | null; local?: string | null };
-
 /** How a value is shown on screen and said aloud, by its field's type. */
-export function describeValue(s: Session, field: SkillField, v: ValueLike): ValueView {
+export function describeValue(s: Session, field: SkillField, v: SpelledValue<null>): ValueView {
   const lang = s.lang;
   const value = v.value;
   // A private number never goes into what Mitra says (Say.text may be sent to a voice service): only its last four digits.
@@ -137,7 +135,7 @@ export function offersTyping(s: Session): boolean {
 }
 
 /** The rule question the person did not pass, while they are stopped at it. */
-export function failedGate(s: Session): Skill['gates'][number] | null {
+export function failedGate(s: Session): SkillGate | null {
   return s.blocked && s.step === 'GATES' ? skillOf(s)?.gates[s.gateIdx] ?? null : null;
 }
 

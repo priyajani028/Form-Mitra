@@ -3,7 +3,7 @@
  * each entry point mutates, the pending value, reply() and line(), the current form and field, and small paper helpers.
  * Short names: s Session, i Interp, sk Skill, f a field, d a paper.
  */
-import type { Lang, Mood, Out, Say, Session, Skill, SkillDoc, SkillField, Step } from '../types';
+import type { Lang, Mood, Out, Say, Session, Skill, SkillDoc, SkillField, SpelledValue, Step } from '../types';
 import type { NameValue } from '../corrections';
 import { t } from '../i18n';
 import { inline, kindLabel } from '../papers';
@@ -45,7 +45,7 @@ export function newSession(lang: Lang): Session {
 export const clone = (s: Session): Session => JSON.parse(JSON.stringify(s)) as Session;
 
 /** Holds a value until the person confirms it: the value as said, and a name's Latin and Gujarati spellings. */
-export function holdPending(s: Session, v: { value: string; latin?: string | null; local?: string | null }): void {
+export function holdPending(s: Session, v: SpelledValue<null>): void {
   s.pending = v.value;
   s.pendingLatin = v.latin ?? null;
   s.pendingLocal = v.local ?? null;
