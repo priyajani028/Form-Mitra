@@ -4,7 +4,7 @@
  * corrections at a read-back ("no, Rudra with two As"), and the way back after a change (endEdit). Entry: fieldsStep.
  */
 import type { Interp, NameSpot, Out, Say, Session, Skill, SkillField } from '../types';
-import { correctDate, correctName, meansWholeName, type NameCorrection, type NameWord, nameWords, spellWord } from '../corrections';
+import { correctDate, correctName, meansWholeName, type NameCorrection, type NameValue, nameWords, spellWord } from '../corrections';
 import { isCheckIn } from '../faq';
 import { plainYesNo, saysOnlyNo, stripChangeWords, stripPolarity } from '../intents';
 import { nameForms, parseByType, type Parsed } from '../parsers';
@@ -384,7 +384,7 @@ function nameStep(s: Session, f: SkillField, i: Interp): Out | null {
  * The words of a corrected name that changed, spelled letter by letter for "Got it: …". A change only in the Gujarati or
  * Hindi spelling has no new letters to spell, so that word is said as is.
  */
-export function spellChanged(oldWords: NameWord[], changed: NameWord[]): string {
+export function spellChanged(oldWords: NameValue[], changed: NameValue[]): string {
   const old = new Set(oldWords.map((w) => w.latin));
   return changed.map((w) => (old.has(w.latin) ? w.value : spellWord(w.latin) || w.value)).join(', ');
 }
