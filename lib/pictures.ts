@@ -6,6 +6,8 @@
  */
 import manifest from '../public/docs/index.json';
 import type { SkillDoc, WhereBox } from './types';
+
+/** One picture, ready for an <img>: its id, its address under /docs/ and its natural size in pixels. */
 export interface Picture {
   id: string;
   src: string;
