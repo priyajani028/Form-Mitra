@@ -1,4 +1,10 @@
-/** Animated bars: lively while listening, calmer while Mitra speaks. Respects "reduce motion". */
+/**
+ * The waveform the mic button shows while Mitra listens or speaks (components/start/Dock.tsx): five animated bars,
+ * lively while listening and calmer while she speaks. They stand still when the device asks for reduced motion
+ * (Waveform.css).
+ */
+import './Waveform.css';
+
 export default function Waveform({ mode }: { mode: 'listening' | 'speaking' | 'idle' }) {
   return (
     <span className={`wave ${mode}`} aria-hidden="true">

@@ -3,9 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { clockText, crossedMark } from '@/lib/printpage';
-
-const R = 42;
-const C = 2 * Math.PI * R;
+import { CountdownRing } from './CountdownRing';
+import './GateTimer.css';
 
 /**
  * The time left before a failed rule check goes back to the start: a ring that empties with mm:ss beside it, like the print
@@ -14,7 +13,6 @@ const C = 2 * Math.PI * R;
  */
 export default function GateTimer({ lang, secs, totalSecs }: { lang: Lang; secs: number | null; totalSecs: number }) {
   const shown = secs ?? totalSecs;
-  const left = Math.max(0, Math.min(1, totalSecs > 0 ? shown / totalSecs : 0));
   const clock = clockText(shown);
   const label = t(lang, 'gate.timer');
   const [announce, setAnnounce] = useState('');
@@ -27,12 +25,7 @@ export default function GateTimer({ lang, secs, totalSecs }: { lang: Lang; secs:
   }, [shown, lang]);
   return (
     <div className={`gs-timer${secs === null ? ' waiting' : ''}${secs !== null && secs <= 10 ? ' ending' : ''}`}>
-      <div className="gs-ring" role="timer" aria-label={`${label} ${clock}`}>
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle className="gs-track" cx="50" cy="50" r={R} />
-          <circle className="gs-bar" cx="50" cy="50" r={R} strokeDasharray={C} strokeDashoffset={C * (1 - left)} />
-        </svg>
-      </div>
+      <CountdownRing prefix="gs" secs={shown} totalSecs={totalSecs} label={`${label} ${clock}`} />
       <div className="gs-tlabel" aria-hidden="true">
         {label} <b className="gs-clock">{clock}</b>
       </div>

@@ -1,3 +1,7 @@
+/**
+ * The app's line icons: 24 x 24 strokes in the current text colour, hidden from screen readers (the button around an
+ * icon carries the label). Each takes an optional `size` in pixels (24 by default).
+ */
 import type { ReactNode } from 'react';
 
 const S = (p: { size?: number; children: ReactNode; vb?: string; fill?: string }) => (
@@ -9,9 +13,6 @@ type P = { size?: number };
 
 export const MicIcon = ({ size }: P) => (
   <S size={size}><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></S>
-);
-export const BarsIcon = ({ size }: P) => (
-  <S size={size}><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" strokeWidth="2.8" /></S>
 );
 export const GridIcon = ({ size }: P) => (
   <S size={size} fill="currentColor"><circle cx="6" cy="6" r="1.6" /><circle cx="12" cy="6" r="1.6" /><circle cx="18" cy="6" r="1.6" /><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /><circle cx="6" cy="18" r="1.6" /><circle cx="12" cy="18" r="1.6" /><circle cx="18" cy="18" r="1.6" /></S>
@@ -64,3 +65,11 @@ export const CareIcon = ({ size }: P) => (
 export const GovernmentIcon = ({ size }: P) => (
   <S size={size}><path d="M3 9.5h18L12 4z" /><path d="M6 12.5v5M10 12.5v5M14 12.5v5M18 12.5v5" /><path d="M3.5 20.5h17" /></S>
 );
+/* the hand-offs (components/Handoffs.tsx): the desk helper, another language, going back */
+export const HandIcon = ({ size }: P) => (
+  <S size={size}><circle cx="10" cy="8" r="3.4" /><path d="M3.5 20a6.5 6.5 0 0 1 11-4.7" /><path d="M16 14l2.6-8.6" /><circle cx="19" cy="4" r="1.4" fill="currentColor" /></S>
+);
+export const GlobeIcon = ({ size }: P) => (
+  <S size={size}><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5s1.2-6.1 3.8-8.5z" /></S>
+);
+export const BackArrowIcon = ({ size }: P) => <S size={size}><path d="M10 6l-6 6 6 6M4 12h16" /></S>;

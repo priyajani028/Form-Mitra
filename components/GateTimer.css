@@ -1,0 +1,19 @@
+/* The countdown on a failed rule check (components/GateTimer.tsx): a small ring that empties, and the time left, as on
+   the print page. */
+.gs-timer { display: flex; align-items: center; gap: 10px; flex: none; background: #f4f6fc; border-radius: 16px; padding: 8px 12px; }
+.gs-ring { flex: none; width: 36px; height: 36px; }
+.gs-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.gs-ring circle { fill: none; stroke-width: 14; }
+.gs-track { stroke: #dfe4f3; }
+.gs-bar { stroke: var(--brand); transition: stroke-dashoffset 1s linear, stroke .3s; }
+.gs-tlabel { flex: 1; min-width: 0; font-size: 16px; font-weight: 800; line-height: 1.25; color: var(--muted); }
+.gs-clock { margin-left: 4px; font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-timer.ending { background: var(--cream); }
+.gs-timer.ending .gs-bar { stroke: var(--amber); }
+@media (prefers-reduced-motion: reduce) { .gs-bar { transition: none; } }
+@media (max-width: 599.98px) {
+  .gs-timer { padding: 6px 10px; gap: 8px; }
+  .gs-ring { width: 28px; height: 28px; }
+  .gs-tlabel { font-size: 15px; }
+  .gs-clock { font-size: 18px; }
+}

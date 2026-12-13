@@ -1,0 +1,30 @@
+/* The field's answer box (components/FieldBox.tsx): empty slots, then the value read back, and a name's two spellings
+   with the boxes to correct them (NameEdit). */
+.fieldbox { margin: -26px 8px 0; position: relative; background: var(--cream); border: 3px solid var(--amber); border-radius: 16px; padding: 10px 12px; }
+.fb-label { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; color: var(--ink); }
+.fb-label em { font-style: normal; font-size: 12px; color: var(--muted); font-weight: 700; }
+.slots { display: flex; gap: 5px; margin-top: 8px; }
+.slots i { flex: 1; height: 20px; border-radius: 5px; background: #fff; border: 2px solid #ecd994; }
+.chipsval { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.vchip-wrap { display: inline-flex; align-items: center; gap: 6px; }
+.slash { font-weight: 800; color: var(--muted); font-size: 22px; }
+.vchip { background: var(--amber); color: #3a2a00; border-radius: 10px; padding: 6px 12px; font-size: 24px; font-weight: 800; box-shadow: 0 3px 0 #c98708; }
+/* a value read back lands in the field box, piece by piece */
+.fieldbox .vchip, .fieldbox .names > div { animation: land .45s var(--ease-spring) both; }
+.fieldbox .vchip-wrap:nth-child(2) .vchip, .fieldbox .names > div:nth-child(2) { animation-delay: .12s; }
+.fieldbox .vchip-wrap:nth-child(3) .vchip { animation-delay: .24s; }
+.fieldbox .vchip-wrap:nth-child(n+4) .vchip { animation-delay: .36s; }
+.fieldbox .slash { animation: fade-in .3s var(--ease-out) .1s both; }
+.fieldbox:has(.chipsval, .names) { animation: box-glow .7s var(--ease-out) .1s both; }
+.fieldcard .nameedit { animation: rise var(--dur-in) var(--ease-out) .3s both; }
+.names { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.names > div { background: #f4f6fc; border-radius: 14px; padding: 8px 12px; }
+.names small { display: block; font-size: 12px; color: var(--muted); font-weight: 700; }
+.names b { font-size: 24px; color: var(--navy); letter-spacing: .02em; }
+.nameedit { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.nameedit .edithint { font-size: 13px; color: var(--muted); font-weight: 700; }
+.nameedit label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); font-weight: 700; }
+.nameedit input { min-height: 46px; border-radius: 12px; border: 2px solid var(--line); padding: 0 12px; font-size: 18px; font-family: inherit; background: #f7f9ff; color: var(--ink); }
+.nameedit .pill { width: auto; min-height: 46px; font-size: 16px; box-shadow: none; border-radius: 14px; align-self: flex-start; padding: 0 18px; }
+/* scrolled into view with a little room around it */
+.fieldbox { scroll-margin: 10px; }

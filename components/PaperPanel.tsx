@@ -8,11 +8,11 @@ import { CHECKIN_FAQ } from '@/lib/faq';
 import { altsOf, inline, kindLabel, mustHave, mustTag, ownKind } from '@/lib/papers';
 import { paperKind } from '@/lib/skills';
 import { getPicture, pictureOf } from '@/lib/pictures';
+import { isTyping } from '@/lib/dom';
 import { CheckIcon, ChevronDownIcon, XIcon } from './Icons';
 import { reducedMotion } from './Motion';
-import { DocPicture } from './Widgets';
-import './paper-swap.css';
-import './paper-need.css';
+import { DocPicture } from './DocPicture';
+import './PaperPanel.css';
 
 /**
  * "What is this paper?": one of the form's papers at a time, with its picture, what it is, why this form needs it, where to
@@ -36,10 +36,6 @@ export interface PaperOpen {
 
 let seqN = 0;
 export const openPaper = (id: string, alts = false, tapped = false): PaperOpen => ({ id, alts, seq: ++seqN, ...(tapped ? { tapped } : {}) });
-
-/** Whether this element takes typed text (the typing box): focus is never taken from it. */
-export const isTyping = (el: Pick<Element, 'tagName'> | null | undefined): boolean =>
-  !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || (el as HTMLElement).isContentEditable === true);
 
 /**
  * Whether the panel takes focus as it opens or changes: on its first opening and when the person tapped to open it, never

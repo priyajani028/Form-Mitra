@@ -1,0 +1,47 @@
+/* The hand-offs (components/Handoffs.tsx): the "Desk helper" and "Other language" bar, the helper banner, the
+   language picker, and the stop card for a failed rule check or a missing paper. */
+.hbar { display: flex; justify-content: flex-end; gap: 8px; flex: none; margin-top: -4px; }
+.hpill { min-height: 36px; padding: 0 12px; border-radius: 99px; background: #fff; box-shadow: 0 2px 8px rgba(41,46,127,.08); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: var(--brand); }
+.hpill.on { background: var(--amber); color: #3a2a00; }
+.helperbanner { flex: none; display: flex; gap: 12px; align-items: center; background: var(--cream); border: 3px solid var(--amber); border-radius: 18px; padding: 10px 12px; }
+.helperbanner .hic { width: 46px; height: 46px; border-radius: 50%; background: var(--amber); color: #3a2a00; display: grid; place-items: center; flex: none; }
+.helperbanner .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); font-weight: 700; }
+.helperbanner .tx b { font-size: 19px; color: var(--ink); font-weight: 800; }
+.helperbanner button { flex: none; min-height: 44px; padding: 0 12px; border-radius: 14px; background: #fff; color: var(--brand); font-weight: 800; font-size: 14px; box-shadow: 0 2px 8px rgba(41,46,127,.08); }
+.hcard { display: flex; flex-direction: column; gap: 10px; flex: none; }
+.gfhead { display: flex; gap: 10px; align-items: center; }
+.gatefail h3 { margin: 0 0 4px; font-size: 17px; }
+.gatefail p { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 700; }
+.hbtns { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.hbtns.row2 { flex-direction: row; }
+.hcard .btn, .hbtns .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 18px; }
+.hbtns.row2 .btn { font-size: 16px; padding: 0 8px; line-height: 1.15; }
+.hcard .btn:not(.hprimary) { background: #f4f6fc; box-shadow: none; }
+.btn.hprimary { background: var(--brand); color: #fff; box-shadow: 0 5px 0 var(--brand-d); }
+.langpick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.langpick .btn { padding: 0 6px; }
+/* A phone already shows Mitra above the card, and her line already says the rule: the card keeps its room for the time
+   left and the buttons. */
+@media (max-width: 599.98px) {
+  .gstop .gfhead .mitra { display: none; }
+  .gstop { gap: 8px; }
+  .gstop .gfhead p { display: none; }
+}
+/* "Desk helper" and "Other language" look 36 px tall but take a 44 px tap (the extra is in the gap around the bar). */
+.hpill { position: relative; }
+.hpill::after { content: ''; position: absolute; inset: -4px 0; }
+/* "Helper needed" on a phone: the button goes under the text instead of squeezing it into a narrow column */
+@media (max-width: 459.98px) {
+  .helperbanner { flex-wrap: wrap; row-gap: 8px; }
+  .helperbanner .tx { flex-basis: calc(100% - 58px); }
+  .helperbanner button { margin-left: 58px; }
+}
+/* Stopped at a paper (components/Handoffs.tsx PaperStopCard): the paper's picture where the failed rule's card has Mitra. */
+.paperstop .ps-pic { flex: none; width: 92px; margin: 4px 10px 4px 4px; }
+.paperstop .ps-pic .docpic { width: 100%; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 6px rgba(29, 32, 86, .18); }
+.paperstop .ps-no { margin-top: 6px; color: #b3261e; }
+@media (max-width: 599.98px) {
+  .paperstop .ps-pic { width: 64px; margin: 2px 8px 2px 2px; }
+  .gstop.paperstop .gfhead p { display: block; }
+  .gstop.paperstop .gfhead p:not(.ps-no) { display: none; }
+}

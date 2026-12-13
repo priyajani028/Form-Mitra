@@ -1,0 +1,12 @@
+/* Name corrections (components/NameParts.tsx): one tile per part of the name; ChangePicker.tsx uses the same tiles. */
+.nameparts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.namepart { flex: 1 1 30%; min-width: 96px; min-height: 64px; border-radius: 16px; background: #fff; border: 3px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 10px; }
+.namepart b { font-size: 22px; font-weight: 800; color: var(--ink); }
+.namepart small { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
+.namepart.on { border-color: var(--amber); background: var(--cream); }
+.namepart:active { transform: scale(.97); }
+.changepick .namepart { flex-basis: 100%; }
+.changepick .namepart b { font-size: 18px; text-align: center; }
+.changepick .namepart small { letter-spacing: 0; text-align: center; }
+/* scrolled into view with a little room around it */
+.nameparts { scroll-margin: 10px; }

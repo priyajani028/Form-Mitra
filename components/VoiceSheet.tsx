@@ -1,4 +1,8 @@
 'use client';
+/**
+ * The voice settings: a button in the top bar (VoiceButton) opens a sheet from the bottom of the screen with Mitra's
+ * pace and the voices she can speak in, each with a sample to hear. Styles: VoiceSheet.css.
+ */
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
@@ -7,6 +11,7 @@ import Mitra from './Mitra';
 import {
   browserVoices, getHealth, getVoicePrefs, onBrowserVoicesChanged, previewVoice, setVoicePrefs, stopSpeaking, type BrowserVoiceInfo,
 } from '@/lib/voice';
+import './VoiceSheet.css';
 
 function VoiceIcon({ size = 20 }: { size?: number }) {
   return (

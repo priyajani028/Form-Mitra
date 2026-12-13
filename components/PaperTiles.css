@@ -1,0 +1,27 @@
+/* The paper tiles (components/PaperTiles.tsx): one tile per paper, its picture, a tick or a cross, and the "?" that
+   opens the paper's panel. */
+.docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+:where(.docs) .doc { position: relative; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; text-align: center; padding: 10px 6px; border-radius: 16px; background: #f4f6fc; }
+.doc.focus { background: var(--cream); outline: 3px solid var(--amber); }
+/* paper tiles: the picture fills the tile (about 100 px on a phone, up to 150 px on a wide screen); the tick sits on the tile's corner */
+.doc .docbox { width: 100%; height: var(--pic-h); --pic-h: 90px; }
+@supports (width: 1cqw) { .doc .docbox { --pic-h: min(88cqw, 150px); } }
+.badge { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: 0 2px 6px rgba(29, 32, 86, .25); z-index: 1; }
+.badge.ok { background: var(--green); } .badge.no { background: var(--red); }
+.badge { animation: tick-in .4s var(--ease-spring) both; }
+button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
+.dochint { margin-top: 8px; font-size: 13px; color: var(--muted); text-align: center; }
+/* Paper tiles: the tile still marks the paper missing; the "?" in its corner (its own 44 px button) opens the paper's panel. */
+.docslot { position: relative; display: grid; min-width: 0; }
+.docinfo { position: absolute; top: 0; left: 0; z-index: 2; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: none; border-radius: 50%; }
+.docinfo-mark { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: #fff; border: 2px solid #fff; font-size: 17px; font-weight: 900; line-height: 1; box-shadow: 0 2px 6px rgba(29, 32, 86, .3); }
+.docinfo:focus-visible { outline: none; }
+.docinfo:focus-visible .docinfo-mark { box-shadow: 0 0 0 3px var(--amber); }
+@media (hover: hover) { .docinfo:hover .docinfo-mark { background: var(--brand-d); } }
+/* What is brought in a paper's place (Session.alts): the tile shows that paper, with "instead of {paper}" under its name. */
+.doc.swapped { box-shadow: inset 0 0 0 2px var(--green); }
+.doc .doc-instead { margin-top: -5px; max-width: 100%; font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
+@media (min-width: 900px) { .doc .doc-instead { font-size: 13px; } }
+/* A paper the form cannot be done without, while it is not there (lib/papers.ts mustHave). */
+.doc .doc-must { margin-top: -5px; max-width: 100%; font-size: 12px; font-weight: 800; line-height: 1.25; color: #b3261e; overflow-wrap: anywhere; }
+@media (min-width: 900px) { .doc .doc-must { font-size: 13px; } }

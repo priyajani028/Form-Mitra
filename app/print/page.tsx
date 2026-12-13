@@ -15,6 +15,7 @@ import PrintCountdown from '@/components/PrintCountdown';
 import { BackIcon, PrintIcon } from '@/components/Icons';
 import MitraBubble from '../_shared/MitraBubble';
 import { useEndScreen, useEndSession } from '../_shared/useEndScreen';
+import './print.css';
 
 /**
  * The last screen: the filled SAMPLE sheet, with Mitra (thumbs up, then goodbye) and a two-minute countdown back

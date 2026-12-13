@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { formatCounts, turnLog, type PathCounts, type TurnRecord } from '@/lib/turnlog';
+import './TurnTimings.css';
 
 /**
  * Latency overlay for the last 20 turns, shown only with ?debug=1: where each turn was (a step code), the path it took

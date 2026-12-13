@@ -429,10 +429,11 @@ describe('saying "send" at the review', () => {
     }
     expect(t('en', 'review.done')).toMatch(/correct and true, shall I send it to the counter\? An employee will verify it/);
     expect(t('en', 'review.missing')).toMatch(/correct and true, shall I get the form ready to print\?/);
-    const page = readFileSync(new URL('../app/start/page.tsx', import.meta.url), 'utf8');
-    expect(page).toMatch(/<p className="review-decl">\{t\(lang, 'declaration'\)\}<\/p>/);
+    const card = readFileSync(new URL('../components/start/ReviewCard.tsx', import.meta.url), 'utf8');
+    expect(card).toMatch(/<p className="review-decl">\{t\(lang, 'declaration'\)\}<\/p>/);
     // The page opens the next screen before any speech, and the token page shows the token before waiting for the voices.
-    expect(page.indexOf('if (out.navigate) {')).toBeLessThan(page.indexOf('const done = await speakAll(out.say'));
+    const loop = readFileSync(new URL('../components/start/useTurnLoop.ts', import.meta.url), 'utf8');
+    expect(loop.indexOf('if (out.navigate) {')).toBeLessThan(loop.indexOf('const done = await speakAll(out.say'));
     const token = readFileSync(new URL('../app/token/page.tsx', import.meta.url), 'utf8');
     expect(token.indexOf('setPhase(r.ok ?')).toBeLessThan(token.indexOf('const h = await voices;'));
   });

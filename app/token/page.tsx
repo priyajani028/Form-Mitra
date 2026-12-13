@@ -16,6 +16,7 @@ import PrintCountdown from '@/components/PrintCountdown';
 import { BackIcon, CheckIcon, PrintIcon, RestartIcon, SpeakerIcon, XIcon } from '@/components/Icons';
 import MitraBubble from '../_shared/MitraBubble';
 import { useEndScreen, useEndSession } from '../_shared/useEndScreen';
+import './token.css';
 
 /**
  * The end of the form: it is sent to the counter (POST /api/submit) and the token number is shown big and said aloud,

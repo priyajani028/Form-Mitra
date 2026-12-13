@@ -1,0 +1,56 @@
+/* A paper's panel (components/PaperPanel.tsx): what the paper is, where to find it, and what can be brought instead. */
+/* The panel. It never blocks the conversation: its backdrop dims the screen, but the dock (mic, yes / no, the typing box)
+   stays above it and keeps working, and on a laptop so does Mitra's column. Taps go through the backdrop to the screen
+   beneath; the panel closes with its ×, Escape, or the next turn about something else. */
+@keyframes pp-fade { from { opacity: 0; } }
+@keyframes pp-up { from { opacity: 0; transform: translateY(40px); } }
+@keyframes pp-in { from { opacity: 0; transform: translateX(28px); } }
+.pp-back { position: fixed; inset: 0; z-index: 44; background: rgba(23, 26, 85, .38); pointer-events: none; animation: pp-fade var(--dur-fast) var(--ease-out) both; }
+.app.paper-open > .dock, .app.paper-open > .sheetpanel { position: relative; z-index: 47; }
+/* phone and tablet: a sheet from the bottom of the screen; the dock sits on its foot, and its content ends above the dock */
+.pp { position: fixed; z-index: 46; left: 0; right: 0; bottom: 0; margin: 0 auto; width: 100%; max-width: 600px; max-height: calc(100dvh - 64px); display: flex; flex-direction: column; background: var(--bg); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 34px rgba(23, 26, 85, .24); padding-bottom: calc(var(--pp-below, 0px) + 4px); outline: none; animation: pp-up var(--dur-in) var(--ease-out) both; }
+.pp-head { flex: none; display: flex; align-items: flex-start; gap: 10px; padding: 14px 14px 10px 18px; border-bottom: 1px solid var(--line); }
+.pp-title { flex: 1; min-width: 0; padding-top: 4px; }
+.pp-title h2 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
+.pp-title span { display: block; margin-top: 2px; font-size: 15px; font-weight: 700; color: var(--muted); }
+.pp-x { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: var(--brand); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(41, 46, 127, .12); }
+.pp-x:focus-visible, .pp-alt:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.pp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 18px; display: flex; flex-direction: column; gap: 10px; -webkit-mask: linear-gradient(#000 calc(100% - 14px), transparent); mask: linear-gradient(#000 calc(100% - 14px), transparent); }
+.pp-pic { flex: none; --pic-h: clamp(120px, 21dvh, 230px); display: flex; align-items: center; justify-content: center; padding: 12px; background: #e3e8f4; border-radius: 16px; }
+.pp-pic .docpic { border-radius: 6px; overflow: hidden; box-shadow: 0 2px 10px rgba(29, 32, 86, .18); }
+.pp-sec { flex: none; background: #fff; border-radius: 16px; padding: 12px 14px; }
+.pp-sec h3 { margin: 0 0 4px; font-size: 14px; line-height: 1.25; font-weight: 800; color: var(--muted); }
+.pp-sec p { margin: 0; font-size: 17px; line-height: 1.4; font-weight: 700; color: var(--ink); }
+.pp-alts.offered { background: var(--cream); box-shadow: inset 0 0 0 3px var(--amber); }
+.pp-alts h3 { font-size: 16px; color: var(--ink); }
+.pp-alts .pp-hint { margin-bottom: 10px; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.pp-altgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.pp-alt { position: relative; container-type: inline-size; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; border: 3px solid transparent; background: #f4f6fc; font-size: 15px; line-height: 1.2; font-weight: 800; color: var(--ink); text-align: center; }
+button.pp-alt { background: #fff; box-shadow: 0 2px 8px rgba(41, 46, 127, .12); }
+button.pp-alt:active { transform: scale(.98); }
+.pp-alt .docbox { width: 100%; --pic-h: 64px; height: var(--pic-h); }
+@supports (width: 1cqw) { .pp-alt .docbox { --pic-h: min(66cqw, 110px); } }
+.pp-altname { overflow-wrap: anywhere; }
+.pp-alt.on { border-color: var(--green); }
+.pp-more { position: sticky; bottom: 16px; z-index: 1; align-self: center; flex: none; min-height: 44px; margin-top: -54px; padding: 0 16px 0 18px; border-radius: 99px; display: inline-flex; align-items: center; gap: 6px; background: var(--brand); color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 6px 16px rgba(23, 26, 85, .3); animation: pp-fade var(--dur-fast) var(--ease-out) both; }
+.pp-chosen { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; background: var(--green); color: #fff; font-size: 12px; }
+/* laptop: a card over the form column, so Mitra, her line and the mic stay in view (and usable) on the left */
+@media (min-width: 900px) {
+  .app.paper-open > .talk { position: relative; z-index: 47; }
+  .pp { left: auto; right: max(16px, calc((100vw - 1200px) / 2 + 32px)); top: 0; bottom: 0; margin: auto 0; height: fit-content; width: min(640px, calc(100vw - 540px)); max-width: none; max-height: calc(100dvh - 32px); border-radius: 24px; padding-bottom: 0; box-shadow: 0 14px 44px rgba(23, 26, 85, .3); animation-name: pp-in; }
+  .pp-head { padding: 16px 16px 12px 22px; }
+  .pp-title h2 { font-size: 26px; }
+  .pp-body { padding: 14px 18px 18px; gap: 12px; }
+  .pp-pic { --pic-h: clamp(170px, 30dvh, 300px); }
+  .pp-sec h3 { font-size: 15px; }
+  .pp-sec p { font-size: 19px; }
+  .pp-alts h3 { font-size: 18px; }
+  .pp-alts .pp-hint { font-size: 15px; }
+  .pp-altgrid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .pp-alt { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .pp, .pp-back, .pp-more { animation: none; } }
+/* What is brought in the paper's place, under the panel's title (Session.alts). */
+.pp-title .pp-bringing { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 3px 10px; border-radius: 99px; background: var(--green); color: #fff; font-size: 14px; font-weight: 800; }
+/* A paper the form cannot be done without, while it is not there (lib/papers.ts mustHave). */
+.pp-title .pp-must { display: inline-flex; align-items: center; margin-top: 6px; padding: 3px 10px; border-radius: 99px; background: #fde4e2; color: #b3261e; font-size: 14px; font-weight: 800; }
