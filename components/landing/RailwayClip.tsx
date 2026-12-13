@@ -25,7 +25,7 @@ export default function RailwayClip({ label, play, pause }: { label: string; pla
     const off = () => setPlaying(false);
     v.addEventListener('play', on);
     v.addEventListener('pause', off);
-    // no IntersectionObserver: it cannot know when it is in view, so it stays a poster until the button is pressed
+    // Without IntersectionObserver it cannot know when it is in view, so it stays a poster until the button is pressed.
     const io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting && (chosen.current ?? byItself)) void v.play().catch(() => setPlaying(false));
@@ -56,7 +56,7 @@ export default function RailwayClip({ label, play, pause }: { label: string; pla
 
   return (
     <div className="lp-clip" data-playing={playing || undefined}>
-      {/* preload none: the clip sits well below the fold, so nothing is fetched until it first plays */}
+      {/* The clip sits well below the fold, so with preload="none" nothing is fetched until it first plays. */}
       <video ref={video} muted loop playsInline preload="none" poster={`${MEDIA}/railway-poster.webp`} aria-label={label} disablePictureInPicture width={480} height={848}>
         <source src={`${MEDIA}/railway.webm`} type="video/webm" />
         <source src={`${MEDIA}/railway.mp4`} type="video/mp4" />

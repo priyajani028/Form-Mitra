@@ -9,6 +9,13 @@ import { ArtImg } from '../Frame';
 import ResultCard from '../ResultCard';
 import TabletScreen from '../TabletScreen';
 
+/**
+ * 4 · How it works: six steps beside one tablet in her hands. A step in the list, a dot's Back / Next, or (in the
+ * moving story) the scroll picks which app screen the tablet shows. In the still story on phones, and without
+ * JavaScript, the tablet gives way and each step shows its own small screen under its text; there a step has nothing
+ * to pick, so it is plain text, not a button (a screen reader would otherwise announce buttons that do nothing).
+ */
+
 /** The result card a step ends in, if it has one. */
 function StepCard({ lang, step }: { lang: Lang; step: StoryStep }) {
   const icon = STEP_CARD[step];
@@ -52,12 +59,6 @@ export function HowStep({ lang, step, current, tablet, onStep }: {
   );
 }
 
-/**
- * 4 · How it works: six steps beside one tablet in her hands. A step in the list, a dot's Back / Next, or (in the
- * moving story) the scroll picks which app screen the tablet shows. In the still story on phones, and without
- * JavaScript, the tablet gives way and each step shows its own small screen under its text; there a step has nothing
- * to pick, so it is plain text, not a button (a screen reader would otherwise announce buttons that do nothing).
- */
 export default function InHand({ lang, step, onStep }: { lang: Lang; step: StoryStep; onStep: (s: StoryStep) => void }) {
   const first = step === STORY_STEPS[0];
   const last = step === STORY_STEPS[STORY_STEPS.length - 1];
@@ -77,7 +78,8 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
             {STORY_STEPS.map((s) => (
               <li key={s} data-active={s === step}>
                 <HowStep lang={lang} step={s} current={s === step} tablet={tablet} onStep={onStep} />
-                {/* the still story on phones, and no JavaScript: this step's own screen, under its text */}
+                {/* On phones in the still story, and with no JavaScript, this step's own screen sits under its
+                    text. */}
                 <div className="lp-how-shot">
                   <div className="lp-how-screen"><TabletScreen lang={lang} step={s} /></div>
                   <StepCard lang={lang} step={s} />
@@ -103,10 +105,11 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
             <button type="button" className="lp-btn lp-btn-2" disabled={first} onClick={() => onStep(nextStep(step, -1))}>
               {t(lang, 'landing.tablet_back')}
             </button>
-            {/* the list of steps names them for assistive tech; the dots only show where you are */}
+            {/* The list of steps names them for assistive tech; the dots only show where you are. */}
             <ol className="lp-dots" aria-hidden="true">
               {STORY_STEPS.map((s) => (
-                // a click on a dot is a mouse shortcut for its step in the list (which keyboards and screen readers use)
+                // A click on a dot is a mouse shortcut for its step in the list, which keyboards and screen readers
+                // use.
                 <li key={s} className="lp-dot" data-on={s === step || undefined} onClick={() => onStep(s)} />
               ))}
             </ol>
@@ -116,7 +119,8 @@ export default function InHand({ lang, step, onStep }: { lang: Lang; step: Story
           </div>
         </div>
       </div>
-      {/* no JavaScript: nothing can be tapped, so the tablet gives way to each step's own screen (JS browsers skip this) */}
+      {/* With no JavaScript nothing can be tapped, so the tablet gives way to each step's own screen. Browsers that run
+          JavaScript skip this. */}
       <noscript>
         <style>{'.lp-step{display:none!important}.lp-how-shot{display:flex!important}'}</style>
       </noscript>

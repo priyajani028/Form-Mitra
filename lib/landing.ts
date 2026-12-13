@@ -1,12 +1,20 @@
+/**
+ * The landing page's data and pure helpers, shared by components/landing and the tests: the language pick (pickLang;
+ * parseLang and langFromSearch are also used by /start), the top bar's section links, the scene and story-step lists,
+ * the moving story's media query and scroll maths (FULL_MQ, activeStepAt, stepScrollY), the sample data the mock
+ * screens show, and the services strip.
+ */
 import type { Lang } from './types';
 
 /** localStorage key for the language chosen on the landing page. */
 export const LANG_KEY = 'formmitra.lang';
 
+/** The language code if it is one of the app's three, else null. */
 export function parseLang(v: string | null | undefined): Lang | null {
   return v === 'gu' || v === 'hi' || v === 'en' ? v : null;
 }
 
+/** The language named by a query string's `lang` parameter, or null. */
 export function langFromSearch(search: string): Lang | null {
   return parseLang(new URLSearchParams(search).get('lang'));
 }
@@ -23,6 +31,7 @@ export function pickLang(saved: string | null, browser: readonly string[]): Lang
   return 'en';
 }
 
+/** The link that opens the app (/start) in a language. */
 export function startHref(lang: Lang): string {
   return `/start?lang=${lang}`;
 }
@@ -106,14 +115,14 @@ export function stepScrollY(start: number, end: number, zoom: number, i: number,
   return start + (end - start) * (zoom + ((1 - zoom) * (i + 0.5)) / count);
 }
 
-/** Sample data for the mock screens (made up, no real person). */
-export const SAMPLE_TOKEN = '4821';
-
 /** The steps that end in a result card, and its icon (the card's text is landing.how_<step>_card). */
 export const STEP_CARD: Partial<Record<StoryStep, 'heard' | 'check' | 'token'>> = { need: 'heard', spell: 'check', token: 'token' };
+
+/** Sample data for the mock screens (made up, no real person). */
+export const SAMPLE_TOKEN = '4821';
 export const SAMPLE_NAME = { latin: 'Rudra Mahendrabhai Patel', spelled: 'R-U-D-R-A', gu: 'રુદ્ર મહેન્દ્રભાઈ પટેલ' };
 
-/** The services strip, as README.md states today's scope: title keys of the services working end to end, then the planned ones. */
+/** The services strip, as README.md states the scope: title keys of the services working end to end, then the planned ones. */
 export const SERVICES_WORKING: readonly string[] = ['service.title', 'service.income'];
 export const SERVICES_PLANNED: readonly string[] = [
   'service.birth_copy', 'service.add_name', 'svc.death_copy.title', 'svc.non_availability.title',

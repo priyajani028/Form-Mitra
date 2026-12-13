@@ -3,6 +3,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useInView } from './useInView';
 
+/**
+ * CountUp: a number in a sentence that counts up once, when its turn comes. formatCount writes a number the way the
+ * landing's texts do. Used by the problem scene's facts (scenes/Problem.tsx).
+ */
+
+/** How long a count takes, in milliseconds. */
 const DURATION = 600;
 
 /** Latin digits with thousands commas, as every language's strings write them. */
@@ -59,7 +65,8 @@ export default function CountUp({ to, from = 0, suffix = '' }: { to: number; fro
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    if (el.getBoundingClientRect().top < window.innerHeight) return; // in view or already past: keep the final number
+    // In view or already past it: keep the final number.
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
     setValue(from);
     setArmed(true);
   }, [from]);
@@ -68,7 +75,8 @@ export default function CountUp({ to, from = 0, suffix = '' }: { to: number; fro
     if (!armed || played.current) return;
     if (turn === 'past') { played.current = true; setValue(to); return; }
     if (!inView || turn !== 'now') return;
-    played.current = true; // once: scrolling back up to it later shows the final number
+    // It plays once: scrolling back up to it later shows the final number.
+    played.current = true;
     let raf = 0;
     const t0 = performance.now();
     const tick = (now: number) => {
@@ -80,7 +88,7 @@ export default function CountUp({ to, from = 0, suffix = '' }: { to: number; fro
     return () => { cancelAnimationFrame(raf); setValue(to); };
   }, [armed, inView, turn, from, to]);
 
-  // assistive tech reads the final number only; the moving digits are hidden from it
+  // Assistive tech reads the final number only; the moving digits are hidden from it.
   return (
     <span ref={ref} className="lp-count">
       <span className="lp-count-final">{`${formatCount(to)}${suffix}`}</span>

@@ -7,6 +7,8 @@ import type { Lang } from '@/lib/types';
  * Sentences are the app's own where it has them. The sample papers: the child's Aadhaar is there, "your ID" is
  * replaced by a voter ID, the old certificate is missing (the counter desk mock-up shows the same three).
  */
+
+/** One paper tile on the papers screen, with its mark: have it, bringing another, or missing. */
 function Paper({ pic, label, mark, note }: { pic: string; label: string; mark: 'have' | 'alt' | 'missing'; note?: string }) {
   return (
     <li className={`lp-paper ${mark}`}>
@@ -19,6 +21,7 @@ function Paper({ pic, label, mark, note }: { pic: string; label: string; mark: '
   );
 }
 
+/** The screen of one story step. */
 export default function TabletScreen({ lang, step }: { lang: Lang; step: StoryStep }) {
   const voter = t(lang, 'paper.voter_id');
   const yesNo = (
@@ -40,7 +43,7 @@ export default function TabletScreen({ lang, step }: { lang: Lang; step: StorySt
       {step === 'check' && (
         <>
           <p className="lp-tab-label">{t(lang, 'service.title')}</p>
-          {/* two of the form's yes/no rules (skills/birth-cert-name-correction.json), both answered yes */}
+          {/* Two of the form's yes/no rules (skills/birth-cert-name-correction.json), both answered yes. */}
           <ul className="lp-rules">
             {(['gate.registered', 'gate.age'] as const).map((k) => (
               <li key={k} className="lp-rule">
@@ -67,8 +70,8 @@ export default function TabletScreen({ lang, step }: { lang: Lang; step: StorySt
           <span className="lp-tab-paper">
             {/* eslint-disable-next-line @next/next/no-img-element -- the app's own paper drawing (SVG) */}
             <img src="/docs/birth_certificate.svg" alt="" loading="lazy" decoding="async" />
-            {/* the skill's `where` box for reg_no on the old certificate ([7, 7.7, 39.2, 2.9] of the square drawing),
-                doubled in height because only the top half of the paper is shown */}
+            {/* The skill's `where` box for reg_no on the old certificate ([7, 7.7, 39.2, 2.9] of the square drawing),
+                doubled in height because only the top half of the paper is shown. */}
             <span className="lp-tab-hl" style={{ left: '6%', top: '13.4%', width: '41.2%', height: '8.8%' }} />
           </span>
           <p className="lp-tab-heard"><span>{t(lang, 'ui.heard')}</span> {t(lang, 'field.reg_no.example')}</p>
@@ -81,7 +84,7 @@ export default function TabletScreen({ lang, step }: { lang: Lang; step: StorySt
             <span className="lp-tab-pic">
               {/* eslint-disable-next-line @next/next/no-img-element -- the app's own paper drawing (SVG) */}
               <img src="/docs/aadhaar_card.svg" alt="" loading="lazy" decoding="async" />
-              {/* where the name is printed: the skill's `where` box for correct_name on the child's Aadhaar */}
+              {/* Where the name is printed: the skill's `where` box for correct_name on the child's Aadhaar. */}
               <span className="lp-tab-hl" style={{ left: '26.2%', top: '25.2%', width: '43.9%', height: '13.7%' }} />
             </span>
             <p className="lp-tab-spell">

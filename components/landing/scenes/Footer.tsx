@@ -8,6 +8,11 @@ import { ART, place } from '../art';
 import { ArtImg, Frame } from '../Frame';
 import { BookIcon } from '../icons';
 
+/**
+ * 8 · Footer: the building at sunset, Mitra waving, a last Start a form, the links and the flipbook button; under it a
+ * large outlined band with the name scrolling by (decoration: the real name is in the bar and the art's label).
+ */
+
 /** Where the footer's links go. The pitch deck is not served by the app, so it opens from the repository. */
 const LINKS = [
   { key: 'landing.footer_video', href: 'https://youtu.be/jXG3mmYQz1Q' },
@@ -90,10 +95,6 @@ function Marquee() {
   );
 }
 
-/**
- * 8 · Footer: the building at sunset, Mitra waving, a last Start a form, the links and the flipbook button; under it a
- * large outlined band with the name scrolling by (decoration: the real name is in the bar and the art's label).
- */
 export default function Footer({ lang }: { lang: Lang }) {
   return (
     <>

@@ -7,6 +7,8 @@ import { ArtImg, Frame } from '../Frame';
 import { MicIcon } from '../icons';
 import ResultCard from '../ResultCard';
 
+/** 1 · Hero: the promise and both doors; Mitra, palm open toward a big tablet showing a short demo conversation. */
+
 /**
  * The hero tablet's demo conversation, looped by CSS (app/landing.css, .lp-loop-*): the greeting appears word by word,
  * the mic listens, what Mitra heard slides in, then her reply; a pause, and again. Every line stays in the markup
@@ -34,7 +36,6 @@ function HeroTablet({ lang }: { lang: Lang }) {
   );
 }
 
-/** 1 · Hero: the promise and both doors; Mitra, palm open toward a big tablet showing a short demo conversation. */
 export default function Hero({ lang }: { lang: Lang }) {
   return (
     <>
