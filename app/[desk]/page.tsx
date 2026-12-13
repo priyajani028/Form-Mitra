@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { readEnv } from '@/lib/env';
-import { COOKIE, readSession, sessionKey } from '@/lib/counterauth';
-import { deskMetadata, deskUsers, isDeskSegment } from '@/lib/counter';
+import { COOKIE, readSession, sessionKey } from '@/lib/desk/auth';
+import { deskMetadata, deskUsers, isDeskSegment } from '@/lib/desk/server';
 import Desk from './Desk';
 import SignIn from './SignIn';
 

@@ -5,7 +5,7 @@ import { readEnv } from '../lib/env';
 import {
   clearCookie, COOKIE, cookieFrom, counterUsers, hashPassword, isHttps, makeSession, parseUsers, readSession, SESSION_MS,
   sessionCookie, sessionKey, verifyLogin,
-} from '../lib/counterauth';
+} from '../lib/desk/auth';
 import { hashPassword as scriptHash } from '../scripts/hash-password.mjs';
 import { buildPayload } from '../lib/submit';
 import { newSession } from '../lib/engine';
@@ -20,7 +20,7 @@ const { GET: entries } = await import('../app/[desk]/api/entries/route');
 const { POST: open } = await import('../app/[desk]/api/open/route');
 const { POST: done } = await import('../app/[desk]/api/done/route');
 const { POST: submit } = await import('../app/api/submit/route');
-const { deskMetadata: generateMetadataFor, isDeskSegment } = await import('../lib/counter');
+const { deskMetadata: generateMetadataFor, isDeskSegment } = await import('../lib/desk/server');
 const { default: MissingPage } = await import('../app/[desk]/[...rest]/page');
 const missingApi = await import('../app/[desk]/api/[...rest]/route');
 const routeModules = {

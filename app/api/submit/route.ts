@@ -1,5 +1,4 @@
-import { getStore } from '@/lib/adapters/store';
-import { storeFailure } from '@/lib/counter';
+import { getStore, storeFailure } from '@/lib/adapters/store';
 import { readEnv } from '@/lib/env';
 import {
   addHit, clientIp, dropHit, isOver, noStoreJson, overLimit, readJson, rememberSubmission, seenSubmission, SUBMIT_ALL_PER_HOUR, SUBMIT_ALL_PER_MIN,
@@ -9,6 +8,7 @@ import { checkSubmission, MAX_BODY_BYTES } from '@/lib/submit';
 
 export const dynamic = 'force-dynamic';
 
+const MINUTE = 60_000;
 const HOUR = 3_600_000;
 
 /**
@@ -16,7 +16,7 @@ const HOUR = 3_600_000;
  * that pass the check, per address (SUBMIT_PER_HOUR) and for all addresses together (SUBMIT_ALL_PER_MIN, SUBMIT_ALL_PER_HOUR).
  * A resend of a form already saved does not count against those three, and is not refused by them. Past the shared caps
  * the answer is { error: 'busy' } (the service is busy), not 'rate_limited' (too many from this address). Behind the origin
- * check (middleware.ts). The body is checked again here (lib/submission.ts checkSubmission): the browser is never trusted.
+ * check (middleware.ts). The body is checked again here (lib/submit/check.ts checkSubmission): the browser is never trusted.
  * Answers { token, updated }: the four-digit token the person tells the counter, and whether an earlier send of this form
  * took changed answers. The log line is route, status and duration only (timed); nothing of the form is logged.
  */
@@ -30,7 +30,7 @@ async function post(req: Request): Promise<Response> {
   const id = checked.value.submissionId;
   const fresh = !seenSubmission(id);
   // Counted before the save, so sends at the same moment cannot all slip under a cap; taken back if no new form was saved.
-  const counts: [string, string, number][] = [['submit-hour', ip, HOUR], ['submit-all', '*', 60_000], ['submit-all-hour', '*', HOUR]];
+  const counts: [string, string, number][] = [['submit-hour', ip, HOUR], ['submit-all', '*', MINUTE], ['submit-all-hour', '*', HOUR]];
   if (fresh) {
     if (isOver('submit-hour', ip, SUBMIT_PER_HOUR, HOUR)) return noStoreJson({ error: 'rate_limited' }, { status: 429 });
     if (isOver('submit-all', '*', SUBMIT_ALL_PER_MIN) || isOver('submit-all-hour', '*', SUBMIT_ALL_PER_HOUR, HOUR)) {

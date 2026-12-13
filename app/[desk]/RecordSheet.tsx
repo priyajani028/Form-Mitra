@@ -5,7 +5,7 @@ import { getSkill } from '@/lib/skills';
 import { describeValue } from '@/lib/engine';
 import { keypadOnly } from '@/lib/privacy';
 import { paperLabel, type PaperRecord } from '@/lib/submit';
-import type { EntryDetail } from '@/lib/counter';
+import type { EntryDetail } from '@/lib/desk/entry';
 import { timeText } from './deskLang';
 
 /** A form's name for the counter, or its id when this build does not know the form. */

@@ -19,7 +19,7 @@ import type { SubmissionStore } from './types';
  * Encrypted at rest (lib/seal.ts). Everything about the person (the form's id, the language, the answers and the papers) is
  * sealed into one AES-256-GCM envelope, bound to the row's submit key, before it leaves the store; both stores keep only
  * that envelope, its content MAC and what the store needs to work (the token, the status, the times, the clerk's name). It is
- * decrypted only by the read methods, which only the desk's signed-in routes call (lib/counter.ts). Saving returns the
+ * decrypted only by the read methods, which only the desk's signed-in routes call (lib/desk/server.ts). Saving returns the
  * token and the times, never the form. With Supabase and no usable FORM_DATA_KEY, every call fails with 'seal_key'.
  */
 
@@ -29,6 +29,7 @@ export { submitKey } from './sealing';
 export { supabaseStore } from './supabase';
 export { memoryStore } from './memory';
 export { failingStore } from './mock';
+export { storeFailure } from './failure';
 
 const g = globalThis as unknown as {
   __formMitraRows?: Map<string, MemoryRow>;

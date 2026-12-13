@@ -1,13 +1,13 @@
 // Makes a scrypt hash of a counter password, to put in COUNTER_USERS instead of the password itself:
 //   npm run hash-password            (asks for the password; nothing is shown or kept)
 //   COUNTER_USERS="desk1:scrypt:<salt>:<hash>,desk2:scrypt:..."
-// The same scrypt settings as lib/counterauth.ts: N=16384, r=8, p=1, 32 bytes, a random 16-byte salt, base64url.
+// The same scrypt settings as lib/desk/auth.ts: N=16384, r=8, p=1, 32 bytes, a random 16-byte salt, base64url.
 import { randomBytes, scrypt } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const OPTIONS = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
-/** The same as MIN_PASSWORD in lib/counterauth.ts. */
+/** The same as MIN_PASSWORD in lib/desk/auth.ts. */
 const MIN_LENGTH = 12;
 
 /** `scrypt:<salt>:<hash>` for a password. */

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
 import { dt } from './text';
-import type { EntryDetail, EntrySummary } from '@/lib/counter';
+import type { EntryDetail, EntrySummary } from '@/lib/desk/entry';
 import { paperCounts, TOKEN_RE } from '@/lib/submit';
 import { BackIcon, CheckIcon, PrintIcon, SpeakerIcon } from '@/components/Icons';
 import RecordSheet, { skillTitle } from './RecordSheet';

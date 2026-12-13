@@ -1,4 +1,4 @@
-import type { EntryDetail } from '@/lib/counter';
+import type { EntryDetail } from '@/lib/desk/entry';
 import type { Lang } from '@/lib/types';
 
 /** Sample forms for the demo desk. Made-up names and values only: no Aadhaar, no phone numbers. Newest first. */
