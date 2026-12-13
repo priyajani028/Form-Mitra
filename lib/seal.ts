@@ -4,7 +4,7 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } f
 import { formDataKeyBytes, type Env } from './env';
 
 /**
- * Encryption at rest for the forms sent to the counter (lib/adapters/store.ts). Server only: never imported by a page or
+ * Encryption at rest for the forms sent to the counter (lib/adapters/store/sealing.ts). Server only: never imported by a page or
  * a Client Component (scripts/check-chunks.mjs checks the build).
  *
  * - AES-256-GCM with a random 12-byte IV for every write and a 16-byte tag.

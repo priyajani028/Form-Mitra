@@ -9,7 +9,7 @@ import type { FetchLike } from '../lib/adapters/types';
 import { contentMac, ENVELOPE_RE, keyring, seal, unseal } from '../lib/seal';
 
 /**
- * Contract tests for the counter's store (lib/adapters/store.ts). The Supabase adapter is driven by a fake fetch that checks
+ * Contract tests for the counter's store (lib/adapters/store/). The Supabase adapter is driven by a fake fetch that checks
  * the exact PostgREST requests: URLs, headers and bodies. All values are dummy data; no key here is real.
  */
 

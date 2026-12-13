@@ -3,7 +3,7 @@ import { dt } from './text';
 import './unreadable.css';
 
 /**
- * In place of the form sheet, for a kept form the server could not decrypt (lib/adapters/store.ts `unreadable`): it was
+ * In place of the form sheet, for a kept form the server could not decrypt (lib/adapters/store `unreadable`): it was
  * changed in storage, or written with a key this server does not have. Only the token, status and times are known.
  */
 export default function Unreadable({ lang }: { lang: Lang }) {
