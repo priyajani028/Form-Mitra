@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Handoffs } from '../components/Handoffs';
-import { DocCards, FieldVisual } from '../components/Widgets';
+import { PaperTiles } from '../components/PaperTiles';
+import { FieldVisual } from '../components/FieldVisual';
 import PaperPanel, { openPaper } from '../components/PaperPanel';
 import { getPicture } from '../lib/pictures';
 import { localInterpret } from '../lib/intents';
@@ -386,7 +387,7 @@ describe('the papers list marks what the form cannot be done without', () => {
     it(`[${lang}] on the tiles, while the paper is not there`, () => {
       const s = atDocs('birth-cert-name-correction', lang);
       const sk = skillOf(s)!;
-      const html = renderToStaticMarkup(createElement(DocCards, { skill: sk, s, onToggle: noop }));
+      const html = renderToStaticMarkup(createElement(PaperTiles, { skill: sk, s, onToggle: noop }));
       // What each proves: "Needed as proof of the birth registration: no form without it".
       expect(tags(html)).toEqual([
         ['old_certificate', mustTag(lang, sk.documents[0]).replace(/'/g, '&#x27;')],
@@ -395,7 +396,7 @@ describe('the papers list marks what the form cannot be done without', () => {
       ]);
       // Had, or brought something in its place: no tag.
       const had = { ...s, docs: { old_certificate: true, child_aadhaar: true }, alts: { child_aadhaar: 'passport' } };
-      expect(tags(renderToStaticMarkup(createElement(DocCards, { skill: skillOf(s)!, s: had, onToggle: noop }))).every(([, tag]) => tag === null)).toBe(true);
+      expect(tags(renderToStaticMarkup(createElement(PaperTiles, { skill: skillOf(s)!, s: had, onToggle: noop }))).every(([, tag]) => tag === null)).toBe(true);
     });
 
     it(`[${lang}] on the paper's panel`, () => {

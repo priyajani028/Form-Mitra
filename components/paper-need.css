@@ -10,7 +10,7 @@
   .gstop.paperstop .gfhead p { display: block; }
   .gstop.paperstop .gfhead p:not(.ps-no) { display: none; }
 }
-/* The papers grid (DocCards) and a paper's panel (PaperPanel): a paper the form cannot be done without, while it is not there. */
+/* The paper tiles (components/PaperTiles.tsx) and a paper's panel (PaperPanel): a paper the form cannot be done without, while it is not there. */
 .doc .doc-must { margin-top: -5px; max-width: 100%; font-size: 12px; font-weight: 800; line-height: 1.25; color: #b3261e; overflow-wrap: anywhere; }
 .pp-title .pp-must { display: inline-flex; align-items: center; margin-top: 6px; padding: 3px 10px; border-radius: 99px; background: #fde4e2; color: #b3261e; font-size: 14px; font-weight: 800; }
 @media (min-width: 900px) { .doc .doc-must { font-size: 13px; } }

@@ -33,7 +33,10 @@ import FormStrip from '@/components/FormStrip';
 import TurnTimings from '@/components/TurnTimings';
 import VoiceSheet, { VoiceButton } from '@/components/VoiceSheet';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
-import { DocCards, FieldBox, FieldVisual, LangChips, NameEdit } from '@/components/Widgets';
+import { LangChips } from '@/components/LangChips';
+import { PaperTiles } from '@/components/PaperTiles';
+import { FieldVisual } from '@/components/FieldVisual';
+import { FieldBox, NameEdit } from '@/components/FieldBox';
 import { Keypad } from '@/components/Keypad';
 import { HandoffBar, Handoffs, type HandoffAct } from '@/components/Handoffs';
 import PaperPanel, { asksAlts, openPaper, paperAfterTurn, type PaperOpen } from '@/components/PaperPanel';
@@ -630,7 +633,7 @@ export default function Home() {
 
           {s.step === 'WELCOME' && <Catalogue lang={lang} choices={s.choices} onChoose={chooseService} />}
 
-          {sk && s.step === 'DOCS' && !s.blocked && <DocCards skill={sk} s={s} onToggle={onToggleDoc} onInfo={(id) => setPaper(openPaper(id, false, true))} />}
+          {sk && s.step === 'DOCS' && !s.blocked && <PaperTiles skill={sk} s={s} onToggle={onToggleDoc} onInfo={(id) => setPaper(openPaper(id, false, true))} />}
 
           {inFields && f && (
             <Card className="fieldcard">

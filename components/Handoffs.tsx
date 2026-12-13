@@ -10,7 +10,7 @@ import { Card } from './ui';
 import Mitra from './Mitra';
 import GateTimer from './GateTimer';
 import { reducedMotion } from './Motion';
-import { DocPicture } from './Widgets';
+import { DocPicture } from './DocPicture';
 import './paper-need.css';
 
 /**

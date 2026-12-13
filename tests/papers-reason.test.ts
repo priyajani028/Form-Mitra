@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import en from '../i18n/en.json';
 import gu from '../i18n/gu.json';
 import hi from '../i18n/hi.json';
-import { DocCards } from '../components/Widgets';
+import { PaperTiles } from '../components/PaperTiles';
 import PaperPanel, { openPaper } from '../components/PaperPanel';
 import { SKILLS, getSkill, paperKind } from '../lib/skills';
 import { checklist, expectsYesNo, newSession, pickAlt, skillOf, step, toggleDoc } from '../lib/engine';
@@ -208,7 +208,7 @@ describe('the reason is not said twice in a row', () => {
 });
 
 describe('the papers grid shows what will be brought', () => {
-  const grid = (s: Session) => renderToStaticMarkup(createElement(DocCards, { skill: skillOf(s)!, s, onToggle: () => {}, onInfo: () => {} }));
+  const grid = (s: Session) => renderToStaticMarkup(createElement(PaperTiles, { skill: skillOf(s)!, s, onToggle: () => {}, onInfo: () => {} }));
   const slot = (html: string, id: string) => html.split('class="docslot"').find((x) => x.includes(`data-paper="${id}"`)) ?? '';
 
   it('a paper covered by a ration card shows the ration card, "instead of address proof" and the tick, in each language', () => {

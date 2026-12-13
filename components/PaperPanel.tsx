@@ -11,7 +11,7 @@ import { getPicture, pictureOf } from '@/lib/pictures';
 import { isTyping } from '@/lib/dom';
 import { CheckIcon, ChevronDownIcon, XIcon } from './Icons';
 import { reducedMotion } from './Motion';
-import { DocPicture } from './Widgets';
+import { DocPicture } from './DocPicture';
 import './paper-swap.css';
 import './paper-need.css';
 

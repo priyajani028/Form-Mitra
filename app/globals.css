@@ -763,7 +763,7 @@ button.doc { border: 0; font: inherit; color: inherit; cursor: pointer; }
   .app.live > .sheetpanel:has(> .keypad) { grid-area: 5 / 2 / 8 / 3; align-self: end; margin: 12px 8px 16px; position: relative; z-index: 3; }
   .app.live:has(> .sheetpanel .keypad) > .main { padding-bottom: 364px; }
 }
-/* scrolled into view with a little room around them (components/Widgets.tsx, NameParts.tsx) */
+/* scrolled into view with a little room around them (components/FieldBox.tsx, NameParts.tsx) */
 .fieldbox, .nameparts { scroll-margin: 10px; }
 /* The review on a tablet or laptop: the card is wide, so its type grows to be read from a step back. */
 @media (min-width: 900px) {
