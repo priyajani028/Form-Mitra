@@ -105,7 +105,10 @@ export function thinkingParam(model: string, mode: AnthropicThinking): Anthropic
 
 const cacheControl = (ttl: AnthropicCacheTtl): Anthropic.CacheControlEphemeral => (ttl === '1h' ? { type: 'ephemeral', ttl: '1h' } : { type: 'ephemeral' });
 
-/** The instruction as two cached system blocks: the rules and catalogue, then the chosen form. Nothing per turn is in them (tests/llm-prompt.test.ts). */
+/**
+ * The instruction as two cached system blocks: the rules and catalogue, then the chosen form. Nothing per turn is in them
+ * (tests/llm-prompt.test.ts).
+ */
 export function systemBlocks(ctx: Pick<InterpretContext, 'lang' | 'skillId'>, ttl: AnthropicCacheTtl): Anthropic.TextBlockParam[] {
   const cache_control = cacheControl(ttl);
   const { stable, form } = systemParts(ctx, { lists: true });

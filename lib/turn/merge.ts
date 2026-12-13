@@ -122,7 +122,14 @@ function groundedValues(s: Session, p: PreparedTurn, j: ModelReply): { value: st
  * The engine's `value`: the form asked for (none when several were offered), nothing when the model named a field, the
  * model's target or value for change / why / what / where, else the value said; the offline value where the model gave none.
  */
-function mergedValue(model: ModelReply, local: Interp, named: string | undefined, targeted: boolean, choices: string[] | undefined, said: string): string | undefined {
+function mergedValue(
+  model: ModelReply,
+  local: Interp,
+  named: string | undefined,
+  targeted: boolean,
+  choices: string[] | undefined,
+  said: string,
+): string | undefined {
   if (model.intent === 'service') return model.service || (choices ? '' : local.value);
   if (named) return undefined;
   if (targeted) return model.value || local.value;

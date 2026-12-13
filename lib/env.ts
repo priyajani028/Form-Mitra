@@ -289,7 +289,8 @@ export function readEnv(src: Source = process.env): Env {
     // Groq's suggested model for its free and developer tiers.
     groqModel: src.GROQ_MODEL || 'openai/gpt-oss-20b',
     llmTimeoutMs,
-    // Each route has its own limit; a shared RATE_LIMIT_PER_MIN is ignored (30 a minute, which one session outruns).
+    // Each route has its own limit. RATE_LIMIT_PER_MIN, one limit for every route, is not read: at its usual 30 a minute one
+    // session outruns it.
     rateLimits: {
       stt: num(src.RATE_LIMIT_STT_PER_MIN, RATE_LIMIT_DEFAULTS.stt, 'RATE_LIMIT_STT_PER_MIN', problems),
       say: num(src.RATE_LIMIT_SAY_PER_MIN, RATE_LIMIT_DEFAULTS.say, 'RATE_LIMIT_SAY_PER_MIN', problems),
