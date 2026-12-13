@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+  <!-- The hero etching's mask: a soft panel whose edges dissolve unevenly, as ink does into paper. -->
+  <filter id="f" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="58" result="b"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".011 .016" numOctaves="4" seed="7" result="n"/>
+    <feDisplacementMap in="b" in2="n" scale="150" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <rect x="730" y="128" width="830" height="690" rx="120" fill="#fff" filter="url(#f)"/>
+</svg>

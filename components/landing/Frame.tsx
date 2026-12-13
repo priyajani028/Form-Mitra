@@ -20,15 +20,16 @@ export function ArtImg({ name, sizes, eager, className, style, layer }: {
  * A scene's art frame: the backdrop and its picture layers form one image with one short alt; `children` are the
  * layers that carry real text (screens, captions), laid over the same frame so they line up with the art.
  * `.lp-view` crops the frame per screen size (see app/landing.css); the boxes stay in frame percent.
+ * `backdrop` replaces the picture with a drawing built in code (the hero's pen-and-ink scene, components/landing/ink).
  */
-export function Frame({ bg, label, sizes, eager, className, layers, children }: {
-  bg: string; label?: string; sizes: string; eager?: boolean; className?: string; layers?: ReactNode; children?: ReactNode;
+export function Frame({ bg, backdrop, label, sizes, eager, className, layers, children }: {
+  bg: string; backdrop?: ReactNode; label?: string; sizes: string; eager?: boolean; className?: string; layers?: ReactNode; children?: ReactNode;
 }) {
   return (
     <div className={`lp-view${className ? ` ${className}` : ''}`}>
       <div className="lp-frame">
         <div className="lp-pic" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
-          <ArtImg name={bg} sizes={sizes} eager={eager} className="lp-bg" />
+          {backdrop ?? <ArtImg name={bg} sizes={sizes} eager={eager} className="lp-bg" />}
           {layers}
         </div>
         {children}

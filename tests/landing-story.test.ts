@@ -27,7 +27,7 @@ function fakeMedia(matches: boolean) {
 const handAll = (step: StoryStep) =>
   renderToStaticMarkup(createElement(InHand, { lang: 'en', step, onStep: () => {} }));
 // the interactive tablet only (without the no-JS fallback)
-const hand = (step: StoryStep) => handAll(step).replace(/<noscript>.*<\/noscript>/s, '');
+const hand = (step: StoryStep) => handAll(step).replace(/<noscript>.*?<\/noscript>/gs, '');
 const buttons = (html: string) => Array.from(html.matchAll(/<button[^>]*>/g)).map((m) => m[0]);
 // the tablet's Back / Next (after the six step buttons)
 const nav = (html: string) => buttons(html).filter((b) => b.includes('lp-btn'));

@@ -3,6 +3,9 @@ import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
 import Caption from '../Caption';
 import { ArtImg, Frame } from '../Frame';
+import BoothInk from '../ink/BoothInk';
+import HallInk from '../ink/HallInk';
+import { InkSlot } from '../ink/kit';
 
 /**
  * 3 · Solution: she is at the booth's tablet stand; the tablet is lit and greets her. In the moving story the wide
@@ -15,7 +18,7 @@ export default function Solution({ lang }: { lang: Lang }) {
           frame below keeps the picture's one label) */}
       <div className="lp-wide" data-layer="wide" aria-hidden="true">
         <div className="lp-wide-frame">
-          <ArtImg name="bg-hall-wide" sizes="160vw" className="lp-bg" />
+          <InkSlot className="lp-bg" fallback={<ArtImg name="bg-hall-wide" sizes="160vw" className="lp-bg" />}><HallInk /></InkSlot>
           <div className="lp-layer lp-walk" data-layer="hall-walk" style={place(ART['hall-queue-spot'].box)}>
             <ArtImg name={ART['hall-queue-spot'].src} sizes="14vw" />
           </div>
@@ -32,6 +35,7 @@ export default function Solution({ lang }: { lang: Lang }) {
       </div>
       <Frame
         bg="bg-booth" sizes="(min-width: 900px) 58vw, 220vw" className="lp-art"
+        backdrop={<InkSlot className="lp-bg" fallback={<ArtImg name="bg-booth" sizes="(min-width: 900px) 58vw, 220vw" className="lp-bg" />}><BoothInk /></InkSlot>}
         label={t(lang, 'landing.art_alt_booth')}
         layers={
           <>

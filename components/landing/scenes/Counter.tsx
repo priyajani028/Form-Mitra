@@ -4,6 +4,8 @@ import type { Lang } from '../../../lib/types';
 import { ART, place } from '../art';
 import DeskWindow from '../DeskWindow';
 import { ArtImg, Frame } from '../Frame';
+import { CLERK_CLIP, CounterBack, CounterFront } from '../ink/CounterInk';
+import { InkSlot } from '../ink/kit';
 
 /** The token as a paper card: the token screen's label and its four digits (decorative; the desk window reads it). */
 function TokenCard({ lang }: { lang: Lang }) {
@@ -33,7 +35,16 @@ export default function Counter({ lang }: { lang: Lang }) {
       <div className="lp-counter-art">
         <Frame
           bg="bg-counter-clerk-smile" sizes="(min-width: 900px) 95vw, 290vw" className="lp-art" label={t(lang, 'landing.art_alt_counter')}
-          layers={<ArtImg name="bg-counter-clerk" sizes="95vw" className="lp-bg lp-clerk-look" layer="clerk-look" />}
+          backdrop={
+            <>
+              {/* the room in ink behind him; he stays the painting, cut out (both looks, for the story's glance up); the
+                  desk in ink in front of him */}
+              <InkSlot className="lp-bg" fallback={<ArtImg name="bg-counter-clerk-smile" sizes="95vw" className="lp-bg" />}><CounterBack /></InkSlot>
+              <ArtImg name="bg-counter-clerk-smile" sizes="(min-width: 900px) 95vw, 290vw" className="lp-bg ink-clerk" style={{ clipPath: CLERK_CLIP }} />
+              <ArtImg name="bg-counter-clerk" sizes="95vw" className="lp-bg lp-clerk-look ink-clerk" style={{ clipPath: CLERK_CLIP }} layer="clerk-look" />
+              <InkSlot className="lp-bg ink-front-slot" fallback={null}><CounterFront /></InkSlot>
+            </>
+          }
         >
           {/* the token in his hand, over the slip drawn there */}
           <div className="lp-layer lp-token-rest" style={{ ...place(ART['counter-card'].box), height: 'auto' }} aria-hidden="true" data-layer="card">

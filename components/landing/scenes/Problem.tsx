@@ -7,6 +7,8 @@ import { ART, place } from '../art';
 import Caption from '../Caption';
 import CountUp from '../CountUp';
 import { ArtImg, Frame } from '../Frame';
+import { InkSlot } from '../ink/kit';
+import ProblemInk from '../ink/ProblemInk';
 
 /** The figures worth counting up: thousands with commas, and percentages. Other numbers in a sentence stay plain. */
 const FIGURE = /(\d{1,3}(?:,\d{3})+|\d+%)/;
@@ -75,7 +77,7 @@ function Steps({ lang, facts }: { lang: Lang; facts: [string, string][] }) {
   );
 }
 
-/** 2 · Problem: the crowded hall, dimmed except for her (the spotlight), and three facts. */
+/** 2 · Problem: the crowded hall (an etching, ink/ProblemInk.tsx), dimmed except for her (the spotlight), and three facts. */
 export default function Problem({ lang }: { lang: Lang }) {
   const facts: [string, string][] = [
     ['landing.fact_visitors', 'landing.fact_visitors_note'],
@@ -91,6 +93,7 @@ export default function Problem({ lang }: { lang: Lang }) {
       </div>
       <Frame
         bg="bg-queue-empty" sizes="(min-width: 900px) 58vw, 170vw" className="lp-art"
+        backdrop={<InkSlot className="lp-bg" fallback={<ArtImg name="bg-queue-empty" sizes="(min-width: 900px) 58vw, 170vw" className="lp-bg" />}><ProblemInk /></InkSlot>}
         label={t(lang, 'landing.art_alt_queue')}
         layers={
           <>

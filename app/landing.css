@@ -20,36 +20,36 @@
 .lp-btn-1 { background: var(--lp-cobalt); color: var(--lp-cream);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 2px rgba(31, 27, 22, .3), 0 4px 8px rgba(31, 27, 22, .16), 0 12px 24px rgba(31, 27, 22, .14); }
 .lp-btn-2, .lp .lp-flip-btn { background: var(--lp-cream); color: var(--lp-cobalt);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .14), 0 4px 10px rgba(31, 27, 22, .1); }
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(128, 120, 108, .35), 0 1px 2px rgba(31, 27, 22, .14), 0 4px 10px rgba(31, 27, 22, .1); }
 .lp-btn:hover, .lp .lp-flip-btn:hover { transform: translateY(-2px); }
 .lp-btn-1:hover { background: var(--lp-cobalt-d);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 2px 3px rgba(31, 27, 22, .3), 0 8px 14px rgba(31, 27, 22, .2), 0 18px 32px rgba(31, 27, 22, .18); }
-.lp-btn-2:hover, .lp .lp-flip-btn:hover { background: #fff6e4;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(167, 120, 99, .5), 0 2px 4px rgba(31, 27, 22, .16), 0 8px 16px rgba(31, 27, 22, .14); }
+.lp-btn-2:hover, .lp .lp-flip-btn:hover { background: #fdfcf8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(128, 120, 108, .5), 0 2px 4px rgba(31, 27, 22, .16), 0 8px 16px rgba(31, 27, 22, .14); }
 .lp-btn:active, .lp .lp-flip-btn:active { transform: translateY(0); transition-duration: .1s; }
-.lp .lp-btn:disabled { background: #e3d6bd; color: #5c5446; box-shadow: none; transform: none; cursor: not-allowed; }
+.lp .lp-btn:disabled { background: #e2ded6; color: #55524c; box-shadow: none; transform: none; cursor: not-allowed; }
 /* focus ring: 3 px cobalt-dark (9:1 on cream), 3 px clear of the control; on a cobalt button the gap shows the page behind */
 .lp a:focus-visible, .lp button:focus-visible, .lp-bar a:focus-visible, .lp-bar button:focus-visible { outline: 3px solid var(--lp-cobalt-d); outline-offset: 3px; }
 
 /* a calm cream panel: hairline, soft layered shadow, generous padding */
-.lp-panel { padding: clamp(20px, 2.2vw, 28px); border: 1px solid rgba(167, 120, 99, .35); border-radius: 18px; background: var(--lp-cream);
+.lp-panel { padding: clamp(20px, 2.2vw, 28px); border: 1px solid rgba(128, 120, 108, .35); border-radius: 18px; background: var(--lp-cream);
   box-shadow: 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .08); }
 /* a result card: white, one icon, one line */
 .lp-result { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px; background: #fff; color: var(--lp-ink);
-  font-size: 16px; font-weight: 600; line-height: 1.3; box-shadow: 0 0 0 1px rgba(167, 120, 99, .25), 0 1px 2px rgba(31, 27, 22, .08), 0 6px 16px rgba(31, 27, 22, .1); }
+  font-size: 16px; font-weight: 600; line-height: 1.3; box-shadow: 0 0 0 1px rgba(128, 120, 108, .25), 0 1px 2px rgba(31, 27, 22, .08), 0 6px 16px rgba(31, 27, 22, .1); }
 .lp-result svg { flex: none; color: var(--lp-cobalt); }
 .lp-result-good svg { color: #2e6b3f; }
 
 /* ---------- top bar: clear over the hero, frosted cream after it ---------- */
 .lp-bar { position: fixed; inset: 0 0 auto; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 10px clamp(12px, 3vw, 40px);
   font-family: var(--lp-font); color: var(--lp-ink); transition: background-color .25s, box-shadow .25s; }
-.lp-bar.solid { background: rgba(252, 236, 208, .82); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 1px 0 rgba(167, 120, 99, .25); }
+.lp-bar.solid { background: rgba(247, 245, 240, .82); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 1px 0 rgba(128, 120, 108, .25); }
 .lp-brand { display: flex; align-items: center; gap: 8px; margin-right: auto; min-height: 44px; color: var(--lp-ink); text-decoration: none; font-weight: 800; font-size: 20px; }
 .lp-brand img { width: 36px; height: 36px; border-radius: 10px; }
-.lp-langs { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(252, 236, 208, .85); box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .45); }
+.lp-langs { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(247, 245, 240, .85); box-shadow: inset 0 0 0 1px rgba(128, 120, 108, .45); }
 .lp-langs button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--lp-ink); font-family: var(--lp-font); font-weight: 700; font-size: 16px; cursor: pointer; }
-.lp-langs button:hover { background: #fff6e4; }
+.lp-langs button:hover { background: #fdfcf8; }
 .lp-langs button[aria-pressed="true"] { background: var(--lp-ink); color: var(--lp-cream); }
 /* the other languages' labels use the system's font for their script, so a page loads only its own language's
    Anek font (the Gujarati and Devanagari files are 160 and 250 KB; loading them for two glyphs slowed the first paint) */
@@ -72,7 +72,7 @@
 @media (min-width: 1100px) {
   .lp-nav { display: flex; gap: 4px; margin-right: 8px; }
   .lp-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--lp-ink-soft); font-weight: 600; font-size: 16px; text-decoration: none; white-space: nowrap; transition: color .3s, background-color .3s; }
-  .lp-nav a:hover { color: var(--lp-ink); background: rgba(255, 246, 228, .8); }
+  .lp-nav a:hover { color: var(--lp-ink); background: rgba(253, 252, 248, .8); }
   .lp-nav a[aria-current="true"] { color: var(--lp-cobalt); box-shadow: inset 0 -2px 0 var(--lp-cobalt); border-radius: 0; }
 }
 .lp-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--lp-cobalt); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
@@ -131,7 +131,7 @@ img.lp-layer { object-fit: contain; }
 
 /* ---------- caption card: a paper slip whose pointer points at its target ---------- */
 .lp-caption { position: relative; z-index: 2; background: var(--lp-cream); color: var(--lp-ink); border-radius: 12px; padding: 10px 14px; font-size: 16px; line-height: 1.35;
-  font-weight: 600; box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 6px 18px rgba(87, 53, 43, .2); }
+  font-weight: 600; box-shadow: 0 0 0 1px rgba(128, 120, 108, .35), 0 6px 18px rgba(38, 36, 32, .2); }
 .lp-caption::after { content: ''; position: absolute; width: 22px; height: 14px; background: inherit; }
 /* pointing down at her in the queue (her head is at about 49%, 57% of the hall) */
 .lp-caption[data-target="citizen"] { position: absolute; left: 31%; width: 34%; bottom: 46%; }
@@ -151,12 +151,12 @@ img.lp-layer { object-fit: contain; }
   .lp-hero .lp-view, .lp-footer .lp-view { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: min(max(100%, 177.78svh), 118%);
     border-radius: 0; box-shadow: none; }
   .lp-hero .lp-copy, .lp-footer .lp-copy { position: relative; z-index: 1; max-width: min(40vw, 36rem); padding: 24px 28px; border-radius: var(--lp-radius);
-    background: rgba(252, 236, 208, .9); box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), var(--lp-shadow); }
+    background: rgba(247, 245, 240, .9); box-shadow: 0 0 0 1px rgba(128, 120, 108, .35), var(--lp-shadow); }
 }
 .lp-hero-tablet { display: flex; flex-direction: column; align-items: center; }
 /* the tablet's stand, down to the floor */
 .lp-hero-tablet::after { content: ''; flex: none; width: 4%; height: 110%; background: linear-gradient(90deg, #6f6a62, #a8a197 45%, #6f6a62); }
-.lp-device { flex: none; width: 100%; aspect-ratio: 4 / 3; min-height: 0; overflow: hidden; padding: 3.5%; border-radius: 6% / 8%; background: #4d4943; box-shadow: 0 12px 24px rgba(59, 35, 24, .3); }
+.lp-device { flex: none; width: 100%; aspect-ratio: 4 / 3; min-height: 0; overflow: hidden; padding: 3.5%; border-radius: 6% / 8%; background: #4d4943; box-shadow: 0 12px 24px rgba(30, 29, 27, .3); }
 .lp-device-wrap { --loop: 12s; position: relative; width: 100%; } /* one loop length for the tablet and both cards, so they realign every cycle */
 /* two result cards below the tablet, off its lower edge and clear of Mitra (she is to its left): "heard" over the tablet's heard frame (46-70% of the shared loop), "ready" after its reply (72-95%) */
 .lp-hero-cards { position: absolute; left: 6%; right: 0; top: calc(100% + 10px); display: grid; z-index: 1; }
@@ -169,7 +169,7 @@ img.lp-layer { object-fit: contain; }
 
 /* ---------- tablet screens (the app mock-up); sized in cqw of the screen box that holds them ---------- */
 .lp-device, .lp-hold-screen { container-type: inline-size; }
-.lp-tab { position: relative; width: 100%; height: 100%; overflow: hidden; background: #fffaf0; color: var(--lp-ink);
+.lp-tab { position: relative; width: 100%; height: 100%; overflow: hidden; background: #fdfcf9; color: var(--lp-ink);
   display: flex; flex-direction: column; gap: 3cqw; padding: 5cqw; font-size: 5cqw; line-height: 1.25; }
 .lp-tab-mitra { font-weight: 700; }
 /* the hero tablet's loop (12 s): A = the greeting, word by word, and the mic listening; B = what she heard, then the
@@ -204,7 +204,7 @@ img.lp-layer { object-fit: contain; }
 .lp-tab-yn span + span { background: #fff; color: var(--lp-cobalt); box-shadow: inset 0 0 0 .5cqw var(--lp-cobalt); }
 .lp-papers { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 3cqw; }
 .lp-paper { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.5cqw; padding: 2.5cqw; border-radius: 3cqw; background: #fff;
-  box-shadow: inset 0 0 0 .5cqw #ecdcc0; font-size: 4cqw; text-align: center; font-weight: 600; }
+  box-shadow: inset 0 0 0 .5cqw #e4dfd5; font-size: 4cqw; text-align: center; font-weight: 600; }
 .lp-paper img { width: 100%; height: 16cqw; object-fit: contain; }
 .lp-paper.missing { box-shadow: inset 0 0 0 .7cqw var(--lp-crimson); }
 .lp-paper.alt { box-shadow: inset 0 0 0 .7cqw var(--lp-mustard); background: #fff4d6; }
@@ -217,7 +217,7 @@ img.lp-layer { object-fit: contain; }
 .lp-tab-look { display: flex; gap: 4cqw; align-items: center; }
 .lp-tab-pic { position: relative; flex: none; width: 36cqw; aspect-ratio: 856 / 540; }
 .lp-tab-pic img { width: 100%; height: 100%; display: block; border-radius: 1.5cqw; }
-.lp-tab-hl { position: absolute; border-radius: 1cqw; box-shadow: 0 0 0 .8cqw var(--lp-mustard), 0 0 0 200cqw rgba(59, 35, 24, .28); }
+.lp-tab-hl { position: absolute; border-radius: 1cqw; box-shadow: 0 0 0 .8cqw var(--lp-mustard), 0 0 0 200cqw rgba(30, 29, 27, .28); }
 .lp-tab-pic { overflow: hidden; border-radius: 1.5cqw; }
 .lp-tab-spell { display: flex; flex-direction: column; gap: 1cqw; min-width: 0; }
 .lp-tab-spell strong { font-size: 7.5cqw; letter-spacing: .06em; color: var(--lp-cobalt); }
@@ -233,20 +233,20 @@ img.lp-layer { object-fit: contain; }
 .lp-bring .missing { color: var(--lp-crimson); }
 
 /* ---------- 2 · problem: the hall dims, she stays lit ---------- */
-.lp-spot { position: absolute; inset: 0; opacity: 0; background: rgba(42, 24, 16, .5); }
+.lp-spot { position: absolute; inset: 0; opacity: 0; background: rgba(28, 27, 25, .5); }
 .lp-spot.on { opacity: 1; }
 .lp-count { position: relative; font-variant-numeric: tabular-nums; }
 .lp-count-final { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .lp-steps { display: grid; gap: 14px; }
-.lp-steps li { display: grid; gap: 4px; padding: 14px 18px; border-radius: 14px; background: #fff6e4;
-  box-shadow: inset 4px 0 0 var(--lp-terracotta), 0 0 0 1px rgba(167, 120, 99, .3), 0 2px 8px rgba(87, 53, 43, .06); }
+.lp-steps li { display: grid; gap: 4px; padding: 14px 18px; border-radius: 14px; background: #fdfcf8;
+  box-shadow: inset 4px 0 0 var(--lp-terracotta), 0 0 0 1px rgba(128, 120, 108, .3), 0 2px 8px rgba(38, 36, 32, .06); }
 .lp-steps strong { font-size: 19px; line-height: 1.3; }
 .lp-steps li > span { font-size: 16px; line-height: 1.4; color: var(--lp-ink-soft); }
 /* one fact at a time: the moving story sets data-active as the scroll goes (no transition: it follows the scrub at once);
    wide screens with reduced motion use the step nearest the middle */
 .lp[data-mode="full"] .lp-steps li[data-active="false"] { opacity: .35; filter: blur(1.5px); }
 /* reduced motion: never dim text (contrast); the active step just gets a stronger bar */
-.lp-steps[data-io="true"] li[data-active="true"] { box-shadow: inset 8px 0 0 var(--lp-terracotta), 0 0 0 1px rgba(167, 120, 99, .3), 0 2px 8px rgba(87, 53, 43, .06); }
+.lp-steps[data-io="true"] li[data-active="true"] { box-shadow: inset 8px 0 0 var(--lp-terracotta), 0 0 0 1px rgba(128, 120, 108, .3), 0 2px 8px rgba(38, 36, 32, .06); }
 
 /* ---------- 3 · solution: the booth tablet is on ---------- */
 .lp-booth-screen { border-radius: 12%; transform: rotate(-4deg) skewX(-6deg); background: #fff3cf; box-shadow: 0 0 6px 2px rgba(255, 226, 150, .9), 0 0 18px 6px rgba(232, 184, 83, .55); opacity: 0; }
@@ -277,8 +277,8 @@ div.lp-how-step:hover { background: transparent; }
 .lp-how-words > span { font-size: 16px; line-height: 1.4; color: var(--lp-ink-soft); }
 /* each step's own screen: shown on phones and without JavaScript (the noscript rule), where the tablet gives way */
 .lp-how-shot { display: none; flex-direction: column; gap: 10px; padding: 0 0 12px 56px; }
-.lp-how-screen { container-type: inline-size; width: 100%; max-width: 340px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #fffaf0;
-  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .08), 0 6px 16px rgba(31, 27, 22, .1); }
+.lp-how-screen { container-type: inline-size; width: 100%; max-width: 340px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #fdfcf9;
+  box-shadow: 0 0 0 1px rgba(128, 120, 108, .35), 0 1px 2px rgba(31, 27, 22, .08), 0 6px 16px rgba(31, 27, 22, .1); }
 .lp-how-shot .lp-result { align-self: flex-start; max-width: 340px; font-size: 15px; }
 .lp-step { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 620px; justify-self: center; }
 /* one line of card, always the same room, so Back / Next never jump between steps */
@@ -315,13 +315,13 @@ div.lp-how-step:hover { background: transparent; }
 /* the app screens only the six steps show */
 .lp-rules { display: grid; gap: 2.5cqw; }
 .lp-rule { display: flex; align-items: center; justify-content: space-between; gap: 3cqw; padding: 2.5cqw 3cqw; border-radius: 3cqw; background: #fff;
-  box-shadow: inset .8cqw 0 0 var(--lp-cobalt), 0 0 0 .3cqw rgba(167, 120, 99, .3); }
+  box-shadow: inset .8cqw 0 0 var(--lp-cobalt), 0 0 0 .3cqw rgba(128, 120, 108, .3); }
 .lp-rule-q { min-width: 0; font-size: 4.6cqw; line-height: 1.25; }
 .lp-rule-a { flex: none; display: flex; align-items: center; gap: 1.5cqw; font-weight: 800; color: #2e6b3f; }
 .lp-tick { display: grid; place-items: center; width: 6cqw; height: 6cqw; border-radius: 50%; background: #2e6b3f; color: #fff; font-size: 3.8cqw; }
 /* the top half of the old certificate, the registration number marked */
 .lp-tab-paper { position: relative; display: block; flex: none; width: 64cqw; aspect-ratio: 2 / 1; align-self: center; overflow: hidden; border-radius: 1.5cqw;
-  box-shadow: 0 0 0 .3cqw rgba(167, 120, 99, .35); }
+  box-shadow: 0 0 0 .3cqw rgba(128, 120, 108, .35); }
 .lp-tab-paper img { display: block; width: 100%; aspect-ratio: 1; }
 .lp-tab-question .lp-tab-heard { margin-top: auto; }
 
@@ -335,8 +335,8 @@ div.lp-how-step:hover { background: transparent; }
 @media (max-width: 479.98px) { .lp-counter-desk { margin-top: -66%; } }
 /* the token as a paper card, sized in cqw of its box (in his hand, or flying) */
 .lp-token-rest, .lp-token-fly { container-type: inline-size; }
-.lp-token { display: flex; flex-direction: column; align-items: center; gap: 5cqw; padding: 9cqw 7cqw; border-radius: 7cqw; background: #fffaf0; color: var(--lp-ink);
-  box-shadow: 0 0 0 1px rgba(167, 120, 99, .4), 0 1px 2px rgba(31, 27, 22, .2), 0 6px 14px rgba(31, 27, 22, .18); }
+.lp-token { display: flex; flex-direction: column; align-items: center; gap: 5cqw; padding: 9cqw 7cqw; border-radius: 7cqw; background: #fdfcf9; color: var(--lp-ink);
+  box-shadow: 0 0 0 1px rgba(128, 120, 108, .4), 0 1px 2px rgba(31, 27, 22, .2), 0 6px 14px rgba(31, 27, 22, .18); }
 .lp-token-label { max-width: 100%; font-size: 8cqw; line-height: 1.2; font-weight: 700; color: var(--lp-ink-soft); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lp-token-n { display: flex; gap: 3cqw; }
 .lp-token-n span { display: grid; place-items: center; width: 18cqw; height: 24cqw; border-radius: 4cqw; background: var(--lp-cobalt); color: #fff; font-size: 15cqw; font-weight: 800; line-height: 1; }
@@ -345,14 +345,14 @@ div.lp-how-step:hover { background: transparent; }
 /* the counter desk as a browser window (DeskWindow): sized in cqw of its own width, never below a readable floor */
 .lp-dw { container-type: inline-size; width: 100%; }
 .lp-dw-in { overflow: hidden; border-radius: 12px; background: #fffdf8; color: var(--lp-ink); font-size: clamp(10px, 2cqw, 16px); line-height: 1.25;
-  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .1), 0 6px 14px rgba(31, 27, 22, .12), 0 22px 44px rgba(31, 27, 22, .18); }
-.lp-dw-bar { display: flex; align-items: center; gap: 1em; padding: .6em 1em; background: #efe3cc; border-bottom: 1px solid rgba(167, 120, 99, .35); }
+  box-shadow: 0 0 0 1px rgba(128, 120, 108, .35), 0 1px 2px rgba(31, 27, 22, .1), 0 6px 14px rgba(31, 27, 22, .12), 0 22px 44px rgba(31, 27, 22, .18); }
+.lp-dw-bar { display: flex; align-items: center; gap: 1em; padding: .6em 1em; background: #ece8e0; border-bottom: 1px solid rgba(128, 120, 108, .35); }
 .lp-dw-dots { display: flex; gap: .4em; }
-.lp-dw-dot { width: .7em; height: .7em; border-radius: 50%; background: #d9c6a6; }
+.lp-dw-dot { width: .7em; height: .7em; border-radius: 50%; background: #cfc9bf; }
 .lp-dw-dot:first-child { background: #d98b6e; }
 .lp-dw-title { flex: 1; min-width: 0; font-weight: 700; font-size: .92em; color: var(--lp-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lp-dw-search { display: flex; align-items: center; gap: .6em; margin: .9em 1em .2em; padding: .45em .8em; border-radius: 999px; background: #fff; color: var(--lp-ink-soft);
-  box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .45); }
+  box-shadow: inset 0 0 0 1px rgba(128, 120, 108, .45); }
 .lp-dw-search svg { flex: none; width: 1.1em; height: 1.1em; }
 .lp-dw-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font: inherit; font-weight: 800; letter-spacing: .12em; color: var(--lp-ink);
   font-variant-numeric: tabular-nums; outline: none; pointer-events: none; }
@@ -360,7 +360,7 @@ div.lp-how-step:hover { background: transparent; }
 .lp-dw-list { flex: none; width: 24%; display: flex; flex-direction: column; gap: .5em; }
 .lp-dw-list p { font-size: .85em; font-weight: 700; color: var(--lp-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lp-dw-list ol { display: grid; gap: .4em; font-weight: 800; font-variant-numeric: tabular-nums; }
-.lp-dw-list li { position: relative; padding: .45em .7em; border-radius: .5em; background: #f6ecd9; }
+.lp-dw-list li { position: relative; padding: .45em .7em; border-radius: .5em; background: #f2efe9; }
 .lp-dw-list li > span:last-child { position: relative; }
 /* the found token's row: a mustard wash behind its number (the moving story fades it in once the token is typed) */
 .lp-dw-hl { position: absolute; inset: 0; border-radius: inherit; background: var(--lp-mustard); box-shadow: 0 0 0 2px rgba(31, 27, 22, .08); }
@@ -369,12 +369,12 @@ div.lp-how-step:hover { background: transparent; }
 .lp-dw-form b { margin-right: .3em; padding: .1em .45em; border-radius: .35em; background: var(--lp-cobalt); color: #fff; font-variant-numeric: tabular-nums; }
 .lp-dw-detail ul { display: grid; gap: .4em; }
 .lp-dw-detail li { display: flex; align-items: center; justify-content: space-between; gap: .8em; padding: .45em .8em; border-radius: .5em; background: #fff;
-  box-shadow: inset .3em 0 0 var(--lp-cobalt), 0 0 0 1px rgba(167, 120, 99, .25); }
+  box-shadow: inset .3em 0 0 var(--lp-cobalt), 0 0 0 1px rgba(128, 120, 108, .25); }
 .lp-dw-detail li span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .lp-dw-detail li em { flex: none; font-style: normal; font-weight: 800; font-size: .88em; color: var(--lp-cobalt); }
-.lp-dw-detail li.alt { box-shadow: inset .3em 0 0 var(--lp-mustard), 0 0 0 1px rgba(167, 120, 99, .25); }
+.lp-dw-detail li.alt { box-shadow: inset .3em 0 0 var(--lp-mustard), 0 0 0 1px rgba(128, 120, 108, .25); }
 .lp-dw-detail li.alt em { color: var(--lp-ink-soft); }
-.lp-dw-detail li.missing { box-shadow: inset .3em 0 0 var(--lp-crimson), 0 0 0 1px rgba(167, 120, 99, .25); }
+.lp-dw-detail li.missing { box-shadow: inset .3em 0 0 var(--lp-crimson), 0 0 0 1px rgba(128, 120, 108, .25); }
 .lp-dw-detail li.missing em { color: var(--lp-crimson); }
 .lp-dw-btns { display: flex; justify-content: flex-end; gap: .6em; margin-top: .2em; }
 .lp-dw-btns span { padding: .45em 1.1em; border-radius: 999px; background: var(--lp-cobalt); color: #fff; font-weight: 700; font-size: .9em; }
@@ -396,9 +396,9 @@ div.lp-how-step:hover { background: transparent; }
    After the story stage, outside it (story.ts never touches it). Upright like the rest of the page. */
 .lp-assisted-media { display: flex; flex-direction: column; align-items: center; gap: 20px; }
 .lp-print { width: min(300px, 82%); margin: 0; padding: 10px 10px 14px; border-radius: 14px; background: #fff;
-  box-shadow: 0 0 0 1px rgba(167, 120, 99, .25), 0 1px 2px rgba(31, 27, 22, .08), 0 8px 20px rgba(31, 27, 22, .1), 0 22px 44px rgba(87, 53, 43, .12); }
+  box-shadow: 0 0 0 1px rgba(128, 120, 108, .25), 0 1px 2px rgba(31, 27, 22, .08), 0 8px 20px rgba(31, 27, 22, .1), 0 22px 44px rgba(38, 36, 32, .12); }
 .lp-print figcaption { margin-top: 12px; padding-inline: 4px; font-size: 16px; font-weight: 600; line-height: 1.35; color: var(--lp-ink); }
-.lp-clip { position: relative; aspect-ratio: 480 / 848; overflow: hidden; border-radius: 8px; background: #3b2318; }
+.lp-clip { position: relative; aspect-ratio: 480 / 848; overflow: hidden; border-radius: 8px; background: #262626; }
 .lp-clip video { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* the play button: large and in the middle over the poster; once playing, a small pause button in the corner */
 .lp-clip-btn { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 72px; height: 72px; margin: -36px 0 0 -36px; padding: 0;
@@ -406,21 +406,21 @@ div.lp-how-step:hover { background: transparent; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 2px rgba(31, 27, 22, .3), 0 4px 8px rgba(31, 27, 22, .2), 0 12px 24px rgba(31, 27, 22, .24);
   transition: transform .3s ease-out, background-color .3s; }
 .lp-clip-btn:hover { transform: translateY(-2px); background: var(--lp-cobalt-d); }
-.lp-clip[data-playing] .lp-clip-btn { left: auto; top: auto; right: 10px; bottom: 10px; width: 48px; height: 48px; margin: 0; background: rgba(59, 35, 24, .72); }
+.lp-clip[data-playing] .lp-clip-btn { left: auto; top: auto; right: 10px; bottom: 10px; width: 48px; height: 48px; margin: 0; background: rgba(30, 29, 27, .72); }
 .lp .lp-clip button:focus-visible { outline-color: var(--lp-cream); outline-offset: -6px; }
 /* the press clipping: a cream card with the page's hairline, the report, and its link */
-.lp-cutting { display: block; width: min(340px, 92%); padding: 10px 10px 4px; border-radius: 14px; background: #fff6e4; color: var(--lp-cobalt); text-decoration: none;
-  box-shadow: 0 0 0 1px rgba(167, 120, 99, .3), var(--lp-shadow); transition: transform .3s ease-out, box-shadow .3s ease-out; }
-.lp-cutting:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(167, 120, 99, .5), 0 14px 34px rgba(87, 53, 43, .18); }
+.lp-cutting { display: block; width: min(340px, 92%); padding: 10px 10px 4px; border-radius: 14px; background: #fdfcf8; color: var(--lp-cobalt); text-decoration: none;
+  box-shadow: 0 0 0 1px rgba(128, 120, 108, .3), var(--lp-shadow); transition: transform .3s ease-out, box-shadow .3s ease-out; }
+.lp-cutting:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(128, 120, 108, .5), 0 14px 34px rgba(38, 36, 32, .18); }
 .lp-cutting img { display: block; width: 100%; height: auto; border-radius: 6px; }
 .lp-cutting-link { display: flex; align-items: center; gap: .3em; min-height: 44px; padding-inline: 4px; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .lp-assisted-insight { display: flex; flex-direction: column; gap: 14px; max-width: 34rem; }
 .lp-assisted-insight h3 { color: var(--lp-terracotta); font-size: 22px; line-height: 1.25; }
 .lp-assisted-insight > p { font-size: 18px; line-height: 1.45; color: var(--lp-ink-soft); }
 /* where Form Mitra comes in: a cream strip with a mustard edge, like the facts in the problem scene */
-.lp .lp-assisted-fit { padding: 12px 16px 12px 22px; border-radius: 14px; background: #fff6e4; color: var(--lp-ink); font-weight: 700;
-  box-shadow: inset 6px 0 0 var(--lp-mustard), 0 0 0 1px rgba(167, 120, 99, .3); }
-.lp .lp-credit { padding-top: 12px; border-top: 1px solid rgba(167, 120, 99, .4); font-size: 15px; line-height: 1.5; }
+.lp .lp-assisted-fit { padding: 12px 16px 12px 22px; border-radius: 14px; background: #fdfcf8; color: var(--lp-ink); font-weight: 700;
+  box-shadow: inset 6px 0 0 var(--lp-mustard), 0 0 0 1px rgba(128, 120, 108, .3); }
+.lp .lp-credit { padding-top: 12px; border-top: 1px solid rgba(128, 120, 108, .4); font-size: 15px; line-height: 1.5; }
 .lp-credit em { font-style: normal; font-weight: 700; color: var(--lp-ink); }
 @media (min-width: 900px) {
   /* the clip and the clipping on the left, across both rows; the title and what it shows on the right */
@@ -437,16 +437,16 @@ div.lp-how-step:hover { background: transparent; }
 @media (min-width: 900px) { .lp-proof { display: flex; min-height: 0; padding-top: 96px; padding-bottom: 96px; } }
 .lp-cards { display: grid; gap: 20px; width: 100%; max-width: 1240px; }
 @media (min-width: 900px) { .lp-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.lp-card { padding: 24px; border-radius: var(--lp-radius); background: #fff6e4; box-shadow: 0 0 0 1px rgba(167, 120, 99, .3), var(--lp-shadow); display: grid; gap: 14px;
+.lp-card { padding: 24px; border-radius: var(--lp-radius); background: #fdfcf8; box-shadow: 0 0 0 1px rgba(128, 120, 108, .3), var(--lp-shadow); display: grid; gap: 14px;
   align-content: start; }
 .lp-card h3 { color: var(--lp-terracotta); font-size: 22px; }
 .lp-card ul { display: grid; gap: 10px; font-size: 17px; line-height: 1.4; }
 .lp-card li { padding-left: 18px; position: relative; }
 .lp-card li::before { content: ''; position: absolute; left: 0; top: .5em; width: 8px; height: 8px; border-radius: 50%; background: var(--lp-sepia); }
 /* the top bar's Services link lands here: clear of the fixed bar */
-.lp-services { scroll-margin-top: 84px; width: 100%; max-width: 1240px; display: grid; gap: 12px; padding: 18px 24px; border-radius: var(--lp-radius); box-shadow: inset 0 0 0 2px rgba(167, 120, 99, .4); }
+.lp-services { scroll-margin-top: 84px; width: 100%; max-width: 1240px; display: grid; gap: 12px; padding: 18px 24px; border-radius: var(--lp-radius); box-shadow: inset 0 0 0 2px rgba(128, 120, 108, .4); }
 .lp-services ul { display: flex; flex-wrap: wrap; gap: 8px; }
-.lp-services li { padding: 6px 12px; border-radius: 999px; font-size: 15px; color: var(--lp-ink-soft); box-shadow: inset 0 0 0 1px rgba(167, 120, 99, .5); }
+.lp-services li { padding: 6px 12px; border-radius: 999px; font-size: 15px; color: var(--lp-ink-soft); box-shadow: inset 0 0 0 1px rgba(128, 120, 108, .5); }
 .lp-services li.on { background: var(--lp-cobalt); color: #fff; box-shadow: none; font-weight: 700; }
 /* a row of four product screens: side by side on wide screens; on phones a sideways scroll that snaps to each screen */
 .lp-screens { width: 100%; max-width: 1240px; border-radius: var(--lp-radius); }
@@ -472,11 +472,11 @@ div.lp-how-step:hover { background: transparent; }
 .lp-rise[data-rise="wait"]:focus-within > *, .lp-rise[data-rise="wait"]:focus-within > ul > li { opacity: 1; translate: 0 0; }
 
 /* ---------- 8 · footer ---------- */
-.lp-footer { background: #e3a98a; }
+.lp-footer { background: var(--lp-cream); }
 .lp-links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 17px; font-weight: 700; }
 .lp-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lp-ink); text-decoration: underline; text-underline-offset: 3px; }
 .lp-links a:hover { color: var(--lp-cobalt-d); }
-.lp-dummy { font-size: 15px; color: var(--lp-ink); } /* ink, not ink-soft: ink-soft is 3.9:1 on the footer peach */
+.lp-dummy { font-size: 15px; color: var(--lp-ink); } /* ink, the strongest on the paper */
 /* the flipbook: a round book button; its note opens above the button row, from its left edge, so it stays on screen */
 .lp-footer .lp-ctas { position: relative; }
 .lp .lp-flip-btn { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; cursor: pointer;
@@ -484,7 +484,7 @@ div.lp-how-step:hover { background: transparent; }
 .lp .lp-flip-btn[aria-expanded="true"] { background: #f1cd7c; }
 .lp-flip-pop { position: absolute; z-index: 2; left: 0; bottom: calc(100% + 10px); width: max-content; max-width: min(18rem, 100%); padding: 10px 14px;
   border-radius: 12px; background: var(--lp-ink); color: var(--lp-cream); font-size: 15px; line-height: 1.35; font-weight: 600;
-  box-shadow: 0 6px 18px rgba(87, 53, 43, .25); }
+  box-shadow: 0 6px 18px rgba(38, 36, 32, .25); }
 .lp-flip-pop[hidden] { display: none; }
 @media (min-width: 900px) {
   .lp-footer { display: block; min-height: 100vh; min-height: 100svh; overflow: hidden; padding-top: 120px; }
@@ -520,11 +520,11 @@ div.lp-how-step:hover { background: transparent; }
    place in the same panel (one fades out before the other fades in) */
 .lp[data-mode="full"] .lp-problem .lp-copy, .lp[data-mode="full"] .lp-solution .lp-copy {
   position: absolute; z-index: 3; right: clamp(20px, 4vw, 64px); top: calc(var(--bar) + 12px + max(0px, (100vh - var(--bar) - 700px) / 2));
-  width: min(34rem, 38vw); gap: 16px; padding: clamp(20px, 2.2vw, 28px); border-radius: 18px; background: rgba(252, 236, 208, .95);
-  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .12); }
+  width: min(34rem, 38vw); gap: 16px; padding: clamp(20px, 2.2vw, 28px); border-radius: 18px; background: rgba(247, 245, 240, .95);
+  box-shadow: 0 0 0 1px rgba(128, 120, 108, .35), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .12); }
 
 /* 2 · the spotlight: a dark veil with a soft hole around her (her cut-out is drawn above it) */
-.lp[data-mode="full"] .lp-spot { background: radial-gradient(ellipse 13% 24% at 50% 75%, rgba(42, 24, 16, 0) 30%, rgb(42, 24, 16) 100%); }
+.lp[data-mode="full"] .lp-spot { background: radial-gradient(ellipse 13% 24% at 50% 75%, rgba(28, 27, 25, 0) 30%, rgb(28, 27, 25) 100%); }
 
 /* 3 · the wide hall: the painting covers the stage at scale 1; the story moves it like a camera (origin top left) */
 .lp[data-mode="full"] .lp-wide { display: block; position: absolute; inset: 0; z-index: 1; overflow: hidden; container-type: size; }
@@ -581,7 +581,7 @@ div.lp-how-step:hover { background: transparent; }
   top: clamp(100cqh - .75 * var(--fw), 80px - .15 * var(--fw), 0px); }
 .lp[data-mode="full"] .lp-token-rest { opacity: 0; } /* the flying card lands here and stays */
 .lp[data-mode="full"] .lp-token-fly { display: block; position: absolute; left: 0; top: 0; z-index: 8; width: 160px; } /* FLY_W in story.ts */
-.lp[data-mode="full"] .lp-token-fly .lp-token { box-shadow: 0 0 0 1px rgba(167, 120, 99, .4), 0 2px 4px rgba(31, 27, 22, .2), 0 10px 24px rgba(31, 27, 22, .25); }
+.lp[data-mode="full"] .lp-token-fly .lp-token { box-shadow: 0 0 0 1px rgba(128, 120, 108, .4), 0 2px 4px rgba(31, 27, 22, .2), 0 10px 24px rgba(31, 27, 22, .25); }
 .lp[data-mode="full"] .lp-counter-desk { position: absolute; z-index: 2; right: clamp(20px, 4vw, 64px); top: calc(var(--bar) + 20px); width: min(820px, 56vw); margin: 0; }
 /* the panel covers the drawn monitor (its screen would read as a blank one beside the window): the monitor is at
    4.4-31.2% x, 50.8-78.3% y of the painting, and the painting is --fw wide (3:4 tall) from --ftop (as .lp-frame above), so
@@ -591,7 +591,7 @@ div.lp-how-step:hover { background: transparent; }
   position: absolute; z-index: 3; left: var(--left); bottom: var(--bottom); justify-content: center;
   width: max(min(26rem, 34vw), .325 * var(--fw) - var(--left)); min-height: calc(100cqh - var(--bottom) - var(--ftop) - .375 * var(--fw));
   gap: 12px; padding: clamp(18px, 2vw, 28px); border-radius: 18px; background: var(--lp-cream);
-  box-shadow: 0 0 0 1px rgba(167, 120, 99, .35), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .12); }
+  box-shadow: 0 0 0 1px rgba(128, 120, 108, .35), 0 1px 2px rgba(31, 27, 22, .06), 0 4px 10px rgba(31, 27, 22, .06), 0 14px 32px rgba(31, 27, 22, .12); }
 .lp[data-mode="full"] .lp-counter h2 { font-size: clamp(26px, 2.4vw, 40px); }
 .lp[data-mode="full"] .lp-counter .lp-lead { font-size: clamp(16.5px, 1.15vw, 20px); line-height: 1.4; }
 .lp[data-mode="full"] .lp-counter .lp-points { font-size: clamp(15.5px, 1.05vw, 18px); gap: 6px; }
@@ -603,7 +603,7 @@ div.lp-how-step:hover { background: transparent; }
 
 /* the footer's marquee: the name in three scripts, outlined, scrolling slowly; two equal halves make the loop seamless */
 /* restrained: a cream band, thin sepia rules, letters outlined in soft ink */
-.lp-marquee { overflow: hidden; border-block: 1px solid rgba(167, 120, 99, .55); background: var(--lp-cream); padding: 16px 0 8px; } /* room above for the Gujarati and Devanagari vowel signs */
+.lp-marquee { overflow: hidden; border-block: 1px solid rgba(128, 120, 108, .55); background: var(--lp-cream); padding: 16px 0 8px; } /* room above for the Gujarati and Devanagari vowel signs */
 .lp-marquee-track { display: flex; width: max-content; animation: lp-marquee 30s linear infinite; }
 .lp-marquee-half { display: flex; flex: none; }
 /* outlined: a 2 px stroke painted under a fill in the band's colour, so a thin 1 px line shows outside each letter and
@@ -636,4 +636,219 @@ div.lp-how-step:hover { background: transparent; }
   .lp-rise > *, .lp-rise > ul > li { transition: none; }
   .lp-clip-btn, .lp-cutting { transition: none; }
   .lp-clip-btn:hover, .lp-cutting:hover { transform: none; }
+}
+
+/* ---------- 1 · hero, pen-and-ink: the place is an etching on cream paper (components/landing/ink/HeroInk.tsx) ----------
+   Mitra stays in full colour; the drawing fades out from the top-right corner into the paper. Each piece is its own
+   layer: it drifts with the pointer by its depth (--d), and the tree, pigeons and rickshaw react when touched. */
+.lp-hero { background-color: var(--paper);
+  /* paper grain: a tiny noise tile, painted once */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .19 0 0 0 0 .17 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.lp-hero .lp-view { background: transparent; }
+.ink { position: absolute; inset: 0; --mx: 0; --my: 0; }
+.ink-fade { position: absolute; inset: 0;
+  /* the drawing dissolves at every edge into the paper (an uneven, blurred panel: public/landing/ink-fade.svg) */
+  -webkit-mask: url('/landing/ink-fade.svg') 0 0 / 100% 100% no-repeat;
+  mask: url('/landing/ink-fade.svg') 0 0 / 100% 100% no-repeat; }
+.ink-layer { position: absolute; inset: 0; will-change: transform;
+  transform: translate3d(calc(var(--mx) * var(--d) * -1.1%), calc(var(--my) * var(--d) * -1.1%), 0); }
+.ink-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ink path:not([fill]) { fill: none; stroke: var(--lp-ink); stroke-linecap: round; stroke-linejoin: round; }
+.ink .ink-solid { stroke-width: 1.4; }
+.ink .ink-solid.thin { stroke-width: 1; }
+.ink .ink-stone { stroke-width: .6; opacity: .45; }
+.ink .ink-far path:not([fill]) { stroke-width: .8; }
+.ink .ink-far path { opacity: .55; }
+.ink .ink-thin { stroke-width: .7; opacity: .5; }
+.ink .ink-hatch { stroke-width: .7; opacity: .85; }
+.ink .ink-hatch.soft { opacity: .5; }
+.ink-wash { mix-blend-mode: multiply; }
+
+/* the drawing draws itself: outlines first, then hatching, then the colour washes */
+/* at rest (the server markup, reduced motion) the drawing is whole; .ink-wait (set by script just before) holds it
+   blank, and .ink-play draws it in: the hero at once, the other scenes as they come into view */
+.ink-out { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+.ink-wash:not([opacity]) { opacity: .5; }
+.ink-wait .ink-out { stroke-dashoffset: 1; }
+.ink-wait .ink-fadein, .ink-wait .ink-wash, .ink-wait .ink-fill { opacity: 0; }
+.ink-play .ink-fill { opacity: 0; animation: ink-in .9s ease-out calc(var(--dl, 0s) * .6) forwards; }
+.ink-play .ink-out { animation: ink-draw 1.5s cubic-bezier(.4, 0, .2, 1) calc(var(--dl, 0s) * .6) both; }
+.ink-play .ink-fadein { opacity: 0; animation: ink-in 1.2s ease-in-out calc(var(--dl, 1.6s) * .6) forwards; }
+.ink-play .ink-wash { animation: ink-wash 1.2s ease-in-out calc(var(--dl, 2.4s) * .6) both; }
+@keyframes ink-draw { from { stroke-dashoffset: 1; } }
+@keyframes ink-in { to { opacity: 1; } }
+@keyframes ink-wash { from { opacity: 0; } }
+
+/* pigeons: perched; on .ink-fly they take off, wheel away over the roof and come back */
+.ink-bird .sit { stroke-width: 1.1; fill: var(--paper) !important; stroke: var(--lp-ink) !important; transition: opacity .2s; }
+.ink-bird .fly { opacity: 0; }
+.ink-bird .wing { stroke-width: 1.4; transform-box: fill-box; transform-origin: 50% 100%; animation: ink-flap .24s steps(3) infinite alternate; }
+.ink-fly .ink-bird .sit { opacity: 0; transition: none; }
+.ink-fly .ink-bird .fly { animation: ink-fly 7.2s ease-in-out var(--bd) both; }
+@keyframes ink-flap { to { transform: scaleY(-.5); } }
+@keyframes ink-fly {
+  0% { opacity: 1; transform: translate(0, 0); }
+  36% { opacity: 1; transform: translate(var(--fx), var(--fy)); }
+  40%, 58% { opacity: 0; transform: translate(var(--fx), var(--fy)); }
+  60% { opacity: 0; transform: translate(calc(var(--fx) * -.6), var(--fy)); }
+  66% { opacity: 1; }
+  100% { opacity: 1; transform: translate(0, 0); } }
+
+/* the tree: each cluster of leaves sways on its own; on .ink-rustle they shake and three leaves fall */
+.ink-cluster { transform-box: fill-box; animation: ink-sway var(--sd, 6s) ease-in-out infinite alternate; }
+.ink-rustle .ink-cluster { animation: ink-rustle .32s ease-in-out 7 alternate; }
+@keyframes ink-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.6deg); } }
+@keyframes ink-rustle { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+.ink-fall { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+.ink-rustle .ink-fall { animation: ink-fall 2.6s ease-in var(--fd) both; }
+@keyframes ink-fall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  35% { transform: translate(-34px, 120px) rotate(110deg); }
+  70% { opacity: 1; transform: translate(10px, 250px) rotate(220deg); }
+  100% { opacity: 0; transform: translate(-20px, 360px) rotate(330deg); } }
+
+/* passers-by: walk across in front of the arcade, legs swinging */
+.ink-walk-r { animation: ink-walk-r 34s linear infinite; }
+.ink-walk-l { animation: ink-walk-l 40s linear -14s infinite; }
+@keyframes ink-walk-r { 0% { opacity: 0; transform: translateX(0); } 6%, 92% { opacity: 1; } 100% { opacity: 0; transform: translateX(420px); } }
+@keyframes ink-walk-l { 0% { opacity: 0; transform: translateX(0); } 6%, 92% { opacity: 1; } 100% { opacity: 0; transform: translateX(-440px); } }
+.ink-bob { animation: ink-bob .28s ease-in-out infinite alternate; }
+@keyframes ink-bob { to { translate: 0 -1.4px; } }
+.ink-leg { transform-box: fill-box; transform-origin: 50% 0; animation: ink-step .56s steps(4) infinite alternate; }
+.ink-leg.b { animation-delay: -.56s; }
+@keyframes ink-step { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+
+/* the rickshaw: on .ink-honk it shudders, beeps and puffs */
+.ink-wheel { transform-box: fill-box; transform-origin: 50% 50%; }
+.ink-honk .ink-rick { animation: ink-shudder .07s linear 16 alternate; }
+.ink-honk .ink-wheel { animation: ink-roll 1.2s ease-out; }
+@keyframes ink-shudder { from { transform: translate(0, 0); } to { transform: translate(-1px, -2px); } }
+@keyframes ink-roll { to { transform: rotate(-80deg); } }
+.ink .ink-beep { stroke-width: 1.3; opacity: 0; }
+.ink-honk .ink-beep { animation: ink-beep 1.1s ease-out; }
+@keyframes ink-beep { 0%, 100% { opacity: 0; } 15%, 60% { opacity: 1; } }
+.ink-puff { fill: var(--paper); stroke: var(--lp-ink); stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+.ink-honk .ink-puff { animation: ink-puff 1.5s ease-out var(--pd) both; }
+@keyframes ink-puff { 0% { opacity: .9; transform: translate(0, 0) scale(.4); } 100% { opacity: 0; transform: translate(34px, -46px) scale(1.7); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ink * { animation: none !important; }
+  .ink-layer { transform: none; }
+  .ink-out, .ink-wait .ink-out { stroke-dashoffset: 0; }
+  .ink-fadein, .ink-wait .ink-fadein, .ink-wait .ink-fill { opacity: 1; }
+  .ink-wait .ink-wash:not([opacity]) { opacity: .5; }
+}
+
+/* the pennant flutters, the kite rides the wind, the cyclist crosses (moved in drawn frames: steps) */
+.ink-flag { transform-box: fill-box; transform-origin: 0 50%; animation: ink-flag 1.1s steps(5) infinite alternate; }
+@keyframes ink-flag { from { transform: skewY(-6deg) scaleX(.86); } to { transform: skewY(5deg) scaleX(1); } }
+.ink-kite { transform-box: fill-box; transform-origin: 50% 100%; animation: ink-kite 4.6s ease-in-out infinite alternate; }
+@keyframes ink-kite { 0% { transform: translate(0, 0) rotate(-7deg); } 50% { transform: translate(10px, -6px) rotate(4deg); } 100% { transform: translate(-6px, 4px) rotate(9deg); } }
+.ink-ride { animation: ink-ride 26s linear -9s infinite; }
+@keyframes ink-ride { 0% { opacity: 0; transform: translateX(0); } 5%, 93% { opacity: 1; } 100% { opacity: 0; transform: translateX(560px); } }
+.ink-wheel.spin { animation: ink-spin .9s steps(6) infinite; }
+@keyframes ink-spin { to { transform: rotate(360deg); } }
+
+/* hero palette: light beige paper, charcoal text and buttons (the top bar follows, as it sits on the hero) */
+.lp-hero, .lp-bar { --paper: #f7f5f0; --lp-ink: #262626; --lp-ink-soft: #55524c; --btn: #2f62a0; --btn-hover: #2d5686; --btn-line: #2d5686; }
+/* buttons: the icon's cobalt, a touch brighter at rest (5.7:1 with the paper-white label; hover is the icon's own #2d5686, 6.9:1) */
+.lp-hero { color: var(--lp-ink); }
+.lp-hero .lp-btn-1, .lp-bar .lp-btn-1 { background: var(--btn); color: #f7f5f0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 1px 2px rgba(23, 45, 74, .25), 0 6px 14px rgba(23, 45, 74, .16); }
+.lp-hero .lp-btn-1:hover, .lp-bar .lp-btn-1:hover { background: var(--btn-hover); box-shadow: 0 2px 4px rgba(0, 0, 0, .2), 0 10px 22px rgba(0, 0, 0, .14); }
+.lp-hero .lp-btn-2, .lp-bar .lp-btn-2 { background: rgba(255, 255, 255, .55); color: var(--btn-line); box-shadow: inset 0 0 0 1.5px var(--btn-line); }
+.lp-hero .lp-btn-2:hover, .lp-bar .lp-btn-2:hover { background: #fff; color: var(--btn-hover); box-shadow: inset 0 0 0 1.5px var(--btn-hover), 0 6px 14px rgba(0, 0, 0, .08); }
+.lp-hero a:focus-visible, .lp-bar a:focus-visible, .lp-bar button:focus-visible { outline-color: #262626; }
+.lp-bar.solid { background: rgba(247, 245, 240, .86); box-shadow: 0 1px 0 rgba(38, 38, 38, .12); }
+.lp-bar .lp-langs { background: rgba(255, 255, 255, .6); box-shadow: inset 0 0 0 1px rgba(38, 38, 38, .2); }
+.lp-bar .lp-langs button:hover { background: #fff; }
+.lp-bar .lp-nav a:hover { background: rgba(255, 255, 255, .7); }
+.lp-bar .lp-nav a[aria-current="true"] { color: #262626; box-shadow: inset 0 -2px 0 #262626; }
+.lp-bar .lp-progress { background: #262626; }
+/* the copy sits straight on the paper (no box), centred in the screen's height below the bar */
+@media (min-width: 900px) {
+  .lp-hero { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding-top: 88px; padding-bottom: 40px; }
+  .lp-hero .lp-copy { background: none; box-shadow: none; padding: 0 0 0 clamp(0px, 2vw, 28px); }
+}
+.lp-bar .lp-langs button[aria-pressed="true"] { background: #45423d; }
+
+/* the intro: the place sketches itself in (about 2.2 s), then Mitra and the tablet arrive softly, and the tablet's
+   conversation starts from its greeting (its loop waits for them: --intro) */
+.lp-hero { --intro: 2.2s; }
+.lp-hero .lp-enter { animation: lp-enter 1.2s cubic-bezier(.22, .8, .3, 1) var(--intro) both; }
+.lp-hero .lp-bob.lp-enter { animation: lp-enter 1.2s cubic-bezier(.22, .8, .3, 1) var(--intro) both, lp-bob 5s ease-in-out calc(var(--intro) + 1.2s) infinite alternate; }
+@keyframes lp-enter { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.lp-hero .lp-loop-a, .lp-hero .lp-loop-heard, .lp-hero .lp-loop-reply, .lp-hero .lp-hero-cards > div, .lp-hero .lp-loop-mic::before { animation-delay: calc(var(--intro) + .8s); }
+.lp-hero .lp-loop-mic::after { animation-delay: calc(var(--intro) + 1.25s); }
+/* while the loop waits, hold its first frame (the greeting), not the resting heard-and-reply frame */
+.lp-hero .lp-loop-heard, .lp-hero .lp-loop-reply { animation-fill-mode: backwards; }
+.lp-hero .lp-loop-greet span { animation-delay: calc(var(--intro) + .8s + var(--i) * .14s); }
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero .lp-enter, .lp-hero .lp-bob.lp-enter { animation: none; }
+}
+
+/* ---------- 2–7 · the other scenes in pen and ink (components/landing/ink/*), same frames, same story ----------
+   Each drawing mounts as its frame nears (InkSlot); without script the painting shows. People and things that are
+   not the subject are ink; Mitra, the woman, the clerk and the screens stay in colour. */
+.ink-slot { position: absolute; inset: 0; }
+/* opaque paper, as the paintings were, so a scene covers the one before it in the story (the desk in front of the
+   clerk stays clear) */
+.ink-slot.lp-bg:not(.ink-front-slot) { background: var(--lp-cream); }
+.ink-slot > noscript { display: contents; }
+.ink-frame .ink-fade {
+  -webkit-mask: url('/landing/ink-fade-frame.svg') 0 0 / 100% 100% no-repeat;
+  mask: url('/landing/ink-fade-frame.svg') 0 0 / 100% 100% no-repeat; }
+.ink-front .ink-fade, .ink-inside .ink-fade { -webkit-mask: none; mask: none; }
+.ink .ink-filled { stroke: var(--lp-ink); stroke-linejoin: round; }
+.ink .ink-red { stroke: #a3312a; }
+/* the frames rest on the paper: no card, no shadow */
+.lp-problem .lp-view, .lp-solution .lp-view, .lp-counter .lp-view, .lp-footer .lp-view { background: var(--lp-cream); box-shadow: none; }
+.lp-inhand-bg { background: var(--lp-cream); }
+.ink-clerk { pointer-events: none; }
+
+/* people breathe: a small sway from the feet; touched (ink-hot) they look up with a little lift */
+.ink-person { transform-box: fill-box; transform-origin: 50% 100%; }
+.ink-person.idle { animation: ink-idle var(--id, 4s) ease-in-out var(--idl, 0s) infinite alternate; }
+.ink-person.ink-hot { animation: ink-hop .7s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes ink-idle { from { transform: rotate(-.6deg) scaleY(1); } to { transform: rotate(.7deg) scaleY(1.006); } }
+@keyframes ink-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-3%) rotate(-1.5deg); } }
+.ink-person .ink-sheet { transform-box: fill-box; transform-origin: 30% 90%; animation: ink-sheet 3.4s ease-in-out infinite alternate; }
+@keyframes ink-sheet { to { transform: rotate(-5deg); } }
+
+/* ceiling fans turn; touched, faster */
+.ink-fan-spin { transform-box: fill-box; transform-origin: 50% 50%; animation: ink-spin 2.4s linear infinite; }
+.ink-fan.ink-hot .ink-fan-spin { animation-duration: .5s; }
+/* the clock keeps time; touched, its hands spin round */
+.ink-clock [class^="ink-hand"] { transform-box: fill-box; transform-origin: 50% 50%; }
+.ink-hand-s { animation: ink-spin 60s steps(60) infinite; }
+.ink-hand-m { animation: ink-spin 3600s linear -1300s infinite; }
+.ink-hand-h { animation: ink-spin 43200s linear -9000s infinite; }
+.ink-clock.ink-hot .ink-hand-m { animation: ink-spin 1.4s cubic-bezier(.5, 0, .2, 1); }
+.ink-clock.ink-hot .ink-hand-h { animation: ink-spin 1.4s cubic-bezier(.5, 0, .2, 1) reverse; }
+
+/* the booth: the plant sways, the canopy's fringe lifts in a draught, sunbeams breathe */
+.ink-plant { transform-box: fill-box; transform-origin: 50% 100%; animation: ink-sway 5.5s ease-in-out infinite alternate; }
+.ink-plant.ink-hot { animation: ink-rustle .3s ease-in-out 6 alternate; }
+.ink-canopy { transform-box: fill-box; transform-origin: 50% 0; }
+.ink-canopy.ink-hot { animation: ink-lift 1.8s ease-in-out; }
+@keyframes ink-lift { 30% { transform: skewX(-1.2deg) scaleY(1.012); } 65% { transform: skewX(.8deg); } }
+.ink-beam { animation: ink-beam 7s ease-in-out infinite alternate; }
+@keyframes ink-beam { from { opacity: .55; } to { opacity: 1; } }
+
+/* the clerk's desk: the bell rings, the lamp flickers, the papers lift */
+.ink-bell { transform-box: fill-box; transform-origin: 50% 100%; }
+.ink .ink-ding { opacity: 0; }
+.ink-ring .ink-bell { animation: ink-shudder .06s linear 10 alternate; }
+.ink-ring .ink-ding { animation: ink-beep 1.1s ease-out; }
+.ink-flicker .ink-lamp { animation: ink-flicker 1.4s steps(1); }
+@keyframes ink-flicker { 0%, 100% { opacity: 1; } 12%, 30% { opacity: .55; } 20%, 44% { opacity: 1; } 38% { opacity: .7; } }
+.ink-papers { transform-box: fill-box; transform-origin: 0 100%; }
+.ink-riffle .ink-papers { animation: ink-lift 1.3s ease-in-out; }
+
+/* the footer: the drawing at dusk, and birds going home across it */
+.ink-flock { animation: ink-flock 22s linear infinite; }
+@keyframes ink-flock { 0% { opacity: 0; transform: translate(0, 0); } 8%, 88% { opacity: 1; } 100% { opacity: 0; transform: translate(-760px, 70px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-person, .ink-plant, .ink-canopy, .ink-bell, .ink-papers, .ink-flock { animation: none !important; }
 }
