@@ -42,14 +42,12 @@
   "gates": [
     {
       "id": "property_here",
-      "type": "yes_no",
       "askKey": "gate.water.in_city",
       "pass": true,
       "failKey": "gate.water.in_city.fail"
     },
     {
       "id": "tax_paid",
-      "type": "yes_no",
       "askKey": "gate.water.tax_paid",
       "pass": true,
       "failKey": "gate.water.tax_paid.fail"
@@ -175,7 +173,6 @@
       "whyKey": "help.why.water_owner",
       "whatKey": "help.what.water_owner",
       "whereKey": "help.where.water_owner",
-      "spell": true,
       "where": {
         "doc": "property_tax_bill",
         "box": [4.8, 24.6, 47.2, 4.2],
@@ -208,7 +205,6 @@
       "whyKey": "help.why.water_plumber",
       "whatKey": "help.what.water_plumber",
       "whereKey": "help.where.water_plumber",
-      "spell": true,
       "where": {
         "doc": "water_plumber_form",
         "box": [4, 78.5, 92, 5.1]

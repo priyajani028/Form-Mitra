@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOGUE, getSkill, routeRequest } from '../lib/skills';
+import { CATALOGUE, routeRequest } from '../lib/catalogue';
+import { getSkill } from '../lib/skills';
 import { localInterpret } from '../lib/intents';
 import { kbAnswer } from '../lib/kb';
 import { hasPicture } from '../lib/pictures';

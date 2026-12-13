@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { docsFromText, localInterpret } from '../lib/intents';
 import { checklist, currentField, expectsYesNo, newSession, qrPayload, skillOf, step } from '../lib/engine';
-import { CATALOGUE, getSkill, routeRequest, type CatalogueEntry } from '../lib/skills';
+import { CATALOGUE, routeRequest, type CatalogueEntry } from '../lib/catalogue';
+import { getSkill } from '../lib/skills';
 import { getPicture, pictureOf } from '../lib/pictures';
 import { t } from '../lib/i18n';
 import type { Lang, Out, Session } from '../lib/types';

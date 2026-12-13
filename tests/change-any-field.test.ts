@@ -64,7 +64,7 @@ describe('change the surname at any time, and come back to where you were', () =
         const back = say(o.session, YES[lang]);
         expect(back.session.answers.correct_name).toMatchObject({ value: SHAH[lang], confirmed: true });
         expect(keys(back)).toEqual(['change.back', 'field.dob.ask']);
-        expect(back.session).toMatchObject({ step: 'FIELDS', awaiting: 'value', editing: false, edit: null });
+        expect(back.session).toMatchObject({ step: 'FIELDS', awaiting: 'value', edit: null });
         expect(fieldId(back.session)).toBe('dob');
       });
     }

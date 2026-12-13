@@ -4,8 +4,23 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import gu from '../i18n/gu.json';
 import hi from '../i18n/hi.json';
 import en from '../i18n/en.json';
-import { CATALOGUE, CATEGORIES, OFFICES, SKILLS, getSkill, matchSkill, officeKey, pickFromChoices, routeRequest } from '../lib/skills';
-import { HISTORY_KEY, catalogueView, categoryInHistory, groupCatalogue, isSearch, searchCatalogue, withCategory } from '../lib/catalogue';
+import { SKILLS, getSkill } from '../lib/skills';
+import {
+  CATALOGUE,
+  CATEGORIES,
+  HISTORY_KEY,
+  OFFICES,
+  catalogueView,
+  categoryInHistory,
+  groupCatalogue,
+  isSearch,
+  matchSkill,
+  officeKey,
+  pickFromChoices,
+  routeRequest,
+  searchCatalogue,
+  withCategory,
+} from '../lib/catalogue';
 import Catalogue, { CATEGORY_ICONS } from '../components/Catalogue';
 import { localInterpret } from '../lib/intents';
 import { buildSystemPrompt } from '../lib/adapters/prompt';
@@ -13,7 +28,7 @@ import { sanitize } from '../lib/adapters/sanitize';
 import { expectsYesNo, newSession, promptFor, skillOf, step } from '../lib/engine';
 import { t } from '../lib/i18n';
 import type { Lang, Out, Session } from '../lib/types';
-import type { CatalogueEntry } from '../lib/skills';
+import type { CatalogueEntry } from '../lib/catalogue';
 
 const dicts = { gu, hi, en } as unknown as Record<Lang, Record<string, unknown>>;
 const LANGS: Lang[] = ['gu', 'hi', 'en'];

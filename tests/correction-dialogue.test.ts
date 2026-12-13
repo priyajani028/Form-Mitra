@@ -270,7 +270,7 @@ describe('conversation: "change ..." while a value is read back', () => {
     const at = say(atName('en'), RMP).session;
     const o = say(at, 'change the surname to Shah');
     expect(texts(o)).toBe('Got it, S-H-A-H. Let me read it once more. Rudra Mahendrabhai Shah. Correct?');
-    expect(o.session).toMatchObject({ awaiting: 'confirm', pendingLatin: 'RUDRA MAHENDRABHAI SHAH', editing: false });
+    expect(o.session).toMatchObject({ awaiting: 'confirm', pendingLatin: 'RUDRA MAHENDRABHAI SHAH' });
     expect(o.session.answers.correct_name).toBeUndefined();
     expect(say(at, 'fix the spelling to Rudraa').session.pendingLatin).toBe('RUDRAA MAHENDRABHAI PATEL');
     expect(texts(say(at, 'change the name'))).toBe('Which part is wrong? Say it or tap it.');
@@ -299,14 +299,14 @@ describe('conversation: "change ..." while a value is read back', () => {
     const at = say(atName('en'), RMP).session;
     const o = say(at, 'change the date of birth');
     const dob = skillOf(at)!.fields.findIndex((f) => f.type === 'date');
-    expect(o.session).toMatchObject({ fieldIdx: dob, awaiting: 'value', pending: null, editing: true });
+    expect(o.session).toMatchObject({ fieldIdx: dob, awaiting: 'value', pending: null, edit: { field: skillOf(at)!.fields[dob].id } });
     expect(step(at, { intent: 'change', text: '', field: 'dob' }).session.fieldIdx).toBe(dob);
   });
 
   it('corrects other kinds of value the same way', () => {
     const date = say(atField('en', 'date'), '15 August 2019').session;
     expect(say(date, 'change it to the 16th').session.pending).toBe('2019-08-16');
-    expect(say(date, 'change the date to 16 September 2019').session).toMatchObject({ pending: '2019-09-16', awaiting: 'confirm', editing: false });
+    expect(say(date, 'change the date to 16 September 2019').session).toMatchObject({ pending: '2019-09-16', awaiting: 'confirm' });
     const regno = say(atField('en', 'regno'), 'B 2019 04821').session;
     expect(say(regno, 'change it to B 2019 04812').session.pending).toBe('B/2019/04812');
   });

@@ -1,18 +1,44 @@
+/**
+ * Prepared answers: the questions a person may ask at any moment ("what papers do I need?", "how long does it take?"), each
+ * answered by fixed text in i18n/ (faq.*), never written by a model.
+ *
+ * - The lists: every answer (FAQ_IDS), what each is about for a model's instruction, which a model may reword
+ *   (CITABLE_FAQ), and which are said exactly as written (the counter's, the check-ins, off the forms).
+ * - Choosing one: faqTopic by its words, matchFaq for a whole sentence (a check-in, a topic, else off the forms or unknown).
+ * - Saying one: faqSays fills the answer in for the form being asked about.
+ * Whether a sentence asks is in lib/asking.ts; the off-topic words are in lib/offtopic.ts.
+ */
 import type { FaqId, Lang, Say, Skill } from './types';
 import { t } from './i18n';
-import { READY_SKILLS, catalogueEntry, officeKey } from './skills';
+import { READY_SKILLS } from './skills';
+import { catalogueEntry, officeKey } from './catalogue';
 import { checkIn } from './checkin';
+import { hears, looksLikeQuestion, tokensOf } from './asking';
+import { offTopicHits } from './offtopic';
+
+// TEMP re-export: callers move in the cross-area pass
+export { askingParts, asksInWords, looksLikeQuestion, sentenceParts } from './asking';
+// TEMP re-export: callers move in the cross-area pass
+export { asksFor, LIKING_SAID, OFF_TOPIC_NAMES, offTopicHits } from './offtopic';
+
+/**
+ * Check-ins said to Mitra herself (lib/checkin.ts): a short, fixed reply, then the question that was waiting again. Said
+ * exactly as written, like the counter's answers, so the line is always the same (and its audio can be kept), and never
+ * offered to a model to reword. CheckInId (lib/types.ts) is one of these.
+ */
+export const CHECKIN_FAQ = ['hear_me', 'cant_hear', 'are_you_there', 'hello', 'understood', 'thanks', 'your_name', 'how_are_you', 'wait'] as const;
 
 /**
  * Questions a person may ask at any moment, each with a prepared answer in i18n/ (faq.*). The answers are never written by
  * a model: a model (or the word lists below) only chooses which one fits, and may reword only the CITABLE_FAQ ones.
+ * FaqId (lib/types.ts) is one of these. The order is the order the model's instruction lists them in.
  */
-export const FAQ_IDS: FaqId[] = [
+export const FAQ_IDS = [
   'docs', 'eligibility', 'next', 'privacy', 'official', 'services', 'capability', 'how', 'mistake',
   'fees', 'time', 'hours', 'place', 'status', 'online', 'proxy', 'unknown', 'off_topic',
-  'hear_me', 'cant_hear', 'are_you_there', 'hello', 'understood', 'thanks', 'your_name', 'how_are_you', 'wait',
-];
-export const isFaqId = (v: unknown): v is FaqId => typeof v === 'string' && (FAQ_IDS as string[]).includes(v);
+  ...CHECKIN_FAQ,
+] as const;
+export const isFaqId = (v: unknown): v is FaqId => typeof v === 'string' && (FAQ_IDS as readonly string[]).includes(v);
 
 /** What each prepared answer is about, in plain words for a model's instruction (lib/adapters/prompt.ts). */
 export const FAQ_MEANING: Record<FaqId, string> = {
@@ -45,7 +71,7 @@ export const FAQ_MEANING: Record<FaqId, string> = {
   wait: 'they ask Mitra to wait a moment ("ek minute", "ruko", "one second")',
 };
 
-/** Prepared answers about the form or this app, which a model may reword into a shorter answer (design D7). */
+/** Prepared answers about the form or this app, which a model may reword into a shorter answer. */
 export const CITABLE_FAQ: FaqId[] = ['docs', 'eligibility', 'next', 'privacy', 'official', 'capability', 'how', 'mistake'];
 
 /**
@@ -55,13 +81,8 @@ export const CITABLE_FAQ: FaqId[] = ['docs', 'eligibility', 'next', 'privacy', '
  */
 export const COUNTER_FAQ: FaqId[] = ['fees', 'time', 'hours', 'place', 'status', 'online', 'proxy', 'unknown'];
 
-/**
- * Check-ins said to Mitra herself (lib/checkin.ts): a short, fixed reply, then the question that was waiting again. Said
- * exactly as written, like the counter's answers, so the line is always the same (and its audio can be kept), and never
- * offered to a model to reword.
- */
-export const CHECKIN_FAQ: FaqId[] = ['hear_me', 'cant_hear', 'are_you_there', 'hello', 'understood', 'thanks', 'your_name', 'how_are_you', 'wait'];
-export const isCheckIn = (id: FaqId | '' | undefined): boolean => !!id && CHECKIN_FAQ.includes(id);
+const isCheckInId = (id: FaqId): boolean => (CHECKIN_FAQ as readonly FaqId[]).includes(id);
+export const isCheckIn = (id: FaqId | '' | undefined): boolean => !!id && isCheckInId(id);
 
 /**
  * A sentence about something other than the forms here ("what is the weather today?", "tell me a joke", "I like mangoes"):
@@ -70,7 +91,7 @@ export const isCheckIn = (id: FaqId | '' | undefined): boolean => !!id && CHECKI
  */
 export const OFF_TOPIC: FaqId = 'off_topic';
 
-export const saidAsWritten = (id: FaqId | '' | undefined): boolean => !!id && (COUNTER_FAQ.includes(id) || CHECKIN_FAQ.includes(id) || id === OFF_TOPIC);
+export const saidAsWritten = (id: FaqId | '' | undefined): boolean => !!id && (COUNTER_FAQ.includes(id) || isCheckInId(id) || id === OFF_TOPIC);
 
 /**
  * The words that choose a prepared answer, most specific first: "how long" is about time, not about how to fill the form.
@@ -158,152 +179,12 @@ const KEYWORDS: [FaqId, string[]][] = [
   ]],
 ];
 
-const tokensOf = (low: string): string[] => low.split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
-const LATIN = /^[a-z' ]+\*?$/;
-
-function hears(low: string, toks: string[], w: string): boolean {
-  if (!LATIN.test(w)) return low.includes(w);
-  if (w.includes(' ')) return ` ${toks.join(' ')} `.includes(` ${w} `);
-  if (w.endsWith('*')) return toks.some((tk) => tk.startsWith(w.slice(0, -1)));
-  return toks.includes(w);
-}
-
-/* ---- is it a question? ---- */
-
-/** Question words that may stand anywhere: Hindi and Gujarati often put them last ("naam kyon chahiye", "આ શું છે"). */
-const ASK_ANYWHERE = new Set([
-  'why', 'kya', 'kyon', 'kyun', 'kyu', 'kyo', 'kaise', 'kab', 'kahan', 'kahaan', 'kidhar', 'kaun', 'kitna', 'kitni', 'kitne', 'shu', 'kem', 'kyare', 'kyan', 'kon', 'ketla', 'ketli', 'ketlu', 'ketlo',
-  'explain', 'batao', 'bataiye', 'samjhao', 'samjavo',
-  'क्या', 'क्यों', 'क्यूँ', 'क्यूं', 'कैसे', 'कब', 'कहाँ', 'कहां', 'कौन', 'किधर', 'कितना', 'कितनी', 'कितने', 'किसलिए', 'बताओ', 'बताइए', 'बताइये', 'बताएं', 'समझाओ', 'समझाइए',
-  'શું', 'કેમ', 'ક્યારે', 'ક્યાં', 'કયાં', 'ક્યાંથી', 'કોણ', 'કેટલું', 'કેટલા', 'કેટલી', 'કેટલો', 'કેવી', 'કેવું', 'કયું', 'કયો', 'કયા', 'કઈ', 'કઇ', 'સમજાવો',
-  // "of / for what", "whose", "which": "આ ફોર્મ શેના માટે છે?", "यह किसका है?" (QA-14)
-  'શેના', 'શેનું', 'શેની', 'શેનો', 'શેને', 'શેમાં', 'શાના', 'શાનું', 'શાની', 'શાનો', 'શેનાં', 'કેવો', 'કેવા', 'કોનું', 'કોની', 'કોનો', 'કોના', 'કોને',
-  'किस', 'किसका', 'किसकी', 'किसके', 'किसको', 'किसे', 'किसमें', 'कौनसा', 'कौनसी', 'कौनसे', 'kis', 'kiska', 'kiski', 'kiske', 'kisko', 'kisliye', 'kaunsa', 'kaunsi',
-  // "how is …": "आज मौसम कैसा है?", "aaj mausam kaisa hai", and Hindi heard in Gujarati letters ("આજ મૌસમ કૈસા હૈ?")
-  'कैसा', 'कैसी', 'kaisa', 'kaisi', 'કૈસા', 'કૈસી', 'કૈસે',
-]);
-/** English question words and openers count only where a part of the sentence starts: "what is this", "yes, but is it free". */
-const ASK_START = new Set(['what', "what's", 'how', 'where', 'when', 'which', 'who', 'whom', 'whose', 'is', 'are', 'can', 'could', 'do', 'does', 'did', 'would', 'should', 'shall', 'am']);
-/** Words that may come before the question word of a part: "ok so what", "and why", "sir, where". */
-const LEAD = new Set(['but', 'and', 'so', 'then', 'ok', 'okay', 'yes', 'no', 'haan', 'ha', 'han', 'hmm', 'also', 'wait', 'sorry', 'sir', 'madam', 'please', 'achha', 'accha', 'acha', 'ji', 'tell', 'me']);
-/** Question phrases that may stand anywhere: "yes, but can I do it online", "the name, is it needed". */
-// "Is there", "are there" ask only where a part starts ("is there a fee?"; ASK_START): "all three are there" says they are (QA-15).
-const ASK_PHRASES = ['can i', 'do i', 'is it', 'is this', 'is that', 'is my', 'are you', 'will i', 'will it', 'will you', 'will a', 'will an', 'will the', 'will this', 'will that', 'will my', 'would a', 'would the', 'would this', 'would that', 'would it', 'should i', 'can you', 'do you', 'can someone', 'can my', 'does it', 'what if', 'how much', 'how many', 'how long', 'tell me',
-  'શા માટે', 'શાના માટે', 'શું કામ', 'किस लिए'];
-
-/**
- * Where one sentence may hold two parts: punctuation, a full stop before a space, a dash, and "but" in each language. Never
- * inside a number ("1,20,000"), and not after a digit or an initial ("R. K. Patel").
- */
-const PART_SPLIT = /(?<!\d),|,(?!\d)|(?<!(?:^|[\s\d])\p{L}|\d)\.(?=\s)|[;!।॥]|(?<=[?？])|\s[-–—]\s|[–—]|\s(?:but|however|though|lekin|magar|parantu)\s|(?:^|\s)(?:પણ|પરંતુ|લેકિન|लेकिन|मगर|परंतु|किंतु)(?=\s|$)/iu;
-
-/** The parts of a sentence: "yes, but why do you need it?" -> "yes", "why do you need it?". */
-export function sentenceParts(text: string): string[] {
-  return text.split(PART_SPLIT).map((p) => (p ?? '').trim()).filter((p) => /[\p{L}\p{N}]/u.test(p));
-}
-
-/** One part asks something, by its words: a question word, an opener where the part starts, or a question phrase. */
-function partAsks(part: string): boolean {
-  const toks = tokensOf(part.toLowerCase().normalize('NFC'));
-  if (toks.some((tk) => ASK_ANYWHERE.has(tk))) return true;
-  const head = toks.find((tk) => !LEAD.has(tk));
-  if (head && ASK_START.has(head)) return true;
-  const joined = ` ${toks.join(' ')} `;
-  return ASK_PHRASES.some((p) => joined.includes(` ${p} `));
-}
-
-/**
- * True when the words ask something, whatever the punctuation. Speech recognisers add a "?" to a rising tone ("Aarav
- * Patel?"), so where an answer is expected this, not a question mark, decides.
- */
-export function asksInWords(text: string): boolean {
-  return sentenceParts(text).some(partAsks);
-}
-
-/** Which parts of a sentence ask something, by their words. */
-export function askingParts(text: string): { part: string; asks: boolean }[] {
-  return sentenceParts(text).map((part) => ({ part, asks: partAsks(part) }));
-}
-
-/** True when the sentence reads like a question rather than an answer: its words ask, or it ends a part with "?". */
-export function looksLikeQuestion(text: string): boolean {
-  return /[?？]/.test(text) || asksInWords(text);
-}
-
 /** The prepared answer whose words the sentence uses, or null. */
 export function faqTopic(text: string): FaqId | null {
   const low = text.toLowerCase().normalize('NFC');
   const toks = tokensOf(low);
   for (const [id, words] of KEYWORDS) if (words.some((w) => hears(low, toks, w))) return id;
   return null;
-}
-
-/* ---- off the forms ---- */
-
-/**
- * Words about something other than the forms here: the weather, cricket, politics, a joke, a song or a film, a train or a
- * ticket, mangoes, the news. Latin words match whole words (phrases: whole words in a row). Gujarati and Devanagari match a
- * whole word, or one with a case ending ("ક્રિકેટનો", "હવામાનમાં"), so "ટ્રેનિંગ" is not a train. Words that are also used
- * about the forms are left out: "match" ("the name doesn't match"), "election" (the election card), "khabar" ("khabar nathi"),
- * "aam" ("aam taur par", Gujarati "aam" = "like this"), "bus" (heard for "bas"), "varsha" and "megha" (names).
- */
-const OFF_TOPIC_WORDS = [
-  'weather', 'forecast', 'temperature', 'rain', 'raining', 'rainy', 'mausam', 'barish', 'baarish', 'varsad', 'havaman', 'hawaman', 'hot', 'garmi', 'thand', 'thandi',
-  'cricket', 'ipl', 'score', 'scores', 'football', 'kabaddi', 'world cup',
-  'prime minister', 'chief minister', 'pradhan mantri', 'pradhanmantri', 'mukhya mantri', 'mukhyamantri', 'vadapradhan', 'vada pradhan', 'rashtrapati', 'politics',
-  'joke', 'jokes', 'chutkula', 'chutkule', 'tuchko', 'tuchka', 'song', 'songs', 'music', 'movie', 'movies', 'film', 'films', 'gaana', 'geet',
-  'train', 'trains', 'ticket', 'tickets', 'flight', 'flights', 'hotel', 'taxi',
-  'mango', 'mangoes', 'keri', 'pizza', 'recipe', 'biryani',
-  'news', 'samachar',
-  'मौसम', 'बारिश', 'तापमान', 'गर्मी', 'ठंड', 'ठंडी', 'क्रिकेट', 'स्कोर', 'प्रधानमंत्री', 'मुख्यमंत्री', 'राष्ट्रपति', 'चुटकुला', 'चुटकुले', 'जोक', 'गाना', 'गाने', 'फिल्म', 'फ़िल्म',
-  'मूवी', 'गीत', 'ट्रेन', 'टिकट', 'होटल', 'समाचार', 'न्यूज़', 'न्यूज',
-  'હવામાન', 'વરસાદ', 'તાપમાન', 'ગરમી', 'ઠંડી', 'મૌસમ', 'મોસમ', 'ક્રિકેટ', 'સ્કોર', 'વડાપ્રધાન', 'મુખ્યમંત્રી', 'રાષ્ટ્રપતિ', 'જોક', 'ટુચકો', 'ટુચકા', 'ફિલ્મ', 'મૂવી', 'ગીત',
-  'ટ્રેન', 'ટિકિટ', 'હોટલ', 'કેરી', 'સમાચાર', 'ન્યૂઝ',
-];
-/** Case endings a Gujarati off-topic word may carry: "ક્રિકેટનો સ્કોર", "હવામાનમાં". */
-const OFF_TOPIC_ENDINGS = ['', 'નો', 'ની', 'નું', 'ના', 'નાં', 'માં', 'થી', 'ને', 'મા'];
-/** Off-topic words that are also names ("Mausam Patel", "Geet Shah"): they count only in a sentence that asks or asks for something. */
-export const OFF_TOPIC_NAMES = new Set(['mausam', 'keri', 'geet', 'मौसम', 'गीत', 'મૌસમ', 'મોસમ', 'ગીત']);
-/**
- * "I like mangoes", "मुझे आम पसंद है", "મને કેરી ગમે છે": small talk. Not "I'd like" or "I would like" (a request), and not
- * "ગમે તે" or "ગમે ત્યારે" ("any", "any time").
- */
-const LIKING = [
-  /(?:^|\s)(?:i|we)(?: really| just| also| too)? (?:like|love)(?=\s|$)/u,
-  /(?:^|\s)(?:मुझे|हमें|mujhe|hame|hamein)\s(?:.*\s)?(?:पसंद|pasand)(?=\s|$)/u,
-  /(?:^|\s)(?:મને|અમને|mane|amne)\s(?:.*\s)?(?:ગમે|ગમ્યું|ગમ્યો|ગમી|game)(?!\s+(?:તે|ત્યાં|ત્યારે|te|tyare))(?=\s|$)/u,
-];
-/** What offTopicHits reports for a liking said ("I like mangoes"). */
-export const LIKING_SAID = 'liking';
-
-/**
- * Words that ask for something to be done or told: "tell me a joke", "book a train ticket", "एक चुटकुला सुनाओ", "ગીત ગાઓ".
- * The Hindi and Gujarati ones are imperatives wherever they stand; the English verbs only where a part of the sentence starts
- * ("please book a ticket", "can you play a song"), so "we book train tickets" (what a shop does) asks nothing.
- */
-const ASKS_FOR_EN = new Set(['tell', 'sing', 'play', 'book', 'order', 'show', 'give']);
-const ASKS_FOR = new Set([
-  'sunao', 'sunaao', 'sunaiye', 'gao', 'gaao', 'bajao', 'sambhlavo', 'sambhalavo',
-  'kaho', 'सुनाओ', 'सुनाइए', 'सुनाइये', 'सुनाएं', 'गाओ', 'बजाओ', 'कहो', 'સંભળાવો', 'ગાઓ', 'વગાડો', 'કહો', 'કહોને',
-]);
-/** Words that may come before an English request: "please", "Mitra, can you", "ok now". */
-const ASK_LEAD = new Set([...Array.from(LEAD).filter((w) => !ASKS_FOR_EN.has(w)), 'can', 'could', 'will', 'would', 'you', 'mitra', 'now', 'just', 'pls', 'plz', 'kindly', 'hey', 'hi', 'hello']);
-/** The sentence asks for something to be done or told (see ASKS_FOR). */
-export function asksFor(text: string): boolean {
-  return sentenceParts(text).some((part) => {
-    const toks = tokensOf(part.toLowerCase().normalize('NFC'));
-    if (toks.some((tk) => ASKS_FOR.has(tk))) return true;
-    const head = toks.find((tk) => !ASK_LEAD.has(tk));
-    return !!head && ASKS_FOR_EN.has(head);
-  });
-}
-
-/** The off-topic words in a sentence (LIKING_SAID for a liking said), or none. */
-export function offTopicHits(text: string): string[] {
-  const low = ` ${text.toLowerCase().normalize('NFC').replace(/[?.!,।;:"“”]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
-  const toks = tokensOf(low);
-  const hits = OFF_TOPIC_WORDS.filter((w) => (LATIN.test(w) ? hears(low, toks, w) : toks.some((tk) => OFF_TOPIC_ENDINGS.some((e) => tk === w + e))));
-  return LIKING.some((re) => re.test(low)) ? [...hits, LIKING_SAID] : hits;
 }
 
 /**
@@ -327,28 +208,28 @@ function officeOf(lang: Lang, id: string | undefined): string | null {
  * chosen ("where do I go for a marriage certificate?").
  */
 export function faqSays(lang: Lang, skill: Skill | null, id: FaqId, serviceId?: string): Say[] {
-  const mk = (key: string, vars?: Record<string, string>): Say => ({ key, text: t(lang, key, vars), fixed: !vars });
+  const line = (key: string, vars?: Record<string, string>): Say => ({ key, text: t(lang, key, vars), fixed: !vars });
   const services = READY_SKILLS.map((s) => t(lang, s.titleKey)).join(', ');
   switch (id) {
     case 'docs': {
-      if (!skill) return [mk('welcome.options', { list: services })];
+      if (!skill) return [line('welcome.options', { list: services })];
       // The papers the form needs, then any it asks for only if the person has one ("required": false).
       const papers = (optional: boolean) => skill.documents.filter((d) => (d.required === false) === optional).map((d) => t(lang, d.labelKey)).join(', ');
       const optional = papers(true);
-      return [optional ? mk('faq.docs_optional', { docs: papers(false), optional }) : mk('faq.docs', { docs: papers(false) })];
+      return [optional ? line('faq.docs_optional', { docs: papers(false), optional }) : line('faq.docs', { docs: papers(false) })];
     }
     case 'eligibility':
       return skill
-        ? [mk('faq.eligibility', { gates: skill.gates.map((g) => t(lang, g.askKey)).join(' ') })]
-        : [mk('welcome.options', { list: services })];
+        ? [line('faq.eligibility', { gates: skill.gates.map((g) => t(lang, g.askKey)).join(' ') })]
+        : [line('welcome.options', { list: services })];
     case 'services':
-      return [mk('welcome.options', { list: services })];
+      return [line('welcome.options', { list: services })];
     case 'place': {
       const office = officeOf(lang, skill?.id ?? serviceId);
-      return office ? [mk('faq.place', { office })] : [mk('faq.place.none')];
+      return office ? [line('faq.place', { office })] : [line('faq.place.none')];
     }
     default:
-      return [mk(`faq.${id}`)];
+      return [line(`faq.${id}`)];
   }
 }
 

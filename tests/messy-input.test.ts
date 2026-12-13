@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksInWords } from '../lib/faq';
+import { asksInWords } from '../lib/asking';
 import { parseAmount, parseDate, parseName } from '../lib/parsers';
 import { READY_SKILLS, getSkill } from '../lib/skills';
 import type { Lang } from '../lib/types';

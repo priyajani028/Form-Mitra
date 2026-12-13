@@ -45,14 +45,12 @@
   "gates": [
     {
       "id": "welfare_age",
-      "type": "yes_no",
       "askKey": "gate.welfare.age",
       "pass": true,
       "failKey": "gate.welfare.age.fail"
     },
     {
       "id": "welfare_other_pension",
-      "type": "yes_no",
       "askKey": "gate.welfare.other_pension",
       "pass": false,
       "failKey": "gate.welfare.other_pension.fail"
@@ -132,7 +130,6 @@
       "labelKey": "field.welfare_name.label",
       "aliases": ["applicant", "my name", "pensioner", "arjdar", "avedak", "અરજદાર", "મારું નામ", "आवेदक", "मेरा नाम"],
       "askKey": "field.welfare_name.ask",
-      "spell": true,
       "where": {
         "doc": "aadhaar",
         "box": [26.2, 25.2, 43.9, 13.7]
@@ -166,7 +163,6 @@
       "labelKey": "field.welfare_relative.label",
       "aliases": ["father", "husband", "pita", "pati", "papa", "પિતા", "પતિ", "બાપુજી", "पिता", "पति"],
       "askKey": "field.welfare_relative.ask",
-      "spell": true,
       "whyKey": "help.why.welfare_relative",
       "whatKey": "help.what.welfare_relative",
       "whereKey": "help.where.welfare_relative"

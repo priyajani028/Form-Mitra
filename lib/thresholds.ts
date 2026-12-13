@@ -1,11 +1,24 @@
 /**
- * The tuning numbers shared by the browser and the server: confidence cut-offs, the model's acknowledgement switch, the
- * screens' wipe and countdown times, the model's time limits, and how long a spoken turn may run.
+ * The numbers the app's behaviour is tuned by, shared by the browser and the server: how sure a heard answer must be, how
+ * many tries before typing is offered, the model's acknowledgement, the idle and countdown timers, the model's timeout, and
+ * how long a silence ends a spoken turn.
  */
 
-/** Below ASK_BELOW the app ignores the model; below FLAG_BELOW it asks the person to confirm. */
+/**
+ * How sure (0 to 1) a heard answer must be to act on. It has two uses:
+ * - the model's label: below this, the app ignores the model and the offline rules decide (lib/turn/merge.ts);
+ * - a yes or no to a value read back: below this, the engine asks again and the value keeps waiting (confirmUnsure in
+ *   lib/engine/fields.ts).
+ */
 export const ASK_BELOW = 0.6;
+/** A value heard by speech below this is read back as "Did you say …?" so the person confirms it. */
 export const FLAG_BELOW = 0.85;
+
+/**
+ * Failed tries at one field (an unclear value, or a value turned down) before the screen offers typing or the keypad and
+ * the desk helper, and Mitra says so.
+ */
+export const TRIES_BEFORE_TYPING = 2;
 
 /**
  * The model's short acknowledgement ("Got it.", "સમજાઈ ગયું.") before the next question, after an answer it understood.

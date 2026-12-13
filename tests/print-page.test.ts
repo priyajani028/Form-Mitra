@@ -32,7 +32,6 @@ const printed = (lang: Session['lang'] = 'en'): Session => ({
     correct_name: { value: 'Aarav Patel', latin: 'Aarav Patel', local: 'આરવ પટેલ', confirmed: true },
     dob: { value: '2019-08-15', confirmed: true },
   },
-  editing: false,
   retries: 0,
 });
 
@@ -305,12 +304,10 @@ describe('go back to edit', () => {
   it('drops any edit in progress from before the print, so a stale return cannot survive into the review', () => {
     const stale: Session = {
       ...printed(),
-      editing: true,
       edit: { field: 'dob', back: { step: 'REVIEW', fieldIdx: 0, awaiting: 'value', pending: null, pendingLatin: null, pendingLocal: null } },
     };
     const out = reopenReview(stale);
     expect(out.session.step).toBe('REVIEW');
-    expect(out.session.editing).toBe(false);
     expect('edit' in out.session).toBe(false);
     // the original is untouched
     expect((stale as Session & { edit?: unknown }).edit).toBeDefined();
