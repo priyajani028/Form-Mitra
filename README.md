@@ -289,7 +289,7 @@ flowchart LR
 2. **Hear.** Browser recognition, or Sarvam when its key is set. The language is always sent, never guessed.
 3. **Fast path: no model call.** Code answers at once when the sentence is plain: a yes or no where one is expected, a language name, a bare command, a check-in, a tap or keypad entry, or a number or date the field's parser accepts (`routeTurn` in `lib/turn/route.ts`). A sentence with a hidden Aadhaar or mobile number is never sent.
 4. **The model, for everything else.** With a key, the model labels the sentence, copies out values and rewords prepared answers it cites. Its reply passes `sanitize()` (`lib/adapters/sanitize.ts`) and the guards (`lib/adapters/guards.ts`). With no key, on a timeout, an error or low confidence, the offline rules (`lib/intents/`) decide.
-5. **Validate in code.** Registration numbers, dates and names are parsed and checked by code (`lib/parsers.ts`), including every value the model copied out. Only `step()` in `lib/engine/step.ts` changes state.
+5. **Validate in code.** Registration numbers, dates and names are parsed and checked by code (`lib/parsers.ts`), including every value the model copied out. Only the engine changes state (`step()` in `lib/engine/step.ts`).
 6. **Read back and confirm.** Every value is said from the language file's template, names spelled, and kept only after a yes. After two failed tries the screen offers big yes/no buttons or the keypad.
 7. **Speak the next question.** A pre-recorded clip if present, else the server voice, else the browser voice. Likely next lines are made ready before they are needed.
 

@@ -24,7 +24,8 @@ honestly when a form is only listed and cannot be filled yet, or asks which one 
 ### Rule questions (gates)
 
 Short yes/no questions that decide whether this form fits ("Is the child's birth registered in Ahmedabad?"). A "no"
-says why and stops. Mitra offers the desk helper and lets the person change the answer.
+says why and stops. Mitra offers the desk helper and lets the person change the answer (`gatesStep` in
+`lib/engine/step.ts`).
 
 ### Papers
 
@@ -314,7 +315,8 @@ offline rules decide (`lib/intents/`). The model's label replaces the offline on
 Registration numbers, dates and names are parsed and checked by code (`lib/parsers.ts`), including every value the model
 copied out. Dates must be real and not in the future; they may also be said in words in any of the three languages, such
 as "Pandar August, two thousand nineteen" or "પંદર ઓગસ્ટ બે હજાર ઓગણીસ" (`lib/numwords.ts`). The model never fills,
-corrects or invents a value, and never moves the conversation: only `step()` in `lib/engine/step.ts` changes state.
+corrects or invents a value, and never moves the conversation: only the engine changes state (`step()` in
+`lib/engine/step.ts`).
 
 ### 6. Read back and confirm
 
