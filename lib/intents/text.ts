@@ -1,7 +1,9 @@
 /*
  * How the word lists of lib/intents/ are matched against a sentence. A list's name says which of these it goes with:
  * _TOKENS with whole words (tokenize), _PHRASES with `has`, _TERMS with saysAny or wordHit, _PATTERN(S) as regular
- * expressions. Every comparison is on lower-case NFC text, so a nukta or a vowel sign typed either way is the same.
+ * expressions. Two exceptions: REPEAT, SLOW and BACK_PHRASES are whole words in a row (holdsPhrase) when they are the
+ * command, and CANCEL_TERMS has a matcher of its own (keepsAsIs). Every comparison is on lower-case NFC text, so a nukta
+ * or a vowel sign typed either way is the same.
  */
 
 /** Lower case, then NFC (so a nukta written either way is the same letter). */

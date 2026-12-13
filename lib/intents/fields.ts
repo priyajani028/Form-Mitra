@@ -180,7 +180,10 @@ export function matchField(skill: Skill | null | undefined, text: string): Field
   return { ...(typed.length === 1 ? { id: typed[0].id } : {}), candidates: typed.map((f) => f.id), used: [], byType: true };
 }
 
-/** "Leave it", "never mind", "no change", "રહેવા દો", "जैसा था वैसा रखो": a change asked for is called off, with nothing changed. */
+/**
+ * "Leave it", "never mind", "no change", "રહેવા દો", "जैसा था वैसा रखो": a change asked for is called off, with nothing changed.
+ * Matched by keepsAsIs, not saysAny: Latin ones as whole words or phrases, Gujarati and Devanagari ones at a word's start.
+ */
 const CANCEL_TERMS = [
   'leave it', 'leave that', 'let it be', 'never mind', 'nevermind', 'cancel', 'no change', "don't change", 'dont change', 'do not change', 'as it was',
   'as before', 'keep the old', 'keep it as it is', 'keep it as it was', 'keep it same', 'keep the same', 'nothing to change', 'nothing',

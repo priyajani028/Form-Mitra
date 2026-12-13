@@ -9,6 +9,7 @@
  * The word lists live beside their rules: ./yesno.ts, ./commands.ts, ./review.ts, ./fields.ts, ./papers-said.ts,
  * ./questions.ts, ./forms.ts. The end of a list's name says how it is matched (./text.ts): _TOKENS whole words,
  * _PHRASES anywhere, _TERMS Latin whole words and Gujarati or Devanagari anywhere, _PATTERN(S) regular expressions.
+ * The two exceptions (the repeat, slow and back commands, and CANCEL_TERMS) say so at their lists.
  */
 
 import type { Interp, Skill, Step } from '../types';

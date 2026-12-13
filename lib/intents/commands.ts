@@ -11,9 +11,9 @@ import { CHANGE_PHRASES, CHANGE_TOKENS } from './fields';
  */
 
 /*
- * Repeat, slowly and back. As commands (commandIn) they are matched as whole words in a row, never inside a word: ધીરેન,
- * धीरेंद्र and ફરીદા are names, not "slowly" or "again", and "Backer" is not "back". commandWords and takesBackAnswer
- * find them anywhere in the sentence.
+ * Repeat, slowly and back. As commands (commandIn) they are matched as whole words in a row (holdsPhrase, unlike other
+ * _PHRASES lists), never inside a word: ધીરેન, धीरेंद्र and ફરીદા are names, not "slowly" or "again", and "Backer" is not
+ * "back". commandWords and takesBackAnswer find them anywhere in the sentence.
  */
 const REPEAT_PHRASES = ['repeat', 'again', 'once more', 'phir se', 'fir se', 'phirse', 'firse', 'dobara', 'dubara', 'fari', 'farithi', 'दोबारा', 'दुबारा', 'फिर से', 'फ़िर से', 'फिरसे', 'ફરી', 'ફરીથી', 'ફરીવાર'];
 const SLOW_PHRASES = ['slow', 'slowly', 'slower', 'dheere', 'dhire', 'dheeme', 'dhime', 'धीरे', 'ધીમે', 'ધીમેથી', 'ધીરે', 'ધીરેથી'];
