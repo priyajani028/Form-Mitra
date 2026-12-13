@@ -1,3 +1,10 @@
+/**
+ * POST /api/say: one line in the server voice.
+ * Request JSON: { text, lang, slow?, voice?, pace? }, where `voice` is an id from lib/voices.json (none: the language's
+ * default voice) and `pace` is normal or slower.
+ * Answers { audio, mime }, the audio in base64; or { error }: rate_limited (429), bad_request, bad_voice or bad_pace (400),
+ * or what errorResponse makes of a body that is not JSON, a missing key or a vendor failure.
+ */
 import { getAdapters } from '@/lib/adapters';
 import { readEnv } from '@/lib/env';
 import { isLang } from '@/lib/i18n';
@@ -7,13 +14,6 @@ import { findVoice, isPace } from '@/lib/voiceCatalog';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * POST /api/say: one line in the server voice.
- * Request JSON: { text, lang, slow?, voice?, pace? }, where `voice` is an id from lib/voices.json (none: the language's
- * default voice) and `pace` is normal or slower.
- * Answers { audio, mime }, the audio in base64; or { error }: rate_limited (429), bad_request, bad_voice or bad_pace (400),
- * or what errorResponse makes of a body that is not JSON, a missing key or a vendor failure.
- */
 async function post(req: Request) {
   if (rateLimited('say', clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
   try {

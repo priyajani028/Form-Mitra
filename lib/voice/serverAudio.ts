@@ -157,8 +157,9 @@ async function fetchSay(text: string, lang: Lang, slow: boolean, voice: string |
       signal: ctl.signal,
     });
     status = r.status;
-    // An answer came: the service is reachable, unless it refused the key or the credit; a bad line is not a broken service.
-    // This note is set now, before the audio is read; the rest of the outcome is reported when the call is over.
+    // Reachable on a 2xx, or on a 4xx about this one line (a bad line is not a broken service); the SERVICE_REFUSED statuses
+    // and server errors (5xx) mark it down. This note is set now, before the audio is read; the rest of the outcome is
+    // reported when the call is over.
     markService('tts', r.ok || (r.status >= 400 && r.status < 500 && !SERVICE_REFUSED.includes(r.status)));
     if (!r.ok) return null;
     const j = (await r.json()) as { audio?: string; mime?: string };

@@ -3,6 +3,7 @@
  * answers (noKey, errorResponse) and the one log line per call (timed). The rate limits are in lib/rateLimit.ts. Audio,
  * transcripts and keys are never logged.
  */
+// Server only: a Client Component that imports this fails the build (Next resolves 'server-only' itself).
 import 'server-only';
 import { KeyNotSet, UpstreamError } from './adapters/types';
 import { readEnv } from './env';

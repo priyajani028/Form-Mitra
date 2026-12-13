@@ -1,4 +1,9 @@
-/** Shared by the browser and the server. Below ASK_BELOW the app ignores the model; below FLAG_BELOW it asks the person to confirm. */
+/**
+ * The tuning numbers shared by the browser and the server: confidence cut-offs, the model's acknowledgement switch, the
+ * screens' wipe and countdown times, the model's time limits, and how long a spoken turn may run.
+ */
+
+/** Below ASK_BELOW the app ignores the model; below FLAG_BELOW it asks the person to confirm. */
 export const ASK_BELOW = 0.6;
 export const FLAG_BELOW = 0.85;
 

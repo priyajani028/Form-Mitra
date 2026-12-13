@@ -1,3 +1,11 @@
+/**
+ * POST /api/interpret: the model's label for one sentence.
+ * Request JSON: { text, ctx }, `text` at most MAX_TEXT_CHARS (already masked by the browser) and `ctx` the moment as ids
+ * (lib/turn modelContext); or { warm: true, ctx: { lang, skillId } } (see warm).
+ * Answers the sanitized label (lib/adapters/types.ts InterpretResult, without the token counts), or { warmed }; or { error }:
+ * rate_limited (429), bad_text (400), vendor (502: no usable answer), or what errorResponse makes of a body that is not
+ * JSON, a missing key or a vendor failure.
+ */
 import { getAdapters } from '@/lib/adapters';
 import type { InterpretContext, ModelUsage } from '@/lib/adapters/types';
 import { readEnv } from '@/lib/env';
@@ -82,14 +90,6 @@ function contextFrom(c: Record<string, unknown>): InterpretContext {
   return { lang, step: short(c.step), awaiting, skillId, fieldId, gateId, readback, choices, ...(altFor ? { altFor } : {}) };
 }
 
-/**
- * POST /api/interpret: the model's label for one sentence.
- * Request JSON: { text, ctx }, `text` at most MAX_TEXT_CHARS (already masked by the browser) and `ctx` the moment as ids
- * (lib/turn modelContext); or { warm: true, ctx: { lang, skillId } } (see warm).
- * Answers the sanitized label (lib/adapters/types.ts InterpretResult, without the token counts), or { warmed }; or { error }:
- * rate_limited (429), bad_text (400), vendor (502: no usable answer), or what errorResponse makes of a body that is not
- * JSON, a missing key or a vendor failure.
- */
 async function post(req: Request) {
   if (rateLimited('interpret', clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
   try {

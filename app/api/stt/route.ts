@@ -1,3 +1,11 @@
+/**
+ * POST /api/stt: the words of one recorded turn.
+ * Request: multipart form data with `file` (the clip, at most MAX_BYTES, one of the ALLOWED types), `lang` (gu, hi or en;
+ * en when missing), and optionally `skillId` and `fieldId`, the field being asked.
+ * Answers { text }, with Aadhaar- and mobile-shaped numbers hidden; or { error }: rate_limited (429), bad_audio (400),
+ * audio_too_large (413), bad_audio_type (415), bad_lang (400), no_speech (422), or what errorResponse makes of a missing
+ * key or a vendor failure.
+ */
 import { getAdapters } from '@/lib/adapters';
 import { isLang } from '@/lib/i18n';
 import { rateLimited } from '@/lib/rateLimit';
@@ -10,14 +18,6 @@ const ALLOWED = new Set(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/m4a', 'a
 /** The longest skill or field id read from the form. */
 const ID_MAX_CHARS = 60;
 
-/**
- * POST /api/stt: the words of one recorded turn.
- * Request: multipart form data with `file` (the clip, at most MAX_BYTES, one of the ALLOWED types), `lang` (gu, hi or en;
- * en when missing), and optionally `skillId` and `fieldId`, the field being asked.
- * Answers { text }, with Aadhaar- and mobile-shaped numbers hidden; or { error }: rate_limited (429), bad_audio (400),
- * audio_too_large (413), bad_audio_type (415), bad_lang (400), no_speech (422), or what errorResponse makes of a missing
- * key or a vendor failure.
- */
 async function post(req: Request) {
   if (rateLimited('stt', clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
   try {

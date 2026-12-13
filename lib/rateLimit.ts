@@ -4,6 +4,8 @@
  * wouldExceed() with addHit()/dropHit() checks first and counts later, for a call that may turn out not to count. Also the
  * submission ids saved lately, and the caps on sending forms and on the counter desk's sign-in.
  */
+// Server only: a Client Component that imports this fails the build (Next resolves 'server-only' itself).
+import 'server-only';
 import { readEnv, type RateRoute } from './env';
 
 const MINUTE_MS = 60_000;
