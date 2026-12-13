@@ -365,7 +365,7 @@ export async function runTurns(src: Record<string, string | undefined>, opts: Tu
   if (times.length) {
     const sorted = [...times].sort((a, b) => a - b);
     log(`\n${times.length - failed}/${TURNS.length} answered. Median ${pct(sorted, 0.5)} ms, slowest ${sorted.at(-1)} ms. ${reads} turn(s) read the instruction from the prompt cache.`);
-    if (claude && reads === 0) log('No cache reads: check that the instruction is at least 512 tokens and that nothing per turn is in it (tests/llm-prompt.test.ts).');
+    if (claude && reads === 0) log('No cache reads: check that the instruction is at least 512 tokens and that nothing per turn is in it (tests/voice-model/llm-prompt.test.ts).');
   }
   return failed;
 }

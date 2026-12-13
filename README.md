@@ -103,7 +103,7 @@ Source: [`docs/architecture.excalidraw`](docs/architecture.excalidraw).
 | [`components/landing/`](components/landing) | The landing page: its scenes, art placement and scroll story |
 | `components/*.tsx` | Shared widgets: Mitra, the paper tiles and panel, keypad, catalogue, hand-offs, print sheet |
 | [`middleware.ts`](middleware.ts), [`next.config.mjs`](next.config.mjs) | The origin check on every API call; CSP, HSTS and the microphone-only permissions policy |
-| [`tests/`](tests) | Vitest: unit, contract and phrase-set tests ([`tests/phrases.json`](tests/phrases.json)) |
+| [`tests/`](tests) | Vitest: unit, contract and phrase-set tests ([`tests/eval/phrases.json`](tests/eval/phrases.json)) |
 | [`scripts/`](scripts) | `npm run doctor` (`scripts/doctor.mjs`), the commit guard, password hashing, the build's chunk check |
 | [`public/`](public) | Paper pictures (`public/docs/`), Mitra's art, icons and the service worker (`sw.js`) |
 | [`supabase/`](supabase) | The SQL migrations for the counter's table |
@@ -417,7 +417,7 @@ The doctor's code is in `scripts/doctor.mjs`, with `scripts/doctor-routing.ts` a
 
 ### The phrase set
 
-`tests/phrases.json` holds 670 phrases in Gujarati, Hindi and English with what each should produce: requests, yes/no, interruptions, language switches, papers, registration numbers (typed, spoken, keyed, in Gujarati and Devanagari digits), dates and names. It must pass at least 90%, and 668 of 670 pass today. `npm run eval` runs it alone and lists each miss. The phrases are typed, so grow them from real recordings.
+`tests/eval/phrases.json` holds 670 phrases in Gujarati, Hindi and English with what each should produce: requests, yes/no, interruptions, language switches, papers, registration numbers (typed, spoken, keyed, in Gujarati and Devanagari digits), dates and names. It must pass at least 90%, and 668 of 670 pass today. `npm run eval` runs it alone and lists each miss. The phrases are typed, so grow them from real recordings.
 
 Two git hooks switch on with `npm install`: a secret check before each commit, and typecheck, lint and tests before each push.
 
@@ -444,7 +444,7 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 
 ## Service worker and privacy
 
-`public/sw.js` makes the app installable and quick to open, and opens it offline after one visit. It is registered only by a production build, only over https or on localhost, and only from the app's first screen (`components/ServiceWorker.tsx`, inside `components/InstallApp.tsx`). The rules (tested on the real file in `tests/service-worker.test.ts`):
+`public/sw.js` makes the app installable and quick to open, and opens it offline after one visit. It is registered only by a production build, only over https or on localhost, and only from the app's first screen (`components/ServiceWorker.tsx`, inside `components/InstallApp.tsx`). The rules (tested on the real file in `tests/app/service-worker.test.ts`):
 
 - **It answers only what it knows:** GET requests from this site for the applicant's pages, opened directly (`/start`, `/token`, `/print`), and the static files under `/_next/static` (code, styles, fonts), `/icons`, `/mitra`, `/audio` and `/docs`.
 - **Everything else goes straight to the network, untouched:** every POST, `/api/...`, the counter desk at `/<COUNTER_PATH>` and its API, the landing page `/`, `/desk-demo`, and any request marked no-store or for a byte range. No address the worker answers can be a `COUNTER_PATH` (`lib/env.ts` refuses them).

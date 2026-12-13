@@ -7,8 +7,8 @@ how each kind of sentence is handled.
 - **The app must start and work with no environment variables.** Never make a key required. A missing key means "key not set" and a fallback to the browser.
 - **State changes only in `lib/engine/`.** Model output never changes state, validation or eligibility. It is checked by `sanitize()` in `lib/adapters/sanitize.ts` and the guards in `lib/adapters/guards.ts` before anything uses it.
 - **A form is data.** Add `skills/<form>.json`, register it in `lib/skills.ts`, list it in `skills/index.json`, and add its sentences in all three `i18n/*.json` files. Do not add form-specific code to the engine or screens.
-- **Offline understanding is in `lib/intents/`.** The end of a word list's name says how it is matched (`_TOKENS`, `_PHRASES`, `_TERMS`, `_PATTERN(S)`; see `lib/intents/text.ts`). After changing it, run `npm run eval` and add phrases to `tests/phrases.json` for what you fixed.
-- **Every sentence needs Gujarati, Hindi and English.** `tests/i18n.test.ts` enforces it, including `{placeholders}`.
+- **Offline understanding is in `lib/intents/`.** The end of a word list's name says how it is matched (`_TOKENS`, `_PHRASES`, `_TERMS`, `_PATTERN(S)`; see `lib/intents/text.ts`). After changing it, run `npm run eval` and add phrases to `tests/eval/phrases.json` for what you fixed.
+- **Every sentence needs Gujarati, Hindi and English.** `tests/content/i18n.test.ts` enforces it, including `{placeholders}`.
 - **Never log audio, transcripts, or personal values.** Never put Aadhaar or mobile numbers in the QR, the URL or storage other than `sessionStorage`.
 - **Vendors live behind `lib/adapters/`.** Add a mock for any new one and a contract test.
 - **Run `npm run typecheck && npm run lint && npm test` before saying a change is done.**
