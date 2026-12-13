@@ -6,7 +6,7 @@ import { namesHeard } from './kb';
 /**
  * What can be brought in place of a form's paper (docs/papers-sources.md): each paper lists the kinds of paper the counter
  * may take instead (`alternatives` in skills/*.json, ids in skills/papers.json), only where a source lists one. Plain data
- * and plain functions: the engine (lib/engine.ts) decides what happens, the screen shows it, and nothing here changes a
+ * and plain functions: the engine (lib/engine) decides what happens, the screen shows it, and nothing here changes a
  * session.
  */
 
@@ -29,7 +29,7 @@ export function fieldsReading(skill: Skill, docId: string): SkillField[] {
 /**
  * A paper the form cannot be done without: its questions read from it (a field's `where`), and it is not optional. In its
  * place only a paper listed as an alternative will do, and every alternative shows those values (tests/where.test.ts).
- * Without it or one of them, the form stops at the papers step (lib/engine.ts). An optional paper is never a must: its
+ * Without it or one of them, the form stops at the papers step (lib/engine). An optional paper is never a must: its
  * values are said without it.
  */
 export function mustHave(skill: Skill, d: SkillDoc): boolean {
