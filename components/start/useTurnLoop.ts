@@ -313,7 +313,7 @@ export function useTurnLoop({ router, setPaper, setNotice }: TurnLoopDeps) {
 
   return {
     s, sRef, commit, say, mood, phase, phRef, heard, reading, paused, pad, setPad, kb, kbRef, setKb,
-    listen, handleText, apply, interrupt, hush, tap, quietTap, mic, restart,
+    handleText, apply, hush, tap, quietTap, mic, restart,
   };
 }
 
