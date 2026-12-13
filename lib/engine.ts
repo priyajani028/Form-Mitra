@@ -1170,17 +1170,9 @@ function turn(s0: Session, i0: Interp): Out {
   const s = clone(s0);
   // Asked to hear it again, or in another language: a paper's reason is said again too.
   if (i0.intent === 'repeat' || i0.intent === 'slow' || i0.intent === 'lang') delete s.reasonSaid;
+  if (i0.masked && s.step !== 'PRINT') return maskedTurn(s);
   const lang = s.lang;
   const sk = skillOf(s);
-  // ---- a private number was heard and hidden before it reached here ----
-  // Nothing in that sentence is used. The first time Mitra explains why; after that it says a short line and asks again.
-  if (i0.masked && s.step !== 'PRINT') {
-    const f = s.step === 'FIELDS' && s.awaiting === 'value' && !s.blocked ? currentField(s) : null;
-    const again = f ? [line(lang, 'privacy.masked_field', { field: t(lang, f.labelKey) })] : [line(lang, 'privacy.masked_short'), ...promptFor(s)];
-    const say = s.privacyWarned ? again : [line(lang, 'privacy.masked'), ...promptFor(s)];
-    s.privacyWarned = true;
-    return reply(s, say);
-  }
   let i = groundedAlt(s, i0);
   // Another form asked for part-way through this one ("actually I want a death certificate copy"): Mitra offers to switch.
   // Its name or id is never kept as an answer, whatever the label.
@@ -1189,23 +1181,23 @@ function turn(s0: Session, i0: Interp): Out {
   // Stopped at the papers step with no paper left to stop at (an old session): the papers step goes on.
   if (s.blocked && s.step === 'DOCS' && !paperStop(s)) s.blocked = false;
 
-  // ---- global intents ----
+  // ---- the same at every step, in this order ----
   if (i.intent === 'lang' && i.lang) {
     s.lang = i.lang;
     return reply(s, [line(s.lang, 'lang.switched'), ...promptFor(s)], 'happy');
   }
   // A language Mitra does not speak: say which ones it does, in all three. Nothing changes, and the language is never switched silently.
   if (i.intent === 'unsupported_lang') return reply(s, otherLangSays(), 'confused');
-  // The desk helper is called (the screen shows "Helper needed"; nothing is sent anywhere). The conversation carries on.
-  // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made ("yes, I said it wrong" does not), and
-  // Mitra says the answer can still be changed while the helper comes.
-  // Stopped at a paper: "I have it after all", the paper brought in its place, or "go back" (lib/engine.ts stopTurn). Not
-  // while another form is asked for or offered: that offer's yes or no is its own.
+  // Stopped at a paper: "I have it after all", the paper brought in its place, or "go back" (stopTurn). Not while another
+  // form is asked for or offered: that offer's yes or no is its own.
   const stopped = sk ? paperStop(s) : null;
   if (sk && stopped && !switchAsk && !s.switchTo && i.intent !== 'human_help') {
     const out = stopTurn(s, sk, stopped, i);
     if (out) return out;
   }
+  // The desk helper is called (the screen shows "Helper needed"; nothing is sent anywhere). The conversation carries on.
+  // Stopped at a failed rule check, a "yes" takes the helper offer Mitra has just made ("yes, I said it wrong" does not), and
+  // Mitra says the answer can still be changed while the helper comes.
   if (i.intent === 'human_help' || (s.blocked && !s.switchTo && i.intent === 'yes' && !takesBackAnswer(i.text))) {
     s.helper = true;
     const after = s.blocked && s.step === 'GATES' ? [line(lang, 'gate.after_helper')] : stopped ? [line(lang, 'stop.after_helper')] : askAgain(s);
@@ -1247,176 +1239,238 @@ function turn(s0: Session, i0: Interp): Out {
   // desk helper offered. Never a no, which could fail a rule, refuse a value or mark the papers missing.
   if (i.intent === 'unknown' && expectsYesNo(s) && saysDontKnow(i.text)) return reply(s, [line(lang, 'yesno.dont_know'), ...resume(s, [])], 'confused');
 
-  // ---- welcome and request ----
-  if (s.step === 'WELCOME') {
-    if (i.intent === 'service') return routeStep(s, i);
-    return reply(s, [s.choices?.length ? whichOne(lang, s.choices) : welcomeOptions(lang)], 'confused');
+  // ---- the step's own ----
+  switch (s.step) {
+    case 'WELCOME':
+      if (i.intent === 'service') return routeStep(s, i);
+      return reply(s, [s.choices?.length ? whichOne(lang, s.choices) : welcomeOptions(lang)], 'confused');
+    case 'REQUEST':
+      return requestStep(s, sk, i);
+    default:
+      return sk ? formTurn(s, sk, i) : reply(s, [line(lang, 'help.default')]);
   }
-  if (s.step === 'REQUEST') {
-    if (i.intent === 'yes') {
-      s.step = sk && sk.gates.length ? 'GATES' : 'DOCS';
-      s.gateIdx = 0;
-      return reply(s, promptFor(s));
-    }
-    if (i.intent === 'no') {
-      s.step = 'WELCOME';
-      s.skillId = null;
-      s.choices = undefined;
-      return reply(s, [welcomeOptions(lang)]);
-    }
-    // Another form named instead of yes or no: route it like a new request.
-    if (i.intent === 'service') {
-      const r = i.value ? null : routeRequest(i.text);
-      if (catalogueEntry(i.value) || r?.pick || r?.choices.length || offeredForms(i).length > 1) return routeStep(s, i);
-    }
-    return reply(s, [line(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
-  }
-  if (!sk) return reply(s, [line(lang, 'help.default')]);
+}
 
+/**
+ * A private number was heard and hidden before it reached here (lib/privacy.ts): nothing in that sentence is used. The
+ * first time Mitra explains why; after that it says a short line and asks again.
+ */
+function maskedTurn(s: Session): Out {
+  const lang = s.lang;
+  const f = s.step === 'FIELDS' && s.awaiting === 'value' && !s.blocked ? currentField(s) : null;
+  const again = f ? [line(lang, 'privacy.masked_field', { field: t(lang, f.labelKey) })] : [line(lang, 'privacy.masked_short'), ...promptFor(s)];
+  const say = s.privacyWarned ? again : [line(lang, 'privacy.masked'), ...promptFor(s)];
+  s.privacyWarned = true;
+  return reply(s, say);
+}
+
+/**
+ * "Is this the form you want?": yes goes to its first rule question (or its papers), no back to the choice of form, and
+ * another form named instead is routed like a new request.
+ */
+function requestStep(s: Session, sk: Skill | null, i: Interp): Out {
+  const lang = s.lang;
+  if (i.intent === 'yes') {
+    s.step = sk && sk.gates.length ? 'GATES' : 'DOCS';
+    s.gateIdx = 0;
+    return reply(s, promptFor(s));
+  }
+  if (i.intent === 'no') {
+    s.step = 'WELCOME';
+    s.skillId = null;
+    s.choices = undefined;
+    return reply(s, [welcomeOptions(lang)]);
+  }
+  // Another form named instead of yes or no: route it like a new request.
+  if (i.intent === 'service') {
+    const r = i.value ? null : routeRequest(i.text);
+    if (catalogueEntry(i.value) || r?.pick || r?.choices.length || offeredForms(i).length > 1) return routeStep(s, i);
+  }
+  return reply(s, [line(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+}
+
+/**
+ * A turn once a form is under way (its rule questions, papers, details or review): what works at all of these first, in
+ * this order, then the step's own handling.
+ */
+function formTurn(s: Session, sk: Skill, i0: Interp): Out {
+  let i = i0;
   // Values given early are remembered, whatever the current question is.
   if (i.fields || (s.step === 'FIELDS' && s.awaiting === 'value')) absorb(s, sk, i);
-
-  // ---- help and navigation that work everywhere ----
+  // "Why?", "what is it?", "where do I find it?": about the rule, paper or field on screen, or the one named.
   if (i.intent === 'why' || i.intent === 'what' || i.intent === 'where') return reply(s, answered(s, i), 'speaking', paperAbout(s, i));
-  // "I have a ration card instead" during the details or at the review: noted in place of that paper. A kind that paper does
-  // not take is said to be not on the list, with what is; nothing changes.
   if (s.step !== 'DOCS' && i.intent === 'doc') {
-    const x = altStatement(s, sk, i);
-    if (x?.doc && x.listed) {
-      const said = [cover(s, x.doc, x.kind)];
-      return reply(s, [...said, ...resume(s, said)], 'speaking', { paper: x.doc.id });
-    }
-    if (x) {
-      const d = x.doc;
-      const said = [notListedSay(s, x), ...(d ? (altsOf(d).length ? [...reasonSays(s, d), line(lang, 'alt.offer', { alts: altList(lang, d) })] : noneSays(s, d)) : [])];
-      return reply(s, [...said, ...resume(s, said)], 'speaking', d ? { paper: d.id, ...(altsOf(d).length ? { alts: d.id } : {}) } : {});
-    }
+    const out = insteadElsewhere(s, sk, i);
+    if (out) return out;
   }
-  // ---- changing a detail: at any time during the fields or at the review ----
+  // Changing a detail: at any time during the fields or at the review.
   if (s.step === 'FIELDS' || s.step === 'REVIEW') {
     const ch = changeStep(s, sk, i);
     if (ch && 'out' in ch) return ch.out;
     if (ch) i = ch.as;
   }
-  if (i.intent === 'back') {
-    if (s.step === 'FIELDS') {
-      if (s.awaiting === 'confirm') {
-        s.awaiting = 'value';
-        s.pending = null;
-        return reply(s, promptFor(s));
-      }
-      if (s.fieldIdx > 0) {
-        s.fieldIdx -= 1;
-        s.awaiting = 'value';
-        return reply(s, promptFor(s));
-      }
-    }
-    if (s.step === 'GATES' && s.gateIdx > 0) {
-      s.gateIdx -= 1;
+  if (i.intent === 'back') return backStep(s, sk);
+  switch (s.step) {
+    case 'GATES':
+      return gatesStep(s, sk, i);
+    case 'DOCS':
+      return docsStep(s, sk, i);
+    case 'FIELDS':
+      return fieldsStep(s, i);
+    case 'REVIEW':
+      return reviewStep(s, i);
+    default:
+      return reply(s, promptFor(s));
+  }
+}
+
+/**
+ * "I have a ration card instead" during the rule questions, the details or the review: noted in place of that paper. A kind
+ * that paper does not take is said to be not on the list, with what is; nothing changes. Null when the sentence brings
+ * nothing in place of a paper.
+ */
+function insteadElsewhere(s: Session, sk: Skill, i: Interp): Out | null {
+  const lang = s.lang;
+  const x = altStatement(s, sk, i);
+  if (x?.doc && x.listed) {
+    const said = [cover(s, x.doc, x.kind)];
+    return reply(s, [...said, ...resume(s, said)], 'speaking', { paper: x.doc.id });
+  }
+  if (x) {
+    const d = x.doc;
+    const said = [notListedSay(s, x), ...(d ? (altsOf(d).length ? [...reasonSays(s, d), line(lang, 'alt.offer', { alts: altList(lang, d) })] : noneSays(s, d)) : [])];
+    return reply(s, [...said, ...resume(s, said)], 'speaking', d ? { paper: d.id, ...(altsOf(d).length ? { alts: d.id } : {}) } : {});
+  }
+  return null;
+}
+
+/**
+ * "Go back": from a value read back to its question, from a question to the one before it, from the review to the last
+ * detail. With nothing to go back to, Mitra says so and asks again.
+ */
+function backStep(s: Session, sk: Skill): Out {
+  if (s.step === 'FIELDS') {
+    if (s.awaiting === 'confirm') {
+      s.awaiting = 'value';
+      s.pending = null;
       return reply(s, promptFor(s));
     }
-    if (s.step === 'REVIEW') {
-      s.step = 'FIELDS';
-      s.fieldIdx = sk.fields.length - 1;
+    if (s.fieldIdx > 0) {
+      s.fieldIdx -= 1;
       s.awaiting = 'value';
       return reply(s, promptFor(s));
     }
-    return reply(s, [line(lang, 'back.none'), ...promptFor(s)]);
   }
-
-  // ---- gates ----
-  if (s.step === 'GATES') {
-    const gate = sk.gates[s.gateIdx];
-    if (i.intent === 'yes' || i.intent === 'no') {
-      const ans = i.intent === 'yes';
-      if (ans !== gate.pass) {
-        s.blocked = true;
-        return reply(s, blockedSays(s, true), 'confused');
-      }
-      if (s.gateIdx + 1 < sk.gates.length) {
-        s.gateIdx += 1;
-        return reply(s, promptFor(s));
-      }
-      s.step = 'DOCS';
-      s.docMode = 'all';
-      s.docIdx = 0;
-      return reply(s, promptFor(s));
-    }
-    return reply(s, [line(lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
-  }
-
-  // ---- documents ----
-  if (s.step === 'DOCS') return docsStep(s, sk, i);
-
-  // ---- fields ----
-  if (s.step === 'FIELDS') {
-    const f = currentField(s)!;
-
-    // At a read-back, "नहीं है" or "નથી" turns the value down; it never skips the field.
-    if (s.awaiting === 'confirm' && i.intent === 'dont_have') i = { ...i, intent: 'no' };
-    if (i.intent === 'dont_have' || i.intent === 'skip') {
-      // A value already confirmed (asked again after "go back") is never wiped by "I don't know": it is kept, and the form goes on.
-      if (s.answers[f.id]?.confirmed && s.answers[f.id].value) return reply(s, [line(lang, 'change.kept'), ...afterField(s)]);
-      s.answers[f.id] = { value: '', confirmed: false, skipped: true };
-      const say = afterField(s);
-      return reply(s, [line(lang, 'help.dont_have'), ...say]);
-    }
-
-    if (s.awaiting === 'confirm') {
-      // A question at a read-back ("આ શેના માટે જોઈએ?") is answered, never taken as a corrected value, whatever its label.
-      const asked = i.intent === 'value' || i.intent === 'unknown' ? questionInValue(f, i) : null;
-      if (asked) return isCheckIn(asked.faq) ? checkInTurn(s, asked) : reply(s, answered(s, asked));
-      return confirmUnsure(s, f, i);
-    }
-    s.fixing = null; // a name correction never outlives its read-back
-
-    // awaiting a value
-    if (i.intent === 'value' || i.intent === 'unknown' || i.intent === 'yes' || i.intent === 'no' || i.intent === 'set') {
-      const asked = questionInValue(f, i);
-      if (asked) return isCheckIn(asked.faq) ? checkInTurn(s, asked) : reply(s, answered(s, asked));
-      const parsed = parseValue(f, i);
-      if (parsed) {
-        s.awaiting = 'confirm';
-        holdPending(s, parsed);
-        s.retries = 0;
-        return reply(s, readbackHeard(s, f, i));
-      }
-      s.retries += 1;
-      // After "please say it slowly", an unclear value is the second failure too.
-      if (s.unsure?.field === f.id && s.unsure.misses >= 1) s.unsure.misses += 1;
-      const say: Say[] = [line(lang, `invalid.${f.type}`)];
-      if (offersTyping(s)) say.push(retryLine(s, f));
-      return reply(s, say, 'confused');
-    }
+  if (s.step === 'GATES' && s.gateIdx > 0) {
+    s.gateIdx -= 1;
     return reply(s, promptFor(s));
   }
-
-  // ---- review ----
-  // "Yes", or send / submit / done / print said at the review: the form is confirmed and goes to the counter. The step stays
-  // PRINT (the end of the form); the token page sends it, and offers the print sheet if sending fails. A form with answers
-  // missing (skipped, or never confirmed) is not sent: the server would refuse it. It goes to the print sheet, which marks
-  // what is missing for the employee (review.missing has said one will help).
-  // Nothing is said between the yes and the next screen, so the token shows one save after the yes: the review's question
-  // already carried the declaration ("if everything is correct and true…"), the review card shows it in full, and the
-  // token screen (or the print sheet) speaks for itself.
   if (s.step === 'REVIEW') {
-    if (i.intent === 'yes' || i.intent === 'print') {
-      s.step = 'PRINT';
-      return reply(s, [], 'happy', { navigate: missingFields(s).length ? 'print' : 'submit' });
+    s.step = 'FIELDS';
+    s.fieldIdx = sk.fields.length - 1;
+    s.awaiting = 'value';
+    return reply(s, promptFor(s));
+  }
+  return reply(s, [line(s.lang, 'back.none'), ...promptFor(s)]);
+}
+
+/**
+ * A rule question: the answer that fails the rule stops the form there (blockedStep handles what comes next); the one that
+ * passes goes to the next rule, or to the papers after the last. Anything else is asked again.
+ */
+function gatesStep(s: Session, sk: Skill, i: Interp): Out {
+  const gate = sk.gates[s.gateIdx];
+  if (i.intent === 'yes' || i.intent === 'no') {
+    const ans = i.intent === 'yes';
+    if (ans !== gate.pass) {
+      s.blocked = true;
+      return reply(s, blockedSays(s, true), 'confused');
     }
-    // Neither a send nor a change ("send me a copy", "let me check first", "done?"): how to send, or what to change.
-    if (i.intent === 'unknown') return reply(s, [line(lang, 'review.confirm')]);
-    return reply(s, [line(lang, 'review.change')]);
+    if (s.gateIdx + 1 < sk.gates.length) {
+      s.gateIdx += 1;
+      return reply(s, promptFor(s));
+    }
+    s.step = 'DOCS';
+    s.docMode = 'all';
+    s.docIdx = 0;
+    return reply(s, promptFor(s));
+  }
+  return reply(s, [line(s.lang, 'yesno.unclear'), ...promptFor(s)], 'confused');
+}
+
+/**
+ * A detail's question or its read-back. "I don't know" or "skip" leaves it blank (a confirmed value is kept). At a
+ * read-back the answer goes to confirmUnsure; at the question the value is parsed and read back, or Mitra says it did not
+ * catch it (offering typing after TRIES_BEFORE_TYPING tries). A question said instead of a value is answered.
+ */
+function fieldsStep(s: Session, i0: Interp): Out {
+  const lang = s.lang;
+  const f = currentField(s)!;
+  let i = i0;
+
+  // At a read-back, "नहीं है" or "નથી" turns the value down; it never skips the field.
+  if (s.awaiting === 'confirm' && i.intent === 'dont_have') i = { ...i, intent: 'no' };
+  if (i.intent === 'dont_have' || i.intent === 'skip') {
+    // A value already confirmed (asked again after "go back") is never wiped by "I don't know": it is kept, and the form goes on.
+    if (s.answers[f.id]?.confirmed && s.answers[f.id].value) return reply(s, [line(lang, 'change.kept'), ...afterField(s)]);
+    s.answers[f.id] = { value: '', confirmed: false, skipped: true };
+    const say = afterField(s);
+    return reply(s, [line(lang, 'help.dont_have'), ...say]);
   }
 
+  if (s.awaiting === 'confirm') {
+    // A question at a read-back ("આ શેના માટે જોઈએ?") is answered, never taken as a corrected value, whatever its label.
+    const asked = i.intent === 'value' || i.intent === 'unknown' ? questionInValue(f, i) : null;
+    if (asked) return isCheckIn(asked.faq) ? checkInTurn(s, asked) : reply(s, answered(s, asked));
+    return confirmUnsure(s, f, i);
+  }
+  s.fixing = null; // a name correction never outlives its read-back
+
+  // awaiting a value
+  if (i.intent === 'value' || i.intent === 'unknown' || i.intent === 'yes' || i.intent === 'no' || i.intent === 'set') {
+    const asked = questionInValue(f, i);
+    if (asked) return isCheckIn(asked.faq) ? checkInTurn(s, asked) : reply(s, answered(s, asked));
+    const parsed = parseValue(f, i);
+    if (parsed) {
+      s.awaiting = 'confirm';
+      holdPending(s, parsed);
+      s.retries = 0;
+      return reply(s, readbackHeard(s, f, i));
+    }
+    s.retries += 1;
+    // After "please say it slowly", an unclear value is the second failure too.
+    if (s.unsure?.field === f.id && s.unsure.misses >= 1) s.unsure.misses += 1;
+    const say: Say[] = [line(lang, `invalid.${f.type}`)];
+    if (offersTyping(s)) say.push(retryLine(s, f));
+    return reply(s, say, 'confused');
+  }
   return reply(s, promptFor(s));
+}
+
+/**
+ * The review. "Yes", or send / submit / done / print: the form is confirmed and goes to the counter. The step stays PRINT
+ * (the end of the form); the token page sends it, and offers the print sheet if sending fails. A form with answers missing
+ * (skipped, or never confirmed) is not sent: the server would refuse it. It goes to the print sheet, which marks what is
+ * missing for the employee (review.missing has said one will help).
+ * Nothing is said between the yes and the next screen, so the token shows one save after the yes: the review's question
+ * already carried the declaration ("if everything is correct and true…"), the review card shows it in full, and the token
+ * screen (or the print sheet) speaks for itself. A change is handled before this (changeStep).
+ */
+function reviewStep(s: Session, i: Interp): Out {
+  if (i.intent === 'yes' || i.intent === 'print') {
+    s.step = 'PRINT';
+    return reply(s, [], 'happy', { navigate: missingFields(s).length ? 'print' : 'submit' });
+  }
+  // Neither a send nor a change ("send me a copy", "let me check first", "done?"): how to send, or what to change.
+  if (i.intent === 'unknown') return reply(s, [line(s.lang, 'review.confirm')]);
+  return reply(s, [line(s.lang, 'review.change')]);
 }
 
 /**
  * While stopped at a failed rule check: "change my answer", "go back" or "I said it wrong" (the "Change my answer" button
  * sends "back") returns to that question, before or after the helper is called; repeat, slow and a plain "why?" explain the
  * rule again; a question about a paper or field is answered first; anything else gets one short line with the options.
- * Language, questions and the helper are handled above. The words decide whatever label the sentence got: a model may call
+ * Language, questions and the helper are handled first (turn). The words decide whatever label the sentence got: a model may call
  * "no, I said it wrong" a "no" or "change my answer" a change.
  */
 function blockedStep(s: Session, i: Interp): Out {
