@@ -7,7 +7,7 @@ import { createInterpret, mockInterpret, sanitize } from '../lib/adapters/interp
 import { buildSystemPrompt } from '../lib/adapters/prompt';
 import { getAdapters } from '../lib/adapters';
 import { ASK_BELOW, FLAG_BELOW, isLlmIntent } from '../lib/thresholds';
-import { rateLimited } from '../lib/server';
+import { rateLimited } from '../lib/rateLimit';
 
 const ctx: InterpretContext = { lang: 'gu', step: 'DOCS', awaiting: 'value', skillId: 'birth-cert-name-correction', fieldId: null };
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status });

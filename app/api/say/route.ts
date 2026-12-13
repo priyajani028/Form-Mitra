@@ -1,7 +1,8 @@
 import { getAdapters } from '@/lib/adapters';
 import { readEnv } from '@/lib/env';
 import { isLang } from '@/lib/i18n';
-import { clientIp, errorResponse, rateLimited, timed } from '@/lib/server';
+import { rateLimited } from '@/lib/rateLimit';
+import { clientIp, errorResponse, timed } from '@/lib/server';
 import { findVoice, isPace } from '@/lib/voices';
 
 export const dynamic = 'force-dynamic';

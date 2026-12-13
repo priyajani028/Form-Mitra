@@ -1,6 +1,7 @@
 import { getAdapters } from '@/lib/adapters';
 import { isLang } from '@/lib/i18n';
-import { clientIp, errorResponse, rateLimited, timed } from '@/lib/server';
+import { rateLimited } from '@/lib/rateLimit';
+import { clientIp, errorResponse, timed } from '@/lib/server';
 import { longNumbersAllowed, maskPrivateNumbers } from '@/lib/privacy';
 
 export const dynamic = 'force-dynamic';

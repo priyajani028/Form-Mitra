@@ -82,6 +82,3 @@ export function silenceMsFor(
   }
   return SILENCE_MS.default;
 }
-
-/** The most proxies TRUST_PROXY may name: more than this is a mistake, not a real chain. middleware.ts keeps one more hop than this. */
-export const TRUST_PROXY_MAX = 5;

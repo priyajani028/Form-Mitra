@@ -3,7 +3,8 @@
  * A bad value (for example an unknown LLM_PROVIDER) is reported in `problems` and falls back to a safe default.
  * Server only: never import this from client code, and never prefix a secret with NEXT_PUBLIC_.
  */
-import { LLM_TIMEOUT_DEFAULT_MS, TRUST_PROXY_MAX } from './thresholds';
+import { LLM_TIMEOUT_DEFAULT_MS } from './thresholds';
+import { TRUST_PROXY_MAX } from './forwarded';
 import { DEFAULT_VOICES, findVoice } from './voices';
 import type { Lang } from './types';
 
@@ -147,8 +148,6 @@ function ttlHours(v: string | undefined, problems: string[]): number {
   if (!Number.isFinite(n)) return SUBMISSION_TTL_DEFAULT_HOURS;
   return Math.min(SUBMISSION_TTL_MAX_HOURS, Math.max(1, n));
 }
-
-export { TRUST_PROXY_MAX };
 
 /** TRUST_PROXY: a whole number of proxies, 0 to TRUST_PROXY_MAX. Unset: 1 on Vercel, else 0. Anything else is reported and uses that default. */
 function trustProxyFrom(src: Source, problems: string[]): number {
