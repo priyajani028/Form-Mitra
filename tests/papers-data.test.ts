@@ -6,7 +6,8 @@ import gu from '../i18n/gu.json';
 import hi from '../i18n/hi.json';
 import manifest from '../public/docs/index.json';
 import { PAPER_KINDS, SKILLS, getSkill, paperKind } from '../lib/skills';
-import { kbKey, papersHeard } from '../lib/kb';
+import { kbKey } from '../lib/kb';
+import { papersHeard } from '../lib/heard';
 import { altsOf, ownKind } from '../lib/papers';
 import type { Lang } from '../lib/types';
 

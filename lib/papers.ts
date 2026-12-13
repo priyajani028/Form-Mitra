@@ -1,7 +1,7 @@
 import type { Lang, PaperKind, Session, Skill, SkillDoc, SkillField, WhereBox } from './types';
 import { t } from './i18n';
 import { PAPER_KINDS, paperKind } from './skills';
-import { namesHeard } from './kb';
+import { namesHeard } from './heard';
 
 /**
  * What can be brought in place of a form's paper (docs/papers-sources.md): each paper lists the kinds of paper the counter
