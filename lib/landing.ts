@@ -1,23 +1,14 @@
 /**
- * The landing page's data and pure helpers, shared by components/landing and the tests: the language pick (pickLang;
- * parseLang and langFromSearch are also used by /start), the top bar's section links, the scene and story-step lists,
+ * The landing page's data and pure helpers, shared by components/landing and the tests: the language pick (pickLang,
+ * with parseLang from lib/i18n.ts), the top bar's section links, the scene and story-step lists,
  * the moving story's media query and scroll maths (FULL_MQ, activeStepAt, stepScrollY), the sample data the mock
  * screens show, and the services strip.
  */
 import type { Lang } from './types';
+import { parseLang } from './i18n';
 
 /** localStorage key for the language chosen on the landing page. */
 export const LANG_KEY = 'formmitra.lang';
-
-/** The language code if it is one of the app's three, else null. */
-export function parseLang(v: string | null | undefined): Lang | null {
-  return v === 'gu' || v === 'hi' || v === 'en' ? v : null;
-}
-
-/** The language named by a query string's `lang` parameter, or null. */
-export function langFromSearch(search: string): Lang | null {
-  return parseLang(new URLSearchParams(search).get('lang'));
-}
 
 /** Saved choice if valid, else the first browser tag that is Gujarati or Hindi, else English. */
 export function pickLang(saved: string | null, browser: readonly string[]): Lang {

@@ -1,4 +1,5 @@
-import type { Lang, SkillField } from '../types';
+import type { SkillField } from '../types';
+import { isLang } from '../i18n';
 import { getSkill } from '../skills';
 import { nameForms, parseByType, parseName } from '../parsers';
 import { maskPrivateNumbers } from '../privacy';
@@ -9,7 +10,7 @@ import { keepable, SUBMISSION_ID, type CleanSubmission, type StoredAnswer } from
 /**
  * The server's check of a sent form (app/api/submit): checkSubmission takes the parsed request body and gives the form
  * to keep, or why it was refused. The browser is never trusted: every value is parsed again with the engine's own parsers.
- * isObj and isLang are the shape checks the store reuses on what it decrypts (lib/adapters/store/sealing.ts).
+ * isObj is the shape check the store reuses, with isLang (lib/i18n.ts), on what it decrypts (lib/adapters/store/sealing.ts).
  */
 
 /** A whole request body may be at most this long (a full form is about 2 KB). */
@@ -31,8 +32,6 @@ export type Rejection =
 
 /** A plain object: not null, not an array. */
 export const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-/** One of the app's three languages. */
-export const isLang = (v: unknown): v is Lang => v === 'gu' || v === 'hi' || v === 'en';
 const own = (o: Record<string, unknown>, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 const cleanStr = (v: unknown, max: number): string | null => {
   if (typeof v !== 'string') return null;

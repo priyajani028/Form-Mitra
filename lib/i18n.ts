@@ -1,7 +1,7 @@
 /**
  * Every sentence Mitra says or shows, in Gujarati, Hindi and English (i18n/*.json), and the language list.
  * t() fills one sentence's {placeholders}; tl() reads a list of lines; monthNames() and digitWords() serve the date and token
- * readers. Shared by the browser and the server.
+ * readers; isLang, parseLang and langFromSearch check a language code. Shared by the browser and the server.
  */
 import gu from '../i18n/gu.json';
 import hi from '../i18n/hi.json';
@@ -20,6 +20,16 @@ export const LOCALE: Record<Lang, string> = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-
 
 /** True for a language the app speaks: the check every route makes on a `lang` it is sent. */
 export const isLang = (v: unknown): v is Lang => v === 'gu' || v === 'hi' || v === 'en';
+
+/** The language code if it is one of the app's three, else null. */
+export function parseLang(v: string | null | undefined): Lang | null {
+  return isLang(v) ? v : null;
+}
+
+/** The language named by a query string's `lang` parameter, or null. */
+export function langFromSearch(search: string): Lang | null {
+  return parseLang(new URLSearchParams(search).get('lang'));
+}
 
 export const LANGS: { code: Lang; label: string; bcp: string }[] = [
   { code: 'gu', label: 'ગુ', bcp: LOCALE.gu },

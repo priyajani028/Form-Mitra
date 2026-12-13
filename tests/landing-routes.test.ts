@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { langFromSearch, parseLang, pickLang, startHref } from '@/lib/landing';
+import { langFromSearch, parseLang } from '@/lib/i18n';
+import { pickLang, startHref } from '@/lib/landing';
 import manifest from '@/app/manifest';
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
