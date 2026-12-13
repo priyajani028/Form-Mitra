@@ -232,7 +232,7 @@ function correctionTokens(text: string): Tok[] {
 
 /**
  * "Badal" and "Sudhar" are names too: they mean "change" only before a helper verb ("surname badal do Shah", "naam badal
- * do"). Whole words; lib/intents/ uses the same two lists.
+ * do"). Whole words; lib/intents/fields.ts uses the same two lists.
  */
 export const CHANGE_VERB_TOKENS = new Set(['badal', 'badli', 'sudhar']);
 export const CHANGE_HELPER_TOKENS = new Set(['do', 'de', 'dena', 'dijiye', 'dijie', 'karo', 'kar', 'kardo', 'kariye', 'nakho', 'nakhjo', 'nakhvu', 'devu', 'dejo']);

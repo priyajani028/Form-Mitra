@@ -107,7 +107,10 @@ const UNDERSTAND = wordSet([
   'samjya', 'samjyu', 'samjay', 'samjaay', 'samjayu', 'samjanu', 'samjaayu', 'samjhayu', 'samjhyu',
   'समझा', 'समझे', 'समझी', 'समझ', 'समझें', 'સમજ્યા', 'સમજાયું', 'સમજાય', 'સમજ્યું', 'સમજ્યો', 'સમજ્યાં', 'સમજ', 'સમજી',
 ]);
-/** Thanks. Sibling thank-you lists: YES_NO_FILLER_TOKENS and DONE_TAIL in lib/intents/, NAME_FILLERS and THANKS_TAIL in lib/parsers.ts. */
+/**
+ * Thanks. Sibling thank-you lists: YES_NO_FILLER_TOKENS in lib/intents/yesno.ts, DONE_TAIL_PATTERN in
+ * lib/intents/papers-said.ts, NAME_FILLERS and THANKS_TAIL in lib/parsers.ts.
+ */
 const THANKS = wordSet([
   'thank', 'thanks', 'thankyou', 'thanku', 'thnx', 'thx', 'dhanyavad', 'dhanyavaad', 'dhanyawad', 'dhanyawaad', 'dhanyvad', 'shukriya', 'sukriya', 'shukria',
   'aabhar', 'abhar', 'aabhaar', 'meharbani', 'mehrbani',

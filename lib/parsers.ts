@@ -44,7 +44,8 @@ export function normalizeDigits(text: string): string {
 
 /**
  * Digit words 0 to 9 in the three languages, for numbers read digit by digit. Sibling number tables: MULTIPLIERS below,
- * lib/numwords.ts (whole numbers), COUNTS in lib/corrections.ts, COUNT_TOKENS and PAPER_COUNT_TOKENS in lib/intents/.
+ * lib/numwords.ts (whole numbers), COUNTS in lib/corrections.ts, COUNT_TOKENS and PAPER_COUNT_TOKENS in
+ * lib/intents/papers-said.ts.
  */
 export const WORD_DIGITS: Record<string, string> = {
   zero: '0', oh: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
@@ -199,7 +200,7 @@ const NAME_FILLERS = new Set([
   // Hindi
   'नाम', 'है', 'हैं', 'का', 'की', 'के', 'मेरा', 'मेरी', 'मेरे', 'बच्चे', 'बच्चा', 'बच्ची', 'बेटे', 'बेटी', 'बेटा', 'उसका', 'इसका', 'आवेदक', 'लिखो', 'लिखें', 'नहीं', 'ना', 'गलत', 'सही', 'माफ़', 'माफ', 'करना', 'यानी',
   // thanks said with the name: "Rudra Patel, thank you" (lib/checkin.ts). Sibling thank-you lists: THANKS_TAIL below,
-  // THANKS in lib/checkin.ts, DONE_TAIL and YES_NO_FILLER_TOKENS in lib/intents/.
+  // THANKS in lib/checkin.ts, DONE_TAIL_PATTERN in lib/intents/papers-said.ts, YES_NO_FILLER_TOKENS in lib/intents/yesno.ts.
   'thank', 'thanks', 'you', 'dhanyavad', 'dhanyavaad', 'dhanyawad', 'shukriya', 'aabhar', 'धन्यवाद', 'शुक्रिया', 'आभार', 'આભાર', 'ધન્યવાદ',
 ]);
 
