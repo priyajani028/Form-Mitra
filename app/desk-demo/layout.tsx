@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import '../[desk]/counter.css';
+import '@/components/desk/desk.css';
 import './demo.css';
 
 export const metadata: Metadata = {

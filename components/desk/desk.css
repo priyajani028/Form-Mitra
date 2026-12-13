@@ -1,4 +1,5 @@
-/* ---- Counter desk: the staff screens at /<COUNTER_PATH> (desktop and tablet first). Uses the tokens in app/globals.css. ---- */
+/* ---- Counter desk: the staff screens at /<COUNTER_PATH> and the demo at /desk-demo (desktop and tablet first).
+   Imported by both routes' layouts. Uses the tokens in app/globals.css. ---- */
 
 .desk { min-height: 100dvh; max-width: 1480px; margin: 0 auto; padding: 16px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
 .desk h1, .desk h2 { margin: 0; }
@@ -144,3 +145,9 @@
   .desk-papers li { break-inside: avoid; }
   .desk-papers li.p-missing:not(.p-optional) { background: none; }
 }
+
+/* A kept form the server could not decrypt (Unreadable.tsx), in place of the form sheet. */
+.desk-unreadable { border: 2px solid #f0b9b4; background: #fdecea; color: #8f241e; }
+.desk-unreadable h2 { font-size: 20px; margin: 0 0 6px; }
+.desk-unreadable p { margin: 0; font-weight: 600; line-height: 1.45; }
+.desk-row .desk-rowunread { color: #8f241e; }

@@ -1,24 +1,11 @@
 import type { Lang } from '@/lib/types';
+import { t } from '@/lib/i18n';
+import { getSkill } from '@/lib/skills';
 
-/** The counter screens' language, kept on this device (it is a setting, not personal data). English unless chosen. */
-const KEY = 'formmitra.deskLang';
-
-export function savedDeskLang(): Lang {
-  try {
-    const v = window.localStorage.getItem(KEY);
-    return v === 'gu' || v === 'hi' || v === 'en' ? v : 'en';
-  } catch {
-    return 'en';
-  }
-}
-
-export function saveDeskLang(l: Lang): void {
-  try {
-    window.localStorage.setItem(KEY, l);
-  } catch {
-    /* storage blocked: English next time */
-  }
-}
+/**
+ * How the desk writes a time and a form's name, in the counter's language. Used by the list rows, the detail panel and
+ * the form sheet, on the real desk and the demo.
+ */
 
 const LOCALE: Record<Lang, string> = { en: 'en-IN', gu: 'gu-IN', hi: 'hi-IN' };
 
@@ -29,4 +16,10 @@ export function timeText(isoTime: string | null | undefined, lang: Lang, now = n
   const sameDay = d.toDateString() === now.toDateString();
   const time = d.toLocaleTimeString(LOCALE[lang], { hour: '2-digit', minute: '2-digit' });
   return sameDay ? time : `${d.toLocaleDateString(LOCALE[lang], { day: 'numeric', month: 'short' })}, ${time}`;
+}
+
+/** A form's name for the counter, or its id when this build does not know the form. */
+export function skillTitle(lang: Lang, skillId: string): string {
+  const sk = getSkill(skillId);
+  return sk ? t(lang, sk.titleKey) : skillId;
 }
