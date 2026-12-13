@@ -7,7 +7,8 @@
  */
 import { CHECKIN_FAQ, FAQ_IDS, FAQ_MEANING } from '../faq';
 import { t } from '../i18n';
-import { CATALOGUE, PAPER_KINDS, getSkill } from '../skills';
+import { CATALOGUE } from '../catalogue';
+import { PAPER_KINDS, getSkill } from '../skills';
 import { ACK_IDS, LLM_INTENTS } from '../modelReply';
 import type { Lang } from '../types';
 import { sourcesFor } from './citableTexts';

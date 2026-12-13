@@ -12,7 +12,7 @@
  */
 
 import type { Interp, Skill, Step } from '../types';
-import { routeRequest } from '../skills';
+import { routeRequest } from '../catalogue';
 import { askingParts, asksInWords, COUNTER_FAQ, faqTopic, isCheckIn, looksLikeQuestion, matchFaq, sentenceParts } from '../faq';
 import { KB_EXTRA, kbMatch } from '../kb';
 import { allKinds, kindsHeard } from '../papers';

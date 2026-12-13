@@ -5,7 +5,8 @@
 import type { Lang } from '../types';
 import { t } from '../i18n';
 import { citableFaq } from '../faq';
-import { CATALOGUE, getSkill, paperKind } from '../skills';
+import { CATALOGUE } from '../catalogue';
+import { getSkill, paperKind } from '../skills';
 import { kbSources } from '../kb';
 
 const cache = new Map<string, Record<string, string>>();

@@ -13,7 +13,8 @@ import { isLang } from '@/lib/i18n';
 import { rateLimited } from '@/lib/rateLimit';
 import { clientIp, errorResponse, timed } from '@/lib/server';
 import { keypadOnly, longNumbersAllowed, maskPrivateNumbers } from '@/lib/privacy';
-import { catalogueEntry, getSkill } from '@/lib/skills';
+import { catalogueEntry } from '@/lib/catalogue';
+import { getSkill } from '@/lib/skills';
 import type { Lang } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';

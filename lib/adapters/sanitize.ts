@@ -4,7 +4,8 @@
  * parsed reply (parseJson) before anything reaches the browser.
  */
 import { isFaqId, OFF_TOPIC, saidAsWritten } from '../faq';
-import { READY_SKILLS, catalogueEntry, getSkill, paperKind } from '../skills';
+import { catalogueEntry } from '../catalogue';
+import { READY_SKILLS, getSkill, paperKind } from '../skills';
 import { isLlmIntent, isQuestionIntent } from '../modelReply';
 import type { FaqId, Lang } from '../types';
 import { guardAck, guardAnswer } from './guards';

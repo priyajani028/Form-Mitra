@@ -1,5 +1,5 @@
 import type { Step } from '../types';
-import { routeRequest } from '../skills';
+import { routeRequest } from '../catalogue';
 import { asksFor, asksInWords, LIKING_SAID, looksLikeQuestion, OFF_TOPIC_NAMES, offTopicHits } from '../faq';
 import { allKinds, kindsHeard } from '../papers';
 import { lower, tokenize, saysAny, withoutWords } from './text';

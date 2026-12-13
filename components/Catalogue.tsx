@@ -2,8 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { catalogueEntry, type CatalogueEntry } from '@/lib/skills';
-import { catalogueView, categoryInHistory, searchCatalogue, withCategory } from '@/lib/catalogue';
+import { catalogueEntry, catalogueView, categoryInHistory, searchCatalogue, withCategory, type CatalogueEntry } from '@/lib/catalogue';
 import { Scene, reducedMotion } from './Motion';
 import {
   BackIcon, CareIcon, CertificateIcon, ChevronRightIcon, DocIcon, DropIcon, GovernmentIcon, HouseIcon, RingsIcon, SearchIcon, ShopIcon,
