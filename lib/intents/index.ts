@@ -16,6 +16,7 @@ import { routeRequest } from '../catalogue';
 import { askingParts, asksInWords, looksLikeQuestion, sentenceParts } from '../asking';
 import { COUNTER_FAQ, faqTopic, isCheckIn, matchFaq } from '../faq';
 import { KB_EXTRA, kbMatch } from '../kb';
+import { QUESTION_INTENTS } from '../modelReply';
 import { allKinds, kindsHeard } from '../papers';
 import { mentionsNamePart } from '../corrections';
 import { aboutHearing, checkIn, checkInOf, noWord, notUnderstood, untagged, waitOpener } from '../checkin';
@@ -121,8 +122,8 @@ function checkInSaid(raw: string, ctx: IntentCtx): Interp | null {
 
 /* ---- an answer and a question in one sentence ---- */
 
-/** Readings that ask: the question part of a sentence must be one of these. */
-const ASKING = new Set(['question', 'why', 'what', 'where']);
+/** Readings that ask (QUESTION_INTENTS): the question part of a sentence must be one of these. */
+const ASKING = new Set<string>(QUESTION_INTENTS);
 /** Words that are no answer on their own, where a value is asked for: "okay, what is this?" is only a question. */
 const NO_VALUE_TOKENS = new Set([
   'ok', 'okay', 'hmm', 'hm', 'sir', 'madam', 'maam', 'please', 'sorry', 'wait', 'hello', 'hi', 'achha', 'accha', 'acha', 'theek', 'thik', 'bhai', 'ben', 'ji', 'so', 'and', 'also', 'but', 'then',

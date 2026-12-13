@@ -6,12 +6,13 @@
 import type { Lang, Mood, Out, Say, Session, Skill, SkillDoc, SkillField, SpelledValue, Step } from '../types';
 import type { NameValue } from '../corrections';
 import { t } from '../i18n';
+import { QUESTION_INTENTS } from '../modelReply';
 import { inline, kindLabel } from '../papers';
 import { getSkill } from '../skills';
 import { toGujarati, toLatin } from '../speller';
 
-/** The intents that ask something: a question, or "why?", "what is it?", "where do I find it?". */
-export const ASKING = new Set(['question', 'why', 'what', 'where']);
+/** The intents that ask something (QUESTION_INTENTS): a question, or "why?", "what is it?", "where do I find it?". */
+export const ASKING = new Set<string>(QUESTION_INTENTS);
 
 /**
  * The steps of a form once it is chosen and before it is sent. There a question can be about one of its papers, a paper's
