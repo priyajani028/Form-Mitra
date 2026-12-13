@@ -27,7 +27,7 @@ import { createInterpret } from '../lib/adapters/interpret';
 // Imported here rather than lazily (as the app does), because the loader that runs this file closes after loading it.
 import { anthropicInterpret } from '../lib/adapters/anthropic';
 import { answerProblem } from '../lib/adapters/guards';
-import { sourcesFor } from '../lib/adapters/sources';
+import { sourcesFor } from '../lib/adapters/citableTexts';
 import { maskPrivateNumbers } from '../lib/privacy';
 import { normalizeDigits } from '../lib/parsers';
 import type { FetchLike, InterpretContext, InterpretResult } from '../lib/adapters/types';

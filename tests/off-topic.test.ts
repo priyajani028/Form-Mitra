@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { newSession } from '../lib/engine';
 import { faqSays, matchFaq, saidAsWritten } from '../lib/faq';
 import { t } from '../lib/i18n';
-import { buildSystemPrompt, sanitize } from '../lib/adapters/prompt';
+import { buildSystemPrompt } from '../lib/adapters/prompt';
+import { sanitize } from '../lib/adapters/sanitize';
 import type { Lang, Session } from '../lib/types';
 import { at, decided, keys, offline, withModel } from './understanding-helpers';
 

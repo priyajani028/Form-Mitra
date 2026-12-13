@@ -93,6 +93,7 @@ const ENDINGS = new Set([
   'ा', 'े', 'ी', 'ो', 'ों', 'ें',
   'ા', 'ે', 'ી', 'ો', 'ું', 'ના', 'ની', 'નો', 'નું', 'નાં', 'માં', 'થી', 'ને', 'ઓ', 'ઓમાં',
 ]);
+/** Letters in a word; vowel signs and digits do not count. */
 const letterCount = (w: string) => (w.match(/\p{L}/gu) ?? []).length;
 const isLong = (stem: string) => letterCount(stem) >= (/\p{Script=Latin}/u.test(stem) ? 4 : 3);
 
@@ -114,7 +115,6 @@ const STOP = new Set([
   'चाहिए', 'होना', 'होनी', 'होने', 'सकते', 'सकती',
   'તમે', 'તમારું', 'તમારા', 'તમારી', 'તમને', 'અને', 'પણ', 'ફક્ત', 'માત્ર', 'કૃપા', 'કરીને', 'હોય', 'શકો', 'કરો', 'જોઈએ', 'હોવું', 'હોવી', 'હોવા',
 ]);
-const letters = (w: string) => (w.match(/\p{L}/gu) ?? []).length;
 /** The same word, or the same stem with a different ending ("child"/"children", "દાખલો"/"દાખલામાં"). */
 function sameWord(a: string, b: string): boolean {
   if (a === b) return true;
@@ -134,7 +134,7 @@ export type AnswerProblem =
 
 /**
  * The first guard an answer fails, or null when it passes them all. `supplied` is every prepared text given to the model in
- * this request, by key (lib/adapters/sources.ts).
+ * this request, by key (lib/adapters/citableTexts.ts).
  */
 export function answerProblem(answer: unknown, sources: unknown, supplied: Record<string, string>, lang: Lang): AnswerProblem | null {
   if (typeof answer === 'string' && hasControl(answer)) return 'control';
@@ -162,7 +162,7 @@ export function answerProblem(answer: unknown, sources: unknown, supplied: Recor
   if (text.includes('₹') && !keys.some((k) => supplied[k].includes('₹'))) return 'rupee';
   // Mostly the cited texts' own words: a rewording, not a new statement. At most ANSWER_MAX_NOVEL content words may be new.
   // Numbers were checked above, so digits and number words are left out here.
-  const content = said.filter((w) => letters(w) >= 3 && !STOP.has(w) && !/^\d+$/.test(w) && !NUMBER_WORDS[w]);
+  const content = said.filter((w) => letterCount(w) >= 3 && !STOP.has(w) && !/^\d+$/.test(w) && !NUMBER_WORDS[w]);
   if (!content.length) return 'no_content';
   const novel = content.filter((w) => !cited.some((c) => sameWord(w, c))).length;
   if (novel > ANSWER_MAX_NOVEL) return 'novel_words';
@@ -172,7 +172,7 @@ export function answerProblem(answer: unknown, sources: unknown, supplied: Recor
 
 /**
  * The answer and its sources, or null when any guard fails (answerProblem). `supplied` is every prepared text given to the
- * model in this request, by key (lib/adapters/sources.ts).
+ * model in this request, by key (lib/adapters/citableTexts.ts).
  */
 export function guardAnswer(answer: unknown, sources: unknown, supplied: Record<string, string>, lang: Lang): { text: string; sources: string[] } | null {
   if (answerProblem(answer, sources, supplied, lang)) return null;

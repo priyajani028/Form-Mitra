@@ -18,7 +18,8 @@ import { ACK_IDS, LLM_INTENTS, QUESTION_INTENTS } from '../modelReply';
 import { localInterpret } from '../intents';
 import { getSkill } from '../skills';
 import type { Step } from '../types';
-import { buildSystemPrompt, sanitize, systemParts, turnMessage } from './prompt';
+import { systemParts, turnMessage } from './prompt';
+import { parseJson, sanitize } from './sanitize';
 import { KeyNotSet, UpstreamError, type FetchLike, type InterpretAdapter, type InterpretContext, type ModelUsage } from './types';
 
 /**
@@ -32,15 +33,15 @@ const MAX_TOKENS = 1024;
  * it writes an entry they never read. One token is the next best thing.
  */
 export const WARM_MAX_TOKENS = 1;
-/** The instruction as two cached blocks (rules and catalogue, then the chosen form). false sends it as one block. */
-export const SPLIT_SYSTEM = true;
 /** The smart model is there for quality, so it keeps adaptive thinking; low effort still skips it on simple sentences. */
 export const SMART_THINKING: AnthropicThinking = 'adaptive';
 /** A sentence this long probably holds several values, or an answer and a question: worth the smart model. */
 export const SMART_MIN_WORDS = 12;
 /** The beta that enables server-side refusal fallback ("fallbacks": "default"). Sonnet 5.5 has one; Haiku 5.5 has none. */
 export const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
-const hasServerFallback = (model: string) => /^claude-sonnet-5-5\b/.test(model);
+const isSonnet55 = (model: string) => /^claude-sonnet-5-5\b/.test(model);
+/** Sonnet 5.5 can decline in a few categories; the server-side fallback re-runs the same request on another model. */
+const hasServerFallback = isSonnet55;
 
 const item = (props: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, required: Object.keys(props), properties: props });
 
@@ -97,17 +98,16 @@ export function tiersFrom(env: Env): { fast: ClaudeSettings; smart: ClaudeSettin
  */
 export function thinkingParam(model: string, mode: AnthropicThinking): Anthropic.ThinkingConfigParam | undefined {
   if (mode === 'adaptive') return undefined;
-  if (/^claude-sonnet-5-5\b/.test(model)) return { type: 'between_tools' };
+  if (isSonnet55(model)) return { type: 'between_tools' };
   if (/^claude-opus-5-5\b/.test(model)) return undefined;
   return { type: 'disabled' };
 }
 
 const cacheControl = (ttl: AnthropicCacheTtl): Anthropic.CacheControlEphemeral => (ttl === '1h' ? { type: 'ephemeral', ttl: '1h' } : { type: 'ephemeral' });
 
-/** The instruction as cached system blocks. Nothing per turn is in them (tests/llm-prompt.test.ts). */
+/** The instruction as two cached system blocks: the rules and catalogue, then the chosen form. Nothing per turn is in them (tests/llm-prompt.test.ts). */
 export function systemBlocks(ctx: Pick<InterpretContext, 'lang' | 'skillId'>, ttl: AnthropicCacheTtl): Anthropic.TextBlockParam[] {
   const cache_control = cacheControl(ttl);
-  if (!SPLIT_SYSTEM) return [{ type: 'text', text: buildSystemPrompt(ctx, { lists: true }), cache_control }];
   const { stable, form } = systemParts(ctx, { lists: true });
   return [
     { type: 'text', text: stable, cache_control },
@@ -115,6 +115,10 @@ export function systemBlocks(ctx: Pick<InterpretContext, 'lang' | 'skillId'>, tt
   ];
 }
 
+/**
+ * Whether a yes or no is expected, from the step and what is awaited: lib/engine.ts expectsYesNo without its blocked and
+ * switch-offer cases, which the browser does not send.
+ */
 const expectsYesNoAt = (step: string, awaiting: string) => ['REQUEST', 'GATES', 'DOCS', 'REVIEW'].includes(step) || (step === 'FIELDS' && awaiting === 'confirm');
 const SMART_KINDS = new Set<string>([...QUESTION_INTENTS, 'change']);
 
@@ -164,14 +168,6 @@ function toMaps(raw: unknown): unknown {
   return { ...r, fields: map(r.fields, 'value'), docs: map(r.docs, 'has') };
 }
 
-function parseJson(text: string | undefined): unknown {
-  try {
-    return JSON.parse(text ?? 'null');
-  } catch {
-    return null;
-  }
-}
-
 /** Maps the SDK's typed errors to our own codes. Keeps only the error type for logs: the vendor's text could quote a request. */
 function upstreamFrom(e: unknown): UpstreamError {
   if (e instanceof Anthropic.APIConnectionTimeoutError) return new UpstreamError('language model timed out', 'timeout');
@@ -218,7 +214,6 @@ export function anthropicInterpret(env: Env, doFetch: FetchLike = fetch): Interp
     };
     const opts = { timeout: tier.timeoutMs };
     try {
-      // Sonnet 5.5 can decline in a few categories; the server-side fallback re-runs the same request on another model.
       if (hasServerFallback(tier.model)) return (await client.beta.messages.create({ ...body, betas: [FALLBACK_BETA], fallbacks: 'default' }, opts)) as unknown as Reply;
       return (await client.messages.create(body, opts)) as unknown as Reply;
     } catch (e) {

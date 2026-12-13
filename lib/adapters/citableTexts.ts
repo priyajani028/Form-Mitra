@@ -1,3 +1,7 @@
+/**
+ * The prepared texts a model may reword when it answers a question (sourcesFor), by key. An answer is kept only if every
+ * key it cites is one of these (lib/adapters/guards.ts).
+ */
 import type { Lang } from '../types';
 import { t } from '../i18n';
 import { citableFaq } from '../faq';

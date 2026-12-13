@@ -1,3 +1,8 @@
+/**
+ * The vendor adapters the API routes use: speech to text, text to speech and the model, each picked from the environment
+ * (a no-key version when its key is not set). The submission store is lib/adapters/store.ts. Server only.
+ */
+import 'server-only';
 import { readEnv, type Env } from '../env';
 import { createInterpret } from './interpret';
 import { createStt } from './stt';

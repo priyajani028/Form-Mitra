@@ -9,7 +9,7 @@ export class KeyNotSet extends Error {
   }
 }
 
-/** Thrown when a vendor answers with an error or cannot be reached. */
+/** The kind of vendor failure, which sets the status our own route answers with (STATUS_FOR). */
 export type UpstreamCode = 'credit' | 'key' | 'bad_input' | 'rate_limit' | 'timeout' | 'vendor';
 
 /** HTTP status we answer our own client with, per kind of vendor failure. */
@@ -57,6 +57,9 @@ export async function failFrom(res: Response, what: string): Promise<UpstreamErr
 }
 
 export const isTimeout = (e: unknown): boolean => e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
+
+/** A token count from a vendor's usage report, 0 when missing. */
+export const tokenCount = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 export interface SttAdapter {
   transcribe(audio: Blob, lang: Lang): Promise<string>;

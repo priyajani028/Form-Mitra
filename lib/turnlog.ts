@@ -25,7 +25,7 @@ export interface Turn {
   /** When the app started on the text (heard or typed). */
   start: number;
   heard?: HeardTiming;
-  /** Where the conversation was (lib/turn.ts stepCode): a code such as "gate" or "name", never a value. */
+  /** Where the conversation was (lib/turn stepCode): a code such as "gate" or "name", never a value. */
   step?: string;
   interpret?: number;
   via?: TurnVia;

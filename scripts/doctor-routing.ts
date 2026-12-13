@@ -1,7 +1,7 @@
 /**
  * `npm run doctor -- --routing`: which turns the app answers in code (the fast path) and which it sends to the model, and why.
  * Offline: no API call and no key. Replays a fixed set of made-up utterances (Gujarati, Hindi, English, mixed and Hinglish)
- * at every step of a form through the app's own prepareTurn (lib/turn.ts), and prints the path each takes, the reason code
+ * at every step of a form through the app's own prepareTurn (lib/turn/route.ts), and prints the path each takes, the reason code
  * and a summary by step. Loaded by scripts/check-keys.mjs; tests/routing.test.ts pins every expected path.
  *
  * The path assumes a model is set and answers usably: "llm" means "sent to the model". With no key those turns are answered
@@ -250,7 +250,7 @@ export function sessionAt(at: Where, lang: Lang, skillId = BIRTH): Session {
 
 export interface RoutingRow {
   case: RoutingCase;
-  /** lib/turn.ts stepCode of the session the utterance was said at. */
+  /** lib/turn stepCode of the session the utterance was said at. */
   step: string;
   local: string;
   via: TurnVia;
