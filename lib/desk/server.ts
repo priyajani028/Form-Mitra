@@ -1,22 +1,27 @@
 // Server only: a Client Component that imports this fails the build (Next resolves 'server-only' itself).
 import 'server-only';
 import type { Metadata } from 'next';
-import { readEnv, type Env } from './env';
-import { cookieFrom, counterUsers, readSession, sessionKey, type CounterUser } from './counterauth';
-import { getStore, StoreError, type Submission, type SubmissionStore } from './adapters/store';
-import { paperCounts } from './submission';
-import { clientIp, COUNTER_PER_MIN, noStoreJson, overLimit } from './server';
+import { readEnv, type Env } from '../env';
+import { getStore, type SubmissionStore } from '../adapters/store';
+import { clientIp, COUNTER_PER_MIN, noStoreJson, overLimit } from '../server';
+import { cookieFrom, counterUsers, readSession, sessionKey, type CounterUser } from './auth';
 
 /**
- * Shared by the counter desk's API routes (app/[desk]/api/*). Server only. The desk lives at a secret address, one path
- * segment set in COUNTER_PATH: the page at /<COUNTER_PATH>, its API under /<COUNTER_PATH>/api. It exists only when
- * COUNTER_PATH and COUNTER_USERS are both set. Otherwise, and at any other first segment, every desk route answers the
- * bare 404 Next itself gives a route that is not found: no body, no headers, nothing that says a desk is there.
- * With the desk on, each API answer needs a valid sign-in cookie (lib/counterauth.ts) and carries noindex and no-store.
+ * The counter desk's server side. Server only. The desk lives at a secret address, one path segment set in COUNTER_PATH:
+ * the page at /<COUNTER_PATH> (app/[desk]/page.tsx: isDeskSegment, deskMetadata, deskUsers), its API under
+ * /<COUNTER_PATH>/api (app/[desk]/api/*: deskGate, clerkFrom, deskJson, OTHER_METHODS). It exists only when COUNTER_PATH
+ * and COUNTER_USERS are both set. Otherwise, and at any other first segment, every desk route answers the bare 404 Next
+ * itself gives a route that is not found: no body, no headers, nothing that says a desk is there. With the desk on, each
+ * API answer needs a valid sign-in cookie (auth.ts) and carries noindex and no-store.
+ *
+ * Names: a sent form is a submission when it is sent and kept (lib/submit, lib/adapters/store), an entry at the desk (entry.ts).
  */
 
+/** A time in a query string or body longer than this is not one. */
+const MAX_TIME_CHARS = 40;
+
 /** The answer of a desk route that does not exist: the same bare 404 as Next's own notFound() in a route handler. */
-export const missing = (): Response => new Response(null, { status: 404 });
+export const bareNotFound = (): Response => new Response(null, { status: 404 });
 
 /** The staff who may sign in at the desk: none unless the desk is on (COUNTER_PATH and valid COUNTER_USERS both set). */
 export function deskUsers(env: Pick<Env, 'counterUsers' | 'counterPath'>): CounterUser[] {
@@ -39,7 +44,7 @@ export function deskMetadata(segment: string): Metadata {
 }
 
 /** The first segment of a request's path ("desk-k7f3q" in /desk-k7f3q/api/entries). */
-export function firstSegment(req: Request): string {
+function firstSegment(req: Request): string {
   const raw = new URL(req.url).pathname.split('/')[1] ?? '';
   try {
     return decodeURIComponent(raw);
@@ -52,7 +57,7 @@ export function firstSegment(req: Request): string {
 export function deskGate(req: Request): { env: Env; users: CounterUser[]; path: string } | Response {
   const env = readEnv();
   const users = deskUsers(env);
-  if (!users.length || firstSegment(req) !== env.counterPath) return missing();
+  if (!users.length || firstSegment(req) !== env.counterPath) return bareNotFound();
   return { env, users, path: `/${env.counterPath}` };
 }
 
@@ -86,44 +91,9 @@ export function clerkFrom(req: Request): { user: string; store: SubmissionStore 
   return { user, store: getStore(gate.env) };
 }
 
-/** A store failure as a response: 503, and one log line with its code only, never a value. The desk routes pass deskJson. */
-export function storeFailure(e: unknown, reply: (body: unknown, init?: ResponseInit) => Response = noStoreJson): Response {
-  const code = e instanceof StoreError ? e.code : 'failed';
-  if (process.env.NODE_ENV !== 'test') console.error(`[store] ${code}${e instanceof StoreError && e.status ? ` ${e.status}` : ''}`);
-  return reply({ error: 'store_unavailable', code }, { status: 503 });
-}
-
-/**
- * One line of the counter's list: no answers, only what the list shows. Only the desk's signed-in routes build it, from
- * forms the store decrypted for them. `unreadable` (only when true): the form could not be decrypted; its form, language
- * and papers are then empty, and the desk says it cannot be opened.
- */
-export function summary(s: Submission) {
-  return {
-    id: s.id,
-    token: s.token,
-    skillId: s.skillId,
-    lang: s.lang,
-    status: s.status,
-    createdAt: s.createdAt,
-    updatedAt: s.updatedAt,
-    resubmitted: s.resubmitted,
-    handledBy: s.handledBy,
-    papers: paperCounts(s.papers),
-    ...(s.unreadable ? { unreadable: true as const } : {}),
-  };
-}
-export type EntrySummary = ReturnType<typeof summary>;
-
-/** The whole form, for the detail view. */
-export function detail(s: Submission) {
-  return { ...summary(s), answers: s.answers, papers: s.papers, seenAt: s.seenAt, doneAt: s.doneAt, expiresAt: s.expiresAt };
-}
-export type EntryDetail = ReturnType<typeof detail>;
-
 /** An ISO time from a query string, or undefined; null when one was given but is not a time. */
 export function timeParam(v: string | null): string | undefined | null {
   if (v === null || v === '') return undefined;
-  const t = v.length <= 40 ? Date.parse(v) : NaN;
+  const t = v.length <= MAX_TIME_CHARS ? Date.parse(v) : NaN;
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
 }

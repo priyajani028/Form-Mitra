@@ -1,11 +1,14 @@
-import { isHttps, makeSession, sessionCookie, sessionKey, verifyLogin } from '@/lib/counterauth';
-import { deskGate, deskJson, OTHER_METHODS } from '@/lib/counter';
+import { isHttps, makeSession, MAX_NAME_INPUT, sessionCookie, sessionKey, verifyLogin } from '@/lib/desk/auth';
+import { deskGate, deskJson, OTHER_METHODS } from '@/lib/desk/server';
 import { addHit, clientIp, isOver, LOGIN_FAILS_ALL, LOGIN_FAILS_PER_NAME, LOGIN_TRIES, LOGIN_WINDOW_MS, overLimit, readJson, timed } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 
+/** The longest body taken: { user, password } (a password is at most 256 characters). */
+const MAX_BODY_BYTES = 2048;
+
 /** The name a try is counted under: trimmed and lower-cased, so "Desk1 " and "desk1" share one count. */
-const nameKey = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase().slice(0, 64) : '');
+const nameKey = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase().slice(0, MAX_NAME_INPUT) : '');
 
 /**
  * { user, password } -> a signed, httpOnly session cookie for the desk's address. Three limits, all in LOGIN_WINDOW_MS:
@@ -18,7 +21,7 @@ async function post(req: Request): Promise<Response> {
   const busy = () => deskJson({ error: 'rate_limited' }, { status: 429 });
   if (overLimit('login', clientIp(req), LOGIN_TRIES, LOGIN_WINDOW_MS)) return busy();
   if (isOver('login-fail', '*', LOGIN_FAILS_ALL, LOGIN_WINDOW_MS)) return busy();
-  const body = await readJson(req, 2048);
+  const body = await readJson(req, MAX_BODY_BYTES);
   if (!body.ok) return deskJson({ error: 'bad_json' }, { status: 400 });
   const b = (body.value ?? {}) as { user?: unknown; password?: unknown };
   const name = nameKey(b.user);
@@ -33,5 +36,5 @@ async function post(req: Request): Promise<Response> {
 }
 
 export const POST = timed('desk/login', post);
-/** The other methods: the same answers as a missing route where there is no desk (lib/counter.ts OTHER_METHODS). */
+/** The other methods: the same answers as a missing route where there is no desk (lib/desk/server.ts OTHER_METHODS). */
 export const { GET, PUT, PATCH, DELETE, OPTIONS } = OTHER_METHODS;

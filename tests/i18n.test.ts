@@ -70,11 +70,12 @@ import deskGu from '../i18n/desk.gu.json';
 import deskHi from '../i18n/desk.hi.json';
 import deskEn from '../i18n/desk.en.json';
 
-/** The counter desk's texts live in their own files, loaded only under the desk's route (app/[desk]/text.ts). */
+/** The counter desk's texts live in their own files, loaded only by the desk's text module (components/desk/text.ts). */
 describe('desk translations', () => {
   const desk = { gu: deskGu, hi: deskHi, en: deskEn } as Record<string, Record<string, unknown>>;
   const DESK_DIR = join(__dirname, '..', 'app', '[desk]');
   const DEMO_DIR = join(__dirname, '..', 'app', 'desk-demo');
+  const SHARED_DIR = join(__dirname, '..', 'components', 'desk');
   const sources = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? sources(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [readFileSync(join(dir, e.name), 'utf8')] : [],
@@ -101,7 +102,7 @@ describe('desk translations', () => {
   });
 
   it('has every desk key the desk uses, and uses every desk key', () => {
-    const text = [...sources(DESK_DIR), ...sources(DEMO_DIR)].join('\n');
+    const text = [...sources(DESK_DIR), ...sources(DEMO_DIR), ...sources(SHARED_DIR)].join('\n');
     const expand: Record<string, string[]> = { id: ['aadhaar', 'parent_id'], f: ['new', 'all', 'done'], lang: ['gu', 'hi', 'en'], status: ['new', 'seen', 'done'] };
     const used = new Set<string>();
     for (const m of text.matchAll(/['`](desk\.[a-z_]+)(\$\{[\w.]+\})?['`]/g)) {
@@ -129,6 +130,6 @@ describe('desk translations', () => {
       }
     };
     walk(join(__dirname, '..'));
-    expect(offenders.filter((p) => !p.endsWith('check-chunks.mjs'))).toEqual([]);
+    expect(offenders.filter((p) => !p.endsWith('check-chunks.mjs') && p !== join(SHARED_DIR, 'text.ts'))).toEqual([]);
   });
 });

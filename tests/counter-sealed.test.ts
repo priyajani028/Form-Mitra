@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { memoryStore, submitKey, supabaseStore, type SubmissionStore } from '../lib/adapters/store';
 import type { FetchLike } from '../lib/adapters/types';
-import { checkSubmission, paperLabel, type CleanSubmission, type PaperRecord } from '../lib/submission';
+import { checkSubmission, paperLabel, type CleanSubmission, type PaperRecord } from '../lib/submit';
 import { getSkill, SKILLS } from '../lib/skills';
 import { altsOf } from '../lib/papers';
 import { ENVELOPE_RE, keyring, unseal } from '../lib/seal';

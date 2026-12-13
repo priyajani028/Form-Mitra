@@ -3,9 +3,10 @@ import { getSkill } from './skills';
 import type { Session, SkillField } from './types';
 
 /**
- * Privacy guards (design D2 and D9). Pure functions, used by the browser and the server alike.
+ * Privacy guards. Pure functions, used by the browser and the server alike.
  * Aadhaar, mobile and account numbers are typed on the keypad only. A number of that shape said aloud, or typed into
- * the text box, is hidden before it is shown, sent to a model or kept anywhere.
+ * the text box, is hidden before it is shown, sent to a model or kept anywhere (maskPrivateNumbers).
+ * Also: keypadOnly (a field never listened for), hasPersonalData (what a wipe must clear) and createIdleWatch.
  */
 
 /** Shown in place of a hidden number. It holds no digit and no letter, so no parser can read a value out of it. */
@@ -20,8 +21,8 @@ export const PRIVATE_MIN_DIGITS = 10;
 /** "double five" is how many people say 55. */
 const REPEAT: Record<string, number> = { double: 2, triple: 3, 'ડબલ': 2, 'ટ્રિપલ': 3, 'डबल': 2, 'ट्रिपल': 3 };
 
-/** A word, or a group of digits in any script. */
-const TOKEN = /[\p{L}\p{M}]+|\p{Nd}+/gu;
+/** A word, or a group of digits in any script: the pieces a sentence is read in. */
+const PIECES = /[\p{L}\p{M}]+|\p{Nd}+/gu;
 
 /** Ordinal endings ("15th August"), which may sit between a day and its month. */
 const ORDINAL = new Set(['st', 'nd', 'rd', 'th']);
@@ -70,12 +71,13 @@ function spansOf(re: RegExp, norm: string, ok?: (m: RegExpExecArray) => boolean)
   return spans;
 }
 
-const VD = [
+/** Verhoeff's multiplication table (the dihedral group D5) and its permutation table. */
+const VERHOEFF_MULTIPLY = [
   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 0, 6, 7, 8, 9, 5], [2, 3, 4, 0, 1, 7, 8, 9, 5, 6], [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
   [4, 0, 1, 2, 3, 9, 5, 6, 7, 8], [5, 9, 8, 7, 6, 0, 4, 3, 2, 1], [6, 5, 9, 8, 7, 1, 0, 4, 3, 2], [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
   [8, 7, 6, 5, 9, 3, 2, 1, 0, 4], [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
 ];
-const VP = [
+const VERHOEFF_PERMUTE = [
   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5, 7, 6, 2, 8, 3, 0, 9, 4], [5, 8, 0, 3, 7, 9, 6, 1, 4, 2], [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
   [9, 4, 5, 3, 1, 2, 6, 8, 7, 0], [4, 2, 8, 6, 5, 7, 3, 9, 0, 1], [2, 7, 9, 3, 8, 0, 6, 4, 1, 5], [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
 ];
@@ -85,7 +87,7 @@ export function verhoeffValid(digits: string): boolean {
   if (!/^\d+$/.test(digits)) return false;
   let c = 0;
   const rev = digits.split('').reverse().map(Number);
-  for (let i = 0; i < rev.length; i++) c = VD[c][VP[i % 8][rev[i]]];
+  for (let i = 0; i < rev.length; i++) c = VERHOEFF_MULTIPLY[c][VERHOEFF_PERMUTE[i % 8][rev[i]]];
   return c === 0;
 }
 
@@ -103,16 +105,17 @@ export function longNumbersAllowed(skillId: string | null | undefined, fieldId: 
   return !!getSkill(skillId ?? null)?.fields.find((f) => f.id === fieldId)?.allowLongNumbers;
 }
 
-interface Tok {
+/** One piece of the sentence (PIECES), with what it says about digits. */
+interface Piece {
   start: number;
   end: number;
-  /** How many digits the token stands for: the group's length, 1 for a digit word, 0 otherwise. */
+  /** How many digits the piece stands for: the group's length, 1 for a digit word, 0 otherwise. */
   digits: number;
   /** 2 for "double", 3 for "triple", else 0. */
   repeat: number;
   /** A word that names a month. */
   month: boolean;
-  /** The ASCII digits the token stands for, if it is a number. */
+  /** The ASCII digits the piece stands for, if it is a number. */
   value: string;
 }
 
@@ -132,8 +135,8 @@ export function maskPrivateNumbers(input: string, opts: { allowLong?: boolean } 
   const text = input.normalize('NFC');
   const norm = normalizeDigits(text); // same length as text: each Indian digit becomes one ASCII digit
   const kept = KEEP.flatMap(({ re, ok }) => spansOf(re, norm, ok));
-  const toks: Tok[] = [];
-  for (const m of norm.matchAll(TOKEN)) {
+  const pieces: Piece[] = [];
+  for (const m of norm.matchAll(PIECES)) {
     const w = m[0];
     const low = w.toLowerCase();
     const start = m.index ?? 0;
@@ -141,55 +144,55 @@ export function maskPrivateNumbers(input: string, opts: { allowLong?: boolean } 
     const inKept = kept.some(([a, b]) => start >= a && end <= b);
     const digits = inKept ? 0 : /^\p{Nd}+$/u.test(w) ? w.length : WORD_DIGITS[low] !== undefined || WORD_DIGITS[w] !== undefined ? 1 : 0;
     const value = /^\p{Nd}+$/u.test(w) ? w : WORD_DIGITS[low] ?? WORD_DIGITS[w] ?? '';
-    toks.push({ start, end, digits, repeat: REPEAT[low] ?? REPEAT[w] ?? 0, month: /\p{L}/u.test(w) && monthFromToken(w) > 0, value });
+    pieces.push({ start, end, digits, repeat: REPEAT[low] ?? REPEAT[w] ?? 0, month: /\p{L}/u.test(w) && monthFromToken(w) > 0, value });
   }
   // A number written next to a month name is part of a date: "15 August", "August 2019", "15th August".
-  const near = (k: number, dir: 1 | -1): Tok | undefined => {
+  const near = (k: number, dir: 1 | -1): Piece | undefined => {
     let j = k + dir;
-    let edge = dir === 1 ? toks[k].end : toks[k].start;
-    const o = toks[j];
+    let edge = dir === 1 ? pieces[k].end : pieces[k].start;
+    const o = pieces[j];
     if (dir === 1 && o && o.start === edge && ORDINAL.has(norm.slice(o.start, o.end).toLowerCase())) {
       edge = o.end;
       j += 1;
     }
-    const t = toks[j];
+    const t = pieces[j];
     if (!t) return undefined;
     return /^[\s,.]*$/.test(dir === 1 ? norm.slice(edge, t.start) : norm.slice(t.end, edge)) ? t : undefined;
   };
-  for (let k = 0; k < toks.length; k++) {
-    if (/^\p{Nd}+$/u.test(norm.slice(toks[k].start, toks[k].end)) && (near(k, 1)?.month || near(k, -1)?.month)) toks[k].digits = 0;
+  for (let k = 0; k < pieces.length; k++) {
+    if (/^\p{Nd}+$/u.test(norm.slice(pieces[k].start, pieces[k].end)) && (near(k, 1)?.month || near(k, -1)?.month)) pieces[k].digits = 0;
   }
 
-  const linked = (a: number, b: number) => joins(norm.slice(toks[a].end, toks[b].start));
+  const linked = (a: number, b: number) => joins(norm.slice(pieces[a].end, pieces[b].start));
   // A registration number shape is kept only when it stands alone: "2019 98765 43210" is a year and a mobile number.
   // A neighbour that is a long number on its own ("B 2019 04821 9876543210") is hidden by itself, so it does not count.
   for (const [a, b] of spansOf(REGNO, norm)) {
     if (kept.some(([x, y]) => a < y && x < b)) continue; // shares digits with a date
-    const inside = toks.map((t, k) => (t.start >= a && t.end <= b ? k : -1)).filter((k) => k >= 0);
+    const inside = pieces.map((t, k) => (t.start >= a && t.end <= b ? k : -1)).filter((k) => k >= 0);
     const first = inside[0];
     const last = inside[inside.length - 1];
-    const short = (k: number) => toks[k] && toks[k].digits > 0 && toks[k].digits < PRIVATE_MIN_DIGITS;
+    const short = (k: number) => pieces[k] && pieces[k].digits > 0 && pieces[k].digits < PRIVATE_MIN_DIGITS;
     if ((first > 0 && short(first - 1) && linked(first - 1, first)) || (short(last + 1) && linked(last, last + 1))) continue;
-    for (const k of inside) toks[k].digits = 0;
+    for (const k of inside) pieces[k].digits = 0;
   }
   const numeric = (k: number): boolean =>
-    k < toks.length && (toks[k].digits > 0 || (toks[k].repeat > 0 && k + 1 < toks.length && toks[k + 1].digits > 0 && linked(k, k + 1)));
+    k < pieces.length && (pieces[k].digits > 0 || (pieces[k].repeat > 0 && k + 1 < pieces.length && pieces[k + 1].digits > 0 && linked(k, k + 1)));
 
   const spans: [number, number][] = [];
-  for (let k = 0; k < toks.length; k++) {
+  for (let k = 0; k < pieces.length; k++) {
     if (!numeric(k)) continue;
     const first = k;
     let count = 0;
     let digits = '';
     for (;;) {
-      const t = toks[k];
+      const t = pieces[k];
       count += t.digits > 0 ? t.digits : t.repeat - 1;
-      digits += t.digits > 0 ? t.value : (toks[k + 1]?.value[0] ?? '').repeat(t.repeat - 1);
+      digits += t.digits > 0 ? t.value : (pieces[k + 1]?.value[0] ?? '').repeat(t.repeat - 1);
       if (numeric(k + 1) && linked(k, k + 1)) k++;
       else break;
     }
     // A field that takes long numbers keeps them, except ones shaped like an Aadhaar or a mobile number.
-    if (count >= PRIVATE_MIN_DIGITS && (!opts.allowLong || looksPrivate(digits))) spans.push([toks[first].start, toks[k].end]);
+    if (count >= PRIVATE_MIN_DIGITS && (!opts.allowLong || looksPrivate(digits))) spans.push([pieces[first].start, pieces[k].end]);
   }
   let out = text;
   for (const [a, b] of spans.reverse()) out = out.slice(0, a) + MASK + out.slice(b);

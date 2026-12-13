@@ -298,6 +298,6 @@ describe('server only', () => {
     const src = readFileSync(join(root, 'lib/seal.ts'), 'utf8');
     expect(src.split('\n').find((l) => l.startsWith('import'))).toBe("import 'server-only';");
     const importers = ['app', 'components', 'lib'].flatMap(files).filter((f) => /from ['"](?:@\/lib\/|\.\.?\/(?:\.\.\/)*)(?:lib\/)?seal['"]/.test(readFileSync(join(root, f), 'utf8')));
-    expect(importers).toEqual(['lib/adapters/store.ts']);
+    expect(importers).toEqual(['lib/adapters/store/sealing.ts']);
   });
 });
