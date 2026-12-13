@@ -1,6 +1,6 @@
 import { clerkFrom, deskJson, detail, storeFailure, OTHER_METHODS } from '@/lib/counter';
 import { readJson, timed } from '@/lib/server';
-import { TOKEN_RE } from '@/lib/submission';
+import { TOKEN_RE } from '@/lib/submit';
 
 export const dynamic = 'force-dynamic';
 

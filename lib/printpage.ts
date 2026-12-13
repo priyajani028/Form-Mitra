@@ -1,7 +1,7 @@
 import type { Lang, Out, Say, Session } from './types';
 import { reopenReview } from './engine';
 import { t } from './i18n';
-import { SUBMIT_KEY } from './submission';
+import { SUBMIT_KEY } from './submit';
 
 /**
  * Helpers for the token page and the print page: the countdown back to the welcome screen (pure, and kept in sessionStorage so a reload

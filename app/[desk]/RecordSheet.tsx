@@ -4,7 +4,7 @@ import { dt } from './text';
 import { getSkill } from '@/lib/skills';
 import { describeValue } from '@/lib/engine';
 import { keypadOnly } from '@/lib/privacy';
-import { paperLabel, type PaperRecord } from '@/lib/submission';
+import { paperLabel, type PaperRecord } from '@/lib/submit';
 import type { EntryDetail } from '@/lib/counter';
 import { timeText } from './deskLang';
 

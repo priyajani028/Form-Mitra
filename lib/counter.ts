@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { readEnv, type Env } from './env';
 import { cookieFrom, counterUsers, readSession, sessionKey, type CounterUser } from './counterauth';
 import { getStore, StoreError, type Submission, type SubmissionStore } from './adapters/store';
-import { paperCounts } from './submission';
+import { paperCounts } from './submit';
 import { clientIp, COUNTER_PER_MIN, noStoreJson, overLimit } from './server';
 
 /**

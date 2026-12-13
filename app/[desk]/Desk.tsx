@@ -4,7 +4,7 @@ import type { Lang } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
 import { dt } from './text';
 import type { EntryDetail, EntrySummary } from '@/lib/counter';
-import { paperCounts, TOKEN_RE } from '@/lib/submission';
+import { paperCounts, TOKEN_RE } from '@/lib/submit';
 import { BackIcon, CheckIcon, PrintIcon, SpeakerIcon } from '@/components/Icons';
 import RecordSheet, { skillTitle } from './RecordSheet';
 import Unreadable from './Unreadable';

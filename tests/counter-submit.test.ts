@@ -14,7 +14,7 @@ import {
   buildPayload, checkSubmission, loadSubmitState, newSubmissionId, paperCounts, paperLabel, papersForRecord, payloadSig,
   saveSubmitState, editOpen, EDIT_WINDOW_SECS, sendForm, sendSession, spacedToken, spokenToken, SUBMIT_KEY, TOKEN_RE,
   type SubmitPayload,
-} from '../lib/submission';
+} from '../lib/submit';
 import { TOKEN_RETURN_MS } from '../lib/thresholds';
 import { middleware } from '../middleware';
 import { resetRateLimits, SUBMIT_ALL_PER_HOUR, SUBMIT_ALL_PER_MIN, SUBMIT_PER_HOUR, SUBMIT_PER_MIN } from '../lib/server';

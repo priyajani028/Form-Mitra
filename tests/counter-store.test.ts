@@ -4,7 +4,7 @@ import {
   createStore, DONE_KEEP_MS, failingStore, LIST_MAX, memoryStore, StoreError, submitKey, supabaseStore,
   type Submission, type SubmissionStore,
 } from '../lib/adapters/store';
-import type { CleanSubmission } from '../lib/submission';
+import type { CleanSubmission } from '../lib/submit';
 import type { FetchLike } from '../lib/adapters/types';
 import { contentMac, ENVELOPE_RE, keyring, seal, unseal } from '../lib/seal';
 

@@ -5,7 +5,7 @@ import {
   addHit, clientIp, dropHit, isOver, noStoreJson, overLimit, readJson, rememberSubmission, seenSubmission, SUBMIT_ALL_PER_HOUR, SUBMIT_ALL_PER_MIN,
   SUBMIT_PER_HOUR, SUBMIT_PER_MIN, timed,
 } from '@/lib/server';
-import { checkSubmission, MAX_BODY_BYTES } from '@/lib/submission';
+import { checkSubmission, MAX_BODY_BYTES } from '@/lib/submit';
 
 export const dynamic = 'force-dynamic';
 

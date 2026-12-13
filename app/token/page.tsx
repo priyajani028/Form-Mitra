@@ -7,7 +7,7 @@ import { skillOf } from '@/lib/engine';
 import { clearSpeechCache, loadHealth, speakAll, stopSpeaking } from '@/lib/voice';
 import { TOKEN_RETURN_MS } from '@/lib/thresholds';
 import { COUNTDOWN_KEY, countdownUp, crossedMark, loadCountdown, markResume, printTimerLine, REMIND_AT, restoreCountdown, SESSION_KEY, wipeStored } from '@/lib/printpage';
-import { editOpen, paperLabel, papersForRecord, sendSession, spacedToken, spokenToken, type SendFailure } from '@/lib/submission';
+import { editOpen, paperLabel, papersForRecord, sendSession, spacedToken, spokenToken, type SendFailure } from '@/lib/submit';
 import { inline } from '@/lib/papers';
 import ServiceNotes from '@/components/ServiceNotes';
 import Mitra from '@/components/Mitra';

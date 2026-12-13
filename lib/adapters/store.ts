@@ -4,7 +4,7 @@ import { createHash, randomInt } from 'node:crypto';
 import type { Env } from '../env';
 import type { Lang } from '../types';
 import { contentMacs, keyringFrom, randomKeyring, seal, SealError, unseal, type Keyring } from '../seal';
-import { PAPER_STATUSES, TOKEN_MAX, TOKEN_MIN, type CleanSubmission, type PaperRecord, type StoredAnswer } from '../submission';
+import { PAPER_STATUSES, TOKEN_MAX, TOKEN_MIN, type CleanSubmission, type PaperRecord, type StoredAnswer } from '../submit';
 import type { FetchLike } from './types';
 
 /**

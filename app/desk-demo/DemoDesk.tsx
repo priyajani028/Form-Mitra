@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { LANGS, t } from '@/lib/i18n';
-import { paperCounts } from '@/lib/submission';
+import { paperCounts } from '@/lib/submit';
 import type { EntryDetail } from '@/lib/counter';
 import { BackIcon, CheckIcon, PrintIcon } from '@/components/Icons';
 import { dt } from '../[desk]/text';
