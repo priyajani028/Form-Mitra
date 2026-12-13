@@ -3,7 +3,7 @@
  * own sizes and line weights, so they are kept apart from the app's icons in components/Icons.tsx.
  *
  * Entry points: ResultIcon (the result cards), SearchIcon (the desk window's search box), MicIcon (the hero tablet),
- * PlayIcon and PauseIcon (the railway clip's button) and BookIcon (the footer's flipbook button).
+ * PlayIcon and PauseIcon (the railway clip's button) and DemoIcon (the demo buttons).
  */
 
 export type ResultIconName = 'heard' | 'ready' | 'check' | 'token';
@@ -59,11 +59,13 @@ export function PlayIcon() {
   );
 }
 
-/** An open book. */
-export function BookIcon() {
+/** A screen with a play mark: the demo button. */
+export function DemoIcon({ size = 24 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Zm0 0v13" />
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <rect x="2.5" y="4" width="19" height="13" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M10 8v5l4.5-2.5z" fill="currentColor" />
+      <path d="M8 20.5h8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }

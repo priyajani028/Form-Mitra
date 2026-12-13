@@ -7,6 +7,8 @@
  * its cancel token: a tap, a new turn or a wipe bumps it, and async work that finds it changed stops. sRef, phRef and
  * kbRef mirror the session, the phase and keyboard mode for that async code. Taps reach the engine like spoken turns
  * (`tap`); keyboard mode and the typing box are in components/start/useKeyboardMode.ts. State changes only in lib/engine/.
+ *
+ * Demo mode (?demo=<story>, lib/demo.ts) adds a bar above the dock whose Next sends the story's next line as typed text.
  */
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -41,6 +43,8 @@ import { FieldCard } from '@/components/start/FieldCard';
 import { ReviewCard, useReadingRowScroll } from '@/components/start/ReviewCard';
 import { TypingSheet } from '@/components/start/TypingSheet';
 import { Dock } from '@/components/start/Dock';
+import { DemoBar } from '@/components/start/DemoBar';
+import { demoFromSearch, type DemoRun } from '@/lib/demo';
 
 export default function StartPage() {
   const router = useRouter();
@@ -52,6 +56,9 @@ export default function StartPage() {
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [typed, setTyped] = useState('');
+  // Demo mode (lib/demo.ts): the story from ?demo=, and the place of its next line.
+  const [demo, setDemo] = useState<DemoRun | null>(null);
+  const [demoIdx, setDemoIdx] = useState(0);
 
   const loop = useTurnLoop({ router, setPaper, setNotice });
   const { s, sRef, commit, say, mood, phase, heard, reading, paused, kb, pad, apply, handleText, hush, tap } = loop;
@@ -63,6 +70,15 @@ export default function StartPage() {
     router.prefetch('/token');
     router.prefetch('/print');
   }, [s.step, router]);
+
+  // Read once, after the first render (the address is not known on the server).
+  useEffect(() => {
+    const d = demoFromSearch(window.location.search);
+    if (!d) return;
+    loop.demoRef.current = true;
+    setDemo(d);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const helloIdx = useHelloRotation(started);
   const { formsInView, toForms } = useFormsHint(started);
@@ -76,6 +92,15 @@ export default function StartPage() {
     setTyped('');
     setPaper(null);
     setConfirmWipe(false);
+    setDemoIdx(0);
+  };
+  // Demo mode's Next: the story's next line, sent like typed text.
+  const demoNext = () => {
+    const text = demo?.lines[demoIdx];
+    if (!text) return;
+    setDemoIdx((i) => i + 1);
+    setStarted(true);
+    void handleText(text, { source: 'typed' });
   };
   // "Start again" clears everything, so it asks first when there are answers to lose.
   const askRestart = () => {
@@ -174,6 +199,7 @@ export default function StartPage() {
         <TypingSheet lang={lang} field={f} keypadField={keypadField} kb={kb} typed={typed} inputKind={keyboard.inputKind} inputRef={keyboard.inputRef} onType={keyboard.onType} onSend={keyboard.sendTyped} />
       )}
 
+      {demo && <DemoBar lang={lang} run={demo} idx={demoIdx} phase={phase} onNext={demoNext} onExit={() => router.push('/')} />}
       <Dock
         lang={lang} isReview={isReview} started={started} phase={phase} yesNo={yn} keypadField={keypadField} micLabel={micLabel} kb={kb}
         missing={missingFields(s).length > 0}

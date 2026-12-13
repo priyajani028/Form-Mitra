@@ -1,0 +1,15 @@
+/* Demo mode's bar (components/start/DemoBar.tsx): one row above the dock, amber-edged so it reads as the presenter's, not Mitra's. */
+.demobar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 18px; background: var(--cream);
+  box-shadow: inset 0 0 0 2px var(--amber), var(--shadow); }
+.app.paper-open > .demobar { position: relative; z-index: 47; }
+.demobar-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.demobar-tag { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.demobar-line { font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demobar-line q { color: var(--brand); }
+.demobar-next { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px 0 18px; border-radius: 999px;
+  background: var(--brand); color: #fff; font-size: 16px; font-weight: 800; transition: opacity var(--dur-fast), transform var(--dur-fast); }
+.demobar-next:active { transform: scale(.97); }
+.demobar-next:disabled { opacity: .45; }
+.demobar-x { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--muted); }
+.demobar-next:focus-visible, .demobar-x:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .demobar-next { transition: none; } }

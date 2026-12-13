@@ -1,15 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { t } from '@/lib/i18n';
 import { startHref } from '@/lib/landing';
 import type { Lang } from '@/lib/types';
 import { ART, place } from '../art';
 import { ArtImg, Frame } from '../Frame';
-import { BookIcon } from '../icons';
+import DemoButton from '../DemoPicker';
 
 /**
- * 8 · Footer: the building at sunset, Mitra waving, a last Start a form, the links and the flipbook button; under it a
+ * 8 · Footer: the building at sunset, Mitra waving, a last Start a form, the demo button, the links; under it a
  * large outlined band with the name scrolling by (decoration: the real name is in the bar and the art's label).
  */
 
@@ -19,47 +19,6 @@ const LINKS = [
   { key: 'landing.footer_deck', href: 'https://github.com/priyajani028/Form-Mitra/blob/main/docs/Form-Mitra-Pitch-Deck.pdf' },
   { key: 'landing.footer_code', href: 'https://github.com/priyajani028/Form-Mitra' },
 ] as const;
-
-const POP_ID = 'lp-flipbook-pop';
-
-/** The round flipbook button: a tap shows that the flipbook is coming; Escape or a tap elsewhere closes it. */
-function Flipbook({ lang }: { lang: Lang }) {
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    const onDown = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onDown);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onDown);
-    };
-  }, [open]);
-
-  return (
-    <div className="lp-flip" ref={wrap}>
-      <button
-        ref={button} type="button" className="lp-flip-btn" aria-label={t(lang, 'landing.flipbook')}
-        aria-expanded={open} aria-controls={POP_ID} onClick={() => setOpen((o) => !o)}
-      >
-        <BookIcon />
-      </button>
-      <p id={POP_ID} className="lp-flip-pop" role="status" hidden={!open}>
-        {open ? t(lang, 'landing.flipbook_soon') : null}
-      </p>
-    </div>
-  );
-}
 
 /** The brand in its three scripts, repeated: one half of the marquee band (the band holds two, for a seamless loop). */
 const BRAND = [['en', 'Form Mitra'], ['gu', 'ફોર્મ મિત્ર'], ['hi', 'फ़ॉर्म मित्र']] as const;
@@ -102,7 +61,7 @@ export default function Footer({ lang }: { lang: Lang }) {
         <h2 id="footer-title">{t(lang, 'landing.footer_title')}</h2>
         <div className="lp-ctas">
           <a className="lp-btn lp-btn-1" href={startHref(lang)}>{t(lang, 'landing.nav_start')}</a>
-          <Flipbook lang={lang} />
+          <DemoButton lang={lang} variant="round" />
         </div>
         <ul className="lp-links">
           {LINKS.map((l) => <li key={l.key}><a href={l.href}>{t(lang, l.key)}</a></li>)}

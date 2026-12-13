@@ -138,7 +138,7 @@ export default function PaperPanel({
 
   useLayoutEffect(() => {
     const measure = () => {
-      const tops = ['.app > .dock', '.app > .sheetpanel']
+      const tops = ['.app > .dock', '.app > .sheetpanel', '.app > .demobar']
         .map((q) => document.querySelector<HTMLElement>(q))
         .filter((el): el is HTMLElement => !!el)
         .map((el) => el.getBoundingClientRect().top);
@@ -146,7 +146,7 @@ export default function PaperPanel({
     };
     measure();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    ['.app > .dock', '.app > .main', '.app > .talk'].forEach((q) => {
+    ['.app > .dock', '.app > .main', '.app > .talk', '.app > .demobar'].forEach((q) => {
       const el = document.querySelector(q);
       if (el) ro?.observe(el);
     });
