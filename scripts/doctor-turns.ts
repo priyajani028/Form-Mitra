@@ -1,7 +1,7 @@
 /**
  * `npm run doctor -- --turns`: sends fixed dummy sentences through the app's real model adapter (lib/adapters/interpret.ts)
  * with the provider in .env, and prints what came back after sanitize(): the label, the value, the forms, the source keys of
- * an answer, the time taken and the tokens read from the prompt cache. Loaded by scripts/check-keys.mjs.
+ * an answer, the time taken and the tokens read from the prompt cache. Loaded by scripts/doctor.mjs.
  *
  *   --model <id>               Claude model to use instead of ANTHROPIC_MODEL (Claude only)
  *   --thinking off|adaptive    instead of ANTHROPIC_THINKING

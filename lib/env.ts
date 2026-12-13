@@ -206,7 +206,7 @@ function counterPathFrom(v: string | undefined, problems: string[]): string {
 
 /**
  * FORM_DATA_KEY and FORM_DATA_KEY_PREVIOUS: standard or URL-safe base64 of exactly 32 bytes, with or without the one "=".
- * The last character holds 2 bits of the key and 4 zero bits, so only canonical encodings pass. scripts/check-keys.mjs
+ * The last character holds 2 bits of the key and 4 zero bits, so only canonical encodings pass. scripts/doctor.mjs
  * keeps a copy of this check (tests/seal.test.ts compares the two).
  */
 export const FORM_DATA_KEY_RE = /^[A-Za-z0-9+/_-]{42}[AEIMQUYcgkosw048]=?$/;

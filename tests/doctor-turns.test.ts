@@ -69,7 +69,7 @@ describe('doctor --turns', () => {
     expect(out).not.toMatch(/answer="/);
   });
   it('is reachable from npm run doctor', () => {
-    const doctor = readFileSync(new URL('../scripts/check-keys.mjs', import.meta.url), 'utf8');
+    const doctor = readFileSync(new URL('../scripts/doctor.mjs', import.meta.url), 'utf8');
     expect(doctor).toContain("process.argv.includes('--turns')");
     expect(doctor).toContain('./doctor-turns.ts');
   });
@@ -162,7 +162,7 @@ describe('doctor --turns --compare', () => {
     expect(lines[0]).toContain('claude-sonnet-5-5, thinking off, effort low, cache 1h');
   });
   it('passes the flags from npm run doctor', () => {
-    const doctor = readFileSync(new URL('../scripts/check-keys.mjs', import.meta.url), 'utf8');
+    const doctor = readFileSync(new URL('../scripts/doctor.mjs', import.meta.url), 'utf8');
     for (const flag of ['--model', '--thinking', '--effort', '--smart', '--compare', '--configs', '--repeat', '--no-warm']) expect(doctor).toContain(`'${flag}'`);
   });
 });
@@ -209,7 +209,7 @@ describe('doctor --turns --compare --set hard --show-answers', () => {
     const lines: string[] = [];
     expect(await runTurns({ ANTHROPIC_API_KEY: 'k' }, { compare: true, set: 'toString', log: (l) => lines.push(l) })).toBe(1);
     expect(lines.join('\n')).toContain('--set must be easy, hard or all');
-    const doctor = readFileSync(new URL('../scripts/check-keys.mjs', import.meta.url), 'utf8');
+    const doctor = readFileSync(new URL('../scripts/doctor.mjs', import.meta.url), 'utf8');
     for (const flag of ['--set', '--show-answers']) expect(doctor).toContain(`'${flag}'`);
   });
 });
