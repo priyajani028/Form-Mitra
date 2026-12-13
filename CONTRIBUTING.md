@@ -37,6 +37,7 @@ Rules that keep `main` working, keep keys out of the repository, and keep every 
 | Text on a screen | Add it to all three files in `i18n/`. `npm test` fails if one is missing |
 | The voice flow | Say three requests through to the print page, on a phone |
 | The Dockerfile or compose file | `docker compose up --build` and open http://localhost:3000 |
+| `public/sw.js`, `app/manifest.ts` or the install button | `npm run build && npm start`; in Chrome's DevTools, Application: no manifest errors and the worker active; after one visit, `/start` reloads offline |
 
 ## Translations
 

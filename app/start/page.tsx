@@ -32,6 +32,7 @@ import ProgressDots from '@/components/ProgressDots';
 import FormStrip from '@/components/FormStrip';
 import TurnTimings from '@/components/TurnTimings';
 import VoiceSheet, { VoiceButton } from '@/components/VoiceSheet';
+import InstallApp from '@/components/InstallApp';
 import { Card, Chip, PillButton, RoundButton } from '@/components/ui';
 import { DocCards, FieldBox, FieldVisual, LangChips, NameEdit } from '@/components/Widgets';
 import { Keypad } from '@/components/Keypad';
@@ -582,6 +583,7 @@ export default function Home() {
             <button className="iconbtn" onClick={goBack} aria-label="Back"><BackIcon size={20} /></button>
           )}
           {started && <button className="iconbtn" onClick={askRestart} aria-label={t(lang, 'ui.restart')}><RestartIcon size={20} /></button>}
+          {!started && <InstallApp lang={lang} />}
           <VoiceButton lang={lang} onClick={openVoice} />
           <LangChips lang={lang} onPick={pickLang} />
         </div>

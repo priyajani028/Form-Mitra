@@ -13,6 +13,8 @@ export const metadata: Metadata = {
     apple: '/icons/apple-touch-icon.png',
   },
   appleWebApp: { capable: true, title: 'Form Mitra', statusBarStyle: 'default' },
+  // the standard name of Apple's tag above; Chrome warns when only Apple's is present
+  other: { 'mobile-web-app-capable': 'yes' },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#292e7f' };
 

@@ -1,0 +1,34 @@
+/* The install button and the steps for iPhone and iPad (components/InstallApp.tsx), in the app's own look
+   (app/globals.css): the button is a top-bar .iconbtn, and wider screens give it its words like the voice sheet's
+   chips; the steps are a white card at the bottom of the screen, like the voice sheet. */
+
+/* a phone: the round 44px icon button of the top bar (.iconbtn), its words kept for screen readers only */
+.ia-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.iconbtn.ia-btn:focus-visible, .iconbtn.ia-close:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* wider screens: the same button, with its words, as a pill */
+@media (min-width: 600px) {
+  .iconbtn.ia-btn { width: auto; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; border-radius: 22px; color: var(--ink); font-size: 15px; font-weight: 800; white-space: nowrap; }
+  .iconbtn.ia-btn svg { flex: none; color: var(--brand); }
+  .ia-text { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+
+.ia-steps {
+  position: fixed; z-index: 48; left: 0; right: 0; margin: 0 auto;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: min(428px, calc(100vw - 32px));
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px 16px 18px;
+  background: var(--card); border-radius: 22px; box-shadow: 0 10px 34px rgba(23, 26, 85, .24);
+  color: var(--ink); text-align: left;
+  animation: rise var(--dur-in) var(--ease-out) both;
+}
+.ia-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ia-title { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.3; color: var(--ink); }
+.iconbtn.ia-close { flex: none; background: var(--bg); box-shadow: none; color: var(--ink); }
+.ia-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.ia-list li { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.ia-tile { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--bg); color: var(--brand); }
+.ia-after { margin: 0; font-size: 15px; color: var(--muted); }
+
+@media print { .ia-btn, .ia-steps { display: none !important; } }

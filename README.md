@@ -93,6 +93,16 @@ COUNTER_USERS='desk1:scrypt:<salt>:<hash>' COUNTER_PATH='<your-own-segment>' doc
 
 `COUNTER_PATH` is the desk's address, one segment of 8 to 64 letters, digits, `-` or `_` that you make up (say `desk-` and a few random characters). Then sign in at **http://localhost:3000/&lt;your-own-segment&gt;** as `desk1` with that password. Without Supabase settings the sent forms are kept in the server's memory (lost on restart); see [Counter desk and Supabase](#counter-desk-and-supabase).
 
+## Install on a phone
+
+Form Mitra installs like an app: its own icon on the home screen, full screen, no browser bar.
+
+- **Android, or a laptop with Chrome or Edge:** on the first screen, tap the small **Add to home screen** button in the top bar (**Install app** on a laptop), or use the browser's menu.
+- **iPhone or iPad:** open it in Safari and tap the same button for the two steps: **Share**, then **Add to Home Screen**. iOS has no install prompt a page can open.
+- **Long-press the icon** to start straight in Gujarati, Hindi or English.
+
+After one visit the first screen opens even with no internet; listening, Mitra's server voice and sending the form still need it. Installing needs https, or this computer (`npm start`, `docker compose up` at http://localhost:3000). Opened over plain http from another device on the network, the app works as a web page but does not install.
+
 ## What it depends on, and what happens if it goes away
 
 Every vendor is an optional upgrade behind an adapter in [`lib/adapters`](lib/adapters). **The default is the fallback**, so a missing key, an expired quota or an outage never stops a citizen mid-form.
@@ -135,7 +145,7 @@ flowchart LR
 | **Stack** | Next.js 14 (App Router), TypeScript, plain CSS. Supabase (optional, over its REST API) holds forms waiting at the counter; without it they are kept in the server's memory |
 | **Tests** | 1425 tests in 65 files: engine, parsers, speller, every form pack, translation completeness, adapter contracts (the Supabase store against exact PostgREST requests), the counter's sign-in and routes, privacy, routing, paper help and alternatives, keyboard mode. A 509-phrase Gujarati/Hindi/English set must pass 90% (passes 508) |
 | **CI** | Typecheck, lint, tests, a production build with no environment, and the Docker container started with no `.env` |
-| **Privacy** | The conversation lives in `sessionStorage`, wiped after the token or print screen, after 5 idle minutes or for a new applicant. Only the confirmed answers and the papers list go to the counter, encrypted on the server before they are stored (AES-256-GCM, `FORM_DATA_KEY`) and decrypted only for a signed-in clerk, and they are deleted within 24 hours (an hour after the clerk marks them done). Audio, transcripts and personal values are never logged. Aadhaar and mobile numbers are keypad-only and never sent to the counter, put in the QR or URL, or logged |
+| **Privacy** | The conversation lives in `sessionStorage`, wiped after the token or print screen, after 5 idle minutes or for a new applicant. Only the confirmed answers and the papers list go to the counter, encrypted on the server before they are stored (AES-256-GCM, `FORM_DATA_KEY`) and decrypted only for a signed-in clerk, and they are deleted within 24 hours (an hour after the clerk marks them done). Audio, transcripts and personal values are never logged. Aadhaar and mobile numbers are keypad-only and never sent to the counter, put in the QR or URL, or logged. The service worker keeps only the app's static files and pages, the same for everyone: no answers, no API replies, nothing of the desk |
 | **Security** | Keys only on the server, an origin check on API routes, per-route rate limits, CSP and a microphone-only permissions policy. Every sent form is checked again on the server. The counter desk needs a staff sign-in (scrypt or constant-time password check, rate-limited, a signed httpOnly cookie), and its table has row level security with no policies, so only the server's key can read it |
 
 ## Demo
@@ -381,6 +391,19 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 - **Which picture a paper shows.** A document in a skill shows the picture with its own id, or the one named by its `"picture"` (both Aadhaar papers use `aadhaar_card`). A paper with neither shows `generic`.
 - **Point a field at the right spot.** Give the field `"where": { "doc": "<document id>", "box": [left, top, width, height] }`, in percent of the picture: measure the spot in pixels and divide by the picture's width (left, width) or height (top, height). A field with nothing to look up has no `where`. After replacing a picture, check the boxes that point at it. `npm test` fails if a box leaves its picture or names a paper the skill does not list.
 
+## Service worker and privacy
+
+`public/sw.js` makes the app installable and quick to open, and opens it offline after one visit. It is registered only by a production build, only over https or on localhost, and only from the app's first screen (`components/ServiceWorker.tsx`, inside `components/InstallApp.tsx`). The rules (tested on the real file in `tests/service-worker.test.ts`):
+
+- **It answers only what it knows:** GET requests from this site for the applicant's pages, opened directly (`/start`, `/token`, `/print`), and the static files under `/_next/static` (code, styles, fonts), `/icons`, `/mitra`, `/audio` and `/docs`.
+- **Everything else goes straight to the network, untouched:** every POST, `/api/...`, the counter desk at `/<COUNTER_PATH>` and its API, the landing page `/`, `/desk-demo`, and any request marked no-store or for a byte range. No address the worker answers can be a `COUNTER_PATH` (lib/env.ts refuses them).
+- **Only files that are the same for everyone are kept:** a reply is kept only if it is a 200 from this site, not redirected and not marked no-store, and only if one of the applicant's pages asked for it, so the landing page's and the desk's own files never enter Cache Storage. The pages are static and kept without their query; the person's answers live in `sessionStorage` and never pass through the worker.
+- **Pages: the network first.** If it fails, or is slower than 4 seconds while a copy is kept, the kept copy opens; a page never kept opens the kept `/start`. **Static files: the cache first.**
+- **One cache per build** (`form-mitra-<build id>`, from `/sw.js?v=<build id>`, set in `next.config.mjs`). A new build's worker waits while the old one serves open pages, so nobody is cut off mid-form; the next fresh load of `/start` lets it take over, and the old caches are deleted. `sw.js` is served with `no-cache`, and the CSP allows it (`worker-src 'self'`).
+- **To take it away,** replace `public/sw.js` with a worker that deletes its caches and calls `self.registration.unregister()`: deleting the file alone leaves installed copies running.
+
+`app/manifest.ts` keeps `id` `/` (copies already installed keep their identity), `scope` `/`, no orientation lock (tablets at a desk stand in landscape), the palette's page and navy colours, a shortcut per language and two screenshots of the first screen (`public/screenshots/`, to take again when that screen changes).
+
 ## Routes
 
 | Route | What it is |
@@ -396,6 +419,7 @@ Two git hooks switch on with `npm install`: a secret check before each commit, a
 app/               landing (page.tsx), the app (start/, token/, print/), the demo desk (desk-demo/), the staff desk ([desk]/, at /<COUNTER_PATH>), manifest, API routes (app/api)
 components/landing/ the landing page's scenes, art placement and scroll story
 components/        Mitra character, Waveform, field and document widgets, shared UI, icons
+public/sw.js       the service worker (offline first screen, see Service worker and privacy)
 lib/engine.ts      the state machine
 lib/intents.ts     offline intent matching          lib/parsers.ts   numbers, dates, names
 lib/turn.ts        fast path and the model call     lib/adapters/guards.ts  checks on model-written text
