@@ -1,10 +1,15 @@
 /**
- * Numbers said in words, so a date can be said the way people say it: "Pandar August, two thousand nineteen",
- * "પંદર ઓગસ્ટ બે હજાર ઓગણીસ", "पंद्रह अगस्त दो हज़ार उन्नीस", "nineteen ninety five". Cardinals 1 to 99 in English,
- * Hindi and Gujarati (the full irregular tables), the common Latin spellings of the Hindi and Gujarati words, a few day
- * forms ("fifteenth", "पहली"), and the multipliers hundred / sau / સો and thousand / hazaar / હજાર.
- * Used by parseDate (lib/parsers.ts). For amounts (parseAmount), every number 1 to 99 in Latin letters too, in Hindi and in
- * Gujarati. Plain code, no model.
+ * Numbers said in words, for two parsers in lib/parsers.ts, each with its own map and its own rule for ambiguous words:
+ * - Dates (parseDate, and correctDate in lib/corrections.ts, through wordsToDigits): "Pandar August, two thousand
+ *   nineteen", "પંદર ઓગસ્ટ બે હજાર ઓગણીસ", "पंद्रह अगस्त दो हज़ार उन्नीस", "nineteen ninety five". The map NUMBERS holds
+ *   the cardinals 1 to 99 in English, Hindi and Gujarati script (the full irregular tables HI, GU, EN_*), the common Latin
+ *   spellings in LATIN, a few day forms ("fifteenth", "पहली"); MULTIPLIER holds hundred and thousand. A word in
+ *   AMBIGUOUS is a number only next to another number or a month name.
+ * - Amounts (parseAmount, through amountNumber and isAmbiguousNumber): the map AMOUNT_NUMBERS holds the same script
+ *   tables, every number 1 to 99 in Latin letters in Hindi (HI_LATIN) and Gujarati (GU_LATIN), and LATIN. A word in
+ *   AMBIGUOUS, or any Latin word of three letters or fewer, is a number only beside another part of the amount.
+ *   The multipliers of an amount, up to crore, are MULTIPLIERS in lib/parsers.ts.
+ * Plain code, no model.
  */
 
 const HI = [
@@ -37,7 +42,10 @@ const EN_ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 
 const EN_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 const EN_ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth'];
 
-/** Hindi and Gujarati numbers as people type or speech recognition writes them in Latin letters: days, tens and year endings. */
+/**
+ * Hindi and Gujarati numbers as people type or speech recognition writes them in Latin letters: days, tens and year
+ * endings. For dates (NUMBERS); amounts take them too (AMOUNT_NUMBERS), all but the day forms "pehli", "pahli", "paheli".
+ */
 const LATIN: Record<string, number> = {
   ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, panch: 5, paanch: 5, chhe: 6, chhah: 6, chha: 6, saat: 7, sat: 7, aath: 8, ath: 8, nau: 9, nav: 9, das: 10, dus: 10,
   gyarah: 11, gyaarah: 11, giyarah: 11, agiyar: 11, barah: 12, baarah: 12, bar: 12, terah: 13, ter: 13, chaudah: 14, chaudha: 14, chaud: 14,
@@ -52,12 +60,16 @@ const LATIN: Record<string, number> = {
   pehli: 1, pahli: 1, paheli: 1,
 };
 
-/** Words that mean something else too ("do", "be", "one", "sat"): a number only next to another number or a month name. */
+/**
+ * Words that mean something else too ("do", "be", "one", "sat"). In a date (wordsToDigits): a number only next to another
+ * number or a month name. In an amount (isAmbiguousNumber): only beside another part of the amount.
+ */
 const AMBIGUOUS = new Set([
   'one', 'first', 'second', 'do', 'be', 'teen', 'tin', 'char', 'chha', 'sat', 'ath', 'nau', 'nav', 'das', 'bar', 'ter', 'sol', 'bees', 'bis', 'vis', 'tis',
   'saath', 'sath', 'sola', 'chhe', 'pehli', 'pahli', 'paheli', 'so', 'છ', 'બાર',
 ]);
 
+/** Every number word a date may hold, for wordsToDigits and isNumberWord. */
 const NUMBERS = new Map<string, number>();
 const add = (w: string, n: number) => NUMBERS.set(w.normalize('NFC').toLowerCase(), n);
 HI.forEach((w, n) => w && add(w, n));
@@ -70,6 +82,7 @@ for (const [w, n] of Object.entries(LATIN)) add(w, n);
 for (const [w, n] of [['पांच', 5], ['छः', 6], ['छे', 6], ['पन्द्रह', 15], ['अठाईस', 28], ['पहली', 1], ['પહેલી', 1], ['ઓગણીશ', 19]] as const) add(w, n);
 add('thirtieth', 30);
 
+/** Multipliers in a date ("two thousand", "do hazaar"). Amounts have their own, up to crore: MULTIPLIERS in lib/parsers.ts. */
 const MULTIPLIER = new Map<string, number>(
   [['hundred', 100], ['sau', 100], ['so', 100], ['सौ', 100], ['સો', 100], ['thousand', 1000], ['hazaar', 1000], ['hazar', 1000], ['hajar', 1000], ['hajaar', 1000], ['हज़ार', 1000], ['हजार', 1000], ['હજાર', 1000]].map(
     ([w, n]) => [String(w).normalize('NFC'), Number(n)],
@@ -78,7 +91,7 @@ const MULTIPLIER = new Map<string, number>(
 /** "two thousand and nineteen" */
 const JOINERS = new Set(['and']);
 
-/** True for a word that can be part of a number said in words (the fast path counts these as part of a value). */
+/** True for a word that can be part of a date's number said in words (the fast path, lib/turn/route.ts, counts these as part of a value). */
 export function isNumberWord(token: string): boolean {
   const t = token.normalize('NFC').toLowerCase();
   return NUMBERS.has(t) || MULTIPLIER.has(t) || JOINERS.has(t);
@@ -188,7 +201,7 @@ export function wordsToDigits(text: string, isMonth: (token: string) => boolean 
   return out.join(' ');
 }
 
-/* ---- amounts: every number word 1 to 99, fractions and multipliers (parseAmount in lib/parsers.ts) ---- */
+/* ---- amounts: every number word 1 to 99 (parseAmount in lib/parsers.ts adds the fractions and multipliers) ---- */
 
 /** Hindi numbers 1 to 99 in Latin letters, as typed or written by speech recognition; spellings of one number split by "|". */
 const HI_LATIN = [
@@ -227,6 +240,7 @@ const SCRIPT_VARIANTS: [string, number][] = [
   ['સીત્યોતેર', 77], ['અઠ્ઠોતેર', 78], ['ઇઠ્યાસી', 88], ['અઠ્યાસી', 88], ['છન્નુ', 96],
 ];
 
+/** Every number word of an amount, for amountNumber. */
 const AMOUNT_NUMBERS = new Map<string, number>();
 /** Latin words that are one number in Hindi and another in Gujarati ("sattar": 70 or 17): no amount is read from them. */
 const AMOUNT_CLASH = new Set<string>();
@@ -260,5 +274,5 @@ export function isAmbiguousNumber(token: string): boolean {
   return AMBIGUOUS.has(k) || (/^[a-z]+$/.test(k) && k.length <= 3);
 }
 
-/** The number tables, for the tests that read every word of them (tests/amounts.test.ts). */
+/** The number tables, for the tests that read every word of them (tests/understanding/amounts.test.ts). */
 export const NUMBER_TABLES = { hi: HI, gu: GU, hiLatin: HI_LATIN, guLatin: GU_LATIN, enOnes: EN_ONES, enTens: EN_TENS };

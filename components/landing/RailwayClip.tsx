@@ -1,6 +1,10 @@
 'use client';
-
+/**
+ * The real-world clip in the landing page's assisted scene (components/landing/scenes/Assisted.tsx): a silent looping
+ * video with its own play and pause button. RailwayClip below is the whole file.
+ */
 import { useEffect, useRef, useState } from 'react';
+import { PauseIcon, PlayIcon } from './icons';
 
 const MEDIA = '/landing/media';
 
@@ -24,7 +28,7 @@ export default function RailwayClip({ label, play, pause }: { label: string; pla
     const off = () => setPlaying(false);
     v.addEventListener('play', on);
     v.addEventListener('pause', off);
-    // no IntersectionObserver: it cannot know when it is in view, so it stays a poster until the button is pressed
+    // Without IntersectionObserver it cannot know when it is in view, so it stays a poster until the button is pressed.
     const io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting && (chosen.current ?? byItself)) void v.play().catch(() => setPlaying(false));
@@ -55,22 +59,13 @@ export default function RailwayClip({ label, play, pause }: { label: string; pla
 
   return (
     <div className="lp-clip" data-playing={playing || undefined}>
-      {/* preload none: the clip sits well below the fold, so nothing is fetched until it first plays */}
+      {/* The clip sits well below the fold, so with preload="none" nothing is fetched until it first plays. */}
       <video ref={video} muted loop playsInline preload="none" poster={`${MEDIA}/railway-poster.webp`} aria-label={label} disablePictureInPicture width={480} height={848}>
         <source src={`${MEDIA}/railway.webm`} type="video/webm" />
         <source src={`${MEDIA}/railway.mp4`} type="video/mp4" />
       </video>
       <button type="button" className="lp-clip-btn" onClick={toggle} aria-label={playing ? pause : play}>
-        {playing ? (
-          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-            <rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor" />
-            <rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor" />
-          </svg>
-        ) : (
-          <svg width="26" height="26" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-            <path d="M6 3.5v13l10.5-6.5z" fill="currentColor" />
-          </svg>
-        )}
+        {playing ? <PauseIcon /> : <PlayIcon />}
       </button>
     </div>
   );

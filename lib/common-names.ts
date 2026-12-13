@@ -3,7 +3,7 @@
  * vowel that the English spelling hides (Rahul is રાહુલ, not રહુલ), a retroflex letter (Patel is પટેલ), a Gujarati
  * spelling that differs from the Hindi one (चौहान is ચૌહાણ), or the English letters people use for a long vowel
  * (પૂજા is POOJA, not PUJA). The rules come first: a name belongs here only when they get it wrong in some direction,
- * and tests/speller-names.test.ts fails for an entry the rules would get right on their own.
+ * and tests/understanding/speller-names.test.ts fails for an entry the rules would get right on their own.
  *
  * - `en`: the usual English spelling, given back for the Gujarati or Hindi name.
  * - `gu`: the usual Gujarati spelling, given for the English or Hindi name.

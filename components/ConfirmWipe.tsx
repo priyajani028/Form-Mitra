@@ -6,6 +6,7 @@ import { speakAll, stopSpeaking } from '@/lib/voice';
 import { RoundButton } from './ui';
 import Mitra from './Mitra';
 import { CheckIcon, XIcon } from './Icons';
+import './ConfirmWipe.css';
 
 /**
  * "Start again?" before the answers are wiped. Big tick and cross buttons with their labels shown and spoken,

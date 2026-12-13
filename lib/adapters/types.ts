@@ -1,5 +1,9 @@
+/**
+ * What every vendor adapter shares: the interfaces (SttAdapter, TtsAdapter, InterpretAdapter), the context and result of a
+ * model call, and the errors (KeyNotSet when a key is missing, UpstreamError when a vendor fails) with the status each maps to.
+ */
 import type { AckId, FaqId, Interp, Lang } from '../types';
-import type { Pace } from '../voices';
+import type { Pace } from '../voiceCatalog';
 
 /** Thrown when a feature needs an API key that is not set. The app falls back to the browser. */
 export class KeyNotSet extends Error {
@@ -9,7 +13,7 @@ export class KeyNotSet extends Error {
   }
 }
 
-/** Thrown when a vendor answers with an error or cannot be reached. */
+/** The kind of vendor failure, which sets the status our own route answers with (STATUS_FOR). */
 export type UpstreamCode = 'credit' | 'key' | 'bad_input' | 'rate_limit' | 'timeout' | 'vendor';
 
 /** HTTP status we answer our own client with, per kind of vendor failure. */
@@ -58,13 +62,16 @@ export async function failFrom(res: Response, what: string): Promise<UpstreamErr
 
 export const isTimeout = (e: unknown): boolean => e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
 
+/** A token count from a vendor's usage report, 0 when missing. */
+export const tokenCount = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
 export interface SttAdapter {
   transcribe(audio: Blob, lang: Lang): Promise<string>;
 }
 
-/** Optional choices for one sentence. Both are checked against lib/voices.ts before anything reaches the vendor. */
+/** Optional choices for one sentence. Both are checked against lib/voiceCatalog.ts before anything reaches the vendor. */
 export interface TtsOptions {
-  /** A voice id from lib/voices.ts. Unset means the server's own default (SARVAM_TTS_MODEL / SARVAM_TTS_SPEAKER). */
+  /** A voice id from lib/voices.json. Unset means the server's own default (SARVAM_TTS_MODEL / SARVAM_TTS_SPEAKER). */
   voice?: string;
   pace?: Pace;
 }
@@ -123,9 +130,9 @@ export interface InterpretResult {
   answer: string;
   /** The keys of the prepared texts the answer rewords. Every one was supplied in the request. Empty without an answer. */
   sources: string[];
-  /** For an understood answer, the id of a fixed acknowledgement said from i18n `ack.<id>` (contract C3), or ''. */
+  /** For an understood answer, the id of a fixed acknowledgement said from i18n `ack.<id>`, or ''. */
   ack: AckId | '';
-  /** A question asked in the same sentence as an answer (contract C6), checked like a question's answer. Absent otherwise. */
+  /** A question asked in the same sentence as an answer (a mixed turn), checked like a question's answer. Absent otherwise. */
   extra?: Interp['extra'];
   confidence: number;
   usage?: ModelUsage;

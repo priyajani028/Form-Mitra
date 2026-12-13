@@ -2,8 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
-import { catalogueEntry, type CatalogueEntry } from '@/lib/skills';
-import { catalogueView, categoryInHistory, searchCatalogue, withCategory } from '@/lib/catalogue';
+import { catalogueEntry, catalogueView, categoryInHistory, searchCatalogue, withCategory, type CatalogueEntry } from '@/lib/catalogue';
 import { Scene, reducedMotion } from './Motion';
 import {
   BackIcon, CareIcon, CertificateIcon, ChevronRightIcon, DocIcon, DropIcon, GovernmentIcon, HouseIcon, RingsIcon, SearchIcon, ShopIcon,
@@ -128,7 +127,7 @@ export default function Catalogue({ id, lang, choices, onChoose }: { id?: string
           </div>
         </div>
       )}
-      {/* Shown on a tablet or laptop, where the forms have a screen of their own; a phone has no room for it (globals.css). */}
+      {/* Shown on a tablet or laptop, where the forms have a screen of their own; a phone has no room for it (Catalogue.css). */}
       <h2 id={titleId} className="cat-title">{t(lang, 'catalogue.title')}</h2>
       <form
         className="cat-search"
@@ -181,7 +180,7 @@ export default function Catalogue({ id, lang, choices, onChoose }: { id?: string
           (view.groups.length === 0 ? (
             <p className="cat-none">{t(lang, 'catalogue.none')}</p>
           ) : (
-            // The forms found, under their categories' names; in columns wherever it is wide enough (globals.css).
+            // The forms found, under their categories' names; in columns wherever it is wide enough (Catalogue.css).
             <div className="cat-list">
               {view.groups.map((g) => (
                 <div key={g.id} className="cat-group">

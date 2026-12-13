@@ -3,23 +3,24 @@
 import { useEffect, useRef } from 'react';
 import type { Mood } from '@/lib/types';
 import { isSpeaking, speechLevel } from '@/lib/voice';
+import './Mitra.css';
 
 /**
  * "Mitra" is the Form Mitra helper: a rendered character (public/mitra/mitra.webp) that is animated as one piece, so
  * nothing can come apart. She breathes (an up-and-down move only, so the picture stays sharp) and blinks.
  *
  * Face: small frames made from the same picture are laid exactly over it (public/mitra, each placed by the
- * percentages in globals.css): closed eyes, raised brows, a half-open and a closed mouth. The picture's own mouth is
+ * percentages in Mitra.css): closed eyes, raised brows, a half-open and a closed mouth. The picture's own mouth is
  * the open one. While her voice sounds (anywhere in the app: lib/voice's isSpeaking), her lips follow how loud it is
  * (speechLevel) and her brows lift on stressed words; she nods, and in the conversation a ring pulses.
  *
- * Moods are body language plus a small sign beside her, as the old paper-form Mitra had:
+ * Moods are body language plus a small sign beside her:
  *   listening: leans in, lips closed, brows up, sound waves · thinking: tilts back, lips closed, brows up, dots ·
  *   pointing: leans towards the content · thumbs / happy: a small lift and a green tick ·
  *   confused: rocks, brows up, a question mark · hello, idle, asking: her open smile.
  * Kept calm and official on purpose: this is a government-forms helper, so no hearts or sparkles.
  *
- * Where she appears decides the framing (globals.css, "Mitra" block): on the welcome halo she stands in front of the
+ * Where she appears decides the framing (Mitra.css): on the welcome halo she stands in front of the
  * circle with her head above it; elsewhere she is a head-and-shoulders portrait in a round frame.
  */
 

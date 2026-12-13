@@ -1,6 +1,15 @@
+/**
+ * POST /api/stt: the words of one recorded turn.
+ * Request: multipart form data with `file` (the clip, at most MAX_BYTES, one of the ALLOWED types), `lang` (gu, hi or en;
+ * en when missing), and optionally `skillId` and `fieldId`, the field being asked.
+ * Answers { text }, with Aadhaar- and mobile-shaped numbers hidden; or { error }: rate_limited (429), bad_audio (400),
+ * audio_too_large (413), bad_audio_type (415), bad_lang (400), no_speech (422), or what errorResponse makes of a missing
+ * key or a vendor failure.
+ */
 import { getAdapters } from '@/lib/adapters';
-import { clientIp, errorResponse, rateLimited, timed } from '@/lib/server';
-import type { Lang } from '@/lib/types';
+import { isLang } from '@/lib/i18n';
+import { rateLimited } from '@/lib/rateLimit';
+import { clientIp, errorResponse, ID_MAX_CHARS, timed } from '@/lib/server';
 import { longNumbersAllowed, maskPrivateNumbers } from '@/lib/privacy';
 
 export const dynamic = 'force-dynamic';
@@ -16,12 +25,14 @@ async function post(req: Request) {
     if (!(file instanceof Blob) || file.size === 0) return Response.json({ error: 'bad_audio' }, { status: 400 });
     if (file.size > MAX_BYTES) return Response.json({ error: 'audio_too_large' }, { status: 413 });
     if (!ALLOWED.has(file.type.split(';')[0].trim().toLowerCase())) return Response.json({ error: 'bad_audio_type' }, { status: 415 });
-    if (lang !== 'gu' && lang !== 'hi' && lang !== 'en') return Response.json({ error: 'bad_lang' }, { status: 400 });
-    const text = await getAdapters().stt.transcribe(file, lang as Lang);
+    if (!isLang(lang)) return Response.json({ error: 'bad_lang' }, { status: 400 });
+    const text = await getAdapters().stt.transcribe(file, lang);
     if (!text) return Response.json({ error: 'no_speech' }, { status: 422 });
-    // A spoken Aadhaar or mobile number is hidden before the transcript leaves the server (D9). The browser sees the mask and explains.
+    // A spoken Aadhaar or mobile number is hidden before the transcript leaves the server. The browser sees the mask and explains.
     // The browser says which field is being asked; whether it takes long numbers is looked up in the skill pack.
-    const allowLong = longNumbersAllowed(String(form.get('skillId') ?? '').slice(0, 60), String(form.get('fieldId') ?? '').slice(0, 60));
+    const skillId = String(form.get('skillId') ?? '').slice(0, ID_MAX_CHARS);
+    const fieldId = String(form.get('fieldId') ?? '').slice(0, ID_MAX_CHARS);
+    const allowLong = longNumbersAllowed(skillId, fieldId);
     return Response.json({ text: maskPrivateNumbers(text, { allowLong }).text });
   } catch (e) {
     return errorResponse(e);

@@ -37,7 +37,6 @@
   "gates": [
     {
       "id": "registered_here",
-      "type": "yes_no",
       "askKey": "gate.copy.registered",
       "pass": true,
       "failKey": "gate.copy.registered.fail"
@@ -106,7 +105,6 @@
       "whyKey": "help.why.copy_name",
       "whatKey": "help.what.copy_name",
       "whereKey": "help.where.copy_name",
-      "spell": true,
       "where": {
         "doc": "old_copy",
         "box": [7.2, 27.9, 85, 2.7]
@@ -135,7 +133,6 @@
       "whyKey": "help.why.copy_parent",
       "whatKey": "help.what.copy_parent",
       "whereKey": "help.where.copy_parent",
-      "spell": true,
       "where": {
         "doc": "old_copy",
         "box": [7.2, 30.6, 85, 5.4]

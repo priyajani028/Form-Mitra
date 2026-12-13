@@ -1,6 +1,6 @@
 /**
- * Per-turn stage timings, to measure latency (design §7, gap 13): from the end of the person's speech to Mitra's first sound,
- * and which path each turn took (contract C4): `via` is fast (code, no model call), llm (the model's label was used) or local
+ * Per-turn stage timings, to measure latency: from the end of the person's speech to Mitra's first sound,
+ * and which path each turn took: `via` is fast (code, no model call), llm (the model's label was used) or local
  * (the offline rules decided a turn the model was needed for), with a `reason` code.
  * Holds numbers and short codes only: never text, audio or personal values.
  * One line per turn goes to the console in development; the last 20 are kept for the ?debug=1 overlay, and the paths are
@@ -25,7 +25,7 @@ export interface Turn {
   /** When the app started on the text (heard or typed). */
   start: number;
   heard?: HeardTiming;
-  /** Where the conversation was (lib/turn.ts stepCode): a code such as "gate" or "name", never a value. */
+  /** Where the conversation was (lib/turn stepCode): a code such as "gate" or "name", never a value. */
   step?: string;
   interpret?: number;
   via?: TurnVia;

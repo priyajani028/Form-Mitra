@@ -1,14 +1,15 @@
 import type { Out, Session } from './types';
 import { failedGate, paperStop, promptFor } from './engine';
-import { countdownUp, restoreCountdown, SESSION_KEY, type Countdown } from './printpage';
+import { countdownUp, restoreCountdown, type Countdown } from './countdown';
+import { SESSION_KEY } from './tabStorage';
 import { PRINT_RETURN_MS } from './thresholds';
 
 /**
- * A failed rule check, or a stop at a paper the form cannot be done without (lib/engine.ts paperStop), goes back to the
+ * A failed rule check, or a stop at a paper the form cannot be done without (paperStop in lib/engine), goes back to the
  * welcome screen by itself, like the print page: two minutes after Mitra has said why,
- * the session is wiped. The countdown is the print page's (lib/printpage.ts, a deadline on the wall clock), kept in
+ * the session is wiped. The countdown is the print page's (lib/countdown.ts, a deadline on the wall clock), kept in
  * sessionStorage under its own key so a reload carries on with the time that was left. "Change my answer" ends it.
- * Nothing here changes the conversation: that happens only in lib/engine.ts.
+ * Nothing here changes the conversation: that happens only in lib/engine.
  */
 
 /** Two minutes, the same as the print page. */

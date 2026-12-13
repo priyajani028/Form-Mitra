@@ -1,7 +1,8 @@
 // After `next build`: checks that no browser file of the applicant's pages carries the counter desk's texts, and that no
 // browser file at all carries the encryption at rest (lib/seal.ts) or node:crypto.
-// The desk's words live in i18n/desk.<lang>.json and are imported only under app/[desk]; if one leaked into a shared
-// chunk, anyone could read the desk's screens from the applicant's pages' scripts. Run: npm run build && npm run check:chunks
+// The desk's words live in i18n/desk.<lang>.json and are imported only by components/desk/text.ts; if one leaked into a
+// shared chunk, anyone could read the desk's screens from the applicant's pages' scripts.
+// Run: npm run build && npm run check:chunks
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 

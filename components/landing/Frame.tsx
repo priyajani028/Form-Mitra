@@ -11,7 +11,8 @@ export function ArtImg({ name, sizes, eager, className, style, layer }: {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- art is already sized and encoded by scripts/landing-images.mjs; next/image would need a server image pipeline
     <img className={className} style={style} data-layer={layer} src={`/landing/${name}.webp`} srcSet={srcSet(name)} sizes={sizes} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async"
-      // the first screen's art is the page's largest paint: fetch it ahead of the fonts (lowercase: React 18 has no fetchPriority prop)
+      // The first screen's art is the page's largest paint, so it is fetched ahead of the fonts. The attribute is
+      // lowercase because React 18 has no fetchPriority prop.
       {...(eager ? { fetchpriority: 'high' } : {})} />
   );
 }

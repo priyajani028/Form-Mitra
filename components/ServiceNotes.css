@@ -1,0 +1,5 @@
+/* Service notes (components/ServiceNotes.tsx): one quiet notice, one line per thing that is not working. */
+.notice .nline { display: block; }
+.notice .nline + .nline { margin-top: 4px; }
+.notice .nlong { display: none; }
+@media (min-width: 1200px) { .notice .nlong { display: inline; } .notice .nshort { display: none; } }

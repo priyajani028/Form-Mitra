@@ -1,6 +1,7 @@
 'use client';
 import type { Lang } from '@/lib/types';
 import { t } from '@/lib/i18n';
+import './NameParts.css';
 
 /**
  * "Which detail do you want to change?": each filled detail as a large button, with its label and its value.

@@ -1,0 +1,40 @@
+/* The review card (components/start/ReviewCard.tsx): every answer in a row, the papers to bring, and the declaration. */
+.form { padding: 14px; }
+.form h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+.rows { display: flex; flex-direction: column; gap: 4px; }
+.rrow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: transparent; width: 100%; text-align: left; }
+.rrow.cur { background: #fff0c8; }
+.rrow .ic { color: var(--brand); width: 28px; display: grid; place-items: center; flex: none; }
+.rrow .tx { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); font-weight: 700; display: flex; flex-direction: column; }
+.rrow .tx b { font-size: 17px; color: var(--ink); font-weight: 800; }
+.rrow .tx small { font-size: 12px; letter-spacing: .3px; }
+.stat { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #cfd6ec; display: grid; place-items: center; color: #fff; flex: none; }
+.stat.ok { background: var(--green); border-color: var(--green); }
+.stat.cur { background: var(--amber); border-color: var(--amber); }
+.bring { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; font-weight: 800; }
+.bring span.c { background: #eef1fa; border-radius: 99px; padding: 4px 10px; display: inline-flex; gap: 4px; align-items: center; color: var(--brand); }
+.bring span.c.miss { background: #fdeeee; color: #a3262a; }
+.bring span.c.miss em { font-style: normal; font-weight: 700; }
+.rrow .stat.ok svg { animation: tick-in .4s var(--ease-spring) .25s both; }
+.rows > :nth-child(2) .stat.ok svg { animation-delay: .33s; }
+.rows > :nth-child(3) .stat.ok svg { animation-delay: .41s; }
+.rows > :nth-child(4) .stat.ok svg { animation-delay: .49s; }
+.rows > :nth-child(n+5) .stat.ok svg { animation-delay: .57s; }
+/* review: the row Mitra is reading lights up */
+.rrow { transition: background-color .25s var(--ease-out), box-shadow .25s var(--ease-out); }
+.rrow.reading { background: #fff0c8; box-shadow: inset 0 0 0 2px var(--amber); }
+.rrow.reading .ic { animation: speak .8s ease-in-out infinite; }
+/* The review on a tablet or laptop: the card is wide, so its type grows to be read from a step back. */
+@media (min-width: 900px) {
+  .app.live .form { padding: 18px; }
+  .app.live .form h3 { font-size: 18px; margin-bottom: 10px; }
+  .app.live .rrow { gap: 12px; padding: 10px 12px; }
+  .app.live .rrow .tx { font-size: 15px; gap: 1px; }
+  .app.live .rrow .tx b { font-size: 21px; line-height: 1.3; }
+  .app.live .rrow .tx small { font-size: 13px; }
+  .app.live .rrow .stat { width: 30px; height: 30px; }
+  .app.live .bring { margin-top: 14px; gap: 8px; font-size: 15px; }
+  .app.live .bring span.c { padding: 6px 12px; }
+}
+/* The declaration the yes at the review stands for, in full under the form. */
+.form .review-decl { margin: 12px 2px 0; font-size: 14px; line-height: 1.45; color: var(--muted); }

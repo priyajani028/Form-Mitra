@@ -34,14 +34,12 @@
   "gates": [
     {
       "id": "shop_in_city",
-      "type": "yes_no",
       "askKey": "gate.shop.in_city",
       "pass": true,
       "failKey": "gate.shop.in_city.fail"
     },
     {
       "id": "shop_first_time",
-      "type": "yes_no",
       "askKey": "gate.shop.first_time",
       "pass": true,
       "failKey": "gate.shop.first_time.fail"
@@ -123,7 +121,6 @@
       "labelKey": "field.shop_name.label",
       "aliases": ["shop name", "business name", "firm", "board", "dukan", "dukaan", "pedhi", "પેઢી", "બોર્ડ", "ધંધાનું નામ", "फर्म", "बोर्ड", "व्यापार का नाम"],
       "askKey": "field.shop_name.ask",
-      "spell": true,
       "whyKey": "help.why.shop_name",
       "whatKey": "help.what.shop_name",
       "whereKey": "help.where.shop_name"
@@ -134,7 +131,6 @@
       "labelKey": "field.shop_owner_name.label",
       "aliases": ["owner", "proprietor", "my name", "malik", "maalik", "માલિક", "મારું નામ", "मालिक", "मेरा नाम"],
       "askKey": "field.shop_owner_name.ask",
-      "spell": true,
       "where": {
         "doc": "aadhaar",
         "box": [26.2, 25.2, 43.9, 13.7],

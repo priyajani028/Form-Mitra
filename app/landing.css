@@ -1,9 +1,33 @@
-/* Landing page styles. Tokens (--lp-*) live in globals.css; this file is loaded only by the landing page.
+/* Landing page styles, loaded only by the landing page (app/page.tsx). The design tokens (--lp-*) come first, then
+   the shared pieces (buttons, top bar, scene layout, art frames, captions), then each scene in page order (1 · hero to
+   8 · footer, with the tablet screens after the hero), then the moving story (components/landing/story.ts), the
+   small life and reduced motion.
    One family across three scripts: Anek Latin, Gujarati and Devanagari (variable weight). */
 @import '@fontsource-variable/anek-latin';
 @import '@fontsource-variable/anek-gujarati';
 @import '@fontsource-variable/anek-devanagari';
 @import '@fontsource/source-serif-4/latin-600.css';
+
+/* ---------- Landing design tokens ----------
+   Sampled from the backdrops in public/landing/; used only by the landing page.
+   Contrast (WCAG): ink on cream 12.5:1, ink-soft 6.8:1, cobalt 6.5:1, terracotta 5.6:1, crimson 6.0:1;
+   white on cobalt 7.5:1, on terracotta 6.5:1. Peach, sepia and mustard are fills and lines, not text colours
+   (ink on mustard 7.9:1). */
+:root {
+  --lp-cream: #fcecd0;      /* page and panels: hero sky highlight #fae4b8, lifted */
+  --lp-peach: #edc298;      /* hero sky, the most common colour in bg-hero */
+  --lp-sepia: #a77863;      /* hero shadows: borders and rules */
+  --lp-ink: #3b2318;        /* deep brown in place of black: counter room shadows */
+  --lp-ink-soft: #77452b;   /* secondary text: counter room wall in shade */
+  --lp-cobalt: #2d5686;     /* primary actions: booth canopy */
+  --lp-cobalt-d: #253b59;   /* cobalt hover and pressed: canopy in shade */
+  --lp-terracotta: #99452c; /* hero awnings */
+  --lp-mustard: #e8b853;    /* highlights: desk lamp and canopy trim */
+  --lp-crimson: #a3312a;    /* sparingly, e.g. a missing paper: counter red, deepened for text */
+  --lp-shadow: 0 10px 30px rgba(87, 53, 43, .14);
+  --lp-radius: 18px;
+  --lp-font: 'Anek Latin Variable', 'Anek Gujarati Variable', 'Anek Devanagari Variable', system-ui, sans-serif;
+}
 
 .lp { font-family: var(--lp-font); color: var(--lp-ink); background: var(--lp-cream); }
 .lp *, .lp-bar * { box-sizing: border-box; }

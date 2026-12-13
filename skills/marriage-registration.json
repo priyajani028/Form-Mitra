@@ -42,14 +42,12 @@
   "gates": [
     {
       "id": "married_here",
-      "type": "yes_no",
       "askKey": "gate.marriage.here",
       "pass": true,
       "failKey": "gate.marriage.here.fail"
     },
     {
       "id": "ages",
-      "type": "yes_no",
       "askKey": "gate.marriage.ages",
       "pass": true,
       "failKey": "gate.marriage.ages.fail"
@@ -174,7 +172,6 @@
       "labelKey": "field.marriage_husband.label",
       "aliases": ["husband", "groom", "pati", "dulha", "var", "પતિ", "વર", "વરરાજા", "पति", "वर", "दूल्हा", "दूल्हे"],
       "askKey": "field.marriage_husband.ask",
-      "spell": true,
       "where": {
         "doc": "marriage_invitation",
         "box": [22, 33, 56, 10.5],
@@ -191,7 +188,6 @@
       "labelKey": "field.marriage_wife.label",
       "aliases": ["wife", "bride", "patni", "dulhan", "kanya", "પત્ની", "કન્યા", "पत्नी", "वधू", "दुल्हन"],
       "askKey": "field.marriage_wife.ask",
-      "spell": true,
       "where": {
         "doc": "marriage_invitation",
         "box": [22, 49.5, 56, 10.5],
@@ -240,7 +236,6 @@
       "labelKey": "field.marriage_witness.label",
       "aliases": ["witness", "sakshi", "saakshi", "gawah", "gavah", "સાક્ષી", "गवाह", "साक्षी"],
       "askKey": "field.marriage_witness.ask",
-      "spell": true,
       "whyKey": "help.why.marriage_witness",
       "whatKey": "help.what.marriage_witness",
       "whereKey": "help.where.marriage_witness"

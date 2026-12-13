@@ -54,7 +54,6 @@
   "gates": [
     {
       "id": "property_here",
-      "type": "yes_no",
       "askKey": "gate.taxpay.in_city",
       "pass": true,
       "failKey": "gate.taxpay.in_city.fail"
@@ -160,7 +159,6 @@
       "whyKey": "help.why.taxpay_owner",
       "whatKey": "help.what.taxpay_owner",
       "whereKey": "help.where.taxpay_owner",
-      "spell": true,
       "where": {
         "doc": "property_tax_bill",
         "box": [4.8, 24.6, 47.2, 4.2],

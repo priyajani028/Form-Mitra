@@ -1,3 +1,7 @@
+/**
+ * The root layout every page renders inside: the shared styles (app/globals.css), the title, icons and home-screen
+ * metadata, and the viewport with the theme colour.
+ */
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
@@ -13,6 +17,8 @@ export const metadata: Metadata = {
     apple: '/icons/apple-touch-icon.png',
   },
   appleWebApp: { capable: true, title: 'Form Mitra', statusBarStyle: 'default' },
+  // the standard name of Apple's tag above; Chrome warns when only Apple's is present
+  other: { 'mobile-web-app-capable': 'yes' },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#292e7f' };
 

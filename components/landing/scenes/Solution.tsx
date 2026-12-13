@@ -1,5 +1,5 @@
-import { t, tl } from '../../../lib/i18n';
-import type { Lang } from '../../../lib/types';
+import { t, tl } from '@/lib/i18n';
+import type { Lang } from '@/lib/types';
 import { ART, place } from '../art';
 import Caption from '../Caption';
 import { ArtImg, Frame } from '../Frame';
@@ -11,8 +11,8 @@ import { ArtImg, Frame } from '../Frame';
 export default function Solution({ lang }: { lang: Lang }) {
   return (
     <>
-      {/* moving story only: the wide hall, the camera that glides across it to the stand, and her on its floor (the
-          frame below keeps the picture's one label) */}
+      {/* Only in the moving story: the wide hall, the camera that glides across it to the stand, and her on its floor.
+          The frame below keeps the picture's one label. */}
       <div className="lp-wide" data-layer="wide" aria-hidden="true">
         <div className="lp-wide-frame">
           <ArtImg name="bg-hall-wide" sizes="160vw" className="lp-bg" />

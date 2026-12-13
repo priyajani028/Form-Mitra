@@ -1,0 +1,86 @@
+/* Mitra (components/Mitra.tsx): the rendered character, animated as one piece; each mood is body language plus a sign
+   beside her. Where she appears decides the framing: a round portrait in the conversation and the cards, standing in
+   front of the halo on the welcome screen. */
+@keyframes mi-breathe { 0%, 100% { transform: none; } 50% { transform: translateY(-.7%); } }
+@keyframes mi-blink { 0%, 44%, 47.5%, 88%, 90.5%, 92%, 94.5%, 100% { opacity: 0; } 45%, 47%, 89%, 90%, 92.5%, 94% { opacity: 1; } }
+@keyframes mi-hop { 0%, 100% { transform: none; } 35% { transform: translateY(-1.5%); } }
+@keyframes mi-nod { 0%, 100% { transform: none; } 50% { transform: translateY(1.2%) rotate(.8deg); } }
+@keyframes mi-rock { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes mi-in { from { opacity: 0; transform: translateY(8%) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes mi-ring { from { box-shadow: 0 0 0 0 rgba(245, 167, 33, .55), var(--shadow); } to { box-shadow: 0 0 0 10px rgba(245, 167, 33, 0), var(--shadow); } }
+@keyframes mi-wavein { 0% { opacity: 0; transform: translateX(-4px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateX(4px); } }
+@keyframes mi-dot { 0%, 70%, 100% { transform: translateY(0); opacity: .35; } 35% { transform: translateY(-3px); opacity: 1; } }
+@keyframes mi-tilt { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@keyframes mi-draw { to { stroke-dashoffset: 0; } }
+.mitra { position: relative; flex: none; user-select: none; pointer-events: none; }
+.mi-frame { position: absolute; inset: 0; }
+.mi-pose, .mi-move { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.mi-pose { transition: transform .6s var(--ease-spring); }
+.mi-fig { position: absolute; aspect-ratio: 1149 / 1215; transform-origin: 50% 100%; animation: mi-breathe 4s ease-in-out infinite; }
+.mi-fig > img { position: absolute; display: block; }
+.mi-fig > img:first-child { inset: 0; width: 100%; height: 100%; }
+/* face parts: patches of the same picture, placed exactly over it (percentages of the 1149 x 1215 picture) */
+.mi-part { height: auto; opacity: 0; }
+.mi-blink { left: 29.939%; top: 14.897%; width: 22.541%; animation: mi-blink 5s linear 1.2s infinite; }
+.mi-brows-up { left: 28.547%; top: 6.008%; width: 25.762%; transition: opacity .2s var(--ease-out); }
+.mi-mouth-half, .mi-mouth-closed { left: 36.379%; top: 25.185%; width: 15.579%; transition: opacity 60ms linear; }
+/* lips while her voice sounds (the component sets data-mouth from the voice's loudness; "open" is the picture itself) */
+.mitra[data-mouth="half"] .mi-mouth-half, .mitra[data-mouth="closed"] .mi-mouth-closed { opacity: 1; }
+.mitra[data-brow="up"] .mi-brows-up { opacity: 1; }
+/* when she is quiet, the mood sets the face: attentive with lips closed and brows up while listening or thinking */
+.mitra:not([data-speaking]):is(.m-listening, .m-thinking) .mi-mouth-closed,
+.mitra:not([data-speaking]):is(.m-listening, .m-thinking, .m-confused) .mi-brows-up { opacity: 1; }
+/* conversation: a head-and-shoulders portrait in a round frame */
+.mitra .mi-frame { border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #fff 0 55%, #e9edf9 100%); box-shadow: var(--shadow); }
+.mitra .mi-fig { width: 190%; left: -29%; top: 4%; }
+.stage .mitra { width: 76px; height: 76px; margin-left: 6px; }
+.mitra[data-speaking] .mi-frame { animation: mi-ring 1.2s ease-out infinite; }
+.halo .mitra[data-speaking] .mi-frame { animation: none; }
+.wipebox .mitra { width: 88px; height: 88px; align-self: center; }
+.vsheet-head .mitra { width: 52px; height: 52px; }
+.vsheet-head .mitra + h2 { flex: 1; }
+.gfhead .mitra { width: 84px; height: 84px; margin: 4px 10px 4px 4px; }
+/* welcome: she stands in front of the halo, head above it, fading out at the bottom */
+.halo { --d: 230px; flex: none; margin-top: calc(var(--d) * .22); }
+.halo .mitra { position: absolute; left: 50%; bottom: 0; width: 112%; aspect-ratio: 1149 / 1215; translate: -50% 0; animation: mi-in .7s var(--ease-out) both; }
+/* the fade is finished before the box's bottom edge, so the image's own straight bottom never shows, even mid-nod */
+/* the mask only paints inside its own box, so the frame reaches 15% past her head and sides (where she moves),
+   and the figure sits back in place inside it: width 1/1.3, left .15/1.3, top .15/1.15 */
+.halo .mi-frame { inset: -15% -15% 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; -webkit-mask: linear-gradient(#000 65%, transparent 91%); mask: linear-gradient(#000 65%, transparent 91%); }
+.halo .mi-fig { width: 76.923%; left: 11.538%; top: 13.043%; }
+/* the greeting sits in the empty space right of her head, its pointed corner level with her mouth. It is anchored by
+   its left edge, just past her hair, so a longer word (the greeting cycles through the three languages) grows away
+   from her face, never over it; one width for all three, so it does not jump. (Her picture is 112% of the halo wide,
+   from 6% left of it, and its top is 18.4% above it: her hair ends at 57% across, her mouth is 15% down, her hand 29%.)
+   Its size follows the halo (globals.css, "Welcome on a tablet or laptop"). */
+.halo .hello { top: auto; bottom: 84%; left: 61%; right: auto; z-index: 2; border-radius: 18px 18px 18px 4px; white-space: nowrap; min-width: 6.2em; text-align: center; }
+/* moods: calm, official body language */
+.m-thumbs .mi-move, .m-happy .mi-move { animation: mi-hop 1.4s ease-in-out 2; }
+.m-confused .mi-move { animation: mi-rock 1.8s ease-in-out infinite; }
+.mitra[data-speaking] .mi-move { animation: mi-nod .9s ease-in-out infinite; }
+.m-listening .mi-pose { transform: rotate(2deg) translateX(2%); }
+.m-thinking .mi-pose { transform: rotate(-2.5deg); }
+.m-pointing .mi-pose { transform: rotate(2.5deg) translateX(3%); }
+/* signs beside her */
+.mi-x { position: absolute; width: 36%; top: -8%; right: -18%; opacity: 0; transition: opacity .25s; overflow: visible; }
+.halo .mi-x { width: 18%; top: 4%; right: 14%; }
+.m-listening .mi-sound, .m-thinking .mi-dots, .m-confused .mi-q, .m-thumbs .mi-check, .m-happy .mi-check { opacity: 1; }
+.mi-sound { top: 22%; right: -30%; }
+.mi-sound path { stroke: var(--amber); stroke-width: 4; stroke-linecap: round; fill: none; animation: mi-wavein 1.6s ease-in-out infinite both; }
+.mi-sound path:nth-child(2) { animation-delay: .35s; }
+.mi-dots circle { fill: var(--brand); transform-box: fill-box; transform-origin: center; animation: mi-dot 1.2s ease-in-out infinite; }
+.mi-dots circle:nth-child(2) { animation-delay: .15s; } .mi-dots circle:nth-child(3) { animation-delay: .3s; }
+.mi-q path { stroke: var(--brand); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.mi-q { transform-origin: 50% 100%; animation: mi-tilt 1.6s ease-in-out infinite; }
+.mi-check { top: auto; bottom: -4%; right: -10%; width: 32%; }
+.mi-check circle { fill: var(--green); }
+.mi-check path { stroke: #fff; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 30; stroke-dashoffset: 30; }
+.m-thumbs .mi-check path, .m-happy .mi-check path { animation: mi-draw .5s var(--ease-out) .2s forwards; }
+@media (prefers-reduced-motion: reduce) { .mitra *, .halo .mitra { animation: none !important; transition: none !important; } .mi-blink { opacity: 0 !important; } }
+/* Where her line sits right beside her (phone, tablet): she stays at its top, so she does not move up and down as the
+   line grows or shrinks from one question to the next. Her signs (sound waves, dots, question mark; the print page has
+   only the tick, which fits) are smaller and level with her head, so they stay in the gap and never cover the line. */
+@media (max-width: 899.98px) {
+  .stage .mitra, .pp-stage .mitra { align-self: flex-start; }
+  .stage .mi-x:not(.mi-check) { width: 26%; top: 0; right: -13%; }
+}

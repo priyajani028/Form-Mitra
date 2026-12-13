@@ -1,3 +1,8 @@
+/**
+ * GET /api/health: the app is up, and which optional services are on (the server's speech to text, its voice, a model),
+ * whether every setting was usable (`env`), and how long the server waits for a model. Each page reads it once
+ * (lib/voice/health.ts). It never reveals a key.
+ */
 import { capabilities, readEnv } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';

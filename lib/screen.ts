@@ -1,9 +1,10 @@
-import type { Mood, Say, Session, Skill } from './types';
-import { missingFields, skillOf } from './engine';
+import type { FieldType, Mood, Phase, Say, Session, Skill, SkillField } from './types';
+import { currentField, missingFields, skillOf } from './engine';
+import { keypadOnly } from './privacy';
 
 /**
  * Pure helpers that turn the session into what the screen shows. Nothing here changes state:
- * that happens only in lib/engine.ts.
+ * that happens only in lib/engine/.
  */
 
 /**
@@ -90,4 +91,48 @@ export function stageIndex(s: Session): number {
     case 'PRINT':
       return at('print');
   }
+}
+
+/**
+ * The text key of the mic's label: what Mitra is doing, or what a tap on the mic does ("Say yes or no" at a yes / no
+ * question, otherwise "Press and speak"). `paused`: she was asked to wait and listens again only on a tap.
+ */
+export function micLabelKey(phase: Phase, started: boolean, paused: boolean, yesNo: boolean): string {
+  if (phase === 'listening') return 'mic.listening';
+  if (phase === 'processing') return 'mic.thinking';
+  if (phase === 'speaking') return 'ui.speaking';
+  return started && !paused && yesNo ? 'mic.yesno' : 'mic.press';
+}
+
+/** How many empty slots the field box shows while a value is asked: about as many as the value has characters. */
+export function slotCount(field: Pick<SkillField, 'type'> | null | undefined): number {
+  switch (field?.type) {
+    case 'regno':
+      return 11;
+    case 'date':
+      return 8;
+    case 'amount':
+      return 7;
+    default:
+      return 10;
+  }
+}
+
+/** The icon beside a field's row on the review card. */
+export type FieldIcon = 'hash' | 'calendar' | 'doc' | 'person';
+
+export function fieldIcon(type: FieldType): FieldIcon {
+  if (type === 'regno' || type === 'amount') return 'hash';
+  if (type === 'date') return 'calendar';
+  if (type === 'text') return 'doc';
+  return 'person';
+}
+
+/**
+ * Whether the asked value goes on the keypad (a private number, a registration number): its keypad button stays in the
+ * dock, and the keypad opens instead of the typing box.
+ */
+export function usesKeypad(s: Session): boolean {
+  const f = currentField(s);
+  return s.step === 'FIELDS' && !!f && s.awaiting === 'value' && (f.type === 'regno' || keypadOnly(f));
 }

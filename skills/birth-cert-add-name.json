@@ -30,14 +30,12 @@
   "gates": [
     {
       "id": "registered_here",
-      "type": "yes_no",
       "askKey": "gate.add_name.registered",
       "pass": true,
       "failKey": "gate.add_name.registered.fail"
     },
     {
       "id": "name_already_entered",
-      "type": "yes_no",
       "askKey": "gate.add_name.has_name",
       "pass": false,
       "failKey": "gate.add_name.has_name.fail"
@@ -128,8 +126,7 @@
       "askKey": "field.add_child_name.ask",
       "whyKey": "help.why.add_child_name",
       "whatKey": "help.what.add_child_name",
-      "whereKey": "help.where.add_child_name",
-      "spell": true
+      "whereKey": "help.where.add_child_name"
     },
     {
       "id": "dob",

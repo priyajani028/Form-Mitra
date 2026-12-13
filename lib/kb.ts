@@ -1,9 +1,5 @@
-import type { KbTopic, Lang, Skill, SkillDoc } from './types';
-import { t } from './i18n';
-import { getSkill, paperKind } from './skills';
-
 /**
- * The papers' knowledge base (design D7): everything a person may ask about one of a form's papers, as prepared texts in
+ * The papers' knowledge base: everything a person may ask about one of a form's papers, as prepared texts in
  * i18n/, in Gujarati, Hindi and English (the Gujarati and Hindi are machine-drafted and need a native speaker's review).
  *
  * - what / why / where: the paper's own texts, doc.<topic>.<paper id>.
@@ -12,104 +8,15 @@ import { getSkill, paperKind } from './skills';
  *   marked as examples, and each text ends with "the counter decides".
  * - A form that needs a paper for its own reason says so in its skill file: `"kb": { "why": "<key>" }` on the paper.
  *
- * The texts are what the model may reword for an answer (kbSources, via lib/adapters/sources.ts), and what the app says
+ * The texts are what the model may reword for an answer (kbSources, via lib/adapters/citableTexts.ts), and what the app says
  * itself when there is no model or its answer fails the guards (kbMatch / kbAnswer: a paper and a topic heard in the words).
- * tests/kb.test.ts checks that every paper of every ready form has every topic in all three languages.
+ * tests/content/kb.test.ts checks that every paper of every ready form has every topic in all three languages.
+ * Which paper a sentence names is in lib/heard.ts.
  */
-
-/* ---------- papers: which of a form's papers a sentence names ---------- */
-
-/*
- * Every form lists the words people use for each paper (`aliases` in skills/*.json). A Latin word matches a whole word, or
- * the start of one for words over three letters; Gujarati and Devanagari words, and phrases, match anywhere in the sentence.
- */
-
-const norm = (text: string) => text.toLowerCase().normalize('NFC');
-const isLatinWord = (a: string) => /^[a-z]+$/.test(a);
-
-/** Each word of the sentence with where it starts. */
-function tokensAt(low: string): { tk: string; at: number }[] {
-  const out: { tk: string; at: number }[] = [];
-  for (const m of Array.from(low.matchAll(/[\p{L}\p{N}\p{M}']+/gu))) out.push({ tk: m[0], at: m.index ?? 0 });
-  return out;
-}
-
-/** Where the word is last heard in the sentence, or -1. */
-function aliasAt(low: string, toks: { tk: string; at: number }[], alias: string): number {
-  const a = norm(alias);
-  if (!isLatinWord(a)) return low.lastIndexOf(a);
-  let at = -1;
-  for (const { tk, at: i } of toks) if (tk === a || (a.length > 3 && tk.startsWith(a))) at = i;
-  return at;
-}
-
-/** True when `short` is heard inside `long`: as a whole word for a Latin word ("aadhaar" in "my aadhaar"), anywhere otherwise. */
-function within(long: string, short: string): boolean {
-  if (long.length <= short.length) return false;
-  return isLatinWord(short) ? long.split(/[^a-z]+/).includes(short) : long.includes(short);
-}
-
-/** Words that also mean "documents" in general: a paper named only by one of them is not asked about by name. */
-const GENERIC = new Set(['दस्तावेज', 'દસ્તાવેજ', 'dastavej', 'document', 'documents', 'paper', 'papers']);
-
-export interface PaperHeard {
-  doc: SkillDoc;
-  /** The longest of the paper's words heard. */
-  alias: string;
-  /** Where the paper is last mentioned in the sentence. */
-  at: number;
-  /** A word of its own was heard, not only one that means "documents" in general. */
-  specific: boolean;
-}
-
-/**
- * The papers a sentence names, in the form's order. A paper heard only inside another paper's longer words is left out:
- * "my Aadhaar" (મારું આધાર, मेरा आधार) names the parent's photo ID, not the child's Aadhaar, when the form lists that phrase
- * for the parent's ID. So is a paper heard only inside the name of a paper listed in its place: "water bill" is the water
- * bill brought instead of the address proof, not the electricity bill ("bill"); "post office passbook" is not the bank
- * passbook; "voter ID" is not "your ID" (tests/papers-data.test.ts).
- */
-export function papersHeard(skill: Skill, text: string): PaperHeard[] {
-  return namesHeard(skill.documents, text)
-    .filter(({ item, alias }) => {
-      const alts = (item.alternatives ?? []).map((id) => paperKind(id)).filter((k): k is NonNullable<typeof k> => !!k);
-      return !alts.length || !namesHeard(alts, text).some((k) => k.alias === alias || within(k.alias, alias));
-    })
-    .map(({ item, ...rest }) => ({ doc: item, ...rest }));
-}
-
-/**
- * The things a sentence names by their words (`aliases`): a form's papers, or the kinds of paper in skills/papers.json. In
- * the given order; one heard only inside another's longer words is left out ("passbook" in "post office passbook").
- */
-export function namesHeard<T extends { aliases: string[] }>(items: T[], text: string): { item: T; alias: string; at: number; specific: boolean }[] {
-  const low = norm(text);
-  const toks = tokensAt(low);
-  const heard: { item: T; alias: string; at: number; specific: boolean }[] = [];
-  for (const item of items) {
-    let alias = '';
-    let at = -1;
-    let specific = false;
-    for (const a of item.aliases) {
-      const i = aliasAt(low, toks, a);
-      if (i < 0) continue;
-      at = Math.max(at, i);
-      if (norm(a).length > alias.length) alias = norm(a);
-      if (!GENERIC.has(norm(a))) specific = true;
-    }
-    if (alias) heard.push({ item, alias, at, specific });
-  }
-  return heard.filter((x) => !heard.some((y) => y !== x && within(y.alias, x.alias)));
-}
-
-/** The sentence with the paper's own words taken out, so "old" in "old copy" is not read as a question about its age. */
-function withoutAliases(low: string, aliases: string[]): string {
-  const words = aliases.map(norm);
-  const latin = words.filter(isLatinWord);
-  let out = low.replace(/[\p{L}\p{N}\p{M}']+/gu, (tk) => (latin.some((a) => tk === a || (a.length > 3 && tk.startsWith(a))) ? ' ' : tk));
-  for (const a of words.filter((w) => !isLatinWord(w)).sort((x, y) => y.length - x.length)) out = out.split(a).join(' ');
-  return out;
-}
+import type { KbTopic, Lang, Skill, SkillDoc } from './types';
+import { t } from './i18n';
+import { getSkill, paperKind } from './skills';
+import { isLatinWord, kindsOf, namesHeard, norm, papersHeard, tokensAt, withoutAliases } from './heard';
 
 /* ---------- topics: what is being asked about the paper ---------- */
 
@@ -231,7 +138,8 @@ function indicIn(low: string, word: string): boolean {
   return false;
 }
 
-function heard(low: string, words: Words): boolean {
+/** The sentence holds one of the words: a Latin word whole, a Latin phrase as whole words, an Indic word at a word's start. */
+function wordsHeard(low: string, words: Words): boolean {
   // "landlord's" is "landlord".
   const toks = new Set(tokensAt(low).flatMap((x) => [x.tk, x.tk.replace(/'s?$/, '')]));
   return words.latin.some((w) => (isLatinWord(w) ? toks.has(w) : phraseIn(low, w))) || words.indic.some((w) => indicIn(low, w));
@@ -256,13 +164,13 @@ export interface KbMatch {
  */
 export function kbMatch(skill: Skill, text: string, hint?: string | null): KbMatch | null {
   const low = norm(text);
-  if (!low.trim() || heard(low, NOT_KB)) return null;
+  if (!low.trim() || wordsHeard(low, NOT_KB)) return null;
   const named = papersHeard(skill, text).sort((a, b) => b.at - a.at)[0];
   const instead = named ? null : insteadHeard(skill, text, hint);
   // "e-Aadhaar" is about a printed copy, even once the paper's own word is taken out.
   const said = low.replace(/(^|[^\p{L}\p{M}])(?:e[- ]?aadhaa?r|ई[- ]?आधार|ઈ[- ]?આધાર)/gu, '$1 eaadhaar ');
   const rest = named ? withoutAliases(said, named.doc.aliases) : instead ? withoutAliases(said, instead.aliases) : said;
-  const found = TOPIC_WORDS.find(([, words]) => heard(rest, words));
+  const found = TOPIC_WORDS.find(([, words]) => wordsHeard(rest, words));
   if (!found) return null;
   const [found0, words] = found;
   const byName = named && (named.specific || isExtra(found0)) ? named.doc : instead && isExtra(found0) ? instead.doc : null;
@@ -275,9 +183,6 @@ export function kbMatch(skill: Skill, text: string, hint?: string | null): KbMat
   const doc = byName ?? (hint ? skill.documents.find((d) => d.id === hint) ?? null : null);
   return doc ? { doc, topic, sure: !!words.sure, ...(words.accept ? { accept: true } : {}) } : null;
 }
-
-/** The kinds of paper listed in place of a paper (skills/papers.json), with their words. */
-const kindsOf = (d: SkillDoc) => (d.alternatives ?? []).map((id) => paperKind(id)).filter((k): k is NonNullable<typeof k> => !!k);
 
 /**
  * The form's paper a kind named in the words is listed in place of, with that kind's words: `hint` when it takes the kind,

@@ -3,8 +3,9 @@
  * A bad value (for example an unknown LLM_PROVIDER) is reported in `problems` and falls back to a safe default.
  * Server only: never import this from client code, and never prefix a secret with NEXT_PUBLIC_.
  */
-import { LLM_TIMEOUT_DEFAULT_MS, TRUST_PROXY_MAX } from './thresholds';
-import { DEFAULT_VOICES, findVoice } from './voices';
+import { LLM_TIMEOUT_DEFAULT_MS } from './thresholds';
+import { TRUST_PROXY_MAX } from './forwarded';
+import { DEFAULT_VOICES, findVoice } from './voiceCatalog';
 import type { Lang } from './types';
 
 export type LlmProvider = 'none' | 'gemini' | 'groq' | 'anthropic';
@@ -84,14 +85,14 @@ export interface Env {
   /** Calls per minute per address on each vendor route (RATE_LIMIT_STT_PER_MIN, RATE_LIMIT_SAY_PER_MIN, RATE_LIMIT_INTERPRET_PER_MIN). */
   rateLimits: Record<RateRoute, number>;
   /**
-   * Where confirmed forms are kept for the counter (lib/adapters/store.ts): SUPABASE_URL (https://<project>.supabase.co) and
+   * Where confirmed forms are kept for the counter (lib/adapters/store/): SUPABASE_URL (https://<project>.supabase.co) and
    * SUPABASE_SERVICE_ROLE_KEY, used by the server only. Both empty: an in-memory store in the server process (lost on restart).
    */
   supabaseUrl: string;
   supabaseServiceKey: string;
   /**
    * The counter staff who may sign in, as COUNTER_USERS="desk1:scrypt:...,desk2:scrypt:..." (hashes from `npm run
-   * hash-password`; a written-out password of 12 or more characters also works). Parsed in lib/counterauth.ts.
+   * hash-password`; a written-out password of 12 or more characters also works). Parsed in lib/desk/auth.ts (counterUsers).
    */
   counterUsers: string;
   /**
@@ -147,8 +148,6 @@ function ttlHours(v: string | undefined, problems: string[]): number {
   if (!Number.isFinite(n)) return SUBMISSION_TTL_DEFAULT_HOURS;
   return Math.min(SUBMISSION_TTL_MAX_HOURS, Math.max(1, n));
 }
-
-export { TRUST_PROXY_MAX };
 
 /** TRUST_PROXY: a whole number of proxies, 0 to TRUST_PROXY_MAX. Unset: 1 on Vercel, else 0. Anything else is reported and uses that default. */
 function trustProxyFrom(src: Source, problems: string[]): number {
@@ -207,8 +206,8 @@ function counterPathFrom(v: string | undefined, problems: string[]): string {
 
 /**
  * FORM_DATA_KEY and FORM_DATA_KEY_PREVIOUS: standard or URL-safe base64 of exactly 32 bytes, with or without the one "=".
- * The last character holds 2 bits of the key and 4 zero bits, so only canonical encodings pass. scripts/check-keys.mjs
- * keeps a copy of this check (tests/seal.test.ts compares the two).
+ * The last character holds 2 bits of the key and 4 zero bits, so only canonical encodings pass. scripts/doctor.mjs
+ * keeps a copy of this check (tests/counter/seal.test.ts compares the two).
  */
 export const FORM_DATA_KEY_RE = /^[A-Za-z0-9+/_-]{42}[AEIMQUYcgkosw048]=?$/;
 /** Fewer distinct bytes than this is a placeholder or a pattern, never 32 random bytes (those have about 30). */
@@ -287,10 +286,11 @@ export function readEnv(src: Source = process.env): Env {
     geminiModel: src.GEMINI_MODEL || 'gemini-flash-lite-latest',
     geminiThinking: ['minimal', 'low', 'medium', 'high'].includes(src.GEMINI_THINKING ?? '') ? (src.GEMINI_THINKING as string) : '',
     groqKey: src.GROQ_API_KEY || '',
-    // llama-3.1-8b-instant was retired on Groq's free and developer tiers on 16 Aug 2026; Groq names this as its replacement.
+    // Groq's suggested model for its free and developer tiers.
     groqModel: src.GROQ_MODEL || 'openai/gpt-oss-20b',
     llmTimeoutMs,
-    // The old shared RATE_LIMIT_PER_MIN is no longer read: a .env copied from the old example would hold 30, which one session outruns.
+    // Each route has its own limit. RATE_LIMIT_PER_MIN, one limit for every route, is not read: at its usual 30 a minute one
+    // session outruns it.
     rateLimits: {
       stt: num(src.RATE_LIMIT_STT_PER_MIN, RATE_LIMIT_DEFAULTS.stt, 'RATE_LIMIT_STT_PER_MIN', problems),
       say: num(src.RATE_LIMIT_SAY_PER_MIN, RATE_LIMIT_DEFAULTS.say, 'RATE_LIMIT_SAY_PER_MIN', problems),
@@ -308,8 +308,16 @@ export interface Capabilities {
   llm: boolean;
 }
 
+/** The model provider in use: the one LLM_PROVIDER names, if its key is set; otherwise null (the offline rules answer). */
+export function activeLlm(e: Env): Exclude<LlmProvider, 'none'> | null {
+  if (e.llmProvider === 'gemini' && e.geminiKey) return 'gemini';
+  if (e.llmProvider === 'groq' && e.groqKey) return 'groq';
+  if (e.llmProvider === 'anthropic' && e.anthropicKey) return 'anthropic';
+  return null;
+}
+
+/** Which optional upgrades are on, for /api/health. */
 export function capabilities(e: Env): Capabilities {
   const sarvam = !!e.sarvamKey;
-  const llm = (e.llmProvider === 'gemini' && !!e.geminiKey) || (e.llmProvider === 'groq' && !!e.groqKey) || (e.llmProvider === 'anthropic' && !!e.anthropicKey);
-  return { stt: sarvam, tts: sarvam, llm };
+  return { stt: sarvam, tts: sarvam, llm: activeLlm(e) !== null };
 }

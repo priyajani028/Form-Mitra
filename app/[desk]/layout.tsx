@@ -1,4 +1,4 @@
-import './counter.css';
+import '@/components/desk/desk.css';
 
 /**
  * The [desk] segment answers every address the app has no page for (app/[desk]/page.tsx and [...rest]). It only adds the

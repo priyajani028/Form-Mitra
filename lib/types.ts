@@ -1,3 +1,9 @@
+/**
+ * The shared types: a form pack (Skill, from skills/*.json), the conversation state (Session), a sentence's label (Interp)
+ * and the engine's reply to it (Out, a list of Say lines). Everything that crosses a module boundary is typed here.
+ */
+import type { CHECKIN_FAQ, FAQ_IDS } from './faq';
+
 export type Lang = 'gu' | 'hi' | 'en';
 export type Step = 'WELCOME' | 'REQUEST' | 'GATES' | 'DOCS' | 'FIELDS' | 'REVIEW' | 'PRINT';
 /**
@@ -5,6 +11,8 @@ export type Step = 'WELCOME' | 'REQUEST' | 'GATES' | 'DOCS' | 'FIELDS' | 'REVIEW
  * from the session, so the engine never has to know about them (see faceFor in lib/screen.ts).
  */
 export type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'confused' | 'hello' | 'asking' | 'pointing' | 'thumbs';
+/** What the conversation is doing right now: waiting, listening, working out what was said, or speaking. */
+export type Phase = 'idle' | 'listening' | 'processing' | 'speaking';
 export type FieldType = 'regno' | 'person_name' | 'date' | 'amount' | 'text' | 'digits';
 
 export interface SkillField {
@@ -13,7 +21,6 @@ export interface SkillField {
   labelKey: string;
   askKey: string;
   pattern?: string;
-  spell?: boolean;
   /** Optional: the pause (ms) that ends the answer to this field, for answers people say slowly. See SILENCE_MS in lib/thresholds.ts. */
   silenceMs?: number;
   whyKey: string;
@@ -25,7 +32,7 @@ export interface SkillField {
   allowLongNumbers?: boolean;
   /**
    * A private number (Aadhaar, mobile, bank account). Typed on the keypad only, never spoken or sent to a model,
-   * never put in the QR or the URL, and kept nowhere but sessionStorage (D2, D9). A sensitive field must have input 'keypad'.
+   * never put in the QR or the URL, and kept nowhere but sessionStorage. A sensitive field must have input 'keypad'.
    */
   sensitive?: boolean;
   /** How the value may be given. Absent means voice, typing, or the keypad where the screen offers one. */
@@ -44,7 +51,7 @@ export type WhereBox = [number, number, number, number];
  * that reads from a paper needs that paper, or one brought in its place that shows the same value: `alts` gives the spot
  * on each kind of paper the document lists as an alternative (a box in percent of that kind's picture), and `askAltKey` the
  * question asked when the value is read from such a paper ({paper} is its name). Every alternative of the document has a
- * box here (tests/where.test.ts): a kind that does not show the value is not offered for that form. The one exception is a
+ * box here (tests/content/where.test.ts): a kind that does not show the value is not offered for that form. The one exception is a
  * value that is the person's own choice rather than a fact the paper proves (which period of tax to pay): `choice` is then
  * the question asked, with no picture, when that kind is brought. Each such entry is listed in docs/papers-sources.md.
  */
@@ -67,7 +74,7 @@ export interface SkillDoc {
   /**
    * What the paper proves, as a phrase inside a sentence ("proof of the marriage"): for a paper the form cannot be done
    * without (lib/papers.ts mustHave), said when the form stops for want of it ("This form needs proof of the marriage: ...")
-   * and on its tag in the papers list. Every such paper has one (tests/proof-alternatives.test.ts).
+   * and on its tag in the papers list. Every such paper has one (tests/papers/proof-alternatives.test.ts).
    */
   proveKey?: string;
   required: boolean;
@@ -108,56 +115,92 @@ export interface PaperKind {
  */
 export type KbTopic = 'what' | 'why' | 'where' | 'lost' | 'alt' | 'copy' | 'match' | 'recent';
 
+/** Whether Mitra fills a form ('ready', its pack is in skills/) or only names the office that handles it ('planned'). */
+export type FormStatus = 'ready' | 'planned';
+
+/**
+ * A rule question asked before the papers ("Was the birth registered in this city?"). The answer that matches `pass`
+ * (yes = true) goes on; the other stops the form with the failKey text, which explains the rule and ends with "the counter
+ * decides".
+ */
+export interface SkillGate {
+  id: string;
+  askKey: string;
+  pass: boolean;
+  failKey: string;
+}
+
 export interface Skill {
   id: string;
-  status: string;
+  status: FormStatus;
   titleKey: string;
   confirmKey: string;
   triggers: { any: string[]; also: string[] };
-  gates: { id: string; type: string; askKey: string; pass: boolean; failKey: string }[];
+  gates: SkillGate[];
   documents: SkillDoc[];
   fields: SkillField[];
   print: { titleKey: string; qrFields: string[]; watermark: string };
 }
 
-export interface Answer {
+/**
+ * A value as said, and for a name its English (Latin) and Gujarati spellings. A kept answer leaves a missing spelling out;
+ * a value taken from the session's pending fields may have null there (SpelledValue<null>).
+ */
+export interface SpelledValue<Missing = never> {
   value: string;
+  /** Names only: the English (Latin) spelling. */
+  latin?: string | Missing;
+  /** Names only: the Gujarati spelling. */
+  local?: string | Missing;
+}
+
+/** A field's answer. Kept only once confirmed; `skipped` when the person did not know it (the employee fills it in). */
+export interface Answer extends SpelledValue {
   confirmed: boolean;
   skipped?: boolean;
-  /** Names only: the English (Latin) spelling. */
-  latin?: string;
-  /** Names only: the Gujarati spelling. */
-  local?: string;
 }
 
 /** A value heard earlier than its question (for example a name given along with the date). Asked to confirm when its turn comes. */
-export interface Prefill {
-  value: string;
-  latin?: string;
-  local?: string;
+export type Prefill = SpelledValue;
+
+/** The value waiting for a yes, kept flat in the session: the three spellings of a SpelledValue, null when there is none. */
+export interface PendingValue {
+  pending: string | null;
+  pendingLatin: string | null;
+  pendingLocal: string | null;
 }
 
-export interface Session {
+/** The conversation's state, kept in sessionStorage. Only the engine (lib/engine) changes it, on a copy each turn. */
+export interface Session extends PendingValue {
   lang: Lang;
   step: Step;
   skillId: string | null;
   /** Forms offered when a request matched several equally ("birth certificate": correction, copy or adding a name). */
   choices?: string[];
   gateIdx: number;
+  /**
+   * Stopped: at a failed rule question (step GATES, failedGate) or at a paper the form cannot be done without, missing with
+   * nothing in its place (step DOCS, paperStop). Mitra offers the desk helper and the screen counts down to the start.
+   */
   blocked: boolean;
+  /**
+   * How the papers question is asked: 'all' ("do you have all of these?"), 'which' ("which ones don't you have?"), 'rest'
+   * ("and the other papers?") or 'each' (one paper at a time, the one at docIdx).
+   */
   docMode: 'all' | 'which' | 'rest' | 'each';
   docIdx: number;
   docs: Record<string, boolean>;
   fieldIdx: number;
+  /** At a field: 'value' while its question waits for an answer, 'confirm' while the value heard (pending) is read back. */
   awaiting: 'value' | 'confirm';
-  pending: string | null;
-  pendingLatin: string | null;
-  pendingLocal: string | null;
   prefill: Record<string, Prefill>;
   answers: Record<string, Answer>;
   /** Mitra has already asked, this session, not to say Aadhaar or mobile numbers aloud. */
   privacyWarned?: boolean;
-  editing: boolean;
+  /**
+   * Failed tries at the current field (an answer that did not parse, a name correction that was not understood). Reset when
+   * the field changes; at TRIES_BEFORE_TYPING (lib/thresholds.ts) the screen offers typing and the desk helper.
+   */
   retries: number;
   /** The "Helper needed" state: the person asked for the desk helper. Cleared by the helper on screen or a new applicant. */
   helper?: boolean;
@@ -200,13 +243,10 @@ export interface Session {
 }
 
 /** Where the person was when they asked to change another detail: the question or read-back they were on, or the review. */
-export interface EditReturn {
+export interface EditReturn extends PendingValue {
   step: 'FIELDS' | 'REVIEW';
   fieldIdx: number;
   awaiting: 'value' | 'confirm';
-  pending: string | null;
-  pendingLatin: string | null;
-  pendingLocal: string | null;
   fixing?: Session['fixing'];
   unsure?: Session['unsure'];
 }
@@ -229,17 +269,14 @@ export type IntentName =
  * Check-ins said to Mitra herself at any moment (lib/checkin.ts): can you hear me, I can't hear you, are you there, a
  * greeting, did you understand, thanks, your name, how are you, wait a moment.
  */
-export type CheckInId = 'hear_me' | 'cant_hear' | 'are_you_there' | 'hello' | 'understood' | 'thanks' | 'your_name' | 'how_are_you' | 'wait';
+export type CheckInId = (typeof CHECKIN_FAQ)[number];
 
-export type FaqId =
-  | 'docs' | 'eligibility' | 'next' | 'privacy' | 'official' | 'services' | 'capability' | 'how' | 'mistake'
-  | 'fees' | 'time' | 'hours' | 'place' | 'status' | 'online' | 'proxy' | 'unknown'
-  | 'off_topic'
-  | CheckInId;
+/** A prepared answer's id (faq.<id> in i18n/): the list is FAQ_IDS in lib/faq.ts. */
+export type FaqId = (typeof FAQ_IDS)[number];
 
 /**
- * The model's acknowledgement, chosen by id from a fixed list (contract C3) and said from i18n `ack.<id>`: never the
- * model's own words, so it can carry no name, value, fee or verdict, and its audio can be cached. See ACK_IDS in lib/llm.ts.
+ * The model's acknowledgement, chosen by id from a fixed list and said from i18n `ack.<id>`: never the
+ * model's own words, so it can carry no name, value, fee or verdict, and its audio can be cached. See ACK_IDS in lib/modelReply.ts.
  */
 export type AckId = 'ok' | 'thanks' | 'got_it' | 'noted' | 'good';
 
@@ -266,19 +303,19 @@ export interface Interp {
   /** For intent 'question': which prepared answer fits. Said when the model wrote no answer, or its answer failed the guards. */
   faq?: FaqId;
   /**
-   * For question / why / what / where: the model's short answer, a rewording of prepared texts only (design D7). The server
+   * For question / why / what / where: the model's short answer, a rewording of prepared texts only. The server
    * kept it only if every cited text was one it supplied and it passed the guards (lib/adapters/guards.ts).
    */
   answer?: string;
   /** The keys of the prepared texts the answer rewords. */
   sources?: string[];
   /**
-   * The model's acknowledgement before the next question, after an understood answer: an AckId (contract C3), said from
+   * The model's acknowledgement before the next question, after an understood answer: an AckId, said from
    * i18n `ack.<id>`. Typed as a string because it arrives from the network; the engine says it only if isAckId() holds.
    */
   ack?: string;
   /**
-   * A question asked in the same sentence as an answer ("my name is Aarav Patel, why do you need it?"; contract C6). The
+   * A question asked in the same sentence as an answer ("my name is Aarav Patel, why do you need it?"). The
    * answer is the primary intent; this is the question, with the model's answer and its sources when they passed the same
    * guards as a question's (lib/adapters/guards.ts), and the prepared answer's id.
    */

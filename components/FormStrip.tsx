@@ -2,6 +2,7 @@ import type { Session } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { rowDisplay, skillOf } from '@/lib/engine';
 import { CheckIcon } from './Icons';
+import './FormStrip.css';
 
 /**
  * "Your form": every field of the form, in order. A confirmed field gets a tick (it pops in when the person says yes)

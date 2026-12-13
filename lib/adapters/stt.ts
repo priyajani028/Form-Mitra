@@ -1,7 +1,13 @@
+/**
+ * Speech to text on the server: Sarvam when SARVAM_API_KEY is set, else an adapter that throws KeyNotSet, so the browser
+ * listens with its own recogniser. createStt picks one; mockStt is the test double.
+ */
 import type { Env } from '../env';
+import { LOCALE } from '../i18n';
 import { KeyNotSet, UpstreamError, failFrom, isTimeout, type FetchLike, type SttAdapter } from './types';
 
-const CODES = { gu: 'gu-IN', hi: 'hi-IN', en: 'en-IN' } as const;
+/** How long one transcription may take at the vendor. The browser stops waiting sooner (lib/voice STT_TIMEOUT_MS). */
+const STT_VENDOR_TIMEOUT_MS = 20_000;
 
 /** Sarvam speech to text. The language is always sent explicitly: letting the vendor guess can pick the wrong script. */
 export function sarvamStt(env: Env, doFetch: FetchLike = fetch): SttAdapter {
@@ -14,14 +20,14 @@ export function sarvamStt(env: Env, doFetch: FetchLike = fetch): SttAdapter {
       fd.append('model', env.sttModel);
       // codemix keeps English words in Latin script inside Gujarati/Hindi speech.
       fd.append('mode', 'codemix');
-      fd.append('language_code', CODES[lang]);
+      fd.append('language_code', LOCALE[lang]);
       let res: Response;
       try {
         res = await doFetch('https://api.sarvam.ai/speech-to-text', {
           method: 'POST',
           headers: { 'api-subscription-key': env.sarvamKey },
           body: fd,
-          signal: AbortSignal.timeout(20_000),
+          signal: AbortSignal.timeout(STT_VENDOR_TIMEOUT_MS),
         });
       } catch (e) {
         throw new UpstreamError('speech service unreachable', isTimeout(e) ? 'timeout' : 'vendor');
