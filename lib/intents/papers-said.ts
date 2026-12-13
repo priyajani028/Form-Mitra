@@ -2,7 +2,7 @@ import type { Interp, Skill } from '../types';
 import { paperKind } from '../skills';
 import { asksInWords } from '../asking';
 import { faqTopic } from '../faq';
-import { papersHeard } from '../kb';
+import { papersHeard } from '../heard';
 import { allKinds, formAlts, kindsHeard } from '../papers';
 import { lower, tokenize, has, saysAny, without } from './text';
 import { asksQuestion } from './questions';

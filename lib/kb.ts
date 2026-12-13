@@ -18,9 +18,6 @@ import { t } from './i18n';
 import { getSkill, paperKind } from './skills';
 import { isLatinWord, kindsOf, namesHeard, norm, papersHeard, tokensAt, withoutAliases } from './heard';
 
-// TEMP re-export: callers move in the cross-area pass
-export { papersHeard } from './heard';
-
 /* ---------- topics: what is being asked about the paper ---------- */
 
 /** Every topic, in the order the texts are listed for the model. */
