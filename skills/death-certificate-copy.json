@@ -42,7 +42,6 @@
   "gates": [
     {
       "id": "registered_here",
-      "type": "yes_no",
       "askKey": "gate.death.registered",
       "pass": true,
       "failKey": "gate.death.registered.fail"
@@ -142,7 +141,6 @@
       "whyKey": "help.why.death_name",
       "whatKey": "help.what.death_name",
       "whereKey": "help.where.death_name",
-      "spell": true,
       "where": {
         "doc": "death_old_copy",
         "box": [7.2, 27.9, 85, 2.7]

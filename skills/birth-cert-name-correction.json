@@ -29,21 +29,18 @@
   "gates": [
     {
       "id": "registered_here",
-      "type": "yes_no",
       "askKey": "gate.registered",
       "pass": true,
       "failKey": "gate.registered.fail"
     },
     {
       "id": "child_under_limit",
-      "type": "yes_no",
       "askKey": "gate.age",
       "pass": true,
       "failKey": "gate.age.fail"
     },
     {
       "id": "corrected_before",
-      "type": "yes_no",
       "askKey": "gate.corrected_before",
       "pass": false,
       "failKey": "gate.corrected_before.fail"
@@ -170,7 +167,6 @@
       "labelKey": "field.correct_name.label",
       "aliases": ["child", "baby", "son", "daughter", "બાળક", "દીકરો", "દીકરી", "બાબો", "બેબી", "बच्चा", "बच्चे", "बेटा", "बेटी", "bachcha", "bachche", "balak"],
       "askKey": "field.correct_name.ask",
-      "spell": true,
       "where": {
         "doc": "child_aadhaar",
         "box": [26.2, 25.2, 43.9, 13.7],

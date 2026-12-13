@@ -17,7 +17,6 @@
   "gates": [
     {
       "id": "resident",
-      "type": "yes_no",
       "askKey": "gate.resident",
       "pass": true,
       "failKey": "gate.resident.fail"
@@ -110,7 +109,6 @@
       "labelKey": "field.applicant_name.label",
       "aliases": ["applicant", "my name", "અરજદાર", "મારું નામ", "आवेदक", "मेरा नाम", "arjdar", "avedak"],
       "askKey": "field.applicant_name.ask",
-      "spell": true,
       "where": {
         "doc": "aadhaar",
         "box": [26.2, 25.2, 43.9, 13.7],

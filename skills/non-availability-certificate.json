@@ -36,14 +36,12 @@
   "gates": [
     {
       "id": "event_here",
-      "type": "yes_no",
       "askKey": "gate.nac.in_city",
       "pass": true,
       "failKey": "gate.nac.in_city.fail"
     },
     {
       "id": "had_certificate",
-      "type": "yes_no",
       "askKey": "gate.nac.had_certificate",
       "pass": false,
       "failKey": "gate.nac.had_certificate.fail"
@@ -160,7 +158,6 @@
       "whyKey": "help.why.nac_name",
       "whatKey": "help.what.nac_name",
       "whereKey": "help.where.nac_name",
-      "spell": true,
       "where": {
         "doc": "nac_proof",
         "box": [4.4, 25.4, 91.2, 4.3]
@@ -203,7 +200,6 @@
       "whyKey": "help.why.nac_parent",
       "whatKey": "help.what.nac_parent",
       "whereKey": "help.where.nac_parent",
-      "spell": true,
       "where": {
         "doc": "nac_proof",
         "box": [4.4, 29.7, 91.2, 8.6]
