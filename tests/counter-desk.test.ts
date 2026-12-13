@@ -10,7 +10,7 @@ import { hashPassword as scriptHash } from '../scripts/hash-password.mjs';
 import { buildPayload } from '../lib/submit';
 import { newSession } from '../lib/engine';
 import { DONE_KEEP_MS } from '../lib/adapters/store';
-import { LOGIN_FAILS_ALL, LOGIN_FAILS_PER_NAME, LOGIN_TRIES, LOGIN_WINDOW_MS, resetRateLimits } from '../lib/server';
+import { LOGIN_FAILS_ALL, LOGIN_FAILS_PER_NAME, LOGIN_TRIES, LOGIN_WINDOW_MS, resetRateLimits } from '../lib/rateLimit';
 
 /** The counter staff's side: sign-in, the session cookie, and the desk API under its secret address. Dummy names and passwords only. */
 

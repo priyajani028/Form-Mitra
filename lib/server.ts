@@ -9,12 +9,6 @@ import { KeyNotSet, UpstreamError } from './adapters/types';
 import { readEnv } from './env';
 import { FORWARDED_COPY, HOP_MAX_CHARS } from './forwarded';
 
-// TEMP re-export: callers move in the cross-area pass
-export {
-  addHit, COUNTER_PER_MIN, dropHit, LOGIN_FAILS_ALL, LOGIN_FAILS_PER_NAME, LOGIN_TRIES, LOGIN_WINDOW_MS, rememberSubmission, resetRateLimits,
-  seenSubmission, SUBMIT_ALL_PER_HOUR, SUBMIT_ALL_PER_MIN, SUBMIT_PER_HOUR, SUBMIT_PER_MIN, countAndCheck as overLimit, wouldExceed as isOver,
-} from './rateLimit';
-
 /** A JSON answer the browser and any proxy must not keep: forms and sign-ins hold personal data. */
 export function noStoreJson(body: unknown, init: ResponseInit = {}): Response {
   const headers = new Headers(init.headers);

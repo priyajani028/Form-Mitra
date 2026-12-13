@@ -17,7 +17,7 @@ import {
 } from '../lib/submit';
 import { TOKEN_RETURN_MS } from '../lib/thresholds';
 import { middleware } from '../middleware';
-import { resetRateLimits, SUBMIT_ALL_PER_HOUR, SUBMIT_ALL_PER_MIN, SUBMIT_PER_HOUR, SUBMIT_PER_MIN } from '../lib/server';
+import { resetRateLimits, SUBMIT_ALL_PER_HOUR, SUBMIT_ALL_PER_MIN, SUBMIT_PER_HOUR, SUBMIT_PER_MIN } from '../lib/rateLimit';
 import { getStore } from '../lib/adapters/store';
 import { readEnv } from '../lib/env';
 

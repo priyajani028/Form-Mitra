@@ -1,9 +1,10 @@
 import { getStore, storeFailure } from '@/lib/adapters/store';
 import { readEnv } from '@/lib/env';
 import {
-  addHit, clientIp, dropHit, isOver, noStoreJson, overLimit, readJson, rememberSubmission, seenSubmission, SUBMIT_ALL_PER_HOUR, SUBMIT_ALL_PER_MIN,
-  SUBMIT_PER_HOUR, SUBMIT_PER_MIN, timed,
-} from '@/lib/server';
+  addHit, countAndCheck, dropHit, rememberSubmission, seenSubmission, SUBMIT_ALL_PER_HOUR, SUBMIT_ALL_PER_MIN, SUBMIT_PER_HOUR, SUBMIT_PER_MIN,
+  wouldExceed,
+} from '@/lib/rateLimit';
+import { clientIp, noStoreJson, readJson, timed } from '@/lib/server';
 import { checkSubmission, MAX_BODY_BYTES } from '@/lib/submit';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,7 @@ const HOUR = 3_600_000;
  */
 async function post(req: Request): Promise<Response> {
   const ip = clientIp(req);
-  if (overLimit('submit', ip, SUBMIT_PER_MIN)) return noStoreJson({ error: 'rate_limited' }, { status: 429 });
+  if (countAndCheck('submit', ip, SUBMIT_PER_MIN)) return noStoreJson({ error: 'rate_limited' }, { status: 429 });
   const body = await readJson(req, MAX_BODY_BYTES);
   if (!body.ok) return noStoreJson({ error: body.status === 413 ? 'too_large' : 'bad_json' }, { status: body.status });
   const checked = checkSubmission(body.value);
@@ -32,8 +33,8 @@ async function post(req: Request): Promise<Response> {
   // Counted before the save, so sends at the same moment cannot all slip under a cap; taken back if no new form was saved.
   const counts: [string, string, number][] = [['submit-hour', ip, HOUR], ['submit-all', '*', MINUTE], ['submit-all-hour', '*', HOUR]];
   if (fresh) {
-    if (isOver('submit-hour', ip, SUBMIT_PER_HOUR, HOUR)) return noStoreJson({ error: 'rate_limited' }, { status: 429 });
-    if (isOver('submit-all', '*', SUBMIT_ALL_PER_MIN) || isOver('submit-all-hour', '*', SUBMIT_ALL_PER_HOUR, HOUR)) {
+    if (wouldExceed('submit-hour', ip, SUBMIT_PER_HOUR, HOUR)) return noStoreJson({ error: 'rate_limited' }, { status: 429 });
+    if (wouldExceed('submit-all', '*', SUBMIT_ALL_PER_MIN) || wouldExceed('submit-all-hour', '*', SUBMIT_ALL_PER_HOUR, HOUR)) {
       return noStoreJson({ error: 'busy' }, { status: 429 });
     }
     for (const [b, k, w] of counts) addHit(b, k, w);

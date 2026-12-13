@@ -3,7 +3,8 @@ import 'server-only';
 import type { Metadata } from 'next';
 import { readEnv, type Env } from '../env';
 import { getStore, type SubmissionStore } from '../adapters/store';
-import { clientIp, COUNTER_PER_MIN, noStoreJson, overLimit } from '../server';
+import { COUNTER_PER_MIN, countAndCheck } from '../rateLimit';
+import { clientIp, noStoreJson } from '../server';
 import { cookieFrom, counterUsers, readSession, sessionKey, type CounterUser } from './auth';
 
 /**
@@ -85,7 +86,7 @@ export function deskJson(body: unknown, init: ResponseInit = {}): Response {
 export function clerkFrom(req: Request): { user: string; store: SubmissionStore } | Response {
   const gate = deskGate(req);
   if (gate instanceof Response) return gate;
-  if (overLimit('counter', clientIp(req), COUNTER_PER_MIN)) return deskJson({ error: 'rate_limited' }, { status: 429 });
+  if (countAndCheck('counter', clientIp(req), COUNTER_PER_MIN)) return deskJson({ error: 'rate_limited' }, { status: 429 });
   const user = readSession(cookieFrom(req.headers.get('cookie')), sessionKey(gate.env), gate.users);
   if (!user) return deskJson({ error: 'signin' }, { status: 401 });
   return { user, store: getStore(gate.env) };
