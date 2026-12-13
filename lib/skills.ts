@@ -126,6 +126,9 @@ function score(id: string, low: string, toks: string[]): Scored | null {
   return null;
 }
 
+/** The most forms offered at once when a request fits several equally ("which one: correction, copy or adding a name?"). */
+export const MAX_FORM_CHOICES = 3;
+
 export interface Route {
   /** The one form the request points to. */
   pick: string | null;
@@ -147,10 +150,10 @@ export function routeRequest(text: string): Route {
   if (strong.length) {
     const best = Math.max(...strong.map((x) => x.score));
     const top = strong.filter((x) => x.score === best);
-    return top.length === 1 ? { pick: top[0].id, choices: [] } : { pick: null, choices: top.slice(0, 3).map((x) => x.id) };
+    return top.length === 1 ? { pick: top[0].id, choices: [] } : { pick: null, choices: top.slice(0, MAX_FORM_CHOICES).map((x) => x.id) };
   }
   // Only a shared word such as "birth" was heard: worth asking only when it fits more than one form.
-  return scored.length > 1 ? { pick: null, choices: scored.slice(0, 3).map((x) => x.id) } : { pick: null, choices: [] };
+  return scored.length > 1 ? { pick: null, choices: scored.slice(0, MAX_FORM_CHOICES).map((x) => x.id) } : { pick: null, choices: [] };
 }
 
 /** Returns the id of the one ready skill the text clearly asks for, or null. */

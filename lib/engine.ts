@@ -15,13 +15,13 @@
  */
 import type { Answer, EditReturn, FaqId, Interp, Lang, Mood, NameSpot, Out, Say, Session, Skill, SkillDoc, SkillField, Step } from './types';
 import { t } from './i18n';
-import { catalogueEntry, getSkill, matchSkill, officeKey, paperKind, pickFromChoices, READY_SKILLS, routeRequest } from './skills';
+import { catalogueEntry, getSkill, matchSkill, MAX_FORM_CHOICES, officeKey, paperKind, pickFromChoices, READY_SKILLS, routeRequest } from './skills';
 import { formatDate, groupIndian, nameForms, parseByType, type Parsed } from './parsers';
 import { spellLetters, toGujarati, toLatin } from './speller';
 import { asksInWords, faqSays, faqTopic, isCheckIn, matchFaq, saidAsWritten } from './faq';
 import { aboutHearing, checkIn } from './checkin';
 import { askKindOf, asksForOther, asksIfLacking, changeCue, docsFromText, insteadOf, saysAll, saysBoth, saysDone, saysHave, saysHaveAll, saysHaveIt, saysInstead, keepsAsIs, matchField, onlySome, saysNot, saysOnlyNo, saysWrong, stripChangeWords, stripPolarity, takesBackAnswer, plainYesNo, saysDontKnow, offTopic, saysOtherPaper } from './intents';
-import { ASK_BELOW, FLAG_BELOW, LLM_ACK } from './thresholds';
+import { ASK_BELOW, FLAG_BELOW, LLM_ACK, TRIES_BEFORE_TYPING } from './thresholds';
 import { isAckId } from './llm';
 import { correctDate, correctName, meansWholeName, nameWords, spellWord, type NameCorrection, type NameValue, type NameWord } from './corrections';
 import { groundedIn } from './grounding';
@@ -58,6 +58,19 @@ const ASKING = new Set(['question', 'why', 'what', 'where']);
  * alternative tile can be tapped, and asking for another form makes Mitra offer to switch.
  */
 const IN_FORM_STEPS = new Set<Step>(['GATES', 'DOCS', 'FIELDS', 'REVIEW']);
+
+/** The progress bar has one stage per rule question and per field, plus one for the papers step and one for the review. */
+const PAPERS_STAGE = 1;
+const REVIEW_STAGE = 1;
+
+/** How many ready forms the welcome line names as examples; the rest are on the list on screen. */
+const SPOKEN_EXAMPLE_FORMS = 2;
+
+/** A free-text answer with this many words left, once the change words are gone, is an answer, not a change. */
+const LONG_ANSWER_WORDS = 4;
+
+/** Every QR code says the form is a sample, as the printout's watermark does. */
+const QR_SAMPLE_MARK = 'true';
 
 const clone = (s: Session): Session => JSON.parse(JSON.stringify(s)) as Session;
 
@@ -178,12 +191,12 @@ export function progress(s: Session): { n: number; total: number } {
   const sk = skillOf(s);
   const gates = sk?.gates.length ?? 0;
   const fields = sk?.fields.length ?? 0;
-  const total = gates + 1 + fields + 1;
+  const total = gates + PAPERS_STAGE + fields + REVIEW_STAGE;
   let n = 0;
   if (s.step === 'WELCOME' || s.step === 'REQUEST') n = 0;
   else if (s.step === 'GATES') n = s.gateIdx;
   else if (s.step === 'DOCS') n = gates;
-  else if (s.step === 'FIELDS') n = gates + 1 + s.fieldIdx;
+  else if (s.step === 'FIELDS') n = gates + PAPERS_STAGE + s.fieldIdx;
   else n = total;
   return { n, total };
 }
@@ -207,7 +220,7 @@ export function expectsInput(s: Session): boolean {
 export function offersTyping(s: Session): boolean {
   const f = currentField(s);
   if (s.step !== 'FIELDS' || !f || s.awaiting !== 'value') return false;
-  return s.retries >= 2 || (s.unsure?.field === f.id && s.unsure.misses >= 2);
+  return s.retries >= TRIES_BEFORE_TYPING || (s.unsure?.field === f.id && s.unsure.misses >= TRIES_BEFORE_TYPING);
 }
 
 /** The rule question the person did not pass, while they are stopped at it. */
@@ -270,7 +283,7 @@ function askAgain(s: Session): Say[] {
 }
 
 /** Two ready forms as examples; the rest are on the list on screen, so Mitra does not read out every title. */
-const servicesList = (lang: Lang) => READY_SKILLS.slice(0, 2).map((x) => t(lang, x.titleKey)).join(', ');
+const servicesList = (lang: Lang) => READY_SKILLS.slice(0, SPOKEN_EXAMPLE_FORMS).map((x) => t(lang, x.titleKey)).join(', ');
 const welcomeOptions = (lang: Lang): Say => line(lang, 'welcome.options', { list: servicesList(lang) });
 const titleOf = (lang: Lang, id: string): string => t(lang, catalogueEntry(id)?.titleKey ?? getSkill(id)?.titleKey ?? id);
 const whichOne = (lang: Lang, ids: string[]): Say => line(lang, 'catalogue.which', { list: ids.map((id) => titleOf(lang, id)).join(', ') });
@@ -1534,7 +1547,7 @@ function confirmUnsure(s: Session, f: SkillField, i: Interp): Out {
     s.awaiting = 'value';
     clearPending(s);
     s.unsure = { field: f.id, pending: false, misses: doubt.misses + 1 };
-    if (s.unsure.misses < 2) return reply(s, [line(s.lang, 'unsure.slow'), askSay(s, f)], 'speaking', { slow: true });
+    if (s.unsure.misses < TRIES_BEFORE_TYPING) return reply(s, [line(s.lang, 'unsure.slow'), askSay(s, f)], 'speaking', { slow: true });
     return reply(s, [retryLine(s, f)], 'confused');
   }
   // A plain "no" to a sure read-back goes on to confirmStep: for a name of two or more words it asks which part is wrong.
@@ -1597,7 +1610,7 @@ function routeStep(s: Session, i: Interp): Out {
 
 /** The forms the model offered for an unclear request: known catalogue ids only, at most three. */
 function offeredForms(i: Interp): string[] {
-  return Array.from(new Set((i.choices ?? []).filter((id) => !!catalogueEntry(id) || !!getSkill(id)))).slice(0, 3);
+  return Array.from(new Set((i.choices ?? []).filter((id) => !!catalogueEntry(id) || !!getSkill(id)))).slice(0, MAX_FORM_CHOICES);
 }
 
 /** The forms a request made part-way through a form names: the one form (by id or by its words), or the forms it fits equally. */
@@ -1606,7 +1619,7 @@ function switchTarget(i: Interp): string[] {
   const offered = offeredForms(i);
   if (offered.length) return offered;
   const r = i.text ? routeRequest(i.text) : null;
-  return r?.pick ? [r.pick] : (r?.choices ?? []).slice(0, 3);
+  return r?.pick ? [r.pick] : (r?.choices ?? []).slice(0, MAX_FORM_CHOICES);
 }
 
 /** The offer to switch, while it waits for its yes or no: to the one form named, or out of this one to choose another. */
@@ -1739,7 +1752,7 @@ function plainNo(s: Session, f: SkillField): Out {
   s.fixing = null;
   const misses = (s.unsure?.field === f.id ? s.unsure.misses : 0) + 1;
   s.unsure = { field: f.id, pending: false, misses };
-  if (misses >= 2) return reply(s, [retryLine(s, f)], 'confused');
+  if (misses >= TRIES_BEFORE_TYPING) return reply(s, [retryLine(s, f)], 'confused');
   return reply(s, [askSay(s, f)]);
 }
 
@@ -1800,7 +1813,7 @@ function nameStep(s: Session, f: SkillField, i: Interp): Out | null {
   if (r.kind === 'point') return reply(s, ask(r.spot));
   if (words.length < 2) return reply(s, [line(lang, 'invalid.person_name')], 'confused');
   const say = ask(focus ?? 'which');
-  if (s.retries >= 2) say.push(line(lang, 'noheard2'));
+  if (s.retries >= TRIES_BEFORE_TYPING) say.push(line(lang, 'noheard2'));
   return reply(s, say, 'confused');
 }
 
@@ -1962,9 +1975,9 @@ function changeStep(s: Session, sk: Skill, i: Interp): { out: Out } | { as: Inte
   return { out: reply(s, startEdit(s, sk, idx, i, target.used)) };
 }
 
-/** Four or more words left once the change words and the detail's words are gone: a sentence of its own, not a change. */
+/** LONG_ANSWER_WORDS or more words left once the change words and the detail's words are gone: a sentence of its own, not a change. */
 function longAnswer(text: string, used: string[]): boolean {
-  return stripChangeWords(text, used).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length >= 4;
+  return stripChangeWords(text, used).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length >= LONG_ANSWER_WORDS;
 }
 
 /** Goes to another field to change it, remembering where the person was. Says which detail it is, then reads back or asks. */
@@ -2361,7 +2374,7 @@ export function qrPayload(s: Session, sk: Skill | null = skillOf(s)): string {
       if (a && a.value) data[key] = a.latin ?? a.value;
     }
   }
-  data.sample = 'true';
+  data.sample = QR_SAMPLE_MARK;
   return JSON.stringify(data);
 }
 

@@ -17,6 +17,12 @@ export function isLlmIntent(v: unknown): v is LlmIntent {
 }
 
 /**
+ * Failed tries at one field (an unclear value, or a value turned down) before the screen offers typing or the keypad and
+ * the desk helper, and Mitra says so.
+ */
+export const TRIES_BEFORE_TYPING = 2;
+
+/**
  * The model's short acknowledgement ("Got it.", "સમજાઈ ગયું.") before the next question, after an answer it understood.
  * It is dropped whenever it fails the guards (lib/adapters/guards.ts) or the turn did not move forward. false turns it off.
  */
