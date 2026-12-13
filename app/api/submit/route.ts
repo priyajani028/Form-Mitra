@@ -1,3 +1,11 @@
+/**
+ * POST /api/submit: keeps a confirmed form for the counter and answers its four-digit token. The token screen sends it
+ * (lib/submit/send.ts sendSession). post() below takes, in order: a per-address limit, the body checked again
+ * (lib/submit/check.ts checkSubmission), the per-address and shared caps for a new form (lib/rateLimit.ts), then the save
+ * in the store (lib/adapters/store/, encrypted at rest). Answers { token, updated } (201 for a new form, 200 for one sent
+ * again), or { error }: rate_limited or busy (429), too_large (413), bad_json (400, or 415 when not sent as JSON), the
+ * check's reason (400), or store_unavailable (503).
+ */
 import { getStore, storeFailure } from '@/lib/adapters/store';
 import { readEnv } from '@/lib/env';
 import {

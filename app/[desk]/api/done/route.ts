@@ -1,3 +1,8 @@
+/**
+ * POST /<COUNTER_PATH>/api/done: the clerk marks a form done ("Mark done" on the desk, app/[desk]/deskApi.ts). Behind the
+ * desk's gate for a signed-in clerk (clerkFrom in lib/desk/server.ts: the desk is on, this is its address, the desk's rate
+ * limit, a valid session).
+ */
 import { storeFailure } from '@/lib/adapters/store';
 import { toEntryDetail } from '@/lib/desk/entry';
 import { clerkFrom, deskJson, OTHER_METHODS, timeParam } from '@/lib/desk/server';

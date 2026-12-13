@@ -1,3 +1,7 @@
+/**
+ * GET /<COUNTER_PATH>/api/entries: the desk's list of kept forms, without their answers, polled every few seconds by
+ * app/[desk]/useEntriesPoll.ts. Behind the desk's gate for a signed-in clerk (clerkFrom in lib/desk/server.ts).
+ */
 import { storeFailure } from '@/lib/adapters/store';
 import { toEntrySummary } from '@/lib/desk/entry';
 import { clerkFrom, deskJson, OTHER_METHODS, timeParam } from '@/lib/desk/server';

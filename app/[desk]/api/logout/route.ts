@@ -1,3 +1,7 @@
+/**
+ * POST /<COUNTER_PATH>/api/logout: signs the clerk out by clearing the session cookie (app/[desk]/deskApi.ts). Behind
+ * deskGate (lib/desk/server.ts: the desk is on and this is its address).
+ */
 import { clearCookie, isHttps } from '@/lib/desk/auth';
 import { deskGate, deskJson, OTHER_METHODS } from '@/lib/desk/server';
 import { timed } from '@/lib/server';

@@ -1,4 +1,8 @@
 'use client';
+/**
+ * The idle wipe on /start (app/start/page.tsx): after IDLE_WIPE_MS (lib/thresholds.ts) with no tap, key press or spoken
+ * answer, the session is wiped and the welcome screen returns. The timing itself is createIdleWatch in lib/privacy.ts.
+ */
 import { useEffect, useRef } from 'react';
 import { IDLE_WIPE_MS } from '@/lib/thresholds';
 import { createIdleWatch } from '@/lib/privacy';

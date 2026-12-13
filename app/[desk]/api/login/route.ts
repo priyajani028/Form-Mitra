@@ -1,3 +1,8 @@
+/**
+ * POST /<COUNTER_PATH>/api/login: a clerk signs in on the desk's sign-in screen (app/[desk]/SignIn.tsx) and gets a session
+ * cookie. Behind deskGate (lib/desk/server.ts: the desk is on and this is its address); the names, passwords and cookie
+ * are in lib/desk/auth.ts, the limits on guessing in lib/rateLimit.ts.
+ */
 import { isHttps, makeSession, MAX_NAME_INPUT, sessionCookie, sessionKey, verifyLogin } from '@/lib/desk/auth';
 import { deskGate, deskJson, OTHER_METHODS } from '@/lib/desk/server';
 import { addHit, countAndCheck, LOGIN_FAILS_ALL, LOGIN_FAILS_PER_NAME, LOGIN_TRIES, LOGIN_WINDOW_MS, wouldExceed } from '@/lib/rateLimit';

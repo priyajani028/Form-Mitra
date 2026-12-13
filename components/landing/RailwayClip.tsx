@@ -1,5 +1,8 @@
 'use client';
-
+/**
+ * The real-world clip in the landing page's assisted scene (components/landing/scenes/Assisted.tsx): a silent looping
+ * video with its own play and pause button. RailwayClip below is the whole file.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { PauseIcon, PlayIcon } from './icons';
 

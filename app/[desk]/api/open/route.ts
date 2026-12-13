@@ -1,3 +1,7 @@
+/**
+ * POST /<COUNTER_PATH>/api/open: one whole form, by the token the person says at the counter or by its id in the list
+ * (app/[desk]/deskApi.ts). Behind the desk's gate for a signed-in clerk (clerkFrom in lib/desk/server.ts).
+ */
 import { storeFailure } from '@/lib/adapters/store';
 import { toEntryDetail } from '@/lib/desk/entry';
 import { clerkFrom, deskJson, OTHER_METHODS } from '@/lib/desk/server';

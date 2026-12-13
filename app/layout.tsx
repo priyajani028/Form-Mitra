@@ -1,3 +1,7 @@
+/**
+ * The root layout every page renders inside: the shared styles (app/globals.css), the title, icons and home-screen
+ * metadata, and the viewport with the theme colour.
+ */
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
