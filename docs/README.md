@@ -6,6 +6,7 @@ What is in this folder, and which parts describe the app as it is today.
 
 | File | What it is |
 |---|---|
+| [behaviour.md](behaviour.md) | How Mitra behaves, in detail: each step of a form, one turn from listening to speaking, and how questions, check-ins, "wait" and papers talk are handled, with examples in all three languages. |
 | [architecture.excalidraw](architecture.excalidraw) | The system diagram: one turn of the conversation, and how the finished form reaches the counter. Open it at [excalidraw.com](https://excalidraw.com) to edit; [images/architecture.svg](images/architecture.svg) is the exported picture shown in the README. |
 | [papers-sources.md](papers-sources.md) | Each paper a form asks for, where to get it, and what may be brought instead, with the public source for every alternative. The app offers an alternative only if this file lists it. |
 | [Form-Mitra-Pitch-Deck.pdf](Form-Mitra-Pitch-Deck.pdf) | The pitch deck: the problem, who it is for, and the launch plan. |
